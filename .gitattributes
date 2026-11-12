@@ -1,0 +1,5 @@
+# keep LF in the sources on Windows too (the build normalizes CRLF anyway)
+* text=auto eol=lf
+*.png binary
+*.webp binary
+*.unitypackage binary

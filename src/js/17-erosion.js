@@ -1,0 +1,63 @@
+/* ================= Erosion (editor) ================= */
+const ero = {strength: 1, depth: 0.5, talus: true, auto: true, autoStr: 0.5};
+let eroding = false, genBusy = false;
+function erodeDroplets(count, area){ const bb = erodeCore(elev, N, mppNow(), count, area, Math.random, {depth: ero.depth}); if (bb) markDirty(bb[0] - 4, bb[1] - 4, bb[2] + 5, bb[3] + 5); }
+function thermalPass(iter, x0 = 0, y0 = 0, x1 = N - 1, y1 = N - 1){ thermalCore(elev, N, mppNow(), iter, x0, y0, x1, y1); markDirty(x0, y0, x1 + 1, y1 + 1); }
+function softenPass(k){ softenCore(elev, N, k); }
+async function erodeAll(progressEl){
+  if (eroding) return; eroding = true; pushUndo();
+  const total = Math.round(N * N * 0.32 * ero.strength); const chunk = Math.max(2000, Math.round(N * N / 120)); let done = 0;
+  const say = (t) => { const el = progressEl || $('eroProg'); if (el) el.textContent = t; };
+  try {
+    while (done < total) { const c = Math.min(chunk, total - done); erodeDroplets(c, null); done += c; say(`Капель: ${Math.round(done / 1000)} тыс. из ${Math.round(total / 1000)} тыс.`); await new Promise(r => setTimeout(r, 0)); }
+    if (ero.talus) { say('Осыпи…'); await new Promise(r => setTimeout(r, 0)); thermalPass(3); }
+    softenPass(0.3);
+    say('Готово. Отменить — Ctrl+Z.');
+  } finally { eroding = false; markDirty(0, 0, N, N); scheduleSave(); }
+}
+
+let shapeGN = null, shapeGNseed = -1;
+function dab(cx, cy, sign, k = 1){
+  if (tool === 'erode') {
+    const r = brush.size / 2; erodeDroplets(Math.round(r * r * 0.9 * ero.strength), {cx, cy, r});
+    if (ero.talus) thermalPass(1, Math.floor(cx - r - 2), Math.floor(cy - r - 2), Math.ceil(cx + r + 2), Math.ceil(cy + r + 2));
+    return;
+  }
+  const r = brush.size / 2; const r2 = r * r;
+  const x0 = Math.max(0, Math.floor(cx - r)), x1 = Math.min(N - 1, Math.ceil(cx + r));
+  const y0 = Math.max(0, Math.floor(cy - r)), y1 = Math.min(N - 1, Math.ceil(cy + r));
+  if (x1 < x0 || y1 < y0) return;
+  const st = brush.strength * k; const mpp = mppNow();
+  let src = null; const w = x1 - x0 + 1;
+  // natural shape: a hill grows with spurs and saddles, not as a smooth dome (noise sized to the brush)
+  const nat = brush.natural !== false && (tool === 'raise' || (tool === 'terrain' && TERRAIN[brush.terrain].h >= 600));
+  if (nat && shapeGNseed !== meta.seed) { shapeGN = gradNoise(meta.seed * 5 + 11); shapeGNseed = meta.seed; } const nk = 2.2 / Math.max(2, r);
+  if (tool === 'smooth') {
+    src = new Float32Array(w * (y1 - y0 + 1)); const k = Math.max(1, Math.round(r / 6)); const stp = Math.max(1, k >> 1);
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      let s = 0, c = 0;
+      for (let yy = Math.max(0, y - k); yy <= Math.min(N - 1, y + k); yy += stp) for (let xx = Math.max(0, x - k); xx <= Math.min(N - 1, x + k); xx += stp) { s += elev[yy * N + xx]; c++; }
+      src[(y - y0) * w + (x - x0)] = s / c;
+    }
+  }
+  const target = TERRAIN[brush.terrain].h;
+  // raise/rough amounts scale with map resolution so brushes feel the same at world and region level
+  const scaleH = clamp(mpp / 78, 0.03, 4);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    const dx = x + 0.5 - cx, dy = y + 0.5 - cy; const dd = dx * dx + dy * dy; if (dd > r2) continue;
+    const t = 1 - dd / r2; const f = t * t; const i = y * N + x;
+    switch (tool) {
+      case 'terrain': { const tg = nat ? target * (1 + (0.5 + 0.85 * shapeGN.ridged(x * nk + 3.1, y * nk + 7.3, 4) - 1) * Math.min(1, 1.6 * Math.sqrt(dd / r2))) : target; elev[i] += (tg - elev[i]) * st * 0.22 * f; break; }
+      case 'raise': elev[i] = clamp(elev[i] + sign * st * 70 * scaleH * f * (nat ? 1 + (0.2 + 1.9 * Math.pow(shapeGN.ridged(x * nk + 3.1, y * nk + 7.3, 4), 1.6) - 1) * Math.min(1, 1.6 * Math.sqrt(dd / r2)) : 1), -8000, 8000); break;
+      case 'smooth': elev[i] = lerp(elev[i], src[(y - y0) * w + (x - x0)], st * 0.6 * f); break;
+      case 'rough': elev[i] += (detail[i] - 0.5) * 2 * st * 45 * scaleH * f * (elev[i] > 0 ? 1 : 0.4); break;
+      case 'terrace': elev[i] = lerp(elev[i], terraced(elev[i], brush.terraceStep, brush.terraceRiser), st * 0.5 * f); break;
+      case 'flatten': { const fr = clamp((1 - Math.sqrt(dd / r2)) / Math.max(0.05, 1 - brush.flatHard), 0, 1), fw = fr * fr * (3 - 2 * fr);
+        let dl = brush.flatH - elev[i]; if (brush.flatMode === 'up' && dl < 0) dl = 0; if (brush.flatMode === 'down' && dl > 0) dl = 0;
+        elev[i] += dl * Math.min(1, 0.1 + st * 0.9) * fw; break; }
+      case 'biome': if (t > 0.08) biome[i] = brush.biome; break;
+    }
+  }
+  if (stroke && stroke.bb) { const b = stroke.bb; b[0] = Math.min(b[0], x0); b[1] = Math.min(b[1], y0); b[2] = Math.max(b[2], x1); b[3] = Math.max(b[3], y1); }
+  markDirty(x0, y0, x1 + 1, y1 + 1);
+}

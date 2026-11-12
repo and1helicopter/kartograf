@@ -1,0 +1,321 @@
+<title>Картограф</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+@include styles.css
+</style>
+
+<div class="app">
+  <div class="strip">
+    <div class="brand" aria-label="Картограф">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z"/><path d="M9 4v14M15 6v14"/></svg>
+      Картограф
+    </div>
+    <div class="crumb">
+      <button class="btn small" id="backWorld" hidden>← Мир</button>
+      <span class="lvl" id="lvl">Мир</span>
+      <input id="mapName" class="mapname" value="Новый мир" aria-label="Название карты" maxlength="60">
+    </div>
+    <div class="seg" role="group" aria-label="Вид карты">
+      <button id="vMap" aria-pressed="true">Карта</button>
+      <button id="vRelief" aria-pressed="false">Рельеф</button>
+      <button id="vHeight" aria-pressed="false">Высоты</button>
+      <button id="vBiome" aria-pressed="false">Биомы</button>
+      <button id="v3d" aria-pressed="false">3D</button>
+    </div>
+    <div class="grow"></div>
+    <button class="btn icon" id="helpBtn" title="Гайд (F1)" aria-label="Гайд"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.6 2.6 0 115 1c0 1.8-2.5 2.2-2.5 4"/><path d="M12 17.5v.5"/></svg></button>
+    <button class="btn icon" id="setBtn" title="Настройки: язык и стиль карты" aria-label="Настройки"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.6 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.6-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg></button>
+    <button class="btn icon" id="undoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button>
+    <button class="btn icon" id="redoBtn" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button>
+    <button class="btn" id="newBtn">Новая карта</button>
+    <button class="btn" id="openBtn">Открыть</button>
+    <button class="btn" id="saveBtn">Сохранить проект</button>
+    <button class="btn primary" id="exportBtn">Экспорт</button>
+    <input type="file" id="openFile" accept=".json,application/json" hidden>
+  </div>
+
+  <div class="main">
+    <nav class="rail" aria-label="Инструменты" id="rail"></nav>
+    <div class="stage" id="stage">
+      <canvas id="view" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
+      <canvas id="view3d" hidden aria-label="Трёхмерный вид карты"></canvas>
+      <div class="load3d" id="load3d" hidden>Строю 3D…</div>
+      <div class="panel3d" id="panel3d" hidden>
+        <h2>3D-вид</h2>
+        <div class="row"><label for="v3Exag">Рельеф ×</label><input type="range" id="v3Exag" min="0.5" max="6" step="0.1" value="2"><output id="v3Exag-o">2.0</output></div>
+        <div class="row"><label for="v3Look">Покраска</label><select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option></select></div>
+        <label class="check"><input type="checkbox" id="v3Water" checked> Вода на уровне моря</label>
+        <label class="check"><input type="checkbox" id="v3Labels" checked> Подписи объектов</label>
+        <div class="row" style="gap:6px;flex-wrap:wrap"><button class="btn small" id="v3Reset">Сбросить вид</button><button class="btn small" id="v3Top">Сверху</button></div>
+        <p class="hint" id="v3Info"></p>
+        <p class="hint">Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — во вкладке «Карта».</p>
+      </div>
+      <div class="banner" id="banner" hidden>
+        <p id="bannerText"></p>
+        <button class="btn" id="bannerClose" aria-label="Скрыть подсказку">Понятно</button>
+      </div>
+      <div class="hud">
+        <span class="chip" id="hudZoom">100%</span>
+        <span class="chip wide" id="hudHint">Колёсико — масштаб, пробел + мышь — сдвиг</span>
+      </div>
+      <div class="mapopts" id="mapOpts">
+        <div class="mo-row">
+        <label class="check" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
+        <select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select>
+        <label class="check" title="Подписать высоту каждой пятой линии"><input type="checkbox" id="ctLbl"> Подписи</label>
+        <label class="check" title="При сильном приближении показывать рельеф в высоком разрешении: мелкие формы и эрозию, как в экспорте тайлами"><input type="checkbox" id="dpOn"> Детально</label>
+        </div>
+        <div class="mo-row">
+        <label class="check" title="Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)"><input type="checkbox" id="flatOn"> Ровные места</label>
+        <span class="flatleg" id="flatLeg" hidden><i style="background:#2fbf4a"></i>до 6° <i style="background:#e8c22a"></i>6–12°</span>
+        </div>
+        <div class="hleg" id="hLegend" hidden>
+          <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
+          <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
+        </div>
+      </div>
+      <div class="zoombox">
+        <button class="btn" id="zIn" aria-label="Приблизить">+</button>
+        <button class="btn" id="zOut" aria-label="Отдалить">−</button>
+        <button class="btn" id="zFit" aria-label="Вписать карту" title="Вписать">⤢</button>
+        <button class="btn" id="zRef" aria-label="Подложка: исходная картинка поверх карты" title="Подложка: исходная картинка поверх карты" aria-pressed="false" hidden>◩</button>
+      </div>
+    </div>
+    <aside class="inspector">
+      <section class="card tabcard">
+        <div class="tabs" id="tabsRow" role="tablist" aria-label="Что редактировать">
+          <button role="tab" id="tabNature" aria-selected="true" aria-controls="toolBody"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 19l6-9 4 5 3-4 7 8z"/><path d="M17 4c-2 1-3 3-2 5 2-1 3-3 2-5z"/></svg>Природа</button>
+          <button role="tab" id="tabStruct" aria-selected="false" aria-controls="toolBody"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 20h18"/><path d="M5 20V10l5-4 5 4v10"/><path d="M15 20v-7h4v7"/><path d="M9 20v-4h2v4"/></svg>Структуры<span class="badge" id="propBadge" hidden></span></button>
+        </div>
+        <div class="steps" id="skSteps" hidden role="group" aria-label="Этапы эскиза"><button data-step="sketch">1 · Эскиз</button><button data-step="points">2 · Карта точек</button><button data-step="model">3 · Модель</button></div>
+        <label class="check" id="showStructRow"><input type="checkbox" id="showStruct" checked> Показывать структуры на карте</label>
+        <button class="btn" id="skBack" hidden>✎ Вернуться к эскизу</button>
+        <p class="hint" id="propNote" hidden></p>
+      </section>
+      <section class="card" id="propCard" hidden>
+        <h2>Предложения генератора</h2>
+        <p class="hint">Генератор разметил места для построек, но на карту их не ставил. Пунктир на карте — где они встанут. Добавляйте нужное: участки при этом выровняют рельеф, дороги врежутся в склон.</p>
+        <div class="props" id="propList"></div>
+        <div class="props-actions"><button class="btn primary" id="propAll">Добавить всё</button><button class="btn" id="propDrop">Отказаться</button></div>
+        <label class="check"><input type="checkbox" id="showProps" checked> Показывать предложения пунктиром</label>
+      </section>
+      <section class="card">
+        <div class="cardhead"><h2 id="toolTitle">Инструмент</h2><button class="btn icon tiny" id="toolHelp" title="Как пользоваться этим инструментом" aria-label="Справка по инструменту">?</button></div>
+        <div id="toolBody" style="display:flex;flex-direction:column;gap:10px"></div>
+      </section>
+      <section class="card">
+        <h2>Под курсором</h2>
+        <dl class="readout">
+          <dt>Точка</dt><dd id="roXY">—</dd>
+          <dt>Высота</dt><dd id="roH">—</dd>
+          <dt>Уклон</dt><dd id="roS">—</dd>
+          <dt>Биом</dt><dd id="roB">—</dd>
+          <dt>Река</dt><dd id="roR">—</dd>
+          <dt>Климат</dt><dd id="roC">—</dd>
+        </dl>
+      </section>
+      <section class="card">
+        <h2 id="docTitle">Мир</h2>
+        <div class="grid2">
+          <div class="field"><label for="worldKm" id="kmLabel">Ширина мира, км</label><input id="worldKm" type="number" min="0.1" max="5000" step="0.1" value="40"></div>
+          <div class="field"><label for="gridInfo">Сетка</label><input id="gridInfo" readonly value="512 × 512"></div>
+          <div class="field"><label for="latN">Широта севера, °</label><input id="latN" type="number" min="-89" max="89" step="0.1" value="55"></div>
+          <div class="field"><label for="latS">Широта юга, °</label><input id="latS" type="number" min="-89" max="89" step="0.1" value="40"></div>
+          <div class="field"><label for="blendM">Переход биомов, м</label><input id="blendM" type="number" min="0" max="20000" step="10" placeholder="авто"></div>
+        </div>
+        <p class="hint" id="cellInfo"></p>
+        <div class="row" id="upRow"><button class="btn small" id="upBtn">Сетка ×2</button><span class="hint mono" id="upProg" aria-live="polite"></span></div>
+      </section>
+      <section class="card" id="regionsCard">
+        <h2>Регионы</h2>
+        <div class="reglist" id="regList"></div>
+        <p class="hint" id="regHint">Регион — детальная карта участка мира (1–2 м на пиксель). Выберите инструмент «Регион» (M) и выделите квадрат на карте.</p>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<div class="modal" id="newModal" hidden role="dialog" aria-modal="true" aria-labelledby="newTitle">
+  <div class="dialog">
+    <h3 id="newTitle">Новая карта мира</h3>
+    <div class="field"><label>Основа</label>
+      <div class="opts" id="tplOpts">
+        <button class="opt" data-tpl="continent" aria-pressed="true"><b>Материк</b><span>Суша в центре, океан по краям</span></button>
+        <button class="opt" data-tpl="archipelago" aria-pressed="false"><b>Архипелаг</b><span>Россыпь островов</span></button>
+        <button class="opt" data-tpl="plain" aria-pressed="false"><b>Равнина</b><span>Вся карта — суша</span></button>
+        <button class="opt" data-tpl="ocean" aria-pressed="false"><b>Океан</b><span>Пусто, рисуйте сушу</span></button>
+        <button class="opt" data-tpl="sketch" aria-pressed="false"><b>Эскиз от руки</b><span>Набросать сушу, горы, леса, города — потом построить</span></button>
+        <button class="opt" data-tpl="georgia" aria-pressed="false"><b>Эскиз: Грузия</b><span>Пример: Кавказ, долины, ущелья, нагорья — 480 км</span></button>
+        <button class="opt" data-tpl="image" aria-pressed="false"><b>Из картинки</b><span>Своя карта высот PNG/JPG</span></button>
+        <button class="opt" data-tpl="island" aria-pressed="false"><b>Детальный остров</b><span>Готовый пример: 4 × 4 км, 2 м на пиксель, ~20 с</span></button>
+        <button class="opt" data-tpl="rings" aria-pressed="false"><b>Мир «Кольца»</b><span>Континент 100 км по ТЗ и карте с доски, ~15 с</span></button>
+      </div>
+    </div>
+    <div class="grid2" id="newGrid">
+      <div class="field"><label for="newSize">Сетка рисования</label>
+        <select id="newSize"><option value="512" selected>512 × 512 (быстро)</option><option value="1024">1024 × 1024 (детально)</option><option value="2048">2048 × 2048 (крупный мир)</option><option value="4096">4096 × 4096 (огромный мир, медленнее)</option></select></div>
+      <div class="field"><label for="newKm">Ширина мира, км</label><input id="newKm" type="number" min="0.5" max="5000" step="0.5" value="40"></div>
+      <div class="field"><label for="newSeed">Сид</label><input id="newSeed" type="number" min="1" max="999999" value="7"></div>
+      <div class="field"><label for="newName">Название</label><input id="newName" value="Новый мир" maxlength="60"></div>
+    </div>
+    <div id="imgFields" hidden class="grid2">
+      <div class="field" style="grid-column:1/-1"><label for="imgFile">Картинка</label><input id="imgFile" type="file" accept="image/png,image/jpeg,image/webp"></div>
+      <div class="field" style="grid-column:1/-1"><label for="imgMode">Как читать картинку</label><select id="imgMode"><option value="color" selected>Цветная карта: вода, пустыня, зелень, горы, снег</option><option value="height">Карта высот: светлее — выше</option></select></div>
+      <div class="field hmOnly" hidden><label for="imgMin">Чёрный = высота, м</label><input id="imgMin" type="number" value="-2000"></div>
+      <div class="field hmOnly" hidden><label for="imgMax">Белый = высота, м</label><input id="imgMax" type="number" value="3000"></div>
+      <p class="hint" style="grid-column:1/-1" id="imgHint">Подойдёт нарисованная карта или концепт из нейросети: синее — вода, оранжевое и жёлтое — пустыня, зелёное — луга и леса, серое и белое — горы и снег. Картинка останется подложкой (кнопка ◩ справа внизу).</p>
+    </div>
+    <p class="hint">Текущий мир и все его регионы будут заменены. Перед этим можно сохранить проект.</p>
+    <div class="actions">
+      <button class="btn" data-close>Отмена</button>
+      <button class="btn primary" id="newCreate">Создать</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="regionModal" hidden role="dialog" aria-modal="true" aria-labelledby="regTitle">
+  <div class="dialog">
+    <h3 id="regTitle">Новый регион</h3>
+    <p class="hint" id="regInfo"></p>
+    <div class="grid2">
+      <div class="field"><label for="regName">Название</label><input id="regName" value="Регион 1" maxlength="60"></div>
+      <div class="field"><label for="regSize">Сетка</label>
+        <select id="regSize"><option value="512">512 × 512</option><option value="1024" selected>1024 × 1024</option><option value="2048">2048 × 2048 (детальнее, медленнее)</option></select></div>
+      <label class="check" style="grid-column:1/-1"><input type="checkbox" id="regErode" checked> Сразу размыть эрозией (овраги, русла, осыпи)</label>
+      <div class="field"><label for="regDetail">Детализация рельефа, м</label><input id="regDetail" type="number" min="0" max="200" step="1" value="14"></div>
+      <div class="field"><label>Пиксель региона</label><input id="regPx" readonly></div>
+    </div>
+    <p class="hint">Рельеф, биомы, реки, дороги и объекты переносятся из мира. Детализация добавляет мелкие холмы и неровности, которых на карте мира не видно.</p>
+    <div class="actions">
+      <button class="btn" data-close>Отмена</button>
+      <button class="btn primary" id="regCreate">Создать и открыть</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="expTitle">
+  <div class="dialog">
+    <h3 id="expTitle">Экспорт</h3>
+    <fieldset class="fieldset">
+      <legend>Для движка</legend>
+      <label class="check"><input type="checkbox" id="exEngine" checked> Карта высот, маски биомов, скал и участков, реки, дороги, объекты</label>
+      <p class="hint" id="exStyle"></p>
+      <label class="check"><input type="checkbox" id="exGlb" checked> 3D-модель рельефа с текстурой (terrain_preview.glb)</label>
+      <div class="grid2">
+        <div class="field"><label for="exRes">Разрешение карты высот</label>
+          <select id="exRes">
+            <optgroup label="Unity Terrain (2ⁿ+1)"><option value="513">513</option><option value="1025" selected>1025</option><option value="2049">2049</option></optgroup>
+            <optgroup label="Godot Terrain3D"><option value="512">512</option><option value="1024">1024</option><option value="2048">2048</option></optgroup>
+          </select></div>
+        <div class="field"><label for="exPx">Размер пикселя</label><input id="exPx" readonly></div>
+      </div>
+      <label class="check"><input type="checkbox" id="exHi"> Вся карта в высоком разрешении: бесшовные тайлы для стриминга, с детализацией и эрозией</label>
+      <div id="exHiBox" class="hibox" hidden>
+        <div class="grid2">
+          <div class="field"><label for="exTile">Тайл (Unity)</label><select id="exTile"><option value="1025" selected>1025 × 1025 — для стриминга</option><option value="2049">2049 × 2049</option><option value="4097">4097 × 4097</option></select></div>
+          <div class="field"><label for="exTiles">Тайлов по стороне</label><select id="exTiles"></select></div>
+        </div>
+        <div class="row"><label for="exDet">Детали</label><input type="range" id="exDet" min="0" max="2" step="0.1" value="1"><output id="exDet-o">×1.0</output></div>
+        <div class="row"><label for="exEro">Эрозия</label><input type="range" id="exEro" min="0" max="2" step="0.1" value="1"><output id="exEro-o">×1.0</output></div>
+        <p class="hint" id="exHiInfo"></p>
+        <p class="hint">В Unity импортёр Картографа (Tools → Картограф) с галочкой «Стриминг тайлов» положит каждый тайл в свою сцену: в игре грузятся только тайлы вокруг игрока, дальние выгружаются, а на горизонте остаётся лёгкий дальний план всей карты. Так карту можно пройти из края в край, не держа её в памяти целиком. Регионы для этого не нужны — они для отдельных мест с ещё большей детализацией.</p>
+      </div>
+    </fieldset>
+    <fieldset class="fieldset" id="tdSet">
+      <legend>Для Terrain Diffusion</legend>
+      <label class="check"><input type="checkbox" id="exTD" checked> Климатические TIFF + скрипты запуска</label>
+      <div class="grid2">
+        <div class="field"><label for="exModel">Модель</label>
+          <select id="exModel"><option value="30">30 м — игровые миры</option><option value="90">90 м — огромные миры</option></select></div>
+        <div class="field"><label for="exCells">Ячеек по ширине</label><input id="exCells" type="number" min="2" max="512" value="5"></div>
+      </div>
+      <div class="field"><label for="exSnr">Насколько строго следовать рисунку (рельеф, t°, сезонность t°, осадки, сезонность осадков)</label>
+        <input id="exSnr" class="mono" value="1.0,0.5,1.0,0.5,1.0"></div>
+      <p class="hint" id="exTDInfo"></p>
+    </fieldset>
+    <p class="hint" id="tdRegionNote" hidden>Terrain Diffusion работает крупными ячейками по 7.7 км, поэтому он для карты мира. Регион экспортируется сразу для движка.</p>
+    <label class="check"><input type="checkbox" id="exMU"> Рельеф для Magna Urbis — генератор городов (PNG 16 бит до 1024 px, с высотами и размером)</label>
+    <label class="check"><input type="checkbox" id="exProject" checked> Положить в архив файл проекта (мир и все регионы)</label>
+    <div class="progress" id="exProgress" aria-live="polite"></div>
+    <div class="actions">
+      <button class="btn" data-close>Закрыть</button>
+      <button class="btn" id="exStop" hidden>Остановить</button>
+      <button class="btn primary" id="exGo">Собрать .zip</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="setModal" hidden role="dialog" aria-modal="true" aria-labelledby="setTitle">
+  <div class="dialog wide">
+    <h3 id="setTitle">Настройки</h3>
+    <div class="grid2">
+      <div class="field"><label for="setLang">Язык интерфейса</label><select id="setLang" data-noi18n><option value="ru">Русский</option><option value="en">English</option></select></div>
+    </div>
+    <fieldset class="fieldset">
+      <legend>Стиль карты</legend>
+      <p class="hint">Стиль — под какую игру делается карта. Он меняет вид карты в редакторе, цвета земли и воды, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.</p>
+      <div class="stylecards" id="styleCards"></div>
+      <div class="row wrap"><button class="btn small" id="stEdit">Настроить стиль</button><button class="btn small" id="stLoad">Загрузить стиль (.json)</button><button class="btn small" id="stSave">Сохранить стиль в файл</button><button class="btn small danger" id="stDel" hidden>Удалить из списка</button><input type="file" id="stFile" accept=".json,application/json" hidden></div>
+      <div id="stEditor" class="steditor" hidden></div>
+    </fieldset>
+    <div class="actions"><button class="btn" data-close>Закрыть</button></div>
+  </div>
+</div>
+
+<div class="modal" id="guideModal" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="dialog guide">
+    <div class="guide-head"><h3 id="guideTitle">Гайд</h3><button class="btn" data-close>Закрыть</button></div>
+    <div class="guide-body"><nav class="guide-nav" id="guideNav" data-noi18n aria-label="Разделы гайда"></nav><article class="guide-text" id="guideText" data-noi18n></article></div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+'use strict';
+
+@include js/01-data-tables.js
+@include js/02-helpers.js
+@include js/03-i18n.js
+@include js/04-noise.js
+@include js/05-documents.js
+@include js/06-climate-biome.js
+@include js/07-colors.js
+@include js/08-map-styles.js
+@include js/09-rendering.js
+@include js/10-structures-view.js
+@include js/11-undo.js
+@include js/12-brushes.js
+@include js/13-terrain-cores.js
+@include js/14-example-island.js
+@include js/15-colour-map.js
+@include js/16-example-koltsa.js
+@include js/17-erosion.js
+@include js/18-peaks.js
+@include js/19-geometry-tools.js
+@include js/20-regions.js
+@include js/21-tools-ui.js
+@include js/22-sketch.js
+@include js/23-pointer.js
+@include js/24-keyboard.js
+@include js/25-doc-panel.js
+@include js/26-view3d.js
+@include js/27-glb-export.js
+@include js/28-encoders.js
+@include js/29-export.js
+@include js/30-ground-textures.js
+@include js/31-downloads.js
+@include js/32-dialogs.js
+@include js/33-settings.js
+@include js/34-guide.js
+@include js/35-autosave.js
+@include js/36-sample-world.js
+@include js/37-island-driver.js
+@include js/38-picture-worlds.js
+@include js/39-boot.js
+})();
+</script>

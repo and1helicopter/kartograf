@@ -1,0 +1,21 @@
+{
+  "name": "kartograf",
+  "version": "19.0.0",
+  "private": true,
+  "description": "Kartograf — a map editor for game worlds (relief, biomes, rivers, structures, styles) with export to Unity",
+  "scripts": {
+    "build": "node tools/build.js",
+    "dev": "node tools/dev.js",
+    "i18n": "node tools/build.js --missing",
+    "test": "node tests/run.js",
+    "test:all": "node tests/run.js --all",
+    "unity": "node tools/pack-unity.js"
+  },
+  "engines": {"node": ">=18"},
+  "devDependencies": {
+    "acorn": "^8.11.0",
+    "acorn-walk": "^8.3.0",
+    "playwright": "^1.48.0",
+    "three": "0.128.0"
+  }
+}

@@ -1,0 +1,906 @@
+# English dictionary of the interface: Russian source string <TAB> English translation.
+# {0}, {1}… stand for the parts a template inserts (numbers, names); keep them in the translation.
+# A new string goes at the end. `npm run i18n` lists the strings that still have no translation.
+Картограф	Kartograf
+← Мир	← World
+Мир	World
+Название карты	Map name
+Вид карты	Map view
+Карта	Map
+Рельеф	Relief
+Высоты	Heights
+Биомы	Biomes
+Отменить (Ctrl+Z)	Undo (Ctrl+Z)
+Отменить	Undo
+Повторить (Ctrl+Shift+Z)	Redo (Ctrl+Shift+Z)
+Повторить	Redo
+Новая карта	New map
+Открыть	Open
+Сохранить проект	Save project
+Экспорт	Export
+Инструменты	Tools
+Карта. Рисуйте выбранным инструментом.	Map. Draw with the selected tool.
+Трёхмерный вид карты	3D view of the map
+Строю 3D…	Building 3D…
+3D-вид	3D view
+Рельеф ×	Relief ×
+Покраска	Coloring
+Природная	Natural
+Как на карте	As on the map
+Вода на уровне моря	Water at sea level
+Подписи объектов	Object labels
+Сбросить вид	Reset view
+Сверху	Top
+Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — во вкладке «Карта».	Left button — rotate, right button or Shift — pan, wheel — zoom. Drawing is done in the «Map» view.
+Скрыть подсказку	Hide hint
+Понятно	Got it
+Колёсико — масштаб, пробел + мышь — сдвиг	Wheel — zoom, Space + mouse — pan
+Линии равных высот	Lines of equal height
+Горизонтали	Contours
+Шаг горизонталей	Contour interval
+5 м	5 m
+10 м	10 m
+20 м	20 m
+25 м	25 m
+50 м	50 m
+100 м	100 m
+200 м	200 m
+250 м	250 m
+500 м	500 m
+Подписать высоту каждой пятой линии	Label the height of every fifth line
+Подписи	Labels
+При сильном приближении показывать рельеф в высоком разрешении: мелкие формы и эрозию, как в экспорте тайлами	When zoomed in close, show the relief in high resolution: small landforms and erosion, as in the tiled export
+Детально	Detailed
+Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)	Where villages, fields and towns can go: green — slope up to 6°, yellow — 6–12° (build on terraces)
+Ровные места	Flat ground
+до 6°	up to 6°
+Окраска высот	Height coloring
+Пояса по шагу	Bands by interval
+Плавная шкала	Smooth scale
+Серая, как в экспорте	Grey, as in the export
+Шкала высот	Height scale
+Приблизить	Zoom in
+Отдалить	Zoom out
+Вписать карту	Fit the map
+Вписать	Fit
+Подложка: исходная картинка поверх карты	Underlay: the source image over the map
+Что редактировать	What to edit
+Природа	Nature
+Структуры	Structures
+Этапы эскиза	Sketch steps
+1 · Эскиз	1 · Sketch
+2 · Карта точек	2 · Point map
+3 · Модель	3 · Model
+Показывать структуры на карте	Show structures on the map
+✎ Вернуться к эскизу	✎ Back to the sketch
+Предложения генератора	Generator proposals
+Генератор разметил места для построек, но на карту их не ставил. Пунктир на карте — где они встанут. Добавляйте нужное: участки при этом выровняют рельеф, дороги врежутся в склон.	The generator has marked out places for buildings but has not put them on the map. The dashed outlines show where they will go. Add what you need: plots will level the ground, roads will cut into the slope.
+Добавить всё	Add all
+Отказаться	Decline
+Показывать предложения пунктиром	Show proposals as dashed outlines
+Инструмент	Tool
+Под курсором	Under the cursor
+Точка	Point
+Высота	Height
+Уклон	Slope
+Биом	Biome
+Река	River
+Климат	Climate
+Ширина мира, км	World width, km
+Сетка	Grid
+Широта севера, °	Latitude of the north edge, °
+Широта юга, °	Latitude of the south edge, °
+Переход биомов, м	Biome transition, m
+авто	auto
+Сетка ×2	Grid ×2
+Регионы	Regions
+Регион — детальная карта участка мира (1–2 м на пиксель). Выберите инструмент «Регион» (M) и выделите квадрат на карте.	A region is a detailed map of a part of the world (1–2 m per pixel). Pick the «Region» tool (M) and drag a square on the map.
+Новая карта мира	New world map
+Основа	Starting point
+Материк	Continent
+Суша в центре, океан по краям	Land in the middle, ocean around
+Архипелаг	Archipelago
+Россыпь островов	A scatter of islands
+Равнина	Plain
+Вся карта — суша	All land
+Океан	Ocean
+Пусто, рисуйте сушу	Empty — draw the land
+Эскиз от руки	Hand sketch
+Набросать сушу, горы, леса, города — потом построить	Sketch land, mountains, forests, towns — then build
+Эскиз: Грузия	Sketch: Georgia
+Пример: Кавказ, долины, ущелья, нагорья — 480 км	Example: the Caucasus, valleys, gorges, highlands — 480 km
+Из картинки	From an image
+Своя карта высот PNG/JPG	Your own heightmap PNG/JPG
+Детальный остров	Detailed island
+Готовый пример: 4 × 4 км, 2 м на пиксель, ~20 с	Ready example: 4 × 4 km, 2 m per pixel, ~20 s
+Мир «Кольца»	«Rings» world
+Континент 100 км по ТЗ и карте с доски, ~15 с	A 100 km continent from the design brief and the whiteboard map, ~15 s
+Сетка рисования	Drawing grid
+512 × 512 (быстро)	512 × 512 (fast)
+1024 × 1024 (детально)	1024 × 1024 (detailed)
+2048 × 2048 (крупный мир)	2048 × 2048 (large world)
+4096 × 4096 (огромный мир, медленнее)	4096 × 4096 (huge world, slower)
+Сид	Seed
+Название	Name
+Картинка	Image
+Как читать картинку	How to read the image
+Цветная карта: вода, пустыня, зелень, горы, снег	Color map: water, desert, greenery, mountains, snow
+Карта высот: светлее — выше	Heightmap: lighter is higher
+Чёрный = высота, м	Black = height, m
+Белый = высота, м	White = height, m
+Подойдёт нарисованная карта или концепт из нейросети: синее — вода, оранжевое и жёлтое — пустыня, зелёное — луга и леса, серое и белое — горы и снег. Картинка останется подложкой (кнопка ◩ справа внизу).	A painted map or an AI concept image works: blue is water, orange and yellow are desert, green is meadows and forests, grey and white are mountains and snow. The image stays as an underlay (the ◩ button, bottom right).
+Текущий мир и все его регионы будут заменены. Перед этим можно сохранить проект.	The current world and all its regions will be replaced. You can save the project first.
+Отмена	Cancel
+Создать	Create
+Новый регион	New region
+2048 × 2048 (детальнее, медленнее)	2048 × 2048 (more detailed, slower)
+Сразу размыть эрозией (овраги, русла, осыпи)	Erode right away (gullies, channels, scree)
+Детализация рельефа, м	Relief detail, m
+Пиксель региона	Region pixel
+Рельеф, биомы, реки, дороги и объекты переносятся из мира. Детализация добавляет мелкие холмы и неровности, которых на карте мира не видно.	Relief, biomes, rivers, roads and objects are carried over from the world. Detail adds small hills and bumps that the world map is too coarse to show.
+Создать и открыть	Create and open
+Для движка	For a game engine
+Карта высот, маски биомов, скал и участков, реки, дороги, объекты	Heightmap, biome, rock and plot masks, rivers, roads, objects
+3D-модель рельефа с текстурой (terrain_preview.glb)	3D terrain model with a texture (terrain_preview.glb)
+Разрешение карты высот	Heightmap resolution
+Размер пикселя	Pixel size
+Вся карта в высоком разрешении: бесшовные тайлы для стриминга, с детализацией и эрозией	The whole map in high resolution: seamless tiles for streaming, with detail and erosion
+Тайл (Unity)	Tile (Unity)
+1025 × 1025 — для стриминга	1025 × 1025 — for streaming
+Тайлов по стороне	Tiles per side
+Детали	Detail
+Эрозия	Erosion
+В Unity импортёр Картографа (Tools → Картограф) с галочкой «Стриминг тайлов» положит каждый тайл в свою сцену: в игре грузятся только тайлы вокруг игрока, дальние выгружаются, а на горизонте остаётся лёгкий дальний план всей карты. Так карту можно пройти из края в край, не держа её в памяти целиком. Регионы для этого не нужны — они для отдельных мест с ещё большей детализацией.	In Unity, the Kartograf importer (Tools → Kartograf) with «Stream tiles» checked puts every tile into its own scene: in the game only the tiles around the player are loaded, distant ones are unloaded, and a light far view of the whole map stays on the horizon. That way the map can be crossed from edge to edge without holding all of it in memory. Regions are not needed for this — they are for single places with even more detail.
+Для Terrain Diffusion	For Terrain Diffusion
+Климатические TIFF + скрипты запуска	Climate TIFFs + launch scripts
+Модель	Model
+30 м — игровые миры	30 m — game worlds
+90 м — огромные миры	90 m — huge worlds
+Ячеек по ширине	Cells across
+Насколько строго следовать рисунку (рельеф, t°, сезонность t°, осадки, сезонность осадков)	How strictly to follow the drawing (relief, t°, t° seasonality, precipitation, precipitation seasonality)
+Terrain Diffusion работает крупными ячейками по 7.7 км, поэтому он для карты мира. Регион экспортируется сразу для движка.	Terrain Diffusion works in large cells of 7.7 km, so it is meant for the world map. A region is exported straight for the engine.
+Рельеф для Magna Urbis — генератор городов (PNG 16 бит до 1024 px, с высотами и размером)	Relief for Magna Urbis — the city generator (16-bit PNG up to 1024 px, with heights and size)
+Положить в архив файл проекта (мир и все регионы)	Put the project file into the archive (the world and all regions)
+Закрыть	Close
+Остановить	Stop
+Собрать .zip	Build .zip
+Глубокое море	Deep sea
+Море	Sea
+Мелководье	Shallows
+Низина	Lowland
+Холмы	Hills
+Плато	Plateau
+Горы	Mountains
+Высокие горы	High mountains
+Авто (по климату)	Auto (by climate)
+Ледник	Glacier
+Тундра	Tundra
+Тайга	Taiga
+Смешанный лес	Mixed forest
+Широколиственный лес	Broadleaf forest
+Степь	Steppe
+Средиземноморье	Mediterranean
+Пустыня	Desert
+Саванна	Savanna
+Тропический лес	Rainforest
+Болото	Swamp
+Альпийские луга	Alpine meadows
+Луга	Meadows
+Город	City
+Деревня	Village
+Замок	Castle
+Храм	Temple
+Руины	Ruins
+Пещера	Cave
+Порт	Port
+Башня	Tower
+Лагерь	Camp
+Кольцо	Ring
+Арка	Arch
+Парящий остров	Floating island
+Оазис	Oasis
+Техно-руины	Techno-ruins
+Скальный город	Rock city
+Аванпост	Outpost
+Особое место	Special place
+Вершина	Peak
+Природный ориентир	Natural landmark
+Подпись на карте	Map label
+Кольца и арки	Rings and arches
+Парящие острова	Floating islands
+Города и поселения	Towns and settlements
+Храмы, руины, башни	Temples, ruins, towers
+Дороги	Roads
+Участки	Plots
+Другое	Other
+Лес	Forest
+Долины и море	Valleys and sea
+Умеренный пояс	Temperate belt
+Высокогорье	Highlands
+Своя зона	Custom zone
+Городской квартал	City quarter
+Крепость	Fortress
+Площадь, рынок	Square, market
+Поле	Field
+Карьер	Quarry
+Особое	Special
+км	km
+м	m
+Новый мир	New world
+{0} м · {1}°	{0} m · {1}°
+→ {0} м	→ {0} m
+· ступень {0} м	· step {0} m
+развилка	fork
+приток	tributary
+боковой каньон	side canyon
+рукав	branch
+ответвление	offshoot
+−{0} м · {1}	−{0} m · {1}
+объект	object
+объекта	objects
+объектов	objects
+участок	plot
+участка	plots
+участков	plots
+дорога	road
+дороги	roads
+дорог	roads
+Структуры, предложений: {0}	Structures, proposals: {0}
+структуру	structure
+структуры	structures
+структур	structures
+Генератор предложил {0} {1}: города, дороги и прочие постройки ждут во вкладке «Структуры» и на карту пока не поставлены.	The generator proposed {0} {1}: towns, roads and other buildings are waiting in the «Structures» tab and are not on the map yet.
+Показать на карте	Show on the map
+Добавить	Add
+{0}: на карте	{0}: on the map
+структура	structure
+На карте: {0} {1}	On the map: {0} {1}
+Предложения убраны. Вернуть — Ctrl+Z	Proposals removed. Bring them back — Ctrl+Z
+Рынок	Market
+Церковь	Church
+Собор	Cathedral
+Кафоликон	Katholikon
+Донжон	Keep
+Кастро	Castro
+Цистерна	Cistern
+Мечеть	Mosque
+Соборная мечеть	Congregational mosque
+Касба	Kasbah
+Сук	Souk
+Медресе	Madrasa
+Дворец	Palace
+Монастырь	Monastery
+В файле нет мира Magna Urbis	The file has no Magna Urbis world
+В файле нет плана города	The file has no town plan
+Долины и хребты: {0}%	Valleys and ridges: {0}%
+Днища долин	Valley floors
+Форма острова	Island shape
+Эрозия 1/3, долины	Erosion 1/3, valleys
+Эрозия 2/3, овраги	Erosion 2/3, gullies
+Эрозия 3/3, промоины	Erosion 3/3, rills
+Осыпи	Scree
+Береговые обрывы	Coastal cliffs
+Реки	Rivers
+Пляжи и мелководье	Beaches and shallows
+Места под деревню, крепость, поля	Sites for a village, a fortress, fields
+Застройка	Buildings
+Пирс	Pier
+Двор крепости	Fortress yard
+Поле {0}	Field {0}
+Площадка храма	Temple grounds
+Площадка маяка	Lighthouse grounds
+Трассы дорог	Road routes
+Пик Ветров	Windy Peak
+Грот	Grotto
+Скала Чаек	Gull Rock
+Гавань	Harbour
+Причал	Wharf
+Поля	Fields
+Маяк	Lighthouse
+Руины храма	Temple ruins
+Береговая линия	Coastline
+Эрозия: {0}%	Erosion: {0}%
+ручей	stream
+горная, бурная	mountain, turbulent
+спокойная	calm
+судоходная	navigable
+Картинка прочитана	Image read
+Зелёные земли	Green lands
+Сахир	Sahir
+Мирдан	Mirdan
+Хадра	Hadra
+Зерхан	Zerkhan
+Тамир	Tamir
+Карим	Karim
+Сафар	Safar
+Аль-Нур	Al-Nur
+Басир	Basir
+Ракка	Raqqa
+Мирель	Mirel
+Аквилия	Aquilia
+Санта-Рива	Santa Riva
+Олива	Oliva
+Терранова	Terranova
+Кьяра	Chiara
+Белла-Вита	Bella Vita
+Ровен	Roven
+Кастелло	Castello
+Вилла-Роса	Villa Rosa
+Лючия	Lucia
+Порто-Мар	Porto Mar
+Снежный приют	Snow Refuge
+Орлиное гнездо	Eagle's Nest
+Ледяной перевал	Ice Pass
+Высокий скит	High Hermitage
+Карта прочитана	Map read
+Биомы и зоны	Biomes and zones
+Города, кольца, острова	Towns, rings, islands
+Лазурия	Lazuria
+Кассар	Kassar
+Беллара	Bellara
+Тирена	Tirena
+Эстра	Estra
+Вальдор	Valdor
+Монтеверде	Monteverde
+Водопадная	Waterfall Town
+Храм Песков	Temple of the Sands
+Горный храм	Mountain Temple
+Храм в долине	Valley Temple
+Сердце массива	Heart of the Massif
+Ледяная машина	Ice Machine
+Заросший порт	Overgrown Port
+Стены предтеч	Walls of the Forerunners
+Циклопическая стена	Cyclopean Wall
+Великое кольцо	Great Ring
+Зелёное кольцо	Green Ring
+Оазис {0}	Oasis {0}
+Обломок кольца	Ring Fragment
+Врата предтеч	Gate of the Forerunners
+Расколотое кольцо	Broken Ring
+Утонувшее кольцо	Sunken Ring
+Небесная цитадель	Sky Citadel
+Висячие сады	Hanging Gardens
+Осколок	Shard
+Зелёный утёс	Green Bluff
+Верхний город	Upper Town
+Остров водопадов	Isle of Waterfalls
+Страж залива	Guardian of the Bay
+Пустой остров	Empty Isle
+Караванные пути	Caravan routes
+Аванпост {0}	Outpost {0}
+Стартовый каньон	Starting Canyon
+Город в скале	City in the Rock
+Долина водопадов	Valley of Waterfalls
+Лазурный залив	Azure Bay
+Виноградные холмы	Vineyard Hills
+Небесный архипелаг	Sky Archipelago
+Регион · {0}	Region · {0}
+Капель: {0} тыс. из {1} тыс.	Droplets: {0}k of {1}k
+Осыпи…	Scree…
+Готово. Отменить — Ctrl+Z.	Done. Undo — Ctrl+Z.
+Дельта строится там, где река впадает в море или озеро: доведите реку до воды	A delta is built where a river flows into a sea or a lake: bring the river down to the water
+Перед устьем слишком мало открытой воды для дельты	There is too little open water in front of the mouth for a delta
+устье	mouth
+устья	mouths
+устьев	mouths
+протока	channel
+протоки	channels
+проток	channels
+Дельта: {0} {1}, {2} {3}, веер {4}	Delta: {0} {1}, {2} {3}, fan {4}
+Целевая высота: {0} м	Target height: {0} m
+Регион {0}	Region {0}
+Участок {0} × {1}, левый верхний угол в {2} от западного и {3} от северного края мира.	Area {0} × {1}, top-left corner {2} from the west and {3} from the north edge of the world.
+см	cm
+Регион «{0}»: {1} в поперечнике, {2} м на пиксель. Здесь удобно рисовать обрывы (C), террасы (T) и участки под города (P). Вернуться к карте мира — кнопка «← Мир».	Region «{0}»: {1} across, {2} m per pixel. This is a good place for cliffs (C), terraces (T) and town plots (P). Back to the world map — the «← World» button.
+Поднять / опустить	Raise / lower
+Выровнять до высоты	Flatten to height
+Сгладить	Smooth
+Неровность	Roughness
+Террасы	Terraces
+Обрыв	Cliff
+Каньон	Canyon
+Зона	Zone
+Участок	Plot
+Дорога	Road
+Объект	Object
+Удалить	Delete
+Регион	Region
+Сдвиг карты	Pan the map
+Суша	Land
+Вода	Water
+Хребет	Ridge
+Долина	Valley
+Ущелье, каньон	Gorge, canyon
+Метка	Marker
+Ластик	Eraser
+Инструменты: природа	Tools: nature
+Инструменты: структуры	Tools: structures
+Размер	Size
+Сила	Strength
+Тип местности	Terrain type
+{0}{1} м	{0}{1} m
+Кисть плавно приводит высоту к выбранному типу. Начните с суши и моря, потом добавьте горы.	The brush gradually brings the height to the chosen type. Start with land and sea, then add mountains.
+Естественная форма: отроги, седловины, долины	Natural shape: spurs, saddles, valleys
+Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. Правая кнопка (или Alt) опускает. В центре кисти примерно {0} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Доводка эрозией»). Точную высоту удобнее ставить «Выровнять до высоты» (F).	Hold the button in place — the mountain grows while you hold it; drag — you get a ridge. The right button (or Alt) lowers. At the brush centre it is about {0} m per stroke. With «Natural shape» the mountain grows unevenly, and when you release the button, rivers carve valleys and spurs into it (needs «Erosion touch-up»). An exact height is easier to set with «Flatten to height» (F).
+Щёлкните по карте, чтобы взять высоту точки	Click the map to pick the height of a point
+Взять с карты	Pick from the map
+Край	Edge
+мягкий	soft
+средний	medium
+резкий	sharp
+Что делать с рельефом	What to do with the relief
+Поднять и срезать	Raise and cut
+Только поднять	Raise only
+Только срезать	Cut only
+Кисть приводит рельеф к заданной высоте: плато, полка на склоне, ровная долина, площадка под город. Оранжевый пунктир на карте — где эта высота проходит сейчас, то есть край будущего плато. Alt+щелчок — взять высоту точки.	The brush brings the relief to the given height: a plateau, a shelf on a slope, a flat valley, a pad for a town. The orange dashed line on the map is where this height runs now, i.e. the edge of the future plateau. Alt+click — pick the height of a point.
+Щёлкните по карте — возьму высоту этой точки	Click the map — I will take the height of that point
+Сглаживает резкие перепады и швы между мазками.	Smooths sharp drops and seams between strokes.
+Добавляет мелкие неровности, чтобы рельеф не выглядел пластиковым.	Adds small bumps so the relief does not look like plastic.
+Капли	Droplets
+Размыв	Wash-out
+Осыпи на крутых склонах	Scree on steep slopes
+Размыть всю карту	Erode the whole map
+Долины рек	River valleys
+мягкие	soft
+глубокие	deep
+ущелья	gorges
+Прорезать речные долины	Carve river valleys
+Реки режут долины…	Rivers are carving valleys…
+Капли дождя стекают по склонам, прорезают овраги и русла, а внизу откладывают осадок. Кистью — на выбранном месте, кнопкой — по всей карте. «Прорезать речные долины» работает крупнее: реки всей карты врезаются в горы сетью долин, между ними встают отроги, у выхода на равнину — ущелья.	Raindrops run down the slopes, cut gullies and channels, and drop sediment below. With the brush — at the chosen spot, with the button — over the whole map. «Carve river valleys» works at a larger scale: the rivers of the whole map cut a network of valleys into the mountains, spurs rise between them, and gorges form where they leave for the plain.
+Ступень	Step
+Уступ	Riser
+отвесный	vertical
+крутой	steep
+пологий	gentle
+Пиксель здесь {0}: мелкие ступени лучше делать на сетке крупнее или в регионе.	A pixel here is {0}: small steps are better made on a finer grid or in a region.
+Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы. Кромки уступов встают на высоты, кратные ступени ({0}, {1}, {2} м…), — оранжевые линии на карте показывают, где они пройдут.{3}	Turns a slope into steps: rock steps, shelves on a mountain, terraced fields. The step edges sit at heights that are multiples of the step ({0}, {1}, {2} m…) — the orange lines on the map show where they will run.{3}
+Как сделать перепад	How to make the drop
+Поднять верх	Raise the top
+Опустить низ	Lower the bottom
+Перепад	Drop
+Полки	Ledges
+нет	none
+Склон	Slope
+Верх	Top
+Где верх обрыва	Which side is the top of the cliff
+Верх слева	Top on the left
+Верх справа	Top on the right
+— стена будет шириной в пиксель; для скал крупным планом поднимите сетку или откройте регион	— the wall will be one pixel wide; for close-up cliffs raise the grid or open a region
+Рисуйте кромку обрыва щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз, в сторону низа. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним — например, сброс к морю. Обрыв строится как настоящий уступ (Бук-Клиффс в Юте, края лавовых плато в Грузии): сверху отвесный бронирующий слой, ниже склон и осыпь у подножия; кромка идёт бухтами и мысами, а в стену врезаются короткие каньоны с цирками — их тем больше, чем выше «Неровность». «Склон» — ширина стены: 1–5 м — скала, 20+ м — крутой откос; «Полки» — сколько твёрдых пластов, они идут ровно по высоте. «Верх» — как далеко тянется изменённая площадка. Пиксель здесь {0}{1}.	Draw the cliff edge with clicks or by dragging; double-click or Enter — build. The ticks on the line point down, toward the lower side. «Raise the top» lifts the ground above the cliff, «Lower the bottom» drops the ground below it — for example, a scarp down to the sea. The cliff is built like a real escarpment (the Book Cliffs in Utah, the edges of the lava plateaus in Georgia): a sheer caprock on top, a slope and scree at the foot below; the edge runs in bays and headlands, and short canyons with cirques cut into the wall — the higher «Roughness», the more of them. «Slope» is the width of the wall: 1–5 m — a rock face, 20+ m — a steep bank; «Ledges» — how many hard beds there are, they run level. «Top» — how far the changed ground reaches. A pixel here is {0}{1}.
+Глубина	Depth
+Ширина	Width
+Дно	Floor
+Уступы	Benches
+Пустить реку по дну	Run a river along the floor
+Сейчас ширина меньше 5 пикселей (пиксель {0}) — каньон выйдет канавой: сделайте его шире или поднимите сетку.	The width is now under 5 pixels (pixel {0}) — the canyon will come out as a ditch: make it wider or raise the grid.
+Ставьте точки или ведите мышью — линия сама сгладится в плавные повороты. Начните или закончите у существующего каньона или реки (появится кружок) — получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного, без ступени и ямы. Двойной щелчок или Enter — прорезать. Дно только понижается по ходу каньона, поэтому вода из него вытекает, а через хребет он прорежет проход. Каньон петляет, как река, которая его прорезала, в него впадают боковые каньоны с цирками в верховьях (больше при «Неровности»). Стены — слои породы: «Уступы» 0 — отвесная кромка над осыпным склоном, как у каньонов на лавовых плато Грузии (Дашбаши, Кура у Вардзии); 2 и больше — чередование скал и полок с широкой террасой посередине, как в Каньонлендс (Юта). Полки идут ровно по высоте. «Ширина» — по верху, «Дно» — ровная часть внизу.{0}	Place points or drag — the line smooths itself into gentle bends. Start or end at an existing canyon or river (a ring appears) — you get a fork: a side canyon whose floor meets the main floor exactly, with no step and no pit. Double-click or Enter — carve. The floor only goes down along the canyon, so water drains out of it, and it will cut a pass through a ridge. The canyon winds like the river that carved it, and side canyons with cirques at their heads join it (more with «Roughness»). The walls are rock beds: «Benches» 0 — a sheer rim above a scree slope, like the canyons on the lava plateaus of Georgia (Dashbashi, the Kura at Vardzia); 2 and more — alternating cliffs and ledges with a wide terrace in the middle, as in Canyonlands (Utah). Ledges run level. «Width» is measured at the top, «Floor» is the flat part at the bottom.{0}
+Доводка эрозией после правки	Erosion touch-up after an edit
+Доводка	Touch-up
+Когда отпускаете кнопку, по изменённому месту проходит дождь: промоины на склонах, осыпи у подножий, швы между мазками сглаживаются. Отменяется вместе с правкой (Ctrl+Z).	When you release the button, rain passes over the edited spot: rills on the slopes, scree at the foot, seams between strokes smoothed out. Undone together with the edit (Ctrl+Z).
+{0}° · {1} мм	{0}° · {1} mm
+Переход	Transition
+Биом задаёт климат для генерации рельефа и маску растительности. «Авто» стирает нарисованный биом. «Переход» — ширина полосы, где один биом перетекает в другой (на карте и в масках для движка); «авто» — около {0}. Резкая граница — меньше пикселя ({1}).	A biome sets the climate for relief generation and the vegetation mask. «Auto» erases the painted biome. «Transition» is the width of the band where one biome blends into another (on the map and in the engine masks); «auto» is about {0}. A hard border is less than a pixel ({1}).
+Тип участка	Plot type
+Выровнять рельеф под участком	Level the ground under the plot
+Резкий край (подпорная стена)	Hard edge (retaining wall)
+Откос	Embankment
+Обведите участок щелчками; двойной щелчок, Enter или щелчок по первой точке замыкает контур. Площадка встаёт на среднюю высоту участка, вокруг — плавный откос.	Outline the plot with clicks; double-click, Enter or a click on the first point closes the outline. The pad sits at the plot's average height, with a gentle embankment around it.
+Тип зоны	Zone type
+Покрасить биом зоны внутри контура	Paint the zone's biome inside the outline
+Обведите зону щелчками, как участок; двойной щелчок или Enter замыкает контур. Зоны — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.	Outline a zone with clicks, like a plot; double-click or Enter closes the outline. Zones are climate belts and region borders: on the map a dashed outline with a name, in the export the zones_mask.png mask and outlines in world.json.
+Открыть этот квадрат как детальный регион	Open this square as a detailed region
+Название зоны	Zone name
+Удалить зону	Delete zone
+Приток и рукав — по ширине главной реки	Tributaries and branches — sized by the main river
+Авто: по ширине и уклону	Auto: by width and gradient
+Ручей	Stream
+Горная, бурная	Mountain, turbulent
+Спокойная	Calm
+Судоходная	Navigable
+Тип	Type
+Извилистость	Meandering
+как нарисовано	as drawn
+плавные изгибы	gentle bends
+меандры	meanders
+Дельта	Delta
+Веер дельты	Delta fan
+Врезать русло в рельеф	Carve the channel into the relief
+Дельта у последней реки	Delta at the last river
+Ставьте точки щелчками или ведите мышью — линия сама сглаживается в плавные повороты. Начните или закончите у существующей реки (появится кружок) — получится развилка: приток, если новая река течёт в неё, или рукав, если вытекает; направление определяется по высоте, рисовать можно с любого конца. Так строится целая сеть: главная река, притоки, притоки притоков. «Дельта» — у устья в море или озере река намоет веер низкой земли и ветвится на протоки, которые снова делятся, до заданного числа устьев; «Веер» — насколько дельта выдвинется в воду. Дельту можно добавить и к уже нарисованной реке кнопкой «Дельта у последней реки». Двойной щелчок или Enter — закончить, Esc — отменить, Ctrl+Z — убрать последнюю реку.	Place points with clicks or drag — the line smooths itself into gentle bends. Start or end at an existing river (a ring appears) — you get a fork: a tributary if the new river flows into it, or a branch if it flows out; the direction is found from the heights, so you can draw from either end. That is how a whole network is built: the main river, tributaries, tributaries of tributaries. «Delta» — at a mouth into a sea or lake the river builds a fan of low land and splits into channels that split again, up to the chosen number of mouths; «Fan» — how far the delta pushes out into the water. A delta can also be added to a river already drawn with the «Delta at the last river» button. Double-click or Enter — finish, Esc — cancel, Ctrl+Z — remove the last river.
+Врезать полотно в склон	Cut the roadbed into the slope
+— на этом масштабе незаметно, работает в регионе	— not noticeable at this scale, works in a region
+Щелчки по точкам или ведение мышью. Двойной щелчок или Enter — закончить. Полотно выравнивается вдоль дороги (выемки и насыпи){0}.	Clicks at points or dragging. Double-click or Enter — finish. The roadbed is levelled along the road (cuts and fills){0}.
+Тип объекта	Object type
+Диаметр	Diameter
+Толщина	Thickness
+Направление	Direction
+Наклон	Tilt
+Целая дуга	Arc left
+В земле	Buried
+Над землёй	Above ground
+Наверху	On top
+Водопад с края	Waterfall off the edge
+Направление — куда смотрит плоскость кольца (0° — с севера на юг). «Целая дуга» — сколько от кольца уцелело, «В земле» — насколько оно ушло в грунт. В 3D кольцо видно сразу.	Direction — where the plane of the ring faces (0° — north to south). «Arc left» — how much of the ring survives, «Buried» — how deep it has sunk into the ground. In 3D the ring is visible right away.
+Остров рисуется на карте тенью нужного размера, в 3D — висит на заданной высоте над рельефом.	The island is drawn on the map as a shadow of the right size; in 3D it hangs at the given height above the relief.
+Размер — площадь, которую займёт объект: в движке под неё отводится место.	Size is the area the object takes: the engine reserves that space for it.
+Удалить объект	Delete object
+Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — во вкладке «Структуры».	Natural places are here: caves, oases, peaks. Towns, rings and ruins are in the «Structures» tab.
+Щелчок по пунктирному предложению ставит именно его.	A click on a dashed proposal places exactly that one.
+Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.{0}	A click on the map places an object. A click on an object selects it, dragging moves it.{0}
+Щелчок по реке, обрыву, зоне или природному объекту удаляет его.	A click on a river, cliff, zone or natural object deletes it.
+Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).	A click on a road, plot, object or a building of an imported town deletes it (a town — as a whole).
+{0} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.	{0} The relief they changed stays — that is what Ctrl+Z is for.
+Протяните квадрат по карте мира — откроется детальная карта этого участка. Щелчок по готовому региону открывает его. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.	Drag a square on the world map — a detailed map of that area opens. A click on an existing region opens it. Good sizes: 1–4 km for a town with its surroundings, 5–10 km for a valley.
+Перетаскивайте карту. В любом инструменте сдвиг работает с зажатым пробелом или средней кнопкой.	Drag the map. In any tool, panning works with Space held or with the middle button.
+Рек {0} · обрывов {1} · зон {2} · природных мест {3}	Rivers {0} · cliffs {1} · zones {2} · natural places {3}
+· городов {0}	· towns {0}
+Объектов {0} · дорог {1} · участков {2}{3}	Objects {0} · roads {1} · plots {2}{3}
+Снега	Snow
+Озеро	Lake
+Подпись	Label
+Высокие, снег	High, snowy
+Суша: {0} · вода: {1} · областей {2} · мест {3} · хребтов {4} · долин {5} · ущелий {6} · рек {7} · дорог {8}	Land: {0} · water: {1} · areas {2} · places {3} · ridges {4} · valleys {5} · gorges {6} · rivers {7} · roads {8}
+Сначала обведите сушу: инструмент «Суша» (L)	First outline the land: the «Land» tool (L)
+Обведите сушу от руки — инструмент «Суша» (L)	Outline the land by hand — the «Land» tool (L)
+Эскиз	Sketch
+Обведите сушу от руки, одним движением, контур замкнётся сам. Острова — отдельными обводками. Берег не нужно рисовать аккуратно: генератор сам сделает его изрезанным.	Outline the land by hand in one stroke, the outline closes itself. Islands — as separate outlines. The coast does not need to be neat: the generator makes it ragged by itself.
+Обводка вырезает воду из суши: заливы, проливы, внутренние моря. Для небольших озёр удобнее метка «Озеро».	An outline cuts water out of the land: bays, straits, inland seas. For small lakes the «Lake» marker is handier.
+Высота хребта	Ridge height
+например, Драконий хребет	e.g. Dragon Ridge
+Проведите линию хребта. Горы встанут вдоль неё, высокие — со снегом на гребне.	Draw the line of a ridge. Mountains will rise along it, the high ones with snow on the crest.
+Река по дну	River along the floor
+например, Алазанская долина	e.g. Alazani Valley
+например, Дарьяльское ущелье	e.g. Darial Gorge
+Широкая долина с ровным дном — между хребтами (как Алазанская) или поперёк гор. Дно опускается примерно до трети высоты окрестностей и понижается к нижнему концу линии, по нему течёт река.	A wide valley with a flat floor — between ridges (like the Alazani) or across the mountains. The floor drops to about a third of the surrounding height and descends toward the lower end of the line, with a river along it.
+Узкое глубокое ущелье с отвесными стенами — где река прорезает хребет (Дарьяльское, Боржомское), или каньон в плато (Мартвили, Окаце). Глубина — около половины высоты окрестных гор, на равнине — десятки метров. Дно понижается к нижнему концу.	A narrow deep gorge with sheer walls — where a river cuts through a ridge (Darial, Borjomi), or a canyon in a plateau (Martvili, Okatse). The depth is about half the height of the surrounding mountains, on a plain — tens of metres. The floor descends toward the lower end.
+Области	Areas
+Область	Area
+Места	Places
+Место	Place
+Аа	Aa
+Удалить метку	Delete marker
+Новая метка	New marker
+Метка выбрана: тип, подпись и размер меняются здесь, перетаскивание двигает её.	Marker selected: its type, label and size are changed here, dragging moves it.
+Щелчок ставит метку. Для областей протяните — так задаётся размер.	A click places a marker. For areas, drag — that sets the size.
+{0} Подпись необязательна: без неё на модели останется просто лес или горы, с ней — зона с этим названием.	{0} The label is optional: without it the model will just have a forest or mountains, with it — a zone with that name.
+Ведите от истока к устью или наоборот — направление определится по рельефу. Русло врежется в склоны и дойдёт до моря. Если рек нет совсем, генератор проложит их сам.	Draw from the source to the mouth or the other way — the direction is found from the relief. The channel will cut into the slopes and reach the sea. If there are no rivers at all, the generator lays them out itself.
+Дорога из эскиза попадёт на модель как есть. Без дорог можно обойтись — их удобнее вести по готовому рельефу во вкладке «Структуры».	A road from the sketch goes onto the model as is. You can do without roads — they are easier to lay on the finished relief in the «Structures» tab.
+Щелчок удаляет метку, линию или контур суши под курсором. Ctrl+Z возвращает.	A click deletes the marker, line or land outline under the cursor. Ctrl+Z brings it back.
+Перетаскивайте лист. Колесо — масштаб.	Drag the sheet. Wheel — zoom.
+Дальше: карта точек →	Next: point map →
+На карте точек видно, как генератор понял эскиз: цвета областей и все метки точками. Там же всё правится.	The point map shows how the generator understood the sketch: area colors and all markers as points. Everything can be fixed there too.
+Как читать эскиз	How to read the sketch
+Изрезанность берега	Coast raggedness
+Высота гор	Mountain height
+Ширина гор	Mountain width
+узкий хребет	narrow ridge
+средняя	medium
+широкий массив	wide massif
+горная страна	mountain country
+Густота рек	River density
+только крупные	only large ones
+обычная	normal
+густая	dense
+каждый ручей	every stream
+узкие	narrow
+средние	medium
+широкие	wide
+очень широкие	very wide
+Широкая горная страна, густая сеть долин с ровными днищами, острые гребни	A wide mountain country, a dense network of flat-floored valleys, sharp crests
+Как Кавказ	Like the Caucasus
+Рельеф выращивают реки: каждый склон стекает в ручей, ручьи — в долины, между ними встают отроги и седловины, как на настоящей топокарте. «Ширина гор» — насколько далеко от гребня тянутся горы и как длинны долины (на карте точек — коричневатый ореол). «Днища долин» — ширина ровных полос вдоль рек, где встают сёла и поля. «Густота рек» — с какого размера бассейна ручей попадает на карту; нарисованные реки дают имя и ширину тем, по которым течёт вода.	The relief is grown by rivers: every slope drains into a stream, streams into valleys, with spurs and saddles between them, as on a real topographic map. «Mountain width» — how far the mountains reach from the crest and how long the valleys are (a brownish halo on the point map). «Valley floors» — the width of the flat strips along rivers where villages and fields go. «River density» — the basin size from which a stream appears on the map; drawn rivers give their name and width to the ones the water follows.
+Горы шире, днища долин шире, вершины чуть выше	Wider mountains, wider valley floors, slightly higher peaks
+← Эскиз	← Sketch
+Построить модель	Build the model
+Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около {0} с. Эскиз сохранится, к нему можно вернуться и пересобрать.	Model: relief with erosion and river valleys, rivers, biomes, places and zones with your labels, about {0} s. The sketch is kept, you can come back to it and rebuild.
+Эскиз прочитан	Sketch read
+Биомы и места	Biomes and places
+В эскизе нет суши	The sketch has no land
+Модель по эскизу	Model from the sketch
+Не получилось построить модель:	Could not build the model:
+Модель построена	Model built
+Модель построена по эскизу. Рельеф выращен реками: хребты с отрогами и седловинами, долины с ровными днищами. Реки — сеть от ручьёв в горах до устьев у моря и озёр: горные бурные, спокойные, широкие судоходные (тип и ширина — в «Под курсором»). Биомы, места и зоны — с вашими подписями. Где ставить сёла и города — галочка «Ровные места» справа вверху (зелёное — до 6°). Дальше — как с любой картой: правьте кистями, открывайте регионы, смотрите в 3D. «✎ Вернуться к эскизу» над инструментами вернёт карту точек; пересборка заменит рельеф (Ctrl+Z отменяет).	The model is built from the sketch. The relief is grown by rivers: ridges with spurs and saddles, valleys with flat floors. The rivers form a network from mountain streams to mouths at seas and lakes: mountain torrents, calm rivers, wide navigable ones (type and width — under «Under the cursor»). Biomes, places and zones carry your labels. Where to put villages and towns — the «Flat ground» checkbox at the top right (green — up to 6°). From here on it is like any map: edit with brushes, open regions, look at it in 3D. «✎ Back to the sketch» above the tools brings back the point map; rebuilding replaces the relief (Ctrl+Z undoes it).
+Эскиз: рисуйте как на салфетке. «Суша» (L) — обвести материк и острова, «Хребет» (G) — провести горы, «Метка» (M) — отметить лес, пустыню, болото, города, «Река» (R) — реку. Подписи — по желанию. Потом «Дальше: карта точек» и «Построить модель».	Sketch: draw as on a napkin. «Land» (L) — outline the continent and islands, «Ridge» (G) — draw mountains, «Marker» (M) — mark forest, desert, swamp, towns, «River» (R) — a river. Labels are optional. Then «Next: point map» and «Build the model».
+Грузия — эскиз	Georgia — sketch
+Большой Кавказ	Greater Caucasus
+Сванетский хребет	Svaneti Range
+Лихский хребет	Likhi Range
+Месхетский хребет	Meskheti Range
+Триалетский хребет	Trialeti Range
+Гомборский хребет	Gombori Range
+Понтийские горы	Pontic Mountains
+Алазанская долина	Alazani Valley
+Дарьяльское ущелье	Darial Gorge
+Боржомское ущелье	Borjomi Gorge
+Ингурское ущелье	Enguri Gorge
+Мартвили	Martvili
+Дашбаши	Dashbashi
+Риони	Rioni
+Ингури	Enguri
+Кура	Kura
+Арагви	Aragvi
+Терек	Terek
+Иори	Iori
+Чорохи	Chorokhi
+Колхидская низменность	Colchis Lowland
+Имеретия	Imereti
+Шида-Картли	Shida Kartli
+Джавахетское нагорье	Javakheti Plateau
+Паравани	Paravani
+Карсское плато	Kars Plateau
+Армянское нагорье	Armenian Highlands
+Севан	Sevan
+Вашловани	Vashlovani
+Иорское плоскогорье	Iori Plateau
+Тбилиси	Tbilisi
+Кутаиси	Kutaisi
+Батуми	Batumi
+Поти	Poti
+Сухуми	Sukhumi
+Гори	Gori
+Телави	Telavi
+Зугдиди	Zugdidi
+Местиа	Mestia
+Ушгули	Ushguli
+Степанцминда	Stepantsminda
+Боржоми	Borjomi
+Ахалцихе	Akhaltsikhe
+Мцхета	Mtskheta
+Гергети	Gergeti
+Вардзия	Vardzia
+Уплисцихе	Uplistsikhe
+Сигнахи	Sighnaghi
+Ананури	Ananuri
+Казбек	Kazbek
+Шхара	Shkhara
+Ушба	Ushba
+Эльбрус	Elbrus
+Чёрное море	Black Sea
+Пример эскиза: Грузия и соседи, 480 км. Хребты, долины (бледные полосы), ущелья (линии со штрихами), нагорья, реки и города — всё правится. «Дальше: карта точек» → «Построить модель». Предгорья и речные долины — ползунки на втором шаге.	A sample sketch: Georgia and its neighbours, 480 km. Ridges, valleys (pale bands), gorges (hatched lines), highlands, rivers and towns — everything is editable. «Next: point map» → «Build the model». Foothills and river valleys — the sliders on the second step.
+Подождите, идёт эрозия	Please wait, erosion is running
+Структуры скрыты — включите «Показывать структуры на карте»	Structures are hidden — turn on «Show structures on the map»
+Слишком маленький участок — нужно хотя бы 100 м	The area is too small — it needs at least 100 m
+{0} м	{0} m
+· скала	· rock
+вода	water
+(авто)	(auto)
+река	river
+· бассейн {0} км²	· basin {0} km²
+авто ≈	auto ≈
+Ширина региона, км	Region width, km
+Пиксель {0}. Регион вырезан из мира «{1}»: смещение {2} на восток и {3} на юг от северо-западного угла. Размер и климат задаются миром.	Pixel {0}. The region is cut out of the world «{1}»: offset {2} east and {3} south of the north-west corner. Size and climate come from the world.
+Один пиксель ≈ {0}. Широта задаёт климат для биома «Авто».	One pixel ≈ {0}. Latitude sets the climate for the «Auto» biome.
+Сетка ×2: {0} × {1}	Grid ×2: {0} × {1}
+Удвоить разрешение карты: {0} → {1} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.	Double the map resolution: {0} → {1} per pixel. The relief gets small details and erosion, objects stay in place.
+{0} · {1}² · {2}/пикс	{0} · {1}² · {2}/px
+Точно?	Sure?
+Без названия	Untitled
+Сначала постройте модель — шаг 3	Build the model first — step 3
+нет THREE	no THREE
+библиотека three.js не загрузилась	the three.js library did not load
+Перетаскивание — вращать, колёсико — масштаб	Drag — rotate, wheel — zoom
+Не удалось открыть 3D:	Could not open 3D:
+. Проверьте интернет и попробуйте ещё раз.	. Check your internet connection and try again.
+{0} × {1}, высоты {2}…{3} м, сетка {4}×{5}.	{0} × {1}, heights {2}…{3} m, grid {4}×{5}.
+Перекрашиваю…	Recoloring…
+Неподдерживаемый размер сетки	Unsupported grid size
+Файл повреждён	The file is damaged
+Это не файл проекта Картографа	This is not a Kartograf project file
+Регион мира «{0}»: {1} × {2}, левый верхний угол в {3} м на восток и {4} м на юг от северо-западного угла мира.	World region «{0}»: {1} × {2}, top-left corner {3} m east and {4} m south of the world's north-west corner.
+Ширина мира: {0} км.	World width: {0} km.
+Это уменьшенный обзор того же рельефа; маски ниже — в его разрешении.	This is a reduced overview of the same relief; the masks below are at its resolution.
+4. Чтобы тайл встал на своё место в мире, поставьте Terrain в X = {0}, Z = −{1} (ось Z Unity смотрит на север).	4. To put the tile in its place in the world, set the Terrain at X = {0}, Z = −{1} (Unity's Z axis points north).
+Детализация и эрозия: {0}×{1} точек…	Detail and erosion: {0}×{1} points…
+Детализация и эрозия: {0}% · осталось ≈ {1}	Detail and erosion: {0}% · about {1} left
+Карта высот	Heightmap
+Маска скал…	Rock mask…
+Природная покраска…	Natural coloring…
+Маски биомов и участков…	Biome and plot masks…
+Реки и дороги…	Rivers and roads…
+3D-модель рельефа…	3D terrain model…
+Климатические TIFF…	Climate TIFFs…
+Рельеф для Magna Urbis…	Relief for Magna Urbis…
+Упаковка…	Packing…
+Детализация…	Detail…
+Детализация: {0}%	Detail: {0}%
+Сетка {0} × {1}: {2} на пиксель	Grid {0} × {1}: {2} per pixel
+Не удалось:	Failed:
+Скачивание недоступно в этом окне. Откройте страницу в Claude.	Downloading is not available in this window. Open the page in Claude.
+Файл передан	File handed over
+Сохранено:	Saved:
+Сохранение отменено	Saving cancelled
+Окно сохранения уже открыто — подтвердите его	The save window is already open — confirm it
+Файл слишком большой. Уменьшите разрешение экспорта.	The file is too big. Lower the export resolution.
+Не удалось сохранить файл	Could not save the file
+Выберите картинку	Choose an image
+Не удалось прочитать картинку	Could not read the image
+Карта создана	Map created
+Создаю регион 2048×2048 — это займёт несколько секунд…	Creating a 2048×2048 region — this will take a few seconds…
+Создаю регион…	Creating the region…
+Регион создан	Region created
+ГБ	GB
+МБ	MB
+с	s
+мин	min
+ч	h
+{0} × {1} — {2} на точку	{0} × {1} — {2} per point
+тайл	tile
+тайла	tiles
+тайлов	tiles
+Итог {0} × {1} точек, {2} на точку (в {3} раза подробнее карты), {4} {5} {6}². Архив ≈ {7}, сборка ≈ {8}.	Result {0} × {1} points, {2} per point ({3} times more detailed than the map), {4} {5} {6}². Archive ≈ {7}, build ≈ {8}.
+Архив больше 1,8 ГБ: распакуйте его и укажите импортёру папку.	The archive is over 1.8 GB: unpack it and point the importer at the folder.
+Детали и эрозия видны в редакторе при сильном приближении — так же они лягут в экспорт.	Detail and erosion are visible in the editor when zoomed in close — that is how they go into the export.
+Ячейка ≈ {0} км. На выходе ≈ {1}×{2} px по {3} м (≈ {4} км). Для вашего мира реалистично {5} ячеек.	Cell ≈ {0} km. The output is ≈ {1}×{2} px at {3} m (≈ {4} km). For your world, {5} cells is realistic.
+Экспорт региона «{0}»	Export of region «{0}»
+Экспорт мира	World export
+Отметьте хотя бы один пункт.	Tick at least one item.
+Строгость: нужно 5 положительных чисел через запятую.	Strictness: 5 positive numbers separated by commas are needed.
+Готово: {0} файлов, {1}.	Done: {0} files, {1}.
+Сборка остановлена.	Build stopped.
+Ошибка экспорта:	Export error:
+Останавливаю…	Stopping…
+Открыть проект Картографа или город из Magna Urbis (JSON)	Open a Kartograf project or a town from Magna Urbis (JSON)
+— карта города {0} не совпала с этой, поставил в центр в натуральную величину	— the town map {0} did not match this one, placed it in the centre at full scale
+Город из Magna Urbis: {0} зданий{1}	Town from Magna Urbis: {0} buildings{1}
+Проект открыт	Project opened
+Не удалось открыть файл	Could not open the file
+Пример: остров	Example: island
+Самтави	Samtavi
+Ахали	Akhali
+Цихе	Tsikhe
+Старый город	Old Town
+Джвари	Jvari
+Остров, 2 м	Island, 2 m
+Остров Ветров	Isle of Winds
+Остров:	Island:
+начинаю	starting
+Остров готов	Island ready
+Остров Ветров: 4 × 4 км, сетка 2048 (≈2 м на пиксель). Рельеф размыт эрозией в три прохода, по северному берегу и мысу обрывы, реки проложены по рельефу. Постройки на карту не поставлены: гавань с причалом, крепость, маяк, руины, поля и дороги ждут во вкладке «Структуры» — добавьте то, что нужно. Откройте «3D», чтобы рассмотреть вблизи.	Isle of Winds: 4 × 4 km, grid 2048 (≈2 m per pixel). The relief is eroded in three passes, there are cliffs along the north shore and the cape, rivers follow the relief. Buildings are not on the map: a harbour with a wharf, a fortress, a lighthouse, ruins, fields and roads are waiting in the «Structures» tab — add what you need. Open «3D» to look up close.
+Мир «Кольца»: читаю карту…	«Rings» world: reading the map…
+Кольца	Rings
+Мир «Кольца» готов	«Rings» world ready
+Мир «Кольца»: 100 × 100 км по карте с доски. На карте только природа: пустыня со столовыми горами и оазисами на западе, хребет со снегами на севере, лазурный залив в центре, долины и умеренный пояс на востоке и юге. Кольца, парящие острова, города, храмы и караванные пути ждут во вкладке «Структуры». Пунктирные квадраты — шесть игровых регионов из ТЗ (инструмент «Зона», кнопка «Регион»). Кнопка ◩ справа внизу кладёт исходную карту поверх.	«Rings» world: 100 × 100 km from the whiteboard map. Only nature is on the map: a desert with mesas and oases in the west, a snowy ridge in the north, an azure bay in the centre, valleys and a temperate belt in the east and south. Rings, floating islands, towns, temples and caravan routes are waiting in the «Structures» tab. The dashed squares are the six game regions from the brief (the «Zone» tool, «Region» button). The ◩ button at the bottom right lays the source map over the top.
+Читаю картинку…	Reading the image…
+Карта из картинки	Map from an image
+Карта создана из картинки	Map created from the image
+Это пример острова. Рисуйте поверх или начните новую карту. Вкладка «Природа» — рельеф, реки, биомы; «Структуры» — города, дороги, участки (там же места, которые предложил генератор). Для скал и городских кварталов выделите регион инструментом «Регион» (M) — откроется детальная карта участка. Готовый детальный остров для игры: «Новая карта» → «Детальный остров».	This is a sample island. Draw over it or start a new map. The «Nature» tab — relief, rivers, biomes; «Structures» — towns, roads, plots (also the places proposed by the generator). For cliffs and town quarters select a region with the «Region» tool (M) — a detailed map of the area opens. A ready detailed island for a game: «New map» → «Detailed island».
+Квартал	Quarter
+Русский	Русский
+Гайд (F1)	Guide (F1)
+Гайд	Guide
+Настройки: язык и стиль карты	Settings: language and map style
+Настройки	Settings
+Как пользоваться этим инструментом	How to use this tool
+Справка по инструменту	Help for the tool
+Язык интерфейса	Interface language
+Стиль карты	Map style
+Стиль — под какую игру делается карта. Он меняет вид карты в редакторе, цвета земли и воды, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.	A style is the kind of game the map is made for. It changes how the map looks in the editor and the colours of ground and water, and in the export — the ground textures, trees, buildings, water, sky and light for the engine. The style is stored in the project.
+Настроить стиль	Customise style
+Загрузить стиль (.json)	Load a style (.json)
+Сохранить стиль в файл	Save style to a file
+Удалить из списка	Remove from the list
+Разделы гайда	Guide sections
+Скрыть параметры	Hide parameters
+Название стиля	Style name
+Сбросить к основе	Reset to the base
+Это не файл стиля Картографа	This is not a Kartograf style file
+Стиль загружен	Style loaded
+Не удалось загрузить стиль	Could not load the style
+Текстуры земли под стиль	Ground textures for the style
+Карта в редакторе	Map in the editor
+Свет	Light
+плавный	smooth
+ступенчатый (cel)	stepped (cel)
+грани (low-poly)	facets (low-poly)
+Ступени света	Light steps
+Размер граней, пикс	Facet size, px
+Постеризация (уровней цвета, 0 — нет)	Posterization (colour levels, 0 — off)
+Пиксель, точек карты	Pixel, map points
+Дизеринг	Dithering
+Тушь по берегу, пикс	Ink along the shore, px
+Цвет туши	Ink colour
+Пена у берега, пикс	Foam at the shore, px
+Цвет пены	Foam colour
+плавный переход глубин	smooth depth gradient
+полосы глубин	depth bands
+Мазки кистью	Brush strokes
+Зерно плёнки	Film grain
+Насыщенность	Saturation
+Контраст	Contrast
+Теплота	Warmth
+Цвета земли	Ground colours
+Скала	Rock
+Песок, пляж	Sand, beach
+Морское дно	Seabed
+Русло, галька	Riverbed, pebbles
+Площадка	Pad
+Вода в движке	Water in the engine
+прозрачная, с бликами	transparent, with highlights
+плоская заливка	flat fill
+мультяшная, с кромкой	cartoon, with an edge
+Непрозрачность	Opacity
+Гладкость	Smoothness
+Текстуры земли	Ground textures
+Вид	Kind
+природные	natural
+рисованные мазками	painted with strokes
+плоские заливки	flat fills
+пиксельные	pixel
+cel: заливка и штрихи	cel: fills and marks
+Разрешение	Resolution
+Масштаб плитки ×	Tile scale ×
+Рельефность	Bumpiness
+Фильтрация	Filtering
+сглаженная	smoothed
+чёткие пиксели	crisp pixels
+Деревья и постройки	Trees and buildings
+Деревья	Trees
+рисованные, пышные	painted, fluffy
+мультяшные (тун)	cartoon (toon)
+Насыщенность листвы	Foliage saturation
+Обводка деревьев	Tree outline
+Постройки	Buildings
+природные материалы	natural materials
+рисованные	painted
+плоские цвета	flat colours
+Стены	Walls
+Крыши	Roofs
+Обводка построек	Building outline
+Небо и свет	Sky and light
+Небо в зените	Sky at the zenith
+Небо у горизонта	Sky at the horizon
+Отсвет земли	Ground bounce
+Солнце	Sun
+Яркость солнца	Sun brightness
+Высота солнца, °	Sun elevation, °
+Азимут солнца, °	Sun azimuth, °
+Рассеянный свет	Ambient light
+Сила теней	Shadow strength
+Цвет дымки	Haze colour
+Плотность дымки	Haze density
+Постобработка в движке	Post-processing in the engine
+Экспозиция	Exposure
+Свечение (bloom)	Glow (bloom)
+Виньетка	Vignette
+Пикселизация камеры	Camera pixelation
+Тональная кривая	Tone curve
+ACES — киношная	ACES — filmic
+нейтральная	neutral
+Свой стиль на основе:	Custom style based on:
+(свой)	(custom)
+скала	rock
+авто ≈ {0}	auto ≈ {0}
+Стиль карты: {0} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — ⚙ Настройки.	Map style: {0} — the ground textures, trees, buildings, water and sky in the engine will be in this style. To change it — ⚙ Settings.
+Высочайшие вершины	Highest peaks
+Образец	Sample
+Как Маттерхорн	Like the Matterhorn
+Как Тетнульди	Like Tetnuldi
+Как Ушба	Like Ushba
+Как Эльбрус	Like Elbrus
+Как Казбек	Like Kazbek
+Своя	Custom
+Рог	Horn
+Пирамида	Pyramid
+Двуглавая	Twin
+Вулкан	Volcano
+Форма вершины	Peak shape
+Высота вершины	Summit height
+Крутизна у вершины	Steepness near the top
+Крутизна граней	Face steepness
+Ширина подножия	Base width
+Граней	Faces
+Между вершинами	Between the summits
+Две вершины на расстоянии	Twin summits apart
+одна	one
+Поворот	Rotation
+Скалы, кулуары	Rock, couloirs
+Снега и ледники	Snow and glaciers
+Граница снегов	Snow line
+→ {0} м, основание ≈ {1} м, подножие {2}	→ {0} m, base ≈ {1} m, foot {2} across
+Вершина {0} м почти не выше рельефа вокруг (≈ {1} м): поднимите высоту	The {0} m peak is hardly higher than the relief around it (≈ {1} m): raise the height
+Вершина {0} м: подножие {1} на высоте ≈ {2} м. Отменить — Ctrl+Z	Peak {0} m: base {1} across at ≈ {2} m. Undo — Ctrl+Z
+Щелчок по карте ставит вершину. Она вырастает из рельефа вокруг: основание — высота земли там, где будет подножие (пунктирный круг). «Рог» — как Маттерхорн: крутые грани, вырезанные ледниками, острые рёбра и кулуары, у подножия — кары. «Пирамида» — как Тетнульди: ровные грани. «Двуглавая» — как Ушба: две вершины с седловиной. «Вулкан» — как Эльбрус или Казбек: широкий вогнутый конус с промоинами и кратером, можно сделать две вершины. Выше границы снегов пологие места покрываются ледниками, крутые грани остаются скальными. Пиксель здесь {0}{1}.	A click on the map places a peak. It rises from the relief around it: the base is the ground height where its foot will be (the dashed circle). «Horn» — like the Matterhorn: steep faces carved by glaciers, sharp ridges and couloirs, cirques at the foot. «Pyramid» — like Tetnuldi: even faces. «Twin» — like Ushba: two summits with a saddle. «Volcano» — like Elbrus or Kazbek: a broad concave cone with gullies and a crater, optionally with two summits. Above the snow line gentle ground is covered with glaciers, steep faces stay rock. A pixel here is {0}{1}.
+— острые пики лучше ставить в регионе или после «Сетки ×2»	— sharp peaks are better placed in a region or after «Grid ×2»
+{0} — {1} м	{0} — {1} m
+· кисть {0}	· brush {0}
+Масштаб: гора {0} м стоит на подножии шириной ≈ {1} (склоны около 23°), а кисть сейчас {2}. Массив под горой насыплется сам, когда отпустите кнопку. Пиксель карты — {3}. Отдельную острую вершину точной высоты удобнее ставить инструментом «Вершина» (Y).	Scale: a {0} m mountain stands on a foot about {1} wide (slopes around 23°), and the brush is now {2}. The massif under the mountain builds itself when you release the button. A map pixel is {3}. A single sharp peak of an exact height is easier to place with the «Peak» tool (Y).
