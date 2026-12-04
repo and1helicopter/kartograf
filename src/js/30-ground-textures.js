@@ -131,17 +131,18 @@ ${m.engine ? `- \`engine/\` — для Unity или Godot:${m.tiles ? `
   - \`biome_splat_0..${Math.ceil((BIOMES.length - 1) / 4) - 1}.png\` — веса биомов (RGBA = 4 биома на картинку).${zones.length ? `
   - \`zones_mask.png\` — зоны: значение пикселя = номер зоны в world.json → zones (0 — вне зон).` : ''}
   - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог.
-  - \`world.json\` — масштаб, высоты, биомы, обрывы, участки (с высотой площадки), реки, дороги и объекты в метрах.${m.style ? `
+  - \`world.json\` — масштаб, высоты, биомы, обрывы, озёра, растительность, участки (с высотой площадки), реки, дороги и объекты в метрах; \`vertical_scale\` — масштаб по вертикали, с которым мир смотрелся в Картографе (1.0 — истинный; высоты в файлах всегда в метрах).${m.style ? `
   - \`style/\` — стиль «${m.style}»: \`style.json\` (цвета, свет, вода, небо, деревья, постройки, постобработка) и бесшовные текстуры земли под стиль (\`style/ground/<слой>_albedo.png\`, \`_normal.png\`).` : ''}
 ` : ''}${m.glb ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты от уровня моря). Перетащите в Blender, Godot или Unity для быстрого просмотра.
 ` : ''}${m.td ? `- \`terrain_diffusion/\` — климатические TIFF (${m.cells}×${m.cells} ячеек) для генерации реалистичного рельефа.
 - \`run_terrain_diffusion.bat\` и \`tif_to_r16.py\` — запуск и конвертация результата.
 ` : ''}${m.mu ? `- \`magna_urbis/heightmap.png\` — рельеф для генератора городов Magna Urbis: ${m.mu.res}×${m.mu.res}, ${m.mu.lo}…${m.mu.hi} м, ширина ${m.mu.widthM} м (записаны внутри PNG). Загрузите его в мастерской V2 как источник рельефа, постройте город и экспортируйте JSON — «Открыть» в Картографе положит город на эту же карту.
-` : ''}${m.project ? `- \`${m.projectName}\` — файл проекта (мир и все регионы): «Открыть» в Картографе, чтобы продолжить.
+` : ''}${m.regionDirs ? `- \`regions/\` — регионы мира, каждый в своей папке со своим README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. Импортёру Unity укажите папку региона кнопкой «Папка…» (архив нужно распаковать).
+` : ''}${m.project ? `- \`${m.projectName}\` — файл проекта (мир и все регионы): «Открыть» в Картографе, чтобы продолжить. Можно открыть и сам архив — Картограф достанет проект из него.
 ` : ''}
 ${m.engine ? `## Unity
 
-Проще всего — импортёр Картографа (\`Kartograf_Unity_Importer.unitypackage\`): Tools → Картограф → выбрать этот архив. Он соберёт террейн (для больших карт — тайлами со стримингом), слои земли в стиле карты, воду, реки, деревья, города, небо и свет. Вручную:
+Проще всего — импортёр Картографа. ${m.importer ? 'Он лежит в этом архиве: \`Kartograf_Unity_Importer.unitypackage\`.' : 'Его сохраняет кнопка «Скачать импортёр Unity» в окне «Экспорт» Картографа.'} Один раз установите его: при открытом проекте Unity дважды щёлкните файл (или Assets → Import Package → Custom Package) и нажмите Import. Потом Tools → Картограф → Импорт террейна… → выбрать этот архив. Ассеты карты лягут в \`Assets/Kartograf/<имя карты>_${m.id}\`; повторный импорт той же карты обновит их. Он соберёт террейн (для больших карт — тайлами со стримингом), слои земли в стиле карты, воду, реки, деревья, города, небо и свет. Вручную:
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
@@ -197,17 +198,18 @@ ${m.engine ? `- \`engine/\` — for Unity or Godot:${m.tiles ? `
   - \`biome_splat_0..${Math.ceil((BIOMES.length - 1) / 4) - 1}.png\` — biome weights (RGBA = 4 biomes per image).${zones.length ? `
   - \`zones_mask.png\` — zones: the pixel value is the zone number in world.json → zones (0 — outside zones).` : ''}
   - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks.
-  - \`world.json\` — scale, heights, biomes, cliffs, plots (with the pad height), rivers, roads and objects in metres.${m.style ? `
+  - \`world.json\` — scale, heights, biomes, cliffs, lakes, vegetation, plots (with the pad height), rivers, roads and objects in metres; \`vertical_scale\` is the vertical scale the world was viewed with in Kartograf (1.0 = true scale; heights in the files are always in metres).${m.style ? `
   - \`style/\` — the «${m.style}» style: \`style.json\` (colours, light, water, sky, trees, buildings, post-processing) and seamless ground textures made for the style (\`style/ground/<layer>_albedo.png\`, \`_normal.png\`).` : ''}
 ` : ''}${m.glb ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights from sea level). Drop it into Blender, Godot or Unity for a quick look.
 ` : ''}${m.td ? `- \`terrain_diffusion/\` — climate TIFFs (${m.cells}×${m.cells} cells) for generating realistic relief.
 - \`run_terrain_diffusion.bat\` and \`tif_to_r16.py\` — launch and conversion of the result.
 ` : ''}${m.mu ? `- \`magna_urbis/heightmap.png\` — relief for the Magna Urbis city generator: ${m.mu.res}×${m.mu.res}, ${m.mu.lo}…${m.mu.hi} m, width ${m.mu.widthM} m (stored inside the PNG). Load it in the V2 workshop as the relief source, build a town and export JSON — «Open» in Kartograf puts the town onto this same map.
-` : ''}${m.project ? `- \`${m.projectName}\` — the project file (the world and all regions): «Open» it in Kartograf to carry on.
+` : ''}${m.regionDirs ? `- \`regions/\` — the regions of the world, each in its own folder with its own README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. Point the Unity importer at a region's folder with «Папка…» (unpack the archive first).
+` : ''}${m.project ? `- \`${m.projectName}\` — the project file (the world and all regions): «Open» it in Kartograf to carry on. The archive itself can be opened too — Kartograf takes the project out of it.
 ` : ''}
 ${m.engine ? `## Unity
 
-The easiest way: install the Kartograf importer (\`Kartograf_Unity_Importer.unitypackage\`), then Tools → Kartograf → pick this archive. It builds the terrain (tiled and streamed for large maps), ground layers in the map's style, water, rivers, trees, towns, sky and light. By hand:
+The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive: \`Kartograf_Unity_Importer.unitypackage\`.' : 'The «Save the Unity importer» button in Kartograf\'s «Export» window saves it.'} Install it once: with the Unity project open, double-click the file (or Assets → Import Package → Custom Package) and press Import. Then Tools → Картограф → Импорт террейна… → pick this archive. The map's assets go to \`Assets/Kartograf/<map name>_${m.id}\`; importing the same map again updates them. It builds the terrain (tiled and streamed for large maps), ground layers in the map's style, water, rivers, trees, towns, sky and light. By hand:
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
@@ -356,12 +358,12 @@ async function buildHiRes(opt, progress, files){
   const rock = new Uint8Array(ML * ML); for (let k = 0; k < rock.length; k++) rock[k] = rockCnt[k] ? Math.round(clamp(rockAcc[k] / rockCnt[k], 0, 1) * 255) : 0;
   return {M: ML, hm: ov, lo, hi, rock, info: {count: T, resolution: R, metres_per_pixel: +mOut.toFixed(4), grid: G, folder: 'heightmap_tiles', file_pattern: 'tile_{x}_{z}.png', x_axis: 'west → east', z_axis: 'z = 0 is the northern row', format: 'png16', shared_edges: true, detail: AMPSET.detail, erosion: AMPSET.erosion}};
 }
-async function buildExport(opt, progress = () => {}){
+async function exportFiles(opt, progress = () => {}){
   saveActive();
   const files = []; const reg = isRegion();
   const W = docs.world; const mppW = W.km * 1000 / W.N;
   const title = reg ? `${W.name} — ${meta.name}` : meta.name; const base = slug(reg ? `${W.name}_${meta.name}` : meta.name);
-  const m = {title, date: new Date().toISOString().slice(0, 10), engine: opt.engine, td: opt.td && !reg, project: opt.project, sizeM: meta.km * 1000};
+  const m = {title, id: active.id, date: new Date().toISOString().slice(0, 10), importer: !!(opt.importer && opt.engine), engine: opt.engine, td: opt.td && !reg, project: opt.project, sizeM: meta.km * 1000, regionDirs: opt.regionDirs || null};
   if (reg) m.region = {parent: W.name, origin_m: [+(active.rect.x * mppW).toFixed(1), +(active.rect.y * mppW).toFixed(1)], size_m: +(meta.km * 1000).toFixed(1)};
   if (opt.engine) {
     let M = opt.res, hm, lo = Infinity, hi = -Infinity, rockHi = null, tilesInfo = null;
@@ -403,6 +405,13 @@ async function buildExport(opt, progress = () => {}){
     }
     for (let s = 0; s < nSplat; s++) files.push({name: `engine/biome_splat_${s}.png`, data: await encodePNG(M, M, 6, 8, splats[s])});
     if (zones.length) files.push({name: 'engine/zones_mask.png', data: await encodePNG(M, M, 0, 8, rasterZones(M))});
+    if (lakes.length) {
+      // a lake covers only the part of its outline that lies below its level, so the mask keeps only those pixels
+      const lm = rasterLakes(M), hm = resampleHeights(M);
+      for (let i = 0; i < lm.length; i++) if (lm[i] && !(hm[i] < lakes[lm[i] - 1].level)) lm[i] = 0;
+      files.push({name: 'engine/lakes_mask.png', data: await encodePNG(M, M, 0, 8, lm)});
+    }
+    if (vegZones.length) files.push({name: 'engine/vegetation_mask.png', data: await encodePNG(M, M, 0, 8, rasterVeg(M))});
     files.push({name: 'engine/plots_mask.png', data: await encodePNG(M, M, 0, 8, rasterPlots(M))});
     progress('Реки и дороги…');
     files.push({name: 'engine/rivers_mask.png', data: await encodePNG(M, M, 0, 8, rasterLines(rivers, M))});
@@ -412,15 +421,15 @@ async function buildExport(opt, progress = () => {}){
     const toW = (x, y) => ({x_m: +(x * mpp).toFixed(2), z_m: +(y * mpp).toFixed(2), u: +(x / N).toFixed(5), v: +(y / N).toFixed(5)});
     const hAt = (x, y) => +elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)].toFixed(2);
     const worldJson = {
-      format: 'kartograf-world/2', name: title, exported: new Date().toISOString(),
+      format: 'kartograf-world/2', id: active.id, vertical_scale: vExag(), name: title, exported: new Date().toISOString(),
       world: {width_m: sizeM, depth_m: sizeM, sea_level_m: 0, origin: 'top-left = north-west corner; +x east, +z south; u,v in 0..1'},
       region: m.region || null,
       heightmap: {file: `heightmap_${M}.r16`, png16: `heightmap_${M}_16bit.png`, resolution: M, byte_order: 'little-endian', min_height_m: lo, max_height_m: hi, height_range_m: hi - lo, metres_per_pixel: +mppO.toFixed(3), decode: 'height_m = min_height_m + value / 65535 * height_range_m',
         tiles: tilesInfo, overview: tilesInfo ? 'with tiles this map is a smaller overview of the same terrain; masks and splats share its resolution' : undefined},
       unity: {heightmap_resolution: tilesInfo ? tilesInfo.resolution : M, tiles_per_side: tilesInfo ? tilesInfo.count : 1, terrain_size: [sizeM, hi - lo, sizeM], terrain_position_y: lo},
-      biomes: BIOMES.slice(1).map((b, j) => ({index: j + 1, id: b.id, name: tr(b.name), color: b.color, splat_file: `biome_splat_${j >> 2}.png`, splat_channel: 'RGBA'[j & 3], climate: {temp_c: b.T, temp_seasonality_c: b.Tstd, precip_mm: b.P, precip_cv_pct: b.Pcv}})),
+      biomes: BIOMES.slice(1).map((b, j) => ({index: j + 1, id: b.id, name: tr(b.name), color: b.color, splat_file: `biome_splat_${j >> 2}.png`, splat_channel: 'RGBA'[j & 3], climate: {temp_c: b.T, temp_seasonality_c: b.Tstd, precip_mm: b.P, precip_cv_pct: b.Pcv}, vegetation: vegExport(b.id)})),
       biome_index: {file: 'biome_index.png', resolution: N, note: '0 = water, otherwise biome index'},
-      masks: {rock: 'rock_mask.png', plots: 'plots_mask.png', rivers: 'rivers_mask.png', roads: 'roads_mask.png', zones: zones.length ? 'zones_mask.png' : null, resolution: M},
+      masks: {rock: 'rock_mask.png', plots: 'plots_mask.png', rivers: 'rivers_mask.png', roads: 'roads_mask.png', zones: zones.length ? 'zones_mask.png' : null, lakes: lakes.length ? 'lakes_mask.png' : null, vegetation: vegZones.length ? 'vegetation_mask.png' : null, resolution: M},
       plot_types: PLOT_TYPES.map((t, j) => ({value: j + 1, id: t.id, name: tr(t.name)})),
       cliffs: cliffs.map(c => ({height_m: c.height, face_width_m: c.slope, top_reach_m: c.reach, high_side: c.side === 1 ? 'left' : 'right', points: c.pts.map(p => ({...toW(p[0], p[1]), elevation_m: hAt(p[0], p[1])}))})),
       plots: plots.map(p => ({type: p.type, name: p.name, level_m: p.level, flattened: p.flatten, edge: p.wall ? 'wall' : 'slope', polygon: p.pts.map(q => toW(q[0], q[1]))})),
@@ -428,12 +437,18 @@ async function buildExport(opt, progress = () => {}){
         buildings: t.buildings.map(b => ({kind: b.kind, storeys: b.storeys, height_m: b.h, roof: b.roof, material: b.material, base_m: +Math.min(...b.pts.map(q => hAt(q[0], q[1]))).toFixed(2), polygon: b.pts.map(q => toW(q[0], q[1]))})),
         streets: t.streets.map(st => ({width_m: st.width, rank: st.rank, polyline: st.pts.map(q => toW(q[0], q[1]))})),
         walls: t.walls.map(w => ({closed: w.closed, thickness_m: w.thick, tower_shape: w.square ? 'square' : 'round', polyline: w.pts.map(q => toW(q[0], q[1])), towers: w.towers.map(q => ({...toW(q[0], q[1]), scale: q[2]}))}))})),
+      veg_zones: vegZones.map((z, k) => ({index: k + 1, name: z.name, trees_per_ha: +z.perHa.toFixed(2), species: normSpecies(z.share), grass: +z.grass.toFixed(3), bush: +z.bush.toFixed(3), polygon: z.pts.map(q => toW(q[0], q[1]))})),
+      lakes: lakes.map((l, k) => ({index: k + 1, name: l.name, level_m: +l.level.toFixed(2), depth_m: l.depth, polygon: l.pts.map(q => toW(q[0], q[1]))})),
       zones: zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return {index: k + 1, type: z.type, name: z.name, color: t.color, biome: t.biome ? BIOMES[t.biome].id : null, planned_region: !!z.outline, size_km: z.size_km || null, in_mask: !z.outline, polygon: z.pts.map(q => toW(q[0], q[1]))}; }),
       pois: pois.map(p => ({type: p.type, name: p.name, ...toW(p.x, p.y), elevation_m: hAt(p.x, p.y), ...poiParams(p), biome: BIOMES[resolvedBiome(clamp(Math.floor(p.y), 0, N - 1) * N + clamp(Math.floor(p.x), 0, N - 1))].id})),
       rivers: rivers.map(r => Object.assign({width_m: r.width, points: r.pts.map(p => toW(p[0], p[1]))}, r.kind ? {kind: r.kind, navigable: r.kind === 'navigable', fast: r.kind === 'mountain' || r.kind === 'stream'} : {}, r.km2 ? {basin_km2: r.km2, gradient: r.slope} : {}, r.name ? {name: r.name} : {})),
       roads: roads.map(r => ({width_m: r.width, points: r.pts.map(p => toW(p[0], p[1]))})),
     };
     { const sf = await styleFiles(progress); files.push(...sf.files); worldJson.style = {file: 'style/style.json', id: STYLE.id, base: STYLE.base, name: styleName(STYLE)}; m.style = styleName(STYLE); m.styleKind = sf.json.ground.kind; }
+    // every style of the library goes into the archive too; the one in use is style/style.json, the rest are listed here
+    const lib = styleLib().filter(s => s.id !== STYLE.id).map(s => styleResolve(s));
+    worldJson.styles = [{id: STYLE.id, name: styleName(STYLE), file: 'style/style.json', active: true}].concat(lib.map(s => ({id: s.id, name: styleName(s), file: `style/library/${s.id}.json`, active: false})));
+    for (const s of lib) files.push({name: `engine/style/library/${s.id}.json`, data: JSON.stringify(Object.assign({}, s, {name: styleName(s), ground_layers: []}), null, 2)});
     files.push({name: 'engine/world.json', data: JSON.stringify(worldJson, null, 2)});
     Object.assign(m, {res: M, hmin: lo, hmax: hi, mpp: mppO.toFixed(2), tiles: tilesInfo});
   }
@@ -452,10 +467,59 @@ async function buildExport(opt, progress = () => {}){
     lo = Math.floor(lo * 4) / 4; hi = Math.ceil(hi * 4) / 4; if (hi - lo < 1) hi = lo + 1; const u16 = new Uint16Array(M2 * M2); for (let i = 0; i < u16.length; i++) u16[i] = clamp(Math.round((hm[i] - lo) / (hi - lo) * 65535), 0, 65535);
     const widthM = Math.round(clamp(meta.km * 1000, 500, 100000)); m.mu = {res: M2, lo, hi, widthM};
     files.push({name: 'magna_urbis/heightmap.png', data: await encodePNG(M2, M2, 0, 16, u16, 'magna-urbis\0' + JSON.stringify({min: lo, max: hi, width: widthM, units: 'm', seaLevel: 0, source: 'kartograf'}))}); }
+  if (m.importer) files.push({name: UNITY_PKG_NAME, data: unityPackage(), store: true});
   if (opt.project) { m.projectName = `${slug(W.name)}.kartograf.json`; files.push({name: m.projectName, data: JSON.stringify(serializeProject())}); }
   files.unshift({name: 'README.md', data: (lang() === 'en' ? readmeEn : readme)(m)});
+  return {files, base, reg};
+}
+// The export archive of the open document. With opt.regions a world also carries every region, each in its own
+// folder with its own README: the regions are opened one after another and the document that was open comes back.
+async function buildExport(opt, progress = () => {}){
+  const rs = opt.regions && !isRegion() ? docs.regions.slice() : [];
+  const dirs = rs.map((r, k) => `regions/${String(k + 1).padStart(2, '0')}_${slug(r.name)}`);
+  const main = await exportFiles(Object.assign({}, opt, {regionDirs: dirs.length ? dirs : null}), progress), files = main.files;
+  if (rs.length) {
+    const back = active;
+    try {
+      for (let k = 0; k < rs.length; k++) {
+        activate(rs[k]);
+        const sub = await exportFiles(Object.assign({}, opt, {td: false, mu: false, project: false, importer: false, hires: false, regionDirs: null, res: N >= 2048 ? 2049 : N >= 1024 ? 1025 : 513}), (t) => progress(`Регион ${k + 1} из ${rs.length}: ${t}`));
+        for (const f of sub.files) files.push(Object.assign({}, f, {name: `${dirs[k]}/${f.name}`}));
+      }
+    } finally { activate(back); }
+  }
   progress('Упаковка…');
-  return {blob: await buildZip(files), names: files.map(f => f.name), filename: `${base}${reg ? '_region' : '_world'}.zip`};
+  return {blob: await buildZip(files), names: files.map(f => f.name), filename: `${main.base}${main.reg ? '_region' : '_world'}.zip`};
+}
+// The map as a picture: the open view in map pixels, with rivers and roads drawn over it.
+function mapPicture(){
+  const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'), img = new ImageData(N, N), mpp = mppNow();
+  recolor(0, 0, N, N, img.data, view === '3d' ? 'map' : view); g.putImageData(img, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
+  const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = Math.max(1, w); g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
+  for (const rv of rivers) line(rv.pts, rv.width / mpp, '#3f7fb4');
+  for (const rd of roads) line(rd.pts, rd.width / mpp, '#8a6b4a');
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+// The project file out of an export archive: the entry whose name ends in .kartograf.json, stored or deflated.
+async function projectFromZip(file){
+  const u16 = (b, o) => b[o] | b[o + 1] << 8, u32 = (b, o) => (b[o] | b[o + 1] << 8 | b[o + 2] << 16 | b[o + 3] << 24) >>> 0;
+  const bytes = async (a, n) => new Uint8Array(await file.slice(a, a + n).arrayBuffer());
+  const tailAt = Math.max(0, file.size - 66000), tail = await bytes(tailAt, file.size - tailAt); let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (u32(tail, i) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error('Это не архив экспорта Картографа');
+  const count = u16(tail, e + 10), cdSize = u32(tail, e + 12), cdAt = u32(tail, e + 16);
+  if (cdAt === 0xFFFFFFFF) throw new Error('Архив больше 4 ГБ: распакуйте его и откройте файл .kartograf.json');
+  const cd = await bytes(cdAt, cdSize); let p = 0;
+  for (let k = 0; k < count && p + 46 <= cd.length; k++) {
+    const method = u16(cd, p + 10), csize = u32(cd, p + 20), nl = u16(cd, p + 28), xl = u16(cd, p + 30), cl = u16(cd, p + 32), at = u32(cd, p + 42);
+    const name = new TextDecoder().decode(cd.subarray(p + 46, p + 46 + nl)); p += 46 + nl + xl + cl;
+    if (!/\.kartograf\.json$/.test(name) || name.includes('/')) continue;
+    const lh = await bytes(at, 30), dataAt = at + 30 + u16(lh, 26) + u16(lh, 28); let blob = file.slice(dataAt, dataAt + csize);
+    if (method === 8) blob = await new Response(blob.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    else if (method !== 0) throw new Error('Не удалось распаковать файл проекта из архива');
+    return JSON.parse(await blob.text());
+  }
+  throw new Error('В архиве нет файла проекта. При экспорте включите «Положить в архив файл проекта».');
 }
 
 /* ================= Detail amplifier =================
@@ -612,6 +676,9 @@ function protectRaster(){
   const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'); const mpp = mppNow();
   g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
   for (const pl of plots) { g.beginPath(); pl.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+  // cliffs and canyons are protected too: export-time detail must not soften hand-made rock
+  for (const cl of cliffs) { g.lineWidth = Math.max(2, (cl.reach || 40) / mpp); g.beginPath(); cl.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
+  for (const cn of canyons) { if (!cn.course) continue; g.lineWidth = Math.max(2, (cn.top || 200) / mpp); g.beginPath(); cn.course.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
   for (const rd of roads.concat(...towns.map(t => t.streets || []))) { g.lineWidth = Math.max(1, (rd.width + 6) / mpp); g.beginPath(); rd.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
   const d = g.getImageData(0, 0, N, N).data, out = new Uint8Array(N * N); let any = false; for (let i = 0; i < N * N; i++) { out[i] = d[i * 4]; if (out[i]) any = true; }
   return any ? out : null;
@@ -693,7 +760,7 @@ function shadeDetail(H, n, cs, w, vmode){
       const slope = Math.atan(Math.hypot(gx, gy)) * 57.2958;
       let r, g, b;
       if (vmode === 'height') {
-        if (CT.hmode === 'grey') { const v = clamp((h + 4000) / 9000, 0, 1) * 235 + 10, mm = clamp(0.82 + 0.18 * key, 0.6, 1.1); r = g = b = v * mm; }
+        if (CT.hmode === 'grey') { const v = clamp((h + HR.deep) / (HR.top + HR.deep), 0, 1) * 235 + 10, mm = clamp(0.82 + 0.18 * key, 0.6, 1.1); r = g = b = v * mm; }
         else { const hq = CT.hmode === 'bands' ? (Math.floor(h / CT.step) + 0.5) * CT.step : h, o = hypsoAt(hq), mm = clamp(0.74 + 0.3 * key, 0.6, 1.14); r = HB[o] * mm; g = HB[o + 1] * mm; b = HB[o + 2] * mm; }
       } else if (h < 0) {
         if (vmode === 'relief') { const dep = -h, t1 = smooth(dep / (10 + cs * 0.12)), t2 = smooth(Math.log(1 + dep / 30) / lnDeep); r = lerp(lerp(104, 40, t1), 13, t2); g = lerp(lerp(192, 118, t1), 40, t2); b = lerp(lerp(192, 156, t1), 82, t2); const mm = 0.94 + 0.08 * key * (1 - t2); r *= mm; g *= mm; b *= mm; }
@@ -737,7 +804,8 @@ function drawDetail(){
 /* ---------- grid upscale: the same amplifier, written back into the map at twice the resolution ---------- */
 function scaleFeatures(d, f){
   const P = (pts) => pts && pts.forEach(p => { p[0] *= f; p[1] *= f; });
-  for (const l of [d.rivers, d.roads, d.cliffs, d.plots, d.zones]) (l || []).forEach(o => P(o.pts));
+  for (const l of [d.rivers, d.roads, d.cliffs, d.plots, d.zones, d.lakes, d.vegZones]) (l || []).forEach(o => P(o.pts));
+  (d.canyons || []).forEach(c => P(c.course));
   (d.pois || []).forEach(p => { p.x *= f; p.y *= f; });
   (d.towns || []).forEach(t => { (t.buildings || []).forEach(b => P(b.pts)); (t.streets || []).forEach(s => P(s.pts)); (t.walls || []).forEach(w => { P(w.pts); (w.towers || []).forEach(q => { q[0] *= f; q[1] *= f; }); }); if (t.x != null) { t.x *= f; t.y *= f; } });
   (d.proposals || []).forEach(pr => { const it = pr.item; if (!it) return; if (it.pts) P(it.pts); if (it.x != null) { it.x *= f; it.y *= f; } });
@@ -750,12 +818,12 @@ async function upscaleGrid(){
   const say = (t) => { const el = $('upProg'); if (el) el.textContent = t; };
   try {
     say('Детализация…');
-    await ampStream({G, mOut, gOff: 0.5, onRow: (y, row) => { out.set(row, y * G); }, onProgress: (k, K) => say(`Детализация: ${Math.round(k / K * 100)}%`)});
+    await ampStream({G, mOut, gOff: 0.5, onRow: (y, row) => { out.set(row, y * G); }, onProgress: (k, K) => { say(`Детализация: ${Math.round(k / K * 100)}%`); busyShow('Сетка ×2: добавляю детали', k / K, false); }});
     const b2 = new Uint8Array(G * G); for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) b2[y * G + x] = biome[(y >> 1) * N + (x >> 1)];
     saveActive(); scaleFeatures(active, 2); for (const r of docs.regions) { r.rect.x *= 2; r.rect.y *= 2; r.rect.size *= 2; }
     active.N = G; active.elev = out; active.biome = b2; const d = active; active = null; activate(d);
     scheduleSave(); toast(`Сетка ${G} × ${G}: ${fmtLen(mppNow())} на пиксель`);
   } catch (e) { toast('Не удалось: ' + (e && e.message || e)); }
-  finally { genBusy = false; say(''); needsDraw = true; }
+  finally { genBusy = false; busyHide(); say(''); needsDraw = true; }
 }
 

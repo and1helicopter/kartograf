@@ -25,7 +25,9 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N;
     for (let x = x0; x < x1; x++) {
-      const i = yr + x; const h = elev[i];
+      const i = yr + x; let h = elev[i];
+      // a lake pixel below its water level is water: its depth is measured from the surface (not for the height view)
+      if (lakeLvl && vmode !== 'height') { const lv = lakeLvl[i]; if (lv === lv && h < lv) h -= lv; }
       const hl = elev[yr + (x > 0 ? x - 1 : 0)], hr = elev[yr + (x < N - 1 ? x + 1 : N - 1)];
       const hu = elev[yu + x], hd = elev[yd + x];
       let gx = (hr - hl) / (2 * cs), gy = (hd - hu) / (2 * cs);
@@ -37,7 +39,7 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
       const steep = Math.sqrt(gx * gx + gy * gy); // tan(slope)
       let r, g, b;
       if (vmode === 'height') {
-        if (CT.hmode === 'grey') { const v = clamp((h + 4000) / 9000, 0, 1) * 235 + 10; const m = clamp(0.82 + 0.18 * shade, 0.6, 1.1); r = g = b = v * m; if (h < 0) { r *= 0.86; g *= 0.92; } }
+        if (CT.hmode === 'grey') { const v = clamp((h + HR.deep) / (HR.top + HR.deep), 0, 1) * 235 + 10; const m = clamp(0.82 + 0.18 * shade, 0.6, 1.1); r = g = b = v * m; if (h < 0) { r *= 0.86; g *= 0.92; } }
         else { const hq = CT.hmode === 'bands' ? (Math.floor(h / CT.step) + 0.5) * CT.step : h; const o = hypsoAt(hq), m = clamp(0.78 + 0.26 * shade, 0.6, 1.14); r = HB[o] * m; g = HB[o + 1] * m; b = HB[o + 2] * m; }
       } else if (h < 0) {
         const k = hypsoIndex(h); const m = 0.93 + 0.07 * shade;
@@ -70,7 +72,8 @@ function recolorRelief(x0, y0, x1, y1, d){
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N, yu3 = Math.max(0, y - k3) * N, yd3 = Math.min(N - 1, y + k3) * N;
     for (let x = x0; x < x1; x++) {
-      const i = yr + x, h = elev[i];
+      const i = yr + x; let h = elev[i];
+      if (lakeLvl) { const lv = lakeLvl[i]; if (lv === lv && h < lv) h -= lv; }
       let gx = (elev[yr + (x < N - 1 ? x + 1 : x)] - elev[yr + (x > 0 ? x - 1 : x)]) / (2 * cs), gy = (elev[yd + x] - elev[yu + x]) / (2 * cs);
       if (S && SFX.light === 2) { const f = sfxFacet(x, y, cs); gx = f[0]; gy = f[1]; }
       else if (S && SFX.light === 1) { gx = (BF(x + 1, y) - BF(x - 1, y)) / (2 * cs); gy = (BF(x, y + 1) - BF(x, y - 1)) / (2 * cs); }
@@ -140,6 +143,8 @@ function draw(){
   // features cut out of the world (zones, rivers) may run past a region's edge: keep them inside the map
   ctx.save(); ctx.beginPath(); ctx.rect(cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.clip();
   for (const z of zones) drawZone(z.pts, ZONE_TYPES.find(t => t.id === z.type) || ZONE_TYPES[4], z.name, false, z.outline);
+  for (const l of lakes) drawZone(l.pts, LAKE_TYPE, l.name, false);
+  for (const z of vegZones) drawZone(z.pts, VEG_TYPE, z.name, false);
   // structures: hidden with the checkbox, dimmed while the «Природа» tab is open
   const dim = tab === 'nature' ? 0.55 : 1;
   if (showStruct) { ctx.save(); ctx.globalAlpha = dim;
@@ -150,10 +155,18 @@ function draw(){
   for (const rv of rivers) drawLine(rv.pts, 'river', rv.width / mpp, false, rv.kind);
   for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
   ctx.restore();
-  if (tool === 'canyon' && canyons.length) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(150,78,28,.75)'; ctx.lineWidth = 1.5; for (const c of canyons) { ctx.beginPath(); c.course.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); } ctx.restore(); }
+  if ((tool === 'canyon' || (tool === 'erase' && tab === 'nature')) && canyons.length) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(150,78,28,.75)'; ctx.lineWidth = 1.5; for (const c of canyons) { ctx.beginPath(); c.course.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); } ctx.restore(); }
+  if (hlObj) { // the object whose row the pointer rests on, in any of the lists
+    const [kind, k] = hlObj.split(':'), o = ({river: rivers, road: roads, cliff: cliffs, canyon: canyons, plot: plots, zone: zones, lake: lakes, veg: vegZones}[kind] || [])[+k], pts = o && (o.course || o.pts);
+    if (pts && pts.length > 1) { const closed = kind === 'plot' || kind === 'zone' || kind === 'lake' || kind === 'veg';
+      ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach((q, j) => { const [sx, sy] = toScreen(q[0], q[1]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); if (closed) ctx.closePath();
+      ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore(); }
+  }
   if (draft) {
     const pts = draft.pts.concat(hover ? [[hover[0], hover[1]]] : []);
     if (draft.kind === 'zone') drawZone(pts, ZONE_TYPES[brush.zoneType], '', true);
+    if (draft.kind === 'lake') drawZone(pts, LAKE_TYPE, '', true);
+    if (draft.kind === 'veg') drawZone(pts, VEG_TYPE, '', true);
     else if (draft.kind === 'plot') drawPlot(pts, PLOT_TYPES[brush.plotType], '', true);
     else if (draft.kind === 'cliff') { drawCliff(smoothPath(pts), brush.cliffSide, false); drawVertices(pts); }
     else if (draft.kind === 'canyon') { drawCanyonDraft(smoothPath(pts)); drawVertices(pts); drawJoins('canyon', pts); }
@@ -168,7 +181,7 @@ function draw(){
   if (regionDrag) {
     const q = squareRect(regionDrag.a, regionDrag.b); const [sx, sy] = toScreen(q.x, q.y);
     ctx.save(); ctx.fillStyle = 'rgba(224,164,71,.18)'; ctx.fillRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
-    ctx.strokeStyle = '#e0a447'; ctx.lineWidth = 2; ctx.strokeRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
+    ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 2; ctx.strokeRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
     ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
     const lbl = fmtLen(q.size * mpp); ctx.strokeText(lbl, sx + 6, sy + 16); ctx.fillText(lbl, sx + 6, sy + 16); ctx.restore();
   }
@@ -463,12 +476,12 @@ function drawPoiFootprint(p, sel){
     const half = dpx / 2 * (A >= Math.PI ? 1 : Math.sin(A / 2)), w = Math.max(2, (p.t || 30) / mpp * cam.zoom);
     const dx = Math.sin(az) * half, dy = -Math.cos(az) * half;
     ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(sx - dx, sy - dy); ctx.lineTo(sx + dx, sy + dy);
-    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = sel ? '#e0a447' : '#5a4636'; ctx.lineWidth = w; ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = sel ? MAPCOL.sel : '#5a4636'; ctx.lineWidth = w; ctx.stroke();
   } else {
     ctx.beginPath(); ctx.arc(sx, sy, dpx / 2, 0, Math.PI * 2);
-    if (p.type === 'skyisle') { ctx.fillStyle = 'rgba(134,191,226,.22)'; ctx.fill(); ctx.strokeStyle = sel ? '#e0a447' : '#2f6f9e'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); }
+    if (p.type === 'skyisle') { ctx.fillStyle = 'rgba(134,191,226,.22)'; ctx.fill(); ctx.strokeStyle = sel ? MAPCOL.sel : '#2f6f9e'; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.stroke(); }
     else if (p.type === 'oasis') { ctx.fillStyle = 'rgba(70,140,80,.30)'; ctx.fill(); ctx.beginPath(); ctx.arc(sx, sy, dpx * 0.22, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,138,179,.75)'; ctx.fill(); }
-    else { ctx.strokeStyle = sel ? '#e0a447' : 'rgba(36,49,58,.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.stroke(); }
+    else { ctx.strokeStyle = sel ? MAPCOL.sel : 'rgba(36,49,58,.45)'; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.stroke(); }
   }
   ctx.restore();
 }
@@ -515,11 +528,11 @@ function drawPoi(p, sel, showLabel = true){
   const [sx, sy] = toScreen(p.x, p.y); const s = 6;
   if (p.type === 'label') { // a name written on the map: seas, bays, regions
     ctx.save(); ctx.font = `italic 600 ${clamp(12 + cam.zoom * 3, 13, 22)}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.strokeText(p.name, sx, sy); ctx.fillStyle = sel ? '#e0a447' : 'rgba(20,40,60,.85)'; ctx.fillText(p.name, sx, sy); ctx.restore(); return; }
+    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.strokeText(p.name, sx, sy); ctx.fillStyle = sel ? MAPCOL.sel : 'rgba(20,40,60,.85)'; ctx.fillText(p.name, sx, sy); ctx.restore(); return; }
   ctx.save(); poiGlyph(ctx, p.type, sx, sy, s);
   ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
-  if (!NOFILL.has(p.type)) { ctx.fillStyle = sel ? '#e0a447' : '#24313a'; ctx.fill(); }
-  ctx.lineWidth = 1.5; ctx.strokeStyle = sel ? '#e0a447' : '#24313a'; ctx.stroke();
+  if (!NOFILL.has(p.type)) { ctx.fillStyle = sel ? MAPCOL.sel : '#24313a'; ctx.fill(); }
+  ctx.lineWidth = 1.5; ctx.strokeStyle = sel ? MAPCOL.sel : '#24313a'; ctx.stroke();
   if (p.name && showLabel && cam.zoom * N > 260) {
     ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.strokeText(p.name, sx + s + 5, sy); ctx.fillStyle = '#1b282c'; ctx.fillText(p.name, sx + s + 5, sy);

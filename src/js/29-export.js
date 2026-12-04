@@ -17,6 +17,12 @@ function rasterLines(list, M){ return rasterPaths(M, (g, s, mpp) => { g.strokeSt
 function rasterZones(M){
   return rasterPaths(M, (g, s) => { zones.forEach((z, k) => { if (z.outline) return; const v = k + 1; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); z.pts.forEach((p, j) => j ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath(); g.fill(); }); });
 }
+function rasterLakes(M){
+  return rasterPaths(M, (g, s) => { lakes.forEach((l, k) => { const v = k + 1; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); l.pts.forEach((p, j) => j ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath(); g.fill(); }); });
+}
+function rasterVeg(M){
+  return rasterPaths(M, (g, s) => { vegZones.forEach((z, k) => { const v = k + 1; g.fillStyle = `rgb(${v},${v},${v})`; g.beginPath(); z.pts.forEach((p, j) => j ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath(); g.fill(); }); });
+}
 // parameters of large objects in engine terms (metres, degrees)
 function poiParams(p){
   if (STRUCT.has(p.type)) return {diameter_m: p.d, thickness_m: p.t, azimuth_deg: p.az, tilt_deg: p.tilt, intact_arc_deg: p.arc, buried_pct: p.bury, note: 'ring plane runs along azimuth (0 = north-south); intact arc is centred on the top'};
@@ -37,27 +43,30 @@ function buildTD(cells){
   return names.map((n, k) => { const f = new Float32Array(cells * cells); for (let c = 0; c < f.length; c++) f[c] = cnt[c] ? acc[k][c] / cnt[c] : 0; return {name: n, data: f}; });
 }
 function serDoc(d){
-  const q = new Int16Array(d.N * d.N); for (let i = 0; i < q.length; i++) q[i] = clamp(Math.round(d.elev[i] * 4), -32768, 32767);
-  return {kind: d.kind, name: d.name, style: d.kind === 'world' ? d.style || null : undefined, size: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp,
-    elevation_q025_int16_b64: b64(new Uint8Array(q.buffer)), biome_u8_b64: b64(d.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], towns: d.towns || [], proposals: d.proposals || [], sketch: d.sketch || null, ref: d.ref || null};
+  const q = new Int16Array(d.N * d.N); for (let i = 0; i < q.length; i++) q[i] = clamp(Math.round(d.elev[i] * 2), -32768, 32767);
+  return {kind: d.kind, id: d.id, name: d.name, style: d.kind === 'world' ? d.style || null : undefined, size: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp,
+    elevation_q05_int16_b64: b64(new Uint8Array(q.buffer)), vscale: d.vscale || 1, manual: !!d.manual, biome_u8_b64: b64(d.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], sketch: d.sketch || null, ref: d.ref || null};
 }
 function deDoc(o){
   const n = o.size | 0; if (!(n >= 64 && n <= 4096)) throw new Error('Неподдерживаемый размер сетки');
-  const eb = unb64(o.elevation_q025_int16_b64), bb = unb64(o.biome_u8_b64); if (eb.length !== n * n * 2 || bb.length !== n * n) throw new Error('Файл повреждён');
-  const q = new Int16Array(eb.buffer, eb.byteOffset, n * n); const e = new Float32Array(n * n); for (let i = 0; i < q.length; i++) e[i] = q[i] / 4;
+  const half = o.elevation_q05_int16_b64 !== undefined, eb = unb64(half ? o.elevation_q05_int16_b64 : o.elevation_q025_int16_b64), bb = unb64(o.biome_u8_b64); if (eb.length !== n * n * 2 || bb.length !== n * n) throw new Error('Файл повреждён');
+  const q = new Int16Array(eb.buffer, eb.byteOffset, n * n); const e = new Float32Array(n * n); for (let i = 0; i < q.length; i++) e[i] = q[i] / (half ? 2 : 4);
   const d = newDoc(o.kind === 'region' ? 'region' : 'world');
-  Object.assign(d, {style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: o.blend || 0, rect: o.rect || null, detailAmp: o.detailAmp || 0,
-    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], towns: o.towns || [], proposals: o.proposals || [], sketch: o.sketch || null, ref: o.ref || null});
+  if (o.id) d.id = String(o.id);
+  Object.assign(d, {vscale: +o.vscale > 0 ? +o.vscale : 1, manual: !!o.manual, style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: o.blend || 0, rect: o.rect || null, detailAmp: o.detailAmp || 0,
+    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], sketch: o.sketch || null, ref: o.ref || null});
   return d;
 }
 function serializeProject(){ saveActive(); return {format: 'kartograf/2', world: serDoc(docs.world), regions: docs.regions.map(serDoc), savedAt: new Date().toISOString()}; }
-function loadProject(o){
+function parseProject(o){
   let W, regs = [];
   if (o && o.format === 'kartograf/2') { W = deDoc(o.world); regs = (o.regions || []).map(deDoc); }
   else if (o && o.format === 'kartograf/1') {
     const n = o.size | 0; const eb = unb64(o.elevation_m_int16_b64); const q = new Int16Array(eb.buffer, eb.byteOffset, n * n); const e = new Float32Array(n * n); for (let i = 0; i < q.length; i++) e[i] = q[i];
     W = newDoc('world'); Object.assign(W, {name: o.name, N: n, km: o.worldKm, latN: o.latN, latS: o.latS, seed: o.seed, elev: e, biome: unb64(o.biome_u8_b64), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || []});
   } else throw new Error('Это не файл проекта Картографа');
-  active = null; docs.world = W; docs.regions = regs; activate(W);
+  return {world: W, regions: regs};
 }
+function openProject(p){ active = null; docs.world = p.world; docs.regions = p.regions; activate(p.world); }
+function loadProject(o){ openProject(parseProject(o)); }
 

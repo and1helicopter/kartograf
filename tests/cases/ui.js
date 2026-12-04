@@ -1,7 +1,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const dir = process.argv[2];
-  const browser = await chromium.launch(); const page = await browser.newPage({viewport: {width: 1400, height: 880}, deviceScaleFactor: 2});
+  const browser = await chromium.launch(); const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}, deviceScaleFactor: 2});
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1200);
   await page.evaluate(() => { const b = document.getElementById('banner'); if (b) b.hidden = true; });

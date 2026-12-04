@@ -2,7 +2,7 @@ const { chromium } = require('playwright');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3], page_ = process.argv[4] || 'test.html';
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const page = await browser.newPage({viewport: {width: 1400, height: 880}});
+  const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.addInitScript(() => { try { localStorage.setItem('kartograf.lang', 'ru'); } catch {} });

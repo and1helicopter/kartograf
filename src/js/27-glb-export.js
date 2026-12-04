@@ -46,6 +46,11 @@ async function buildGLB(G, texSize){
 $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
 $('zIn').onclick = () => centerZoom(1.25); $('zOut').onclick = () => centerZoom(0.8); $('zFit').onclick = fit;
 $('zRef').onclick = () => { refOn = !refOn; syncRefBtn(); needsDraw = true; };
-function showBanner(text){ $('bannerText').textContent = text; $('banner').hidden = false; }
+function showBanner(text){ $('bannerText').textContent = text; $('bannerActs').hidden = true; $('banner').hidden = false; }
+// the first run: the example is on the screen, and the banner offers the ways to start one's own map
+function showWelcome(){ showBanner('Это пример острова: можно рисовать прямо на нём. Слева инструменты, справа их настройки. Или начните своё:'); $('bannerActs').hidden = false; }
+$('wNew').onclick = () => { $('bannerClose').click(); $('newBtn').click(); };
+$('wSketch').onclick = () => { $('bannerClose').click(); $('newBtn').click(); document.querySelector('#tplOpts [data-tpl="sketch"]').click(); };
+$('wGuide').onclick = () => openGuide('start');
 $('bannerClose').onclick = () => { $('banner').hidden = true; try { localStorage.setItem('kartograf-banner', '1'); } catch {} };
 

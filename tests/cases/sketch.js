@@ -2,14 +2,14 @@ const { chromium } = require('playwright');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const page = await browser.newPage({viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1)});
+  const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1)});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|net::|fonts/.test(m.text())) errors.push('console: ' + m.text()); });
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1200);
   const K = (f, a) => page.evaluate(f, a); const out = {};
   // new sketch map through the dialog
-  await page.click('#newBtn'); await page.click('[data-tpl="sketch"]'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '60'); await page.fill('#newName', 'Эскиз'); await page.click('#newCreate');
+  await page.click('#newBtn'); await page.click('[data-tpl="sketch"]'); await page.click('#newMore > summary'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '60'); await page.fill('#newName', 'Эскиз'); await page.click('#newCreate');
   await page.waitForTimeout(400); await K(() => { document.getElementById('banner').hidden = true; });
   out.start = await K(() => ({inSketch: window.__kartograf.inSketch(), tab: window.__kartograf.state().tab, rail: [...document.querySelectorAll('#rail .tool')].map(b => b.id.slice(5))}));
   const S = async (x, y) => K(([x, y]) => window.__kartograf.screenOf(x, y), [x, y]);

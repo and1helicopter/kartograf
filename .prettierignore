@@ -1,0 +1,10 @@
+dist/
+node_modules/
+tests/out/
+assets/
+unity/
+docs/
+src/index.html
+package-lock.json
+*.md
+tools/i18n/*.tsv

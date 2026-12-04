@@ -3,7 +3,7 @@ const fs = require('fs');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const page = await browser.newPage({viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1), acceptDownloads: true});
+  const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1), acceptDownloads: true});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|net::|fonts/.test(m.text())) errors.push('console: ' + m.text()); });
@@ -25,7 +25,7 @@ const fs = require('fs');
   await page.locator('#stage').screenshot({path: dir + '/h_zoom_detail_map.png'});
   await page.click('#zFit'); await page.waitForTimeout(300);
   // hi-res export of the sample (small): 2×2 tiles of 1025
-  await page.click('#exportBtn'); await page.check('#exHi'); await page.selectOption('#exTile', '1025');
+  await page.click('#exportBtn'); await page.check('#exHi'); await K(() => document.querySelectorAll('#exportModal details').forEach(d => d.open = true)); await page.selectOption('#exTile', '1025');
   out.tileOpts = await K(() => [...document.querySelectorAll('#exTiles option')].map(o => o.textContent));
   await page.selectOption('#exTiles', '2'); await page.waitForTimeout(100);
   out.hiInfo = await K(() => document.getElementById('exHiInfo').textContent);

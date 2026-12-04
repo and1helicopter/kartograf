@@ -10,15 +10,15 @@ namespace Kartograf.Runtime
     [DisallowMultipleComponent]
     public sealed class KartografStreamer : MonoBehaviour
     {
-        [Tooltip("Кого отслеживать. Пусто — главная камера.")] public Transform player;
-        [Tooltip("Тайлов по стороне")] public int tiles = 1;
-        [Tooltip("Сторона тайла, м")] public float tileSize = 1000f;
-        [Tooltip("Где угол тайла 0,0 (юго-запад) в мире")] public Vector3 origin;
-        [Tooltip("Сцены тайлов, индекс = z * тайлов + x (z растёт на север)")] public string[] scenes = new string[0];
-        [Tooltip("Дальний план: лёгкая сетка на месте каждого тайла, пока он не загружен")] public GameObject[] proxies = new GameObject[0];
-        [Tooltip("Тайлы ближе этого расстояния загружаются, м")] public float loadRadius = 3000f;
-        [Tooltip("Тайлы дальше этого расстояния выгружаются, м (больше радиуса загрузки, чтобы на границе не мигало)")] public float unloadRadius = 4200f;
-        [Tooltip("Сколько тайлов грузить одновременно")] [Range(1, 8)] public int maxConcurrentLoads = 2;
+        [Tooltip("Кого отслеживать. Пусто — главная камера. · What to follow. Empty means the main camera.")] public Transform player;
+        [Tooltip("Тайлов по стороне · Tiles per side")] public int tiles = 1;
+        [Tooltip("Сторона тайла, м · Tile side, m")] public float tileSize = 1000f;
+        [Tooltip("Где угол тайла 0,0 (юго-запад) в мире · Where the corner of tile 0,0 (south-west) is in the world")] public Vector3 origin;
+        [Tooltip("Сцены тайлов, индекс = z * тайлов + x (z растёт на север) · Tile scenes, index = z * tiles + x (z grows to the north)")] public string[] scenes = new string[0];
+        [Tooltip("Дальний план: лёгкая сетка на месте каждого тайла, пока он не загружен · Far view: a light mesh in place of every tile until it is loaded")] public GameObject[] proxies = new GameObject[0];
+        [Tooltip("Тайлы ближе этого расстояния загружаются, м · Tiles nearer than this are loaded, m")] public float loadRadius = 3000f;
+        [Tooltip("Тайлы дальше этого расстояния выгружаются, м (больше радиуса загрузки, чтобы на границе не мигало) · Tiles farther than this are unloaded, m (more than the load radius, so the border does not flicker)")] public float unloadRadius = 4200f;
+        [Tooltip("Сколько тайлов грузить одновременно · How many tiles to load at once")] [Range(1, 8)] public int maxConcurrentLoads = 2;
 
         enum St : byte { Out, Loading, In, Unloading }
         St[] st; int busy; float next;

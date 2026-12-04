@@ -8,6 +8,7 @@
 // What the build does:
 //   1. src/index.html is a template: a line `@include <path>` is replaced by that file (relative to src/).
 //   2. `/*@inline:<path>*/''` becomes a data: URL string with that file in base64 (images kept out of the code).
+//      `/*@unity-importer*/''` becomes the Unity importer package (unity/Assets, packed by pack-unity.js) in base64.
 //   3. The English dictionary (tools/i18n/en.tsv) is written between /*I18N-DATA-BEGIN*/ and /*I18N-DATA-END*/.
 //   4. The script is parsed with acorn; a syntax error is reported with its source file and line.
 'use strict';
@@ -40,12 +41,12 @@ function assemble(){
 
 // 2. inline assets
 function inlineAssets(html){
-  return html.replace(/\/\*@inline:([^*]+)\*\/''/g, (_, rel) => {
+  return html.replace(/\/\*@inline:([^*]+)\*\/\s*''/g, (_, rel) => {
     const p = path.join(SRC, rel.trim());
     if (!fs.existsSync(p)) throw new BuildError('no asset ' + rel);
     const mime = MIME[path.extname(p).toLowerCase()] || 'application/octet-stream';
     return `'data:${mime};base64,${fs.readFileSync(p).toString('base64')}'`;
-  });
+  }).replace(/\/\*@unity-importer\*\/\s*''/g, () => `'${require('./pack-unity').packUnity().buffer.toString('base64')}'`);
 }
 
 // 3. the dictionary

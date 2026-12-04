@@ -9,13 +9,23 @@
     "i18n": "node tools/build.js --missing",
     "test": "node tests/run.js",
     "test:all": "node tests/run.js --all",
-    "unity": "node tools/pack-unity.js"
+    "unity": "node tools/pack-unity.js",
+    "unity:check": "node tools/check-unity.js",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tools/**/*.js\" \"tests/**/*.js\" eslint.config.js",
+    "format:check": "prettier --check \"src/**/*.{js,css}\" \"tools/**/*.js\" \"tests/**/*.js\" eslint.config.js",
+    "lint": "eslint src/js tools tests"
   },
-  "engines": {"node": ">=18"},
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
+    "@eslint/js": "^9.14.0",
     "acorn": "^8.11.0",
     "acorn-walk": "^8.3.0",
+    "eslint": "^9.14.0",
+    "globals": "^15.12.0",
     "playwright": "^1.48.0",
+    "prettier": "^3.3.3",
     "three": "0.128.0"
   }
 }

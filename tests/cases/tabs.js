@@ -3,10 +3,12 @@ const fs = require('fs');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const page = await browser.newPage({viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1)});
+  const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}, deviceScaleFactor: +(process.env.DSF || 1)});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   page.on('console', m => { if (m.type() === 'error' && !/ERR_TUNNEL|net::|fonts/.test(m.text())) errors.push('console: ' + m.text()); });
+  // the editor asks before a map with edits that are in no file is replaced
+  const confirmReplace = async () => { if (await page.isVisible('#askModal')) await page.click('#askGo'); };
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1200);
   const K = (f, a) => page.evaluate(f, a); const st = () => K(() => window.__kartograf.state());
   const out = {};
@@ -20,7 +22,7 @@ const fs = require('fs');
   await page.locator('#stage').click({position: {x: 5, y: 5}}).catch(() => {}); await page.keyboard.press('Escape'); await page.keyboard.press('p'); out.afterP = await st(); await page.keyboard.press('b'); out.afterB = await st();
 
   // Rings world: only nature on the map
-  await page.click('#newBtn'); await page.click('[data-tpl="rings"]'); await page.click('#newCreate');
+  await page.click('#newBtn'); await page.click('[data-tpl="rings"]'); await page.click('#newCreate'); await confirmReplace();
   await page.waitForFunction(() => /Мир «Кольца» готов/.test(document.getElementById('toast').textContent), null, {timeout: 300000});
   out.rings = await st(); out.ringsPois = await K(() => window.__kartograf.world().pois.map(p => p.type));
   out.groups = await K(() => window.__kartograf.propGroups());
@@ -53,7 +55,7 @@ const fs = require('fs');
   out.round = await K(() => { const k = window.__kartograf; k.addProposals && 0; const j = JSON.stringify(k.serializeProject()); k.loadProject(JSON.parse(j)); return {w: k.state(), regionProps: k.regions().map(r => (r.proposals || []).length)}; });
 
   // Island: plots level the ground only when added
-  await page.click('#newBtn'); await page.click('[data-tpl="island"]'); await page.click('#newCreate');
+  await page.click('#newBtn'); await page.click('[data-tpl="island"]'); await page.click('#newCreate'); await confirmReplace();
   await page.waitForFunction(() => /Остров готов/.test(document.getElementById('toast').textContent), null, {timeout: 400000});
   out.island = await st(); out.islandGroups = await K(() => window.__kartograf.propGroups()); out.islandPois = await K(() => window.__kartograf.regions()[0].pois.map(p => p.type + ':' + p.name));
   const vil = await K(() => window.__kartograf.proposals().find(p => p.kind === 'plot' && p.item.type === 'village').item.pts);

@@ -1,4 +1,7 @@
 /* ================= Downloads ================= */
+// The Unity importer travels inside the page, so the export archive can carry it and it can be saved on its own.
+const UNITY_PKG_NAME = 'Kartograf_Unity_Importer.unitypackage', UNITY_PKG_B64 = /*@unity-importer*/'';
+function unityPackage(){ const b = atob(UNITY_PKG_B64), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return u; }
 let downloads = null;
 (async () => { try { downloads = window.claude && window.claude.use ? await window.claude.use('downloads') : null; } catch { downloads = null; } })();
 // Outside Claude (the page opened from a local build) the browser's own download takes over.

@@ -46,12 +46,12 @@ namespace Kartograf.UnityImport
             int eocd = -1;
             for (int i = buf.Length - 22; i >= Math.Max(0, buf.Length - 65557); i--)
                 if (U32(i) == 0x06054b50) { eocd = i; break; }
-            if (eocd < 0) throw new InvalidDataException("Файл не похож на ZIP-архив: " + path);
+            if (eocd < 0) throw new InvalidDataException(KL.T("Файл не похож на ZIP-архив: ", "The file does not look like a ZIP archive: ") + path);
             int count = U16(eocd + 10);
             long p = U32(eocd + 16);
             for (int k = 0; k < count; k++)
             {
-                if (U32(p) != 0x02014b50) throw new InvalidDataException("ZIP повреждён (оглавление).");
+                if (U32(p) != 0x02014b50) throw new InvalidDataException(KL.T("ZIP повреждён (оглавление).", "The ZIP is damaged (its directory)."));
                 int method = U16(p + 10);
                 long comp = U32(p + 20), size = U32(p + 24);
                 int nl = U16(p + 28), el = U16(p + 30), cl = U16(p + 32);
@@ -71,13 +71,13 @@ namespace Kartograf.UnityImport
         public byte[] Read(string name)
         {
             Entry e;
-            if (!map.TryGetValue(name, out e)) throw new FileNotFoundException("В архиве нет файла " + name);
+            if (!map.TryGetValue(name, out e)) throw new FileNotFoundException(KL.T("В архиве нет файла ", "The archive has no file ") + name);
             long o = e.offset;
-            if (U32(o) != 0x04034b50) throw new InvalidDataException("ZIP повреждён: " + name);
+            if (U32(o) != 0x04034b50) throw new InvalidDataException(KL.T("ZIP повреждён: ", "The ZIP is damaged: ") + name);
             long start = o + 30 + U16(o + 26) + U16(o + 28);
             var r = new byte[e.size];
             if (e.method == 0) { Buffer.BlockCopy(buf, (int)start, r, 0, (int)e.size); return r; }
-            if (e.method != 8) throw new NotSupportedException("Неизвестное сжатие в ZIP: " + e.method);
+            if (e.method != 8) throw new NotSupportedException(KL.T("Неизвестное сжатие в ZIP: ", "Unknown compression in the ZIP: ") + e.method);
             using (var ms = new MemoryStream(buf, (int)start, (int)e.comp))
             using (var ds = new DeflateStream(ms, CompressionMode.Decompress))
                 ReadFully(ds, r);
@@ -88,7 +88,7 @@ namespace Kartograf.UnityImport
         {
             int read = 0;
             while (read < r.Length) { int n = s.Read(r, read, r.Length - read); if (n <= 0) break; read += n; }
-            if (read < r.Length) throw new InvalidDataException("Данные обрезаны.");
+            if (read < r.Length) throw new InvalidDataException(KL.T("Данные обрезаны.", "The data is cut short."));
         }
     }
 
@@ -102,7 +102,7 @@ namespace Kartograf.UnityImport
         public static ushort[] Png16(byte[] png, out int w, out int h)
         {
             int ch, sb; var lines = Unfilter(png, out w, out h, out ch, out sb);
-            if (ch != 1 || sb != 2) throw new InvalidDataException("Ожидался серый 16-битный PNG.");
+            if (ch != 1 || sb != 2) throw new InvalidDataException(KL.T("Ожидался серый 16-битный PNG.", "A grey 16-bit PNG was expected."));
             var v = new ushort[w * h];
             for (int i = 0; i < v.Length; i++) v[i] = (ushort)((lines[2 * i] << 8) | lines[2 * i + 1]);
             return v;
@@ -120,7 +120,7 @@ namespace Kartograf.UnityImport
         // decoded, unfiltered rows back to back (w * channels * bytesPerSample per row)
         static byte[] Unfilter(byte[] png, out int w, out int h, out int ch, out int sb)
         {
-            if (png.Length < 33 || png[0] != 0x89 || png[1] != 0x50 || png[2] != 0x4E || png[3] != 0x47) throw new InvalidDataException("Это не PNG.");
+            if (png.Length < 33 || png[0] != 0x89 || png[1] != 0x50 || png[2] != 0x4E || png[3] != 0x47) throw new InvalidDataException(KL.T("Это не PNG.", "This is not a PNG."));
             int p = 8, colorType = 0, depth = 8, interlace = 0; w = 0; h = 0;
             var idat = new MemoryStream();
             while (p + 8 <= png.Length)
@@ -138,16 +138,16 @@ namespace Kartograf.UnityImport
                 else if (type == "IEND") break;
                 p = d + len + 4;
             }
-            if (interlace != 0) throw new NotSupportedException("Чересстрочный PNG не поддерживается.");
+            if (interlace != 0) throw new NotSupportedException(KL.T("Чересстрочный PNG не поддерживается.", "An interlaced PNG is not supported."));
             switch (colorType)
             {
                 case 0: ch = 1; break;
                 case 2: ch = 3; break;
                 case 4: ch = 2; break;
                 case 6: ch = 4; break;
-                default: throw new NotSupportedException("PNG с палитрой не поддерживается.");
+                default: throw new NotSupportedException(KL.T("PNG с палитрой не поддерживается.", "A PNG with a palette is not supported."));
             }
-            if (depth != 8 && depth != 16) throw new NotSupportedException("Глубина PNG " + depth + " бит не поддерживается.");
+            if (depth != 8 && depth != 16) throw new NotSupportedException(KL.T("Глубина PNG ", "A PNG depth of ") + depth + KL.T(" бит не поддерживается.", " bits is not supported."));
             sb = depth / 8; int bpp = ch * sb, stride = w * bpp;
             var raw = new byte[(stride + 1) * h];
             var z = idat.ToArray();
@@ -185,6 +185,13 @@ namespace Kartograf.UnityImport
         }
 
         /// <summary>Bilinear sample in pixel coordinates (pixel centres at integers), result 0..1.</summary>
+        /// <summary>The value of the nearest pixel (0..255): index masks such as zone numbers must not blend across an edge.</summary>
+        public int Nearest(float fx, float fy, int c)
+        {
+            int x = Math.Min(width - 1, Math.Max(0, (int)Math.Round(fx))), y = Math.Min(height - 1, Math.Max(0, (int)Math.Round(fy)));
+            return data[(y * width + x) * channels + c];
+        }
+
         public float At(float fx, float fy, int c)
         {
             if (fx < 0) fx = 0; else if (fx > width - 1) fx = width - 1;

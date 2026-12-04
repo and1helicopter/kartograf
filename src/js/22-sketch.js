@@ -292,16 +292,16 @@ function drawSketch(){
       const r = m.r * Z;
       if (m.kind === 'lake' && !plan) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(160,196,212,.85)'; ctx.fill(); ctx.strokeStyle = SK_INK; ctx.lineWidth = 1.4; ctx.stroke(); }
       ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.setLineDash(plan ? [] : [5, 5]);
-      ctx.strokeStyle = sel ? '#e0a447' : plan ? 'rgba(255,255,255,.9)' : 'rgba(75,64,52,.4)'; ctx.lineWidth = sel ? 2.4 : plan ? 1.6 : 1.2; ctx.stroke(); ctx.setLineDash([]);
+      ctx.strokeStyle = sel ? MAPCOL.sel : plan ? 'rgba(255,255,255,.9)' : 'rgba(75,64,52,.4)'; ctx.lineWidth = sel ? 2.4 : plan ? 1.6 : 1.2; ctx.stroke(); ctx.setLineDash([]);
       if (plan) { ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(40,40,40,.35)'; ctx.lineWidth = 0.8; ctx.stroke();
         ctx.beginPath(); ctx.arc(x, y, 4.5, 0, Math.PI * 2); ctx.fillStyle = def.col || '#888'; ctx.fill(); ctx.strokeStyle = '#1f1f1f'; ctx.lineWidth = 1.4; ctx.stroke(); }
       else if (m.kind !== 'lake') { const cnt = clamp(Math.round(r * r / 650), 3, 46); ctx.strokeStyle = SK_INK; ctx.lineWidth = 1.2; const sz = clamp(r / 6, 5, 11);
         for (const [dx, dy] of skScatter(m, k, cnt)) skSymbol(m.kind, x + dx * r, y + dy * r, sz); }
       skLabel(name, x, plan ? y - 13 : y, {font: (m.label ? '' : 'italic ') + `600 ${clamp(r / 4, 12, 18)}px Georgia, "Times New Roman", serif`, color: m.label ? SK_INK : 'rgba(75,64,52,.75)'});
     } else {
-      if (m.kind === 'text') { skLabel(name, x, y, {font: 'italic 700 17px Georgia, "Times New Roman", serif'}); if (sel) { ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.strokeStyle = '#e0a447'; ctx.lineWidth = 2; ctx.stroke(); } return; }
+      if (m.kind === 'text') { skLabel(name, x, y, {font: 'italic 700 17px Georgia, "Times New Roman", serif'}); if (sel) { ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2); ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 2; ctx.stroke(); } return; }
       poiGlyph(ctx, m.kind, x, y, 6.5); ctx.fillStyle = plan ? '#fff' : '#f4ead1'; if (!NOFILL.has(m.kind)) ctx.fill(); ctx.strokeStyle = '#1f1a14'; ctx.lineWidth = 1.6; ctx.stroke();
-      if (sel) { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.strokeStyle = '#e0a447'; ctx.lineWidth = 2.2; ctx.stroke(); }
+      if (sel) { ctx.beginPath(); ctx.arc(x, y, 12, 0, Math.PI * 2); ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 2.2; ctx.stroke(); }
       skLabel(name, x + 11, y, {align: 'left', font: '600 14px Georgia, "Times New Roman", serif'});
     }
   });
@@ -322,11 +322,11 @@ function renderSketchBody(){
   const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = t ? t.name : 'Эскиз';
   const body = $('toolBody'), parts = [], binds = []; const add = (r) => { parts.push(r.html); binds.push(r.bind); };
   const kmFmt = (v) => fmtLen(v * N * mppNow());
-  const labelRow = (val, ph, on, onFocus) => { parts.push(`<div class="row"><label for="skLabel">Подпись</label><input id="skLabel" type="text" maxlength="40" placeholder="${ph}" value="${(val || '').replace(/"/g, '&quot;')}" style="grid-column:2/-1;min-width:0"></div>`); binds.push(() => { $('skLabel').oninput = (e) => on(e.target.value); if (onFocus) $('skLabel').onfocus = onFocus; }); };
+  const labelRow = (val, ph, on, onFocus) => { parts.push(`<div class="row"><label for="skLabel">Подпись</label><input id="skLabel" type="text" maxlength="40" placeholder="${ph}" value="${(val || '').replace(/"/g, '&quot;')}" class="span-rest"></div>`); binds.push(() => { $('skLabel').oninput = (e) => on(e.target.value); if (onFocus) $('skLabel').onfocus = onFocus; }); };
   if (tool === 'sk_land') parts.push('<p class="hint">Обведите сушу от руки, одним движением, контур замкнётся сам. Острова — отдельными обводками. Берег не нужно рисовать аккуратно: генератор сам сделает его изрезанным.</p>');
   if (tool === 'sk_sea') parts.push('<p class="hint">Обводка вырезает воду из суши: заливы, проливы, внутренние моря. Для небольших озёр удобнее метка «Озеро».</p>');
   if (tool === 'sk_ridge') {
-    parts.push('<div class="swatches" role="group" aria-label="Высота хребта" style="grid-template-columns:1fr 1fr 1fr">' + SK_RIDGE.map(h => `<button class="sw" data-rh="${h.id}" aria-pressed="${h.id === skBrush.ridgeH}"><span>${h.name}</span></button>`).join('') + '</div>');
+    parts.push('<div class="swatches three" role="group" aria-label="Высота хребта">' + SK_RIDGE.map(h => `<button class="sw" data-rh="${h.id}" aria-pressed="${h.id === skBrush.ridgeH}"><span>${h.name}</span></button>`).join('') + '</div>');
     add(sliderRow('Ширина', 'skRW', 0.01, 0.2, 0.005, skBrush.ridgeW, kmFmt, v => skBrush.ridgeW = v));
     labelRow(skBrush.label, 'например, Драконий хребет', v => skBrush.label = v);
     parts.push('<p class="hint">Проведите линию хребта. Горы встанут вдоль неё, высокие — со снегом на гребне.</p>');
@@ -343,8 +343,8 @@ function renderSketchBody(){
   }
   if (tool === 'sk_mark') {
     const sel = skSel >= 0 ? sketch.marks[skSel] : null, cur = sel ? sel.kind : skBrush.kind;
-    parts.push('<div class="mono hint" style="margin:0">Области</div><div class="swatches" role="group" aria-label="Область" style="grid-template-columns:1fr 1fr">' + SK_AREA.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}"><i style="background:${k.col}"></i><span>${k.name}</span></button>`).join('') + '</div>');
-    parts.push('<div class="mono hint" style="margin:0">Места</div><div class="swatches" role="group" aria-label="Место" style="grid-template-columns:1fr 1fr">' + SK_POINT.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}">${k.id === 'text' ? '<i style="background:none;font:italic 700 13px Georgia,serif;display:grid;place-items:center">Аа</i>' : `<canvas width="18" height="18" data-glyph="${k.id}" aria-hidden="true"></canvas>`}<span>${k.name}</span></button>`).join('') + '</div>');
+    parts.push('<div class="mono hint" style="margin:0">Области</div><div class="swatches two" role="group" aria-label="Область">' + SK_AREA.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}"><i style="background:${k.col}"></i><span>${k.name}</span></button>`).join('') + '</div>');
+    parts.push('<div class="mono hint" style="margin:0">Места</div><div class="swatches two" role="group" aria-label="Место">' + SK_POINT.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}">${k.id === 'text' ? '<i style="background:none;font:italic 700 13px Georgia,serif;display:grid;place-items:center">Аа</i>' : `<canvas width="18" height="18" data-glyph="${k.id}" aria-hidden="true"></canvas>`}<span>${k.name}</span></button>`).join('') + '</div>');
     labelRow(sel ? sel.label : skBrush.label, skKind(cur).name, v => { if (sel) { sel.label = v; skChanged(true); scheduleSave(); } else skBrush.label = v; }, sel ? () => skPush() : null);
     if (skIsArea(cur)) add(sliderRow('Размер', 'skR', 0.01, 0.35, 0.005, sel ? sel.r / N : skBrush.r, kmFmt, v => { if (sel) { sel.r = +(v * N).toFixed(1); skChanged(true); scheduleSave(); } else skBrush.r = v; }));
     if (sel) parts.push('<div class="props-actions"><button class="btn" id="skDel">Удалить метку</button><button class="btn" id="skDesel">Новая метка</button></div>');
@@ -364,18 +364,18 @@ function renderSketchBody(){
   if (tool === 'hand') parts.push('<p class="hint">Перетаскивайте лист. Колесо — масштаб.</p>');
   // stage controls
   if (sketch.stage === 'sketch') {
-    parts.push('<hr class="sep"><button class="btn primary" id="skNext" style="width:100%">Дальше: карта точек →</button><p class="hint">На карте точек видно, как генератор понял эскиз: цвета областей и все метки точками. Там же всё правится.</p>');
+    parts.push('<hr class="sep"><button class="btn primary w-full" id="skNext">Дальше: карта точек →</button><p class="hint">На карте точек видно, как генератор понял эскиз: цвета областей и все метки точками. Там же всё правится.</p>');
     binds.push(() => { $('skNext').onclick = () => setSkStage('points'); });
   } else {
     parts.push('<hr class="sep"><div class="mono hint" style="margin:0">Как читать эскиз</div>');
     add(sliderRow('Изрезанность берега', 'skRough', 0, 1, 0.05, sketch.opt.rough, v => Math.round(v * 100) + '%', v => { sketch.opt.rough = v; skCache.plan = null; needsDraw = true; scheduleSave(); }));
-    add(sliderRow('Высота гор', 'skHM', 0.4, 1.8, 0.05, sketch.opt.hMul, v => '×' + v.toFixed(2), v => { sketch.opt.hMul = v; scheduleSave(); }));
+    add(sliderRow('Высота гор', 'skHM', 0.4, 2.5, 0.05, sketch.opt.hMul, v => '×' + v.toFixed(2), v => { sketch.opt.hMul = v; scheduleSave(); }));
     add(sliderRow('Ширина гор', 'skFoot', 0, 1, 0.05, sketch.opt.foot ?? 0.55, v => v < 0.2 ? 'узкий хребет' : v < 0.5 ? 'средняя' : v < 0.8 ? 'широкий массив' : 'горная страна', v => { sketch.opt.foot = v; skCache.plan = null; needsDraw = true; scheduleSave(); }));
     add(sliderRow('Густота рек', 'skRiv', 0, 1, 0.05, sketch.opt.rivers ?? 0.5, v => v < 0.25 ? 'только крупные' : v < 0.6 ? 'обычная' : v < 0.85 ? 'густая' : 'каждый ручей', v => { sketch.opt.rivers = v; scheduleSave(); }));
     add(sliderRow('Днища долин', 'skVal', 0, 1, 0.05, sketch.opt.valleys ?? 0.6, v => v < 0.2 ? 'узкие' : v < 0.5 ? 'средние' : v < 0.8 ? 'широкие' : 'очень широкие', v => { sketch.opt.valleys = v; scheduleSave(); }));
     parts.push('<button class="btn small" id="skCauc" title="Широкая горная страна, густая сеть долин с ровными днищами, острые гребни">Как Кавказ</button><p class="hint">Рельеф выращивают реки: каждый склон стекает в ручей, ручьи — в долины, между ними встают отроги и седловины, как на настоящей топокарте. «Ширина гор» — насколько далеко от гребня тянутся горы и как длинны долины (на карте точек — коричневатый ореол). «Днища долин» — ширина ровных полос вдоль рек, где встают сёла и поля. «Густота рек» — с какого размера бассейна ручей попадает на карту; нарисованные реки дают имя и ширину тем, по которым течёт вода.</p>');
     binds.push(() => { $('skCauc').onclick = () => { Object.assign(sketch.opt, {foot: 0.8, valleys: 0.9, rough: Math.max(sketch.opt.rough, 0.55), hMul: Math.max(sketch.opt.hMul, 1.1)}); skCache.plan = null; needsDraw = true; scheduleSave(); renderToolBody(); toast('Горы шире, днища долин шире, вершины чуть выше'); }; });
-    parts.push(`<div class="row"><label for="skSeed">Сид</label><input id="skSeed" type="number" min="1" max="999999" value="${sketch.opt.seed}" style="grid-column:2/-1;min-width:0"></div>`);
+    parts.push(`<div class="row"><label for="skSeed">Сид</label><input id="skSeed" type="number" min="1" max="999999" value="${sketch.opt.seed}" class="span-rest"></div>`);
     binds.push(() => { $('skSeed').onchange = (e) => { sketch.opt.seed = clamp(+e.target.value || 1, 1, 999999); skCache.plan = null; needsDraw = true; scheduleSave(); }; });
     parts.push(`<div class="props-actions"><button class="btn" id="skPrev">← Эскиз</button><button class="btn primary" id="skBuild">Построить модель</button></div><p class="hint">Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около ${N > 512 ? 20 : 8} с. Эскиз сохранится, к нему можно вернуться и пересобрать.</p>`);
     binds.push(() => { $('skPrev').onclick = () => setSkStage('sketch'); $('skBuild').onclick = () => setSkStage('model'); });
@@ -404,6 +404,8 @@ function* sketchGen(sk, opt){
     else if (l.kind === 'river') relLines.push({pts, hw: Math.max(2, n * 0.012), floor: 0, depth: 0.3});
     else if (l.kind === 'gorge') relLines.push({pts, hw: Math.max(1.5, (l.w || opt.Nsk * 0.012) * sc), floor: 0, depth: 0.3}); }
   W.H = yield* evolveRelief(W.H, n, W.mpp, {seed: opt.seed, resist: W.P.plat, sMass: 0.2 - 0.13 * foot, kW: 12 + 34 * valleys, lines: relLines});
+  // the relief is capped at the editor's height limit (9 km) after the river pass
+  for (let i = 0; i < W.H.length; i++) W.H[i] = clamp(W.H[i], -H_MAX, H_MAX);
   elev = W.H;
   const at = (x, y) => W.H[clamp(Math.round(y), 0, n - 1) * n + clamp(Math.round(x), 0, n - 1)];
   // gorges last, cut into the finished relief so their walls stay steep
@@ -505,12 +507,13 @@ function* sketchGen(sk, opt){
 }
 async function buildFromSketch(){
   if (!sketch || eroding || genBusy) return;
+  if (isManual() && !confirm('Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?')) return;
   if (!sketch.land.some(l => !l.cut) && !sketch.lines.some(l => l.kind === 'ridge') && !sketch.marks.some(m => m.kind === 'mountains' || m.kind === 'highmtn')) { toast('В эскизе нет суши'); return; }
   pushUndo(); genBusy = true; eroding = true; let o = null;
   try { o = await runGen(sketchGen(sketch, {n: N, Nsk: N, S: meta.km * 1000, seed: sketch.opt.seed, hMul: sketch.opt.hMul}), 'Модель по эскизу'); }
-  catch (e) { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); }
-  finally { genBusy = false; eroding = false; }
-  if (!o) return;
+  catch (e) { if (e === GEN_STOP) toast('Остановлено. Эскиз остался как был.'); else { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); } }
+  finally { genBusy = false; eroding = false; busyHide(); }
+  if (!o) { undoStack.pop(); updUndo(); return; }
   elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
   sketch.stage = 'model'; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');

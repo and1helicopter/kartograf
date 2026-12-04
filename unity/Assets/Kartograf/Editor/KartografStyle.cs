@@ -18,10 +18,12 @@ namespace Kartograf.UnityImport
         public string id; public string name;
         public KStylePalette palette; public KStyleGround ground; public KStyleTrees trees; public KStyleBuildings buildings;
         public KStyleWater water; public KStyleSky sky; public KStylePost post; public KGroundLayer[] ground_layers;
+        public KStyleVegetation vegetation; // density, tree size, grass and bush multipliers (null in older styles: all 1)
     }
     [Serializable] public class KStylePalette { public string glacier, tundra, taiga, mixed, broadleaf, steppe, medit, desert, savanna, jungle, swamp, alpine, meadow, rock, sand, snow, seabed, riverbed, road, plot, shallow, deep; }
     [Serializable] public class KStyleGround { public string kind; public int res; public float tile, bump; public string filter; }
     [Serializable] public class KStyleTrees { public string kind; public float sat, outline; }
+    [Serializable] public class KStyleVegetation { public float density_mul, tree_scale, grass_mul, bush_mul; }
     [Serializable] public class KStyleBuildings { public string kind; public float outline; public string walls, roofs; }
     [Serializable] public class KStyleWater { public string kind; public float alpha, smooth; }
     [Serializable] public class KStyleSky { public string zenith, horizon, ground, sun, fogColor; public float sunIntensity, sunElev, sunAz, ambient, fog, shadows; }
@@ -30,11 +32,11 @@ namespace Kartograf.UnityImport
 
     public static class KStyleKit
     {
-        public static KStyle Load(KExport ex)
+        public static KStyle Load(KExport ex, string file = null)
         {
-            var r = ex.world.style; if (r == null || string.IsNullOrEmpty(r.file) || !ex.Has(r.file)) return null;
-            try { var st = JsonUtility.FromJson<KStyle>(System.Text.Encoding.UTF8.GetString(ex.Read(r.file))); if (st != null && string.IsNullOrEmpty(st.id)) st.id = r.id; return st; }
-            catch (Exception e) { Debug.LogWarning("[Картограф] Стиль не прочитан: " + e.Message); return null; }
+            var r = ex.world.style; string f = file ?? (r != null ? r.file : null); if (string.IsNullOrEmpty(f) || !ex.Has(f)) return null;
+            try { var st = JsonUtility.FromJson<KStyle>(System.Text.Encoding.UTF8.GetString(ex.Read(f))); if (st != null && string.IsNullOrEmpty(st.id) && r != null) st.id = r.id; return st; }
+            catch (Exception e) { Debug.LogWarning("[Картограф] " + KL.T("Стиль не прочитан: ", "The style was not read: ") + e.Message); return null; }
         }
 
         /// <summary>No style, or the built-in realism: the importer's own look.</summary>
@@ -182,7 +184,7 @@ namespace Kartograf.UnityImport
             if (cam != null && p.pixelate > 1.5f)
             {
                 var px = cam.GetComponent<Kartograf.Runtime.KartografPixelate>(); if (px == null) px = cam.gameObject.AddComponent<Kartograf.Runtime.KartografPixelate>();
-                px.pixel = Mathf.RoundToInt(p.pixelate); notes.Add("пиксели ×" + px.pixel);
+                px.pixel = Mathf.RoundToInt(p.pixelate); notes.Add(KL.T("пиксели ×", "pixels ×") + px.pixel);
             }
             if (KAssets.Pipeline() != Pipe.URP) return string.Join(", ", notes.ToArray());
             Type volT = T("UnityEngine.Rendering.Volume"), profT = T("UnityEngine.Rendering.VolumeProfile");
@@ -212,7 +214,7 @@ namespace Kartograf.UnityImport
                 var acdT = T("UnityEngine.Rendering.Universal.UniversalAdditionalCameraData");
                 if (acdT != null) { var acd = cam.GetComponent(acdT); if (acd == null) acd = cam.gameObject.AddComponent(acdT); var rp = acdT.GetProperty("renderPostProcessing"); if (rp != null) rp.SetValue(acd, true, null); }
             }
-            notes.Insert(0, "постобработка (насыщенность " + p.saturation.ToString("0") + ", контраст " + p.contrast.ToString("0") + (p.bloom > 0.01f ? ", свечение" : "") + (p.grain > 0.01f ? ", зерно" : "") + ")");
+            notes.Insert(0, KL.T("постобработка (насыщенность ", "post-processing (saturation ") + p.saturation.ToString("0") + KL.T(", контраст ", ", contrast ") + p.contrast.ToString("0") + (p.bloom > 0.01f ? KL.T(", свечение", ", bloom") : "") + (p.grain > 0.01f ? KL.T(", зерно", ", grain") : "") + ")");
             return string.Join(", ", notes.ToArray());
         }
     }

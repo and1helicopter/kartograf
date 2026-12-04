@@ -2,12 +2,12 @@ const { chromium } = require('playwright');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3], tag = process.argv[4] || 'rt';
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
-  const page = await browser.newPage({viewport: {width: 1400, height: 880}});
+  const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}});
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1200);
   const K = (f, a) => page.evaluate(f, a); const out = {};
-  await page.click('#newBtn'); await page.click('[data-tpl="plain"]'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '30'); await page.click('#newCreate'); await page.waitForTimeout(800);
+  await page.click('#newBtn'); await page.click('[data-tpl="plain"]'); await page.click('#newMore > summary'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '30'); await page.click('#newCreate'); await page.waitForTimeout(800);
   await K(() => { document.getElementById('banner').hidden = true; window.__kartograf.mapElev((x, y, h) => { const c = 760 + 40 * Math.sin(x / 90); return y < c ? 2 + 420 * Math.pow((c - y) / c, 1.3) + (h - 140) * 0.25 : -4 - (y - c) * 0.6; }); window.__kartograf.ero().auto = false; });
   // main river with sharp corners, a delta at the sea
   await K(() => window.__kartograf.lineTool('river', [[260, 80], [330, 300], [250, 470], [420, 620], [470, 900]], {riverW: 90, deltaArms: 4, deltaLen: 0, riverMeander: 0.7, riverAutoW: true, riverKind: 'auto', carve: true}));

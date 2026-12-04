@@ -8,12 +8,22 @@ async function erodeAll(progressEl){
   if (eroding) return; eroding = true; pushUndo();
   const total = Math.round(N * N * 0.32 * ero.strength); const chunk = Math.max(2000, Math.round(N * N / 120)); let done = 0;
   const say = (t) => { const el = progressEl || $('eroProg'); if (el) el.textContent = t; };
+  let stopped = false;
   try {
-    while (done < total) { const c = Math.min(chunk, total - done); erodeDroplets(c, null); done += c; say(`Капель: ${Math.round(done / 1000)} тыс. из ${Math.round(total / 1000)} тыс.`); await new Promise(r => setTimeout(r, 0)); }
-    if (ero.talus) { say('Осыпи…'); await new Promise(r => setTimeout(r, 0)); thermalPass(3); }
-    softenPass(0.3);
-    say('Готово. Отменить — Ctrl+Z.');
-  } finally { eroding = false; markDirty(0, 0, N, N); scheduleSave(); }
+    while (done < total) {
+      const c = Math.min(chunk, total - done); erodeDroplets(c, null); done += c; say(`Капель: ${Math.round(done / 1000)} тыс. из ${Math.round(total / 1000)} тыс.`);
+      busyShow('Эрозия: дождь размывает карту', done / total, true); await new Promise(r => setTimeout(r, 0));
+      if (busyStop) { stopped = true; break; }
+    }
+    if (!stopped) {
+      if (ero.talus) { say('Осыпи…'); busyShow('Эрозия: осыпи на склонах', 1, false); await new Promise(r => setTimeout(r, 0)); thermalPass(3); }
+      softenPass(0.3);
+      say('Готово. Отменить — Ctrl+Z.');
+    }
+  } finally { eroding = false; busyHide(); markDirty(0, 0, N, N); scheduleSave(); }
+  // stopping gives the relief back as it was before the rain
+  if (stopped) { undo(); redoStack.pop(); updUndo(); say('Остановлено, рельеф возвращён.'); toast('Эрозия остановлена, рельеф возвращён'); }
+  return !stopped;
 }
 
 let shapeGN = null, shapeGNseed = -1;
@@ -30,8 +40,8 @@ function dab(cx, cy, sign, k = 1){
   const st = brush.strength * k; const mpp = mppNow();
   let src = null; const w = x1 - x0 + 1;
   // natural shape: a hill grows with spurs and saddles, not as a smooth dome (noise sized to the brush)
-  const nat = brush.natural !== false && (tool === 'raise' || (tool === 'terrain' && TERRAIN[brush.terrain].h >= 600));
-  if (nat && shapeGNseed !== meta.seed) { shapeGN = gradNoise(meta.seed * 5 + 11); shapeGNseed = meta.seed; } const nk = 2.2 / Math.max(2, r);
+  const nat = !isManual() && brush.natural !== false && (tool === 'raise' || (tool === 'terrain' && TERRAIN[brush.terrain].h >= 600));
+  if ((nat || tool === 'rock' || tool === 'ridge') && shapeGNseed !== meta.seed) { shapeGN = gradNoise(meta.seed * 5 + 11); shapeGNseed = meta.seed; } const nk = 2.2 / Math.max(2, r);
   if (tool === 'smooth') {
     src = new Float32Array(w * (y1 - y0 + 1)); const k = Math.max(1, Math.round(r / 6)); const stp = Math.max(1, k >> 1);
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
@@ -48,7 +58,10 @@ function dab(cx, cy, sign, k = 1){
     const t = 1 - dd / r2; const f = t * t; const i = y * N + x;
     switch (tool) {
       case 'terrain': { const tg = nat ? target * (1 + (0.5 + 0.85 * shapeGN.ridged(x * nk + 3.1, y * nk + 7.3, 4) - 1) * Math.min(1, 1.6 * Math.sqrt(dd / r2))) : target; elev[i] += (tg - elev[i]) * st * 0.22 * f; break; }
-      case 'raise': elev[i] = clamp(elev[i] + sign * st * 70 * scaleH * f * (nat ? 1 + (0.2 + 1.9 * Math.pow(shapeGN.ridged(x * nk + 3.1, y * nk + 7.3, 4), 1.6) - 1) * Math.min(1, 1.6 * Math.sqrt(dd / r2)) : 1), -8000, 8000); break;
+      case 'raise': elev[i] = clamp(elev[i] + sign * st * 70 * scaleH * f * (nat ? 1 + (0.2 + 1.9 * Math.pow(shapeGN.ridged(x * nk + 3.1, y * nk + 7.3, 4), 1.6) - 1) * Math.min(1, 1.6 * Math.sqrt(dd / r2)) : 1), -H_MAX, H_MAX); break;
+      // rock: angular outcrops, the sharp top of a ridged noise; ridge: long crests along the stroke
+      case 'rock': elev[i] = clamp(elev[i] + sign * st * 120 * scaleH * f * Math.pow(shapeGN.ridged(x * nk * 2.3 + 1.7, y * nk * 2.3 + 4.9, 5), 2.2), -H_MAX, H_MAX); break;
+      case 'ridge': elev[i] = clamp(elev[i] + sign * st * 90 * scaleH * f * Math.pow(shapeGN.ridged(x * nk * 0.7 + 9.2, y * nk * 0.7 + 2.6, 4), 3) * 2, -H_MAX, H_MAX); break;
       case 'smooth': elev[i] = lerp(elev[i], src[(y - y0) * w + (x - x0)], st * 0.6 * f); break;
       case 'rough': elev[i] += (detail[i] - 0.5) * 2 * st * 45 * scaleH * f * (elev[i] > 0 ? 1 : 0.4); break;
       case 'terrace': elev[i] = lerp(elev[i], terraced(elev[i], brush.terraceStep, brush.terraceRiser), st * 0.5 * f); break;

@@ -8,5 +8,20 @@ const BIOME_RGB = BIOMES.map(b => hex(b.color));
 const fmtLen = (m) => m >= 1000 ? (m / 1000).toFixed(m >= 10000 ? 0 : 1) + ' км' : (m >= 10 ? Math.round(m) : m.toFixed(1)) + ' м';
 let toastTimer = 0;
 function toast(msg){ const t = $('toast'); t.textContent = msg; t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, 3600); }
+// Progress of a long job in the middle of the map: a text, a bar (frac 0..1, or null when the length is not known)
+// and, when the job can be given up, a stop button. The job's loop reads busyStop.
+let busyStop = false;
+function busyShow(text, frac, canStop){
+  const el = $('busy'); if (el.hidden) { busyStop = false; el.hidden = false; }
+  if (!busyStop) $('busyText').textContent = text;
+  $('busyBox').classList.toggle('ind', frac == null); $('busyBar').style.width = frac == null ? '' : Math.round(clamp(frac, 0, 1) * 100) + '%';
+  $('busyStop').hidden = !canStop;
+}
+function busyHide(){ $('busy').hidden = true; busyStop = false; }
+$('busyStop').onclick = () => { busyStop = true; $('busyText').textContent = 'Останавливаю…'; };
+// The interface colours the map drawing follows, read from the tokens once per change of the look instead of on
+// every frame. Labels and the scale bar stay dark on a white halo in every look: they are part of the map.
+const MAPCOL = {sel: '#e0a447'};
+function refreshMapCol(){ MAPCOL.sel = cssVar('--sel') || '#e0a447'; needsDraw = true; }
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 

@@ -83,9 +83,41 @@ function ownStyle(){
   const base = STYLE.id, nm = STYLE_PRESETS[base].name; STYLE.id = 'custom-' + Date.now().toString(36); STYLE.base = base;
   STYLE.name = {ru: nm.ru + ' (свой)', en: nm.en + ' (custom)'}; delete STYLE.blurb; if ($('stName')) $('stName').value = styleName(STYLE);
 }
-function openSettings(){ $('setLang').value = lang(); styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
+/* ---------- the look of the interface: a theme (colours, fonts, corners) and the light or dark mode ----------
+   A theme is a set of token values under [data-ui="…"] in styles.css; choosing one only sets that attribute. */
+const UI_THEMES = [
+  {id: 'graphite', name: 'Графит', note: 'Нейтральный серый, синий акцент, чёткие углы'},
+  {id: 'classic', name: 'Топограф', note: 'Бирюза на холодной бумаге'},
+  {id: 'parchment', name: 'Пергамент', note: 'Тёплая бумага, сепия, заголовки с засечками'},
+  {id: 'fresh', name: 'Свежий', note: 'Белые панели, зелёный акцент, мягкие формы'},
+];
+const UI_KEY = 'kartograf.ui', MODE_KEY = 'kartograf.mode', UI_DEFAULT = 'graphite';
+let uiTheme = UI_DEFAULT, uiMode = 'auto';
+function applyUi(id, mode){
+  uiTheme = UI_THEMES.some(t => t.id === id) ? id : UI_DEFAULT; if (mode) uiMode = ['light', 'dark'].includes(mode) ? mode : 'auto';
+  const root = document.documentElement; root.dataset.ui = uiTheme;
+  // «как в системе» leaves the attribute to the page that hosts Kartograf; an explicit choice sets it
+  if (uiMode === 'auto') { if (root.dataset.kMode) { delete root.dataset.theme; delete root.dataset.kMode; } } else { root.dataset.theme = uiMode; root.dataset.kMode = '1'; }
+  refreshMapCol();
+}
+// the system switching between light and dark changes the tokens too
+if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => refreshMapCol()); }
+function loadUi(){ let id = null, mode = null; try { id = localStorage.getItem(UI_KEY); mode = localStorage.getItem(MODE_KEY); } catch {} applyUi(id || UI_DEFAULT, mode || 'auto'); }
+function uiCards(){
+  const box = $('uiCards'); box.innerHTML = '';
+  for (const t of UI_THEMES) {
+    const b = document.createElement('button'); b.className = 'uicard'; b.type = 'button'; b.dataset.ui = t.id; b.setAttribute('aria-pressed', String(t.id === uiTheme));
+    b.innerHTML = `<div class="demo"><b>Аа Бб 12</b><i></i><u></u></div><strong>${t.name}</strong><span>${t.note}</span>`;
+    b.onclick = () => { applyUi(t.id); try { localStorage.setItem(UI_KEY, uiTheme); } catch {} uiCards(); };
+    box.appendChild(b);
+  }
+  $('setMode').value = uiMode;
+}
+$('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
+function openSettings(){ uiCards(); $('setLang').value = lang(); $('setVscale').value = (active && active.vscale) || 1; styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
 $('setBtn').onclick = openSettings;
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
+$('setVscale').onchange = (e) => { if (!active) return; active.vscale = clamp(+e.target.value || 1, 0.1, 10); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
 $('stEdit').onclick = () => { const ed = $('stEditor'); ed.hidden = !ed.hidden; $('stEdit').textContent = ed.hidden ? 'Настроить стиль' : 'Скрыть параметры'; if (!ed.hidden) styleEditor(); };
 $('stSave').onclick = () => { const full = styleResolve(STYLE); full.format = 'kartograf-style/1'; offerFile(slug(styleName(STYLE)) + '.style.json', JSON.stringify(full, null, 2)); };
 $('stLoad').onclick = () => $('stFile').click();

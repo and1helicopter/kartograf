@@ -2,7 +2,10 @@
 function syncBlendUI(){ const el = $('blendM'); el.value = meta.blend ? meta.blend : ''; el.placeholder = 'авто ≈ ' + fmtLen(blendPx() * mppNow()); }
 function setBlend(v){ meta.blend = clamp(Math.round(+v || 0), 0, 20000); saveActive(); syncBlendUI(); markDirty(0, 0, N, N); scheduleSave(); if (view === '3d') build3D(true); }
 $('blendM').onchange = (e) => setBlend(e.target.value);
-$('upBtn').onclick = async () => { $('upBtn').disabled = true; try { await upscaleGrid(); } finally { $('upBtn').disabled = false; } };
+$('upBtn').onclick = async () => {
+  if (!(await askBox('Удвоить сетку?', `Карта станет ${N * 2} × ${N * 2} точек. Рельеф по всей карте получит мелкие детали и эрозию — в том числе там, где вы правили его вручную.`, 'Удвоить', 'Отменить это нельзя: история отмены мира очистится. Надёжнее сначала сохранить проект в файл.'))) return;
+  $('upBtn').disabled = true; try { await upscaleGrid(); } finally { $('upBtn').disabled = false; }
+};
 function syncDocUI(){
   const reg = isRegion();
   $('backWorld').hidden = !reg; $('lvl').textContent = reg ? 'Регион' : 'Мир'; $('lvl').classList.toggle('region', reg);
@@ -13,25 +16,33 @@ function syncDocUI(){
   const mpp = mppNow();
   if (reg) {
     const W = docs.world; const mppW = W.km * 1000 / W.N;
-    $('cellInfo').textContent = `Пиксель ${fmtLen(mpp)}. Регион вырезан из мира «${W.name}»: смещение ${fmtLen(active.rect.x * mppW)} на восток и ${fmtLen(active.rect.y * mppW)} на юг от северо-западного угла. Размер и климат задаются миром.`;
+    $('cellInfo').textContent = `Пиксель ${fmtLen(mpp)}. Регион вырезан из мира «${W.name}»: смещение ${fmtLen(active.rect.x * mppW)} на восток и ${fmtLen(active.rect.y * mppW)} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.`;
   } else $('cellInfo').textContent = `Один пиксель ≈ ${fmtLen(mpp)}. Широта задаёт климат для биома «Авто».`;
   $('newBtn').textContent = 'Новая карта';
-  $('regionsCard').hidden = reg; renderRegionList();
+  $('regionsCard').hidden = false; renderRegionList();
   $('upRow').hidden = reg || N >= 4096; $('upBtn').textContent = `Сетка ×2: ${N * 2} × ${N * 2}`; $('upBtn').title = `Удвоить разрешение карты: ${fmtLen(mpp)} → ${fmtLen(mpp / 2)} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.`;
 }
+let goneRegion = null; // the region deleted last: «Вернуть» brings it back until the project is replaced
 function renderRegionList(){
   const list = $('regList'); list.innerHTML = '';
-  if (!docs.regions.length) { $('regHint').hidden = false; return; }
-  $('regHint').hidden = docs.regions.length > 0;
+  if (goneRegion && goneRegion.world !== docs.world) goneRegion = null;
+  $('regHint').hidden = isRegion() || docs.regions.length > 0;
   docs.regions.forEach((rg, k) => {
-    const el = document.createElement('div'); el.className = 'reg';
-    el.innerHTML = `<b></b><button class="btn small" data-open>Открыть</button><button class="btn small danger" data-del>Удалить</button><small>${fmtLen(rg.km * 1000)} · ${rg.N}² · ${fmtLen(rg.km * 1000 / rg.N)}/пикс</small>`;
+    const cur = rg === active, el = document.createElement('div'); el.className = 'reg' + (cur ? ' cur' : '');
+    el.innerHTML = `<b></b>${cur ? '<span class="hint">открыт</span>' : '<button class="btn small" data-open>Открыть</button><button class="btn small danger" data-del>Удалить</button>'}<small>${fmtLen(rg.km * 1000)} · ${rg.N}² · ${fmtLen(rg.km * 1000 / rg.N)}/пикс</small>`;
     el.querySelector('b').textContent = rg.name;
-    el.querySelector('[data-open]').onclick = () => activate(rg);
-    const del = el.querySelector('[data-del]'); let armed = false;
-    del.onclick = () => { if (!armed) { armed = true; del.textContent = 'Точно?'; setTimeout(() => { armed = false; del.textContent = 'Удалить'; }, 3000); return; } docs.regions.splice(k, 1); renderRegionList(); needsDraw = true; scheduleSave(); };
+    if (!cur) {
+      el.querySelector('[data-open]').onclick = () => activate(rg);
+      el.querySelector('[data-del]').onclick = () => { goneRegion = {doc: rg, k, world: docs.world}; docs.regions.splice(k, 1); renderRegionList(); needsDraw = true; scheduleSave(); };
+    }
     list.appendChild(el);
   });
+  if (goneRegion) {
+    const el = document.createElement('div'); el.className = 'reg gone'; el.innerHTML = '<span class="hint"></span><button class="btn small" data-back>Вернуть</button>';
+    el.querySelector('span').textContent = `Удалён: ${goneRegion.doc.name}`;
+    el.querySelector('[data-back]').onclick = () => { const g = goneRegion; goneRegion = null; docs.regions.splice(Math.min(g.k, docs.regions.length), 0, g.doc); renderRegionList(); needsDraw = true; scheduleSave(); };
+    list.appendChild(el);
+  }
 }
 $('backWorld').onclick = () => activate(docs.world);
 $('mapName').oninput = (e) => { meta.name = e.target.value || 'Без названия'; saveActive(); renderRegionList(); needsDraw = true; scheduleSave(); };

@@ -72,15 +72,15 @@ function drawProposals(){
     if (pr.kind === 'poi') continue; const hot = propHover === propGroup(pr);
     if (pr.kind === 'road') { // a dotted «planned route», unlike the dashed zone borders
       stroke(pr.item.pts, false); ctx.setLineDash([0.1, 7]); ctx.strokeStyle = 'rgba(255,255,255,.85)'; ctx.lineWidth = hot ? 6 : 5; ctx.stroke();
-      ctx.strokeStyle = hot ? '#e0a447' : 'rgba(110,74,38,.9)'; ctx.lineWidth = hot ? 3.6 : 3; ctx.stroke(); }
+      ctx.strokeStyle = hot ? MAPCOL.sel : 'rgba(110,74,38,.9)'; ctx.lineWidth = hot ? 3.6 : 3; ctx.stroke(); }
     else { const t = PLOT_TYPES.find(q => q.id === pr.item.type) || PLOT_TYPES[0]; stroke(pr.item.pts, true); ctx.setLineDash([]); ctx.globalAlpha = hot ? 0.3 : 0.14; ctx.fillStyle = t.color; ctx.fill(); ctx.globalAlpha = 1;
-      ctx.setLineDash([4, 3]); ctx.strokeStyle = hot ? '#e0a447' : t.color; ctx.lineWidth = hot ? 2.2 : 1.4; ctx.stroke(); }
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = hot ? MAPCOL.sel : t.color; ctx.lineWidth = hot ? 2.2 : 1.4; ctx.stroke(); }
   }
   ctx.restore(); ctx.setLineDash([]); ctx.font = 'italic 600 12.5px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textBaseline = 'middle';
   const boxes = [];
   for (const pr of proposals) {
-    if (pr.kind !== 'poi') continue; const p = pr.item, hot = propHover === propGroup(pr), [sx, sy] = toScreen(p.x, p.y), s = 5.5, col = hot ? '#e0a447' : 'rgba(36,49,58,.8)';
-    const dpx = (p.d || 0) / mpp * cam.zoom; if (dpx > 16) { ctx.beginPath(); ctx.arc(sx, sy, dpx / 2, 0, Math.PI * 2); ctx.setLineDash([3, 4]); ctx.strokeStyle = hot ? '#e0a447' : 'rgba(36,49,58,.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
+    if (pr.kind !== 'poi') continue; const p = pr.item, hot = propHover === propGroup(pr), [sx, sy] = toScreen(p.x, p.y), s = 5.5, col = hot ? MAPCOL.sel : 'rgba(36,49,58,.8)';
+    const dpx = (p.d || 0) / mpp * cam.zoom; if (dpx > 16) { ctx.beginPath(); ctx.arc(sx, sy, dpx / 2, 0, Math.PI * 2); ctx.setLineDash([3, 4]); ctx.strokeStyle = hot ? MAPCOL.sel : 'rgba(36,49,58,.35)'; ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]); }
     ctx.beginPath(); ctx.arc(sx, sy, 11, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fill(); ctx.setLineDash([2.5, 2.5]); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.stroke(); ctx.setLineDash([]);
     poiGlyph(ctx, p.type, sx, sy, s); ctx.strokeStyle = col; ctx.lineWidth = 1.4; ctx.stroke();
     const tier = POI_TIER[p.type] || 3; if (!p.name || (!hot && cam.zoom * N <= TIER_ZOOM[tier])) continue;
@@ -130,7 +130,7 @@ function drawRegions(){
     const [sx, sy] = toScreen(rg.rect.x, rg.rect.y); const w = rg.rect.size * cam.zoom;
     ctx.fillStyle = 'rgba(224,164,71,.10)'; ctx.fillRect(sx, sy, w, w);
     ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 3; ctx.strokeRect(sx, sy, w, w);
-    ctx.strokeStyle = '#e0a447'; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.strokeRect(sx, sy, w, w); ctx.setLineDash([]);
+    ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.strokeRect(sx, sy, w, w); ctx.setLineDash([]);
     ctx.font = '700 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textBaseline = 'top';
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(rg.name, sx + 4, sy + 4); ctx.fillStyle = '#fff3dc'; ctx.fillText(rg.name, sx + 4, sy + 4);
   }

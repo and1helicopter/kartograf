@@ -53,6 +53,15 @@ const STYLE_GROUND = ['rock', 'sand', 'snow', 'seabed', 'riverbed', 'road', 'plo
     post: {saturation: 10, contrast: 10, exposure: 0.05, bloom: 0.35, grain: 0.3, vignette: 0.2, pixelate: 1, tonemap: 'neutral'}},
 };
 /*I18N-SKIP-END*/
+// vegetation of each built-in style: density, tree size, grass and bush multipliers (the game's own look)
+const STYLE_VEG = {
+  realism: {density_mul: 1, tree_scale: 1, grass_mul: 1, bush_mul: 1},
+  painted: {density_mul: 1.1, tree_scale: 1.1, grass_mul: 1.2, bush_mul: 1.2},
+  lowpoly: {density_mul: 0.9, tree_scale: 1, grass_mul: 0.7, bush_mul: 0.8},
+  pixel: {density_mul: 0.8, tree_scale: 0.9, grass_mul: 0.5, bush_mul: 0.6},
+  anime90: {density_mul: 0.9, tree_scale: 1.05, grass_mul: 1.3, bush_mul: 1.4},
+};
+for (const id of Object.keys(STYLE_PRESETS)) STYLE_PRESETS[id].vegetation = Object.assign({}, STYLE_VEG[id] || STYLE_VEG.realism);
 const STYLE_ORDER = ['realism', 'painted', 'lowpoly', 'pixel', 'anime90'];
 // what the style editor shows: [section, path, kind, label, extra]
 const STYLE_FIELDS = [
@@ -86,6 +95,10 @@ const STYLE_FIELDS = [
   ['Деревья и постройки', 'trees.sat', 'range', 'Насыщенность листвы', [0.4, 1.8, 0.02]], ['Деревья и постройки', 'trees.outline', 'range', 'Обводка деревьев', [0, 2, 0.1]],
   ['Деревья и постройки', 'buildings.kind', 'select', 'Постройки', [['natural', 'природные материалы'], ['painted', 'рисованные'], ['flat', 'плоские цвета'], ['toon', 'мультяшные (тун)']]],
   ['Деревья и постройки', 'buildings.walls', 'color', 'Стены'], ['Деревья и постройки', 'buildings.roofs', 'color', 'Крыши'], ['Деревья и постройки', 'buildings.outline', 'range', 'Обводка построек', [0, 2, 0.1]],
+  ['Растительность', 'vegetation.density_mul', 'range', 'Густота деревьев и кустов ×', [0, 3, 0.05]],
+  ['Растительность', 'vegetation.tree_scale', 'range', 'Размер деревьев ×', [0.5, 2, 0.05]],
+  ['Растительность', 'vegetation.grass_mul', 'range', 'Трава ×', [0, 3, 0.05]],
+  ['Растительность', 'vegetation.bush_mul', 'range', 'Кусты ×', [0, 3, 0.05]],
   ['Небо и свет', 'sky.zenith', 'color', 'Небо в зените'], ['Небо и свет', 'sky.horizon', 'color', 'Небо у горизонта'], ['Небо и свет', 'sky.ground', 'color', 'Отсвет земли'],
   ['Небо и свет', 'sky.sun', 'color', 'Солнце'], ['Небо и свет', 'sky.sunIntensity', 'range', 'Яркость солнца', [0.2, 3, 0.05]],
   ['Небо и свет', 'sky.sunElev', 'range', 'Высота солнца, °', [5, 90, 1]], ['Небо и свет', 'sky.sunAz', 'range', 'Азимут солнца, °', [0, 359, 1]],
@@ -106,7 +119,7 @@ function styleResolve(st){
   st = st || {}; const baseId = STYLE_PRESETS[st.base] ? st.base : STYLE_PRESETS[st.id] ? st.id : 'realism';
   const out = deepCopy(STYLE_PRESETS[baseId]); out.id = st.id || baseId; out.base = baseId; out.format = 'kartograf-style/1';
   if (st.name) out.name = st.name; if (st.blurb) out.blurb = st.blurb;
-  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post']) {
+  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation']) {
     const src = st[sec]; if (!src || typeof src !== 'object') continue;
     for (const k of Object.keys(src)) { const def = out[sec][k], v = src[k];
       if (def === undefined) out[sec][k] = v;
@@ -119,7 +132,7 @@ function styleResolve(st){
 // only what differs from the base: what a custom style file carries
 function styleDiff(st){
   const base = STYLE_PRESETS[st.base] || STYLE_PRESETS.realism, out = {format: 'kartograf-style/1', id: st.id, name: st.name, base: st.base};
-  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post']) for (const k of Object.keys(st[sec] || {})) if (JSON.stringify(st[sec][k]) !== JSON.stringify(base[sec][k])) { out[sec] = out[sec] || {}; out[sec][k] = st[sec][k]; }
+  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation']) for (const k of Object.keys(st[sec] || {})) if (JSON.stringify(st[sec][k]) !== JSON.stringify(base[sec][k])) { out[sec] = out[sec] || {}; out[sec][k] = st[sec][k]; }
   return out;
 }
 let STYLE = styleResolve({id: 'realism'});
@@ -214,10 +227,10 @@ function sfxPixelate(x0, y0, x1, y1, d){
 // the style of the open project: kept in the world, shared by its regions
 function currentStyleDoc(){ return docs.world && docs.world.style ? docs.world.style : null; }
 const styleHooks = [];
-function styleDocOf(st){ const d = styleDiff(st); return st.id === st.base && !['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post'].some(k => d[k]) ? {id: st.id} : d; }
+function styleDocOf(st){ const d = styleDiff(st); return st.id === st.base && !['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation'].some(k => d[k]) ? {id: st.id} : d; }
 function applyStyle(st, opt = {}){
   STYLE = styleResolve(st); styleFx(); stylePalette();
-  if (docs.world && !opt.noSave) docs.world.style = styleDocOf(STYLE);
+  if (docs.world && !opt.noSave) { docs.world.style = styleDocOf(STYLE); scheduleSave(); }
   if (typeof baseImg !== 'undefined' && baseImg) markDirty(0, 0, N, N);
   for (const h of styleHooks) try { h(STYLE); } catch (e) { console.warn(e); }
 }

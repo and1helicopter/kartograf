@@ -12,9 +12,9 @@ namespace Kartograf.Runtime
     public sealed class KartografWalker : MonoBehaviour
     {
         public Transform view;
-        [Tooltip("Шаг, м/с")] public float walkSpeed = 5f;
-        [Tooltip("Бег с Shift, во столько раз быстрее")] public float runFactor = 6f;
-        [Tooltip("Полёт, м/с (колёсико меняет)")] public float flySpeed = 120f;
+        [Tooltip("Шаг, м/с · Walking speed, m/s")] public float walkSpeed = 5f;
+        [Tooltip("Бег с Shift, во столько раз быстрее · Running with Shift, this many times faster")] public float runFactor = 6f;
+        [Tooltip("Полёт, м/с (колёсико меняет) · Flying, m/s (the wheel changes it)")] public float flySpeed = 120f;
         public float mouseSensitivity = 0.12f;
         public bool flying;
 
@@ -35,7 +35,7 @@ namespace Kartograf.Runtime
             {
                 if (streamer != null && !streamer.IsReadyAt(transform.position)) return;
                 RaycastHit hit;
-                if (Physics.Raycast(new Vector3(transform.position.x, 10000f, transform.position.z), Vector3.down, out hit, 20000f))
+                if (Physics.Raycast(new Vector3(transform.position.x, 50000f, transform.position.z), Vector3.down, out hit, 100000f))
                 { cc.enabled = false; transform.position = hit.point + Vector3.up * 1.2f; cc.enabled = true; ready = true; }
                 else if (streamer == null) ready = true;
                 return;

@@ -2,7 +2,9 @@
 const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 let T3 = null; // {THREE, renderer, scene, camera, group, poiGroup, water, dir, info}
 let need3D = false, built = null;
-const v3 = {exag: 2, water: true, labels: true, look: 'natural'};
+const v3 = {water: true, labels: true, look: 'natural', edit: false}; // edit: brush strokes on the 3D terrain
+// vertical scale of the 3D view: a per-document setting (Settings → Вертикальный масштаб); 1.0 = true metres
+const vExag = () => (active && active.vscale) || 1;
 const orbit = {tx: 0, ty: 0, tz: 0, r: 1500, theta: 0.65, phi: 0.92, ptrs: new Map(), mode: null, pinch: 0};
 const R_MIN = 10, R_MAX = 6000;
 function loadThree(){
@@ -10,7 +12,7 @@ function loadThree(){
   return new Promise((res, rej) => { const s = document.createElement('script'); s.src = THREE_URL; s.onload = () => window.THREE ? res(window.THREE) : rej(new Error('нет THREE')); s.onerror = () => rej(new Error('библиотека three.js не загрузилась')); document.head.appendChild(s); });
 }
 async function enter3D(){
-  $('view').hidden = true; $('view3d').hidden = false; $('panel3d').hidden = false; $('rail').classList.add('off');
+  $('view').hidden = true; $('view3d').hidden = false; $('panel3d').hidden = false; $('rail').classList.toggle('off', !v3.edit);
   document.querySelector('.zoombox').hidden = true; $('hudZoom').hidden = true; $('hudHint').textContent = 'Перетаскивание — вращать, колёсико — масштаб';
   $('load3d').hidden = false; $('load3d').textContent = 'Строю 3D…';
   try { const THREE = await loadThree(); init3D(THREE); await new Promise(r => setTimeout(r, 30)); build3D(); $('load3d').hidden = true; }
@@ -42,11 +44,13 @@ function init3D(THREE){
     canvas.setPointerCapture(e.pointerId); orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (orbit.ptrs.size === 2) { const [a, b] = [...orbit.ptrs.values()]; orbit.mode = 'pinch'; orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
     else orbit.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rot';
+    if (v3.edit && e.button === 0 && !e.shiftKey && !e.altKey && orbit.ptrs.size === 1) start3DStroke(e);
     canvas.style.cursor = 'grabbing';
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = orbit.ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
+    if (stroke && stroke.is3D) { paint3D(e); return; }
     if (orbit.mode === 'pinch' && orbit.ptrs.size === 2) { const [a, b] = [...orbit.ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (orbit.pinch > 0) orbit.r = clamp(orbit.r * orbit.pinch / d, R_MIN, R_MAX); orbit.pinch = d; }
     else if (orbit.mode === 'rot') { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.06, 1.5); }
     else if (orbit.mode === 'pan') {
@@ -56,7 +60,7 @@ function init3D(THREE){
     }
     applyOrbit();
   });
-  const up = (e) => { orbit.ptrs.delete(e.pointerId); if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot'; if (!orbit.ptrs.size) canvas.style.cursor = 'grab'; };
+  const up = (e) => { if (stroke && stroke.is3D) end3DStroke(); orbit.ptrs.delete(e.pointerId); if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot'; if (!orbit.ptrs.size) canvas.style.cursor = 'grab'; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.0012), R_MIN, R_MAX); applyOrbit(); }, {passive: false});
   const TIER_DIST = [0, Infinity, 420, 200];
@@ -65,7 +69,7 @@ function init3D(THREE){
       T3.renderer.render(T3.scene, T3.camera); } requestAnimationFrame(tick); })();
 }
 function applyOrbit(){
-  if (!T3) return; const {r, theta, phi} = orbit; const ty = orbit.ty * v3.exag;
+  if (!T3) return; const {r, theta, phi} = orbit; const ty = orbit.ty * vExag();
   T3.camera.position.set(orbit.tx + r * Math.sin(phi) * Math.sin(theta), ty + r * Math.cos(phi), orbit.tz + r * Math.sin(phi) * Math.cos(theta));
   T3.camera.lookAt(orbit.tx, ty, orbit.tz); need3D = true;
 }
@@ -209,7 +213,7 @@ function build3D(keepView){
   if (nat) { const nm = new THREE.CanvasTexture(makeNormalCanvas()); nm.anisotropy = tex.anisotropy; mo.normalMap = nm; mo.normalMapType = THREE.ObjectSpaceNormalMap; }
   const tmat = new THREE.MeshStandardMaterial(mo); if (nat) addDetailLayer(tmat, THREE);
   const terrain = new THREE.Mesh(geo, tmat); terrain.castShadow = true; terrain.receiveShadow = true;
-  T3.group.add(terrain);
+  T3.terrain = terrain; T3.terrainGeo = geo; T3.group.add(terrain);
   // skirt: solid sides like a relief model
   const bottom = (minH - baseH) * upm - 12; const edge = [];
   for (let x = 0; x < G; x++) edge.push(x); for (let y = 1; y < G; y++) edge.push(y * G + G - 1);
@@ -224,9 +228,15 @@ function build3D(keepView){
       : new THREE.MeshStandardMaterial({color: '#2b6c9b', transparent: true, opacity: 0.82, roughness: 0.18, metalness: 0.05}));
     water.rotation.x = -Math.PI / 2; water.position.y = (0 - baseH) * upm + 0.05; water.receiveShadow = true; water.visible = v3.water; T3.group.add(water); T3.water = water;
   }
+  // lakes: each water surface lies flat at its level over the outline
+  T3.lakeMeshes = [];
+  for (const l of lakes) {
+    const sh = new THREE.Shape(l.pts.map(p => new THREE.Vector2((p[0] / N - 0.5) * 1000, -((p[1] / N - 0.5) * 1000))));
+    const lm = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color: '#2f79b0', transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.05, depthWrite: false}));
+    lm.rotation.x = -Math.PI / 2; lm.position.y = (l.level - baseH) * upm + 0.3; lm.visible = v3.water; T3.group.add(lm); T3.lakeMeshes.push(lm);
+  }
   built = {G, baseH, upm, minH, maxH};
-  if (!build3D.exagSet || build3D.exagSetFor !== active) { v3.exag = isRegion() ? 1 : 2; build3D.exagSet = true; build3D.exagSetFor = active; $('v3Exag').value = v3.exag; $('v3Exag-o').textContent = v3.exag.toFixed(1); }
-  T3.group.scale.y = v3.exag;
+  T3.group.scale.y = vExag();
   if (!keepView) orbit.ty = ((maxH + Math.max(minH, baseH)) / 2 - baseH) * upm * 0.5;
   placePois3D();
   $('v3Info').textContent = `${fmtLen(meta.km * 1000)} × ${fmtLen(meta.km * 1000)}, высоты ${Math.round(minH)}…${Math.round(maxH)} м, сетка ${G}×${G}.`;
@@ -288,7 +298,7 @@ function oasisMesh(THREE, p, upm){
 // town buildings and walls as one merged mesh each: prisms standing on the lowest ground under their footprint
 function townMeshes(THREE){
   const {baseH, upm} = built; const pos = [], col = [], cl = new THREE.Color();
-  const X = (px) => (px / N - 0.5) * 1000, gy = (x, y) => (Math.max(elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)], 0) - baseH) * upm * v3.exag;
+  const X = (px) => (px / N - 0.5) * 1000, gy = (x, y) => (Math.max(elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)], 0) - baseH) * upm * vExag();
   const prism = (pts, height, hex) => {
     if (pts.length < 3) return; let base = Infinity, area = 0; for (let k = 0; k < pts.length; k++) { base = Math.min(base, gy(pts[k][0], pts[k][1])); const a = pts[k], b = pts[(k + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
     const top = base + height * upm, ccw = area > 0; cl.set(hex).convertSRGBToLinear(); const wr = cl.r * 0.78, wg = cl.g * 0.74, wb = cl.b * 0.7;
@@ -317,10 +327,10 @@ function placePois3D(){
   for (const p of pois) {
     if (!showStruct && isStructPoi(p)) continue;
     const h = elev[clamp(Math.floor(p.y), 0, N - 1) * N + clamp(Math.floor(p.x), 0, N - 1)];
-    const x = (p.x / N - 0.5) * 1000, z = (p.y / N - 0.5) * 1000, y = (Math.max(h, 0) - baseH) * upm * v3.exag;
+    const x = (p.x / N - 0.5) * 1000, z = (p.y / N - 0.5) * 1000, y = (Math.max(h, 0) - baseH) * upm * vExag();
     let labelY = y + 16, pinned = true;
     if (STRUCT.has(p.type)) { const o = ringMesh(THREE, p, upm); o.g.position.set(x, y - o.lowest - o.sink, z); T3.structGroup.add(o.g); labelY = y + o.height - o.sink + 6; pinned = false; }
-    else if (p.type === 'skyisle') { const o = skyIsleMesh(THREE, p, upm, Math.round(p.x * 131 + p.y * 977) + 7); const yy = y + (p.alt || 300) * upm * v3.exag; o.g.position.set(x, yy, z); T3.structGroup.add(o.g); labelY = yy + o.height + 4; pinned = false; }
+    else if (p.type === 'skyisle') { const o = skyIsleMesh(THREE, p, upm, Math.round(p.x * 131 + p.y * 977) + 7); const yy = y + (p.alt || 300) * upm * vExag(); o.g.position.set(x, yy, z); T3.structGroup.add(o.g); labelY = yy + o.height + 4; pinned = false; }
     else if (p.type === 'oasis') { const o = oasisMesh(THREE, p, upm); o.g.position.set(x, y, z); T3.structGroup.add(o.g); }
     let pin = null; if (pinned) { pin = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 16, 6), new THREE.MeshBasicMaterial({color: '#24313a', toneMapped: false})); pin.position.set(x, y + 8, z); T3.poiGroup.add(pin); }
     const c = document.createElement('canvas'); const g = c.getContext('2d'); const fs = 44;
@@ -335,8 +345,42 @@ function placePois3D(){
   }
   need3D = true;
 }
-$('v3Exag').oninput = (e) => { v3.exag = +e.target.value; $('v3Exag-o').textContent = v3.exag.toFixed(1); if (T3) { T3.group.scale.y = v3.exag; placePois3D(); applyOrbit(); } };
-$('v3Water').onchange = (e) => { v3.water = e.target.checked; if (T3 && T3.water) { T3.water.visible = v3.water; need3D = true; } };
+// 3D editing: a brush stroke on the 3D terrain. The ray hits the terrain mesh, the 2D brush (dab) changes elev at that
+// cell, and the vertices follow the heights during the stroke; the normals and the erosion touch-up come at the end.
+function start3DStroke(e){
+  if (!BRUSH_TOOLS.includes(tool)) { toast('Выберите кисть рельефа на панели слева'); return; }
+  if (!T3 || !T3.terrain || !built) return;
+  pushUndo(); stroke = {last: [0, 0], cur: [0, 0], sign: e.ctrlKey ? -1 : 1, bb: [Infinity, Infinity, -Infinity, -Infinity], is3D: true};
+  orbit.mode = null; paint3D(e);
+}
+function paint3D(e){
+  const r = T3.renderer.domElement.getBoundingClientRect(); const ndc = new T3.THREE.Vector2(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  const rc = new T3.THREE.Raycaster(); rc.setFromCamera(ndc, T3.camera); const hit = rc.intersectObject(T3.terrain, false)[0];
+  if (!hit) return;
+  const px = (hit.point.x / 1000 + 0.5) * N, py = (hit.point.z / 1000 + 0.5) * N;
+  if (px < 0 || py < 0 || px >= N || py >= N) return;
+  dab(px, py, stroke.sign); stroke.cur = [px, py];
+  if (!paint3D.queued) { paint3D.queued = true; requestAnimationFrame(() => { paint3D.queued = false; refresh3DHeights(false); }); }
+}
+// moves the terrain vertices to the current heights; the normals are recomputed when the stroke ends
+function refresh3DHeights(normals){
+  if (!T3 || !T3.terrainGeo || !built) return;
+  const {G, baseH, upm} = built, hg = heightGrid(G), pos = T3.terrainGeo.attributes.position.array;
+  for (let i = 0; i < G * G; i++) pos[i * 3 + 1] = (hg[i] - baseH) * upm;
+  T3.terrainGeo.attributes.position.needsUpdate = true;
+  if (normals) T3.terrainGeo.computeVertexNormals();
+  need3D = true;
+}
+function end3DStroke(){
+  if (!stroke || !stroke.is3D) return;
+  endPointer(); refresh3DHeights(true); need3D = true;
+}
+$('v3Edit').onchange = (e) => {
+  v3.edit = e.target.checked; $('rail').classList.toggle('off', !v3.edit);
+  $('hudHint').textContent = v3.edit ? 'Левая кнопка — кисть, с Ctrl — наоборот; Alt+мышь — вращать, правая — сдвиг, колёсико — масштаб' : 'Перетаскивание — вращать, колёсико — масштаб';
+  $('v3Hint').textContent = v3.edit ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.' : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — во вкладке «Карта» или включите правку выше.';
+};
+$('v3Water').onchange = (e) => { v3.water = e.target.checked; if (T3 && T3.water) { T3.water.visible = v3.water; need3D = true; } if (T3) (T3.lakeMeshes || []).forEach(m => m.visible = v3.water); };
 $('v3Labels').onchange = (e) => { v3.labels = e.target.checked; if (T3) { T3.poiGroup.visible = v3.labels; need3D = true; } };
 $('v3Look').onchange = (e) => { v3.look = e.target.value; if (T3) { $('load3d').hidden = false; $('load3d').textContent = 'Перекрашиваю…'; setTimeout(() => { build3D(true); $('load3d').hidden = true; }, 30); } };
 $('v3Reset').onclick = () => resetOrbit(false); $('v3Top').onclick = () => resetOrbit(true);

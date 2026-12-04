@@ -1,4 +1,23 @@
 /* ================= Data tables ================= */
+// highest and lowest terrain height the editor allows, metres (9 km peaks, 9 km deep trenches)
+const H_MAX = 9000;
+// vegetation by biome: trees per hectare where the biome covers the ground, the species share (conifer, broadleaf, palm, acacia),
+// the tree scale range, grass and bush cover (0–1). These are the defaults: a vegetation zone or a per-biome override replaces them.
+const VEG_DEFAULTS = {
+  glacier: {perHa: 0, share: [0, 0, 0, 0], sMin: 1, sMax: 1, grass: 0, bush: 0},
+  tundra: {perHa: 1, share: [1, 0, 0, 0], sMin: 0.35, sMax: 0.55, grass: 0.4, bush: 0.2},
+  taiga: {perHa: 320, share: [1, 0, 0, 0], sMin: 0.75, sMax: 1.25, grass: 0.12, bush: 0.1},
+  mixed: {perHa: 260, share: [0.5, 0.5, 0, 0], sMin: 0.75, sMax: 1.2, grass: 0.25, bush: 0.1},
+  broadleaf: {perHa: 220, share: [0, 1, 0, 0], sMin: 0.8, sMax: 1.3, grass: 0.3, bush: 0.15},
+  steppe: {perHa: 1.5, share: [0, 0.6, 0, 0.4], sMin: 0.5, sMax: 0.8, grass: 0.8, bush: 0.3},
+  medit: {perHa: 35, share: [0.15, 0.85, 0, 0], sMin: 0.5, sMax: 0.85, grass: 0.55, bush: 0.4},
+  desert: {perHa: 0, share: [0, 0, 0, 0], sMin: 1, sMax: 1, grass: 0, bush: 0},
+  savanna: {perHa: 6, share: [0, 0, 0.1, 0.9], sMin: 0.8, sMax: 1.2, grass: 0.6, bush: 0.2},
+  jungle: {perHa: 380, share: [0, 0.55, 0.45, 0], sMin: 0.9, sMax: 1.5, grass: 0.2, bush: 0.2},
+  swamp: {perHa: 60, share: [0.2, 0.8, 0, 0], sMin: 0.55, sMax: 0.9, grass: 0.6, bush: 0.3},
+  alpine: {perHa: 12, share: [1, 0, 0, 0], sMin: 0.45, sMax: 0.8, grass: 0.7, bush: 0.3},
+  meadow: {perHa: 4, share: [0.2, 0.8, 0, 0], sMin: 0.7, sMax: 1.1, grass: 1, bush: 0.2},
+};
 const TERRAIN = [
   {id:'deep', name:'Глубокое море', h:-3200}, {id:'sea', name:'Море', h:-600}, {id:'shelf', name:'Мелководье', h:-40},
   {id:'low', name:'Низина', h:40}, {id:'plain', name:'Равнина', h:220}, {id:'hills', name:'Холмы', h:650},

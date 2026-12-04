@@ -29,29 +29,48 @@ namespace Kartograf.UnityImport
         public bool newScene = true;
         public bool stream = true;        // tiled maps: every tile its own scene, loaded around the player
         public bool walker = true;        // a walker to try the map out
+        public int quality = 1;           // 0 draft, 1 normal, 2 high, 3 maximum (see KQuality)
+        public float worldScale = 1f;     // the world's metres and heights scaled by this (the pixel maps stay the same)
+        public string styleFile;          // a style file of the archive; null = the style in use
+        public bool bushes = true;        // small bushes between the trees, by the biome's and the zones' bush cover
+        public bool lakes = true;         // lake water surfaces at their levels
         public int alphaRes = 0;          // ground-texture texels per tile side; 0 = auto (as fine as the heights, ≤ 1024)
+    }
+
+    /// <summary>Presets of the «Качество» popup: the height error of the terrain, the detail distance, the tree cap and the ground texture size.</summary>
+    public static class KQuality
+    {
+        public static readonly string[] Names = { "Черновик", "Обычное", "Высокое", "Максимальное" };
+        public static readonly string[] NamesEn = { "Draft", "Normal", "High", "Maximum" };
+        public static readonly float[] PixelError = { 12f, 4f, 2f, 1f };
+        public static readonly float[] DetailDistance = { 70f, 140f, 200f, 280f };
+        public static readonly int[] MaxTrees = { 60000, 150000, 300000, 500000 };
+        public static readonly int[] AlphaRes = { 512, 0, 1024, 2048 };
     }
 
     /// <summary>An opened export: where world.json lives and its contents.</summary>
     public sealed class KExport
     {
         public IKSource src; public string basePath; public KWorld world; public string sourcePath;
+        public int version = 1;          // the number after the slash in world.json's format
+        public const int Known = 2;      // the newest format this importer was written for
 
         public static KExport Open(string path)
         {
-            if (string.IsNullOrEmpty(path)) throw new Exception("Не выбран файл экспорта.");
+            if (string.IsNullOrEmpty(path)) throw new Exception(KL.T("Не выбран файл экспорта.", "No export file is chosen."));
             IKSource src;
             if (Directory.Exists(path)) src = new FolderSource(path);
             else if (File.Exists(path)) src = new ZipSource(path);
-            else throw new FileNotFoundException("Не найден " + path);
+            else throw new FileNotFoundException(KL.T("Не найден ", "Not found: ") + path);
             string wj = null;
             foreach (var n in src.Names)
                 if ((n == "world.json" || n.EndsWith("/world.json")) && (wj == null || n.Length < wj.Length)) wj = n;
-            if (wj == null) throw new Exception("В экспорте нет world.json. В Картографе при экспорте отметьте «Для движка (Unity, Godot)».");
+            if (wj == null) throw new Exception(KL.T("В экспорте нет world.json. В Картографе в окне «Экспорт» оставьте включённой первую галочку в группе «Для движка».", "The export has no world.json. In the «Export» window of Kartograf keep the first checkbox of the «For a game engine» group on."));
             var w = JsonUtility.FromJson<KWorld>(Encoding.UTF8.GetString(src.Read(wj)));
             if (w == null || w.format == null || !w.format.StartsWith("kartograf-world") || w.heightmap == null || w.world == null)
-                throw new Exception("world.json не из Картографа или повреждён.");
-            return new KExport { src = src, basePath = wj.Substring(0, wj.Length - "world.json".Length), world = w, sourcePath = path };
+                throw new Exception(KL.T("world.json не из Картографа или повреждён.", "world.json is not from Kartograf or is damaged."));
+            int ver = 1; int slash = w.format.LastIndexOf('/'); if (slash >= 0) int.TryParse(w.format.Substring(slash + 1), out ver);
+            return new KExport { src = src, basePath = wj.Substring(0, wj.Length - "world.json".Length), world = w, sourcePath = path, version = ver };
         }
 
         public bool Has(string rel) { return !string.IsNullOrEmpty(rel) && src.Has(basePath + rel); }
@@ -111,6 +130,7 @@ namespace Kartograf.UnityImport
             public StringBuilder log = new StringBuilder();
             public List<TreeInstance>[,] treePlan; public TreePrototype[] treeProtos;
             public DetailPrototype grassProto; public float[] grassAmount;
+            public Mask vegMask; public KVegZone[] vegZones;   // vegetation zones: the mask holds each zone's number (1-based)
 
             public float Ground(float X, float Z) // metres, Unity coordinates (x east, z north)
             {
@@ -126,16 +146,19 @@ namespace Kartograf.UnityImport
             public float MaskAt(Mask m, float fx, float fy) { return m == null ? 0 : m.At(fx, fy, 0); }
         }
 
+        static string Cancelled { get { return KL.T("Отменено.", "Cancelled."); } }
+
         static bool Step(string title, string info, float p)
         {
             if (Application.isBatchMode) return false;
-            return EditorUtility.DisplayCancelableProgressBar("Картограф → Unity: " + title, info, p);
+            return EditorUtility.DisplayCancelableProgressBar(KL.T("Картограф", "Kartograf") + " → Unity: " + title, info, p);
         }
 
         public static string Import(string path, KImportOptions o)
         {
             var c = new Ctx { ex = KExport.Open(path), o = o, pipe = KAssets.Pipeline() };
-            c.st = KStyleKit.Load(c.ex);
+            if (Math.Abs(o.worldScale - 1f) > 1e-4f) KWorldScale.Apply(c.ex.world, o.worldScale);
+            c.st = KStyleKit.Load(c.ex, o.styleFile);
             try { return Run(c); }
             finally { EditorUtility.ClearProgressBar(); }
         }
@@ -150,27 +173,27 @@ namespace Kartograf.UnityImport
             {
                 // high-resolution export: tiles carry the terrain, the overview heightmap and the masks share one smaller grid
                 c.T = tiled.count;
-                if (tiled.resolution < 33 || tiled.resolution > 4097 || ((tiled.resolution - 1) & (tiled.resolution - 2)) != 0) throw new Exception("Тайл высот должен быть 2^n+1 точек, а в экспорте " + tiled.resolution + ".");
-                if ((c.M - 1) % c.T != 0) throw new Exception("Обзорная карта высот не делится на тайлы — экспорт повреждён.");
+                if (tiled.resolution < 33 || tiled.resolution > 4097 || ((tiled.resolution - 1) & (tiled.resolution - 2)) != 0) throw new Exception(KL.T("Тайл высот должен быть 2^n+1 точек, а в экспорте ", "A height tile must be 2^n+1 points, the export has ") + tiled.resolution + ".");
+                if ((c.M - 1) % c.T != 0) throw new Exception(KL.T("Обзорная карта высот не делится на тайлы — экспорт повреждён.", "The overview heightmap does not divide into the tiles — the export is damaged."));
             }
             else
             {
-                if (c.M < 65 || c.M > 4097 || ((c.M - 1) & (c.M - 2)) != 0) throw new Exception("Сторона карты высот должна быть 2^n+1 (513, 1025, 2049, 4097), а в экспорте " + c.M + ".");
+                if (c.M < 65 || c.M > 4097 || ((c.M - 1) & (c.M - 2)) != 0) throw new Exception(KL.T("Сторона карты высот должна быть 2^n+1 (513, 1025, 2049, 4097), а в экспорте ", "The side of the heightmap must be 2^n+1 (513, 1025, 2049, 4097), the export has ") + c.M + ".");
                 c.T = c.o.tiles > 0 ? c.o.tiles : c.ex.AutoTiles();
                 if ((c.M - 1) % c.T != 0 || (c.M - 1) / c.T < 32) c.T = 1;
             }
             c.A = c.M - 1; // alphamap side across the whole map
-            c.slug = Slug(string.IsNullOrEmpty(w.name) ? "karta" : w.name);
+            c.slug = FolderName(w);
             c.dir = KAssets.Root + "/" + c.slug;
 
             // ---- read ----
-            if (Step("чтение", "Карта высот " + c.M + "×" + c.M, 0.02f)) return "Отменено.";
+            if (Step(KL.T("чтение", "reading"), KL.T("Карта высот ", "Heightmap ") + c.M + "×" + c.M, 0.02f)) return Cancelled;
             var rb = c.ex.Read(hm.file);
-            if (rb.Length != c.M * c.M * 2) throw new Exception("Размер " + hm.file + " не совпадает с разрешением " + c.M + ".");
+            if (rb.Length != c.M * c.M * 2) throw new Exception(KL.T("Размер ", "The size of ") + hm.file + KL.T(" не совпадает с разрешением ", " does not match the resolution ") + c.M + ".");
             c.H = new ushort[c.M * c.M];
             for (int i = 0; i < c.H.Length; i++) c.H[i] = (ushort)(rb[2 * i] | (rb[2 * i + 1] << 8));
             rb = null;
-            if (Step("чтение", "Маски биомов, скал, рек и дорог", 0.06f)) return "Отменено.";
+            if (Step(KL.T("чтение", "reading"), KL.T("Маски биомов, скал, рек и дорог", "Masks of biomes, rock, rivers and roads"), 0.06f)) return Cancelled;
             var splatFiles = new List<string>();
             var biomes = w.biomes ?? new KBiome[0];
             c.biomeSplat = new int[biomes.Length]; c.biomeCh = new int[biomes.Length]; c.biomeLayer = new int[biomes.Length];
@@ -183,7 +206,8 @@ namespace Kartograf.UnityImport
             }
             c.splat = new Mask[splatFiles.Count];
             for (int k = 0; k < splatFiles.Count; k++) c.splat[k] = c.ex.ReadMask(splatFiles[k]);
-            if (w.masks != null) { c.rock = c.ex.ReadMask(w.masks.rock); c.rivers = c.ex.ReadMask(w.masks.rivers); c.roads = c.ex.ReadMask(w.masks.roads); c.plots = c.ex.ReadMask(w.masks.plots); }
+            if (w.masks != null) { c.rock = c.ex.ReadMask(w.masks.rock); c.rivers = c.ex.ReadMask(w.masks.rivers); c.roads = c.ex.ReadMask(w.masks.roads); c.plots = c.ex.ReadMask(w.masks.plots); c.vegMask = c.ex.ReadMask(w.masks.vegetation); }
+            c.vegZones = w.veg_zones ?? new KVegZone[0];
 
             // ---- which ground layers this map needs ----
             int step = Math.Max(1, c.M / 512);
@@ -204,11 +228,11 @@ namespace Kartograf.UnityImport
             // ---- scene ----
             if (c.o.newScene)
             {
-                if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return "Отменено.";
+                if (!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return Cancelled;
                 EditorSceneManager.NewScene(NewSceneSetup.DefaultGameObjects, NewSceneMode.Single);
             }
             KAssets.EnsureFolder(c.dir);
-            if (Step("слои", "Текстуры земли: " + c.layers.Count + " слоёв", 0.1f)) return "Отменено.";
+            if (Step(KL.T("слои", "layers"), KL.T("Текстуры земли: ", "Ground textures: ") + c.layers.Count + KL.T(" слоёв", " layers"), 0.1f)) return Cancelled;
             var tl = KStyleKit.Layers(c.ex, c.st, c.layers, c.dir);
             c.root = new GameObject(w.name + " (Картограф)");
 
@@ -220,8 +244,8 @@ namespace Kartograf.UnityImport
             c.tiles = new Terrain[c.T, c.T];
             Material tmat = null; var rp = GraphicsSettings.currentRenderPipeline; if (rp != null) tmat = rp.defaultTerrainMaterial;
             bool stream = c.o.stream && c.T > 1;
-            if (c.o.trees) { if (Step("деревья", "Расстановка по биомам", 0.12f)) return "Отменено."; TreesPlan(c); }
-            bool grassOk = c.o.grass && c.mpp <= 8f && c.pipe != Pipe.HDRP;
+            if (c.o.trees) { if (Step(KL.T("деревья", "trees"), KL.T("Расстановка по биомам", "Placing by biome"), 0.12f)) return Cancelled; TreesPlan(c); }
+            bool grassOk = c.o.grass && c.pipe != Pipe.HDRP; // a coarse map gets blotchy grass, but the choice stays open
             if (grassOk) GrassSetup(c);
             var master = SceneManager.GetActiveScene();
             string[] scenePaths = stream ? new string[c.T * c.T] : null; var proxies = stream ? new GameObject[c.T * c.T] : null;
@@ -232,7 +256,7 @@ namespace Kartograf.UnityImport
             for (int tz = 0; tz < c.T; tz++) for (int tx = 0; tx < c.T; tx++)
             {
                 int idx = tz * c.T + tx; float p0 = 0.15f + 0.6f * idx / (c.T * c.T);
-                if (Step("террейн", "Тайл " + (idx + 1) + " из " + c.T * c.T + (stream ? " — своя сцена" : ""), p0)) return "Отменено.";
+                if (Step(KL.T("террейн", "terrain"), KL.T("Тайл ", "Tile ") + (idx + 1) + KL.T(" из ", " of ") + c.T * c.T + (stream ? KL.T(" — своя сцена", " — its own scene") : ""), p0)) return Cancelled;
                 Scene sc = default(Scene);
                 if (stream) { sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); SceneManager.SetActiveScene(sc); }
                 float[,] prox;
@@ -254,9 +278,9 @@ namespace Kartograf.UnityImport
             if (!stream)
                 for (int tz = 0; tz < c.T; tz++) for (int tx = 0; tx < c.T; tx++)
                     c.tiles[tx, tz].SetNeighbors(tx > 0 ? c.tiles[tx - 1, tz] : null, tz < c.T - 1 ? c.tiles[tx, tz + 1] : null, tx < c.T - 1 ? c.tiles[tx + 1, tz] : null, tz > 0 ? c.tiles[tx, tz - 1] : null);
-            c.log.AppendFormat("Террейн {0}×{0} км, {1}, высоты {2:0}…{3:0} м, {4:0.##} м на точку, текстуры земли {5}² на тайл. ", c.size / 1000f, c.T == 1 ? "один тайл " + tr + "²" : c.T + "×" + c.T + " тайлов по " + tr + "²", c.lo, c.lo + c.range, c.mpp, aRes);
-            c.log.Append("Слои земли: " + string.Join(", ", c.layers.ConvertAll(l => l.title).ToArray()) + ". ");
-            if (c.treePlan != null) { int nt = 0; foreach (var l in c.treePlan) nt += l.Count; c.log.Append("Деревьев: " + nt + ". "); }
+            c.log.AppendFormat(KL.T("Террейн {0}×{0} км, {1}, высоты {2:0}…{3:0} м, {4:0.##} м на точку, текстуры земли {5}² на тайл. ", "Terrain {0}×{0} km, {1}, heights {2:0}…{3:0} m, {4:0.##} m per point, ground textures {5}² per tile. "), c.size / 1000f, c.T == 1 ? KL.T("один тайл ", "one tile ") + tr + "²" : c.T + "×" + c.T + KL.T(" тайлов по ", " tiles of ") + tr + "²", c.lo, c.lo + c.range, c.mpp, aRes);
+            c.log.Append(KL.T("Слои земли: ", "Ground layers: ") + string.Join(", ", c.layers.ConvertAll(l => l.title).ToArray()) + ". ");
+            if (c.treePlan != null) { int nt = 0; foreach (var l in c.treePlan) nt += l.Count; c.log.Append(KL.T("Деревьев: ", "Trees: ") + nt + ". "); }
             Kartograf.Runtime.KartografStreamer streamer = null;
             if (stream)
             {
@@ -264,20 +288,21 @@ namespace Kartograf.UnityImport
                 streamer.tiles = c.T; streamer.tileSize = ts; streamer.origin = Vector3.zero; streamer.scenes = scenePaths; streamer.proxies = proxies;
                 // small tiles: the ring of neighbours; big ones (tens of km): only the neighbours you are getting close to
                 streamer.loadRadius = Math.Min(Math.Max(1500f, ts * 1.15f), Math.Max(6000f, ts * 0.35f)); streamer.unloadRadius = streamer.loadRadius + Math.Max(600f, Math.Min(ts * 0.6f, 3000f));
-                c.log.AppendFormat("Стриминг: {0} сцен тайлов, вокруг игрока грузятся тайлы ближе {1:0.#} км. ", c.T * c.T, streamer.loadRadius / 1000f);
+                c.log.AppendFormat(KL.T("Стриминг: {0} сцен тайлов, вокруг игрока грузятся тайлы ближе {1:0.#} км. ", "Streaming: {0} tile scenes, the tiles nearer than {1:0.#} km load around the player. "), c.T * c.T, streamer.loadRadius / 1000f);
             }
-            if (Step("вода", "Море и реки", 0.85f)) return "Отменено.";
+            if (Step(KL.T("вода", "water"), KL.T("Море и реки", "Sea and rivers"), 0.85f)) return Cancelled;
             if (c.o.sea && hasSea) Sea(c);
             if (c.o.rivers && w.rivers != null && w.rivers.Length > 0) Rivers(c);
+            if (c.o.lakes && w.lakes != null && w.lakes.Length > 0) Lakes(c);
             if (c.o.markers && w.pois != null && w.pois.Length > 0) Markers(c);
-            if (c.o.towns && w.towns != null && w.towns.Length > 0) { if (Step("города", "Здания и стены", 0.9f)) return "Отменено."; Towns(c); }
+            if (c.o.towns && w.towns != null && w.towns.Length > 0) { if (Step(KL.T("города", "towns"), KL.T("Здания и стены", "Buildings and walls"), 0.9f)) return Cancelled; Towns(c); }
             Stage(c);
             if (c.o.walker) Walker(c, streamer);
             if (!KStyleKit.IsDefault(c.st))
             {
                 Camera pc = Camera.main; if (pc == null) foreach (var r in SceneManager.GetActiveScene().GetRootGameObjects()) { pc = r.GetComponentInChildren<Camera>(); if (pc != null) break; }
                 string pn = KStyleKit.Post(c.st, pc, c.root.transform, c.dir);
-                c.log.Append("Стиль «" + c.st.name + "»: свои текстуры земли, деревья, постройки, вода, небо и свет" + (string.IsNullOrEmpty(pn) ? "" : ", " + pn) + ". ");
+                c.log.Append(KL.T("Стиль «", "Style «") + c.st.name + KL.T("»: свои текстуры земли, деревья, постройки, вода, небо и свет", "»: its own ground textures, trees, buildings, water, sky and light") + (string.IsNullOrEmpty(pn) ? "" : ", " + pn) + ". ");
             }
 
             AssetDatabase.SaveAssets();
@@ -286,15 +311,15 @@ namespace Kartograf.UnityImport
             {
                 mainPath = c.dir + "/" + c.slug + ".unity";
                 EditorSceneManager.SaveScene(SceneManager.GetActiveScene(), mainPath);
-                c.log.Append("Сцена: " + mainPath + ". ");
+                c.log.Append(KL.T("Сцена: ", "Scene: ") + mainPath + ". ");
             }
             else EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
             if (stream)
             {
                 var list = new List<string>(); if (!string.IsNullOrEmpty(mainPath)) list.Add(mainPath); list.AddRange(scenePaths);
                 AddToBuild(list);
-                c.log.Append(string.IsNullOrEmpty(mainPath) ? "Сохраните сцену и добавьте её в Build Settings первой. " : "Сцены добавлены в Build Settings. ");
-                c.log.Append("Нажмите Play: тайлы подгружаются вокруг игрока (WASD, Shift — бег, F — полёт).");
+                c.log.Append(string.IsNullOrEmpty(mainPath) ? KL.T("Сохраните сцену и добавьте её в Build Settings первой. ", "Save the scene and add it to Build Settings first. ") : KL.T("Сцены добавлены в Build Settings. ", "The scenes are added to Build Settings. "));
+                c.log.Append(KL.T("Нажмите Play: тайлы подгружаются вокруг игрока (WASD, Shift — бег, F — полёт).", "Press Play: tiles load around the player (WASD, Shift to run, F to fly)."));
             }
             Selection.activeGameObject = c.root;
             string summary = c.log.ToString();
@@ -316,7 +341,7 @@ namespace Kartograf.UnityImport
             {
                 string fn = tiled.folder + "/" + (string.IsNullOrEmpty(tiled.file_pattern) ? "tile_{x}_{z}.png" : tiled.file_pattern).Replace("{x}", tx.ToString()).Replace("{z}", (c.T - 1 - tz).ToString());
                 int tw, th; var v = Mask.Png16(c.ex.Read(fn), out tw, out th);
-                if (tw != tr || th != tr) throw new Exception(fn + ": " + tw + "×" + th + " вместо " + tr + "×" + tr + ".");
+                if (tw != tr || th != tr) throw new Exception(fn + ": " + tw + "×" + th + KL.T(" вместо ", " instead of ") + tr + "×" + tr + ".");
                 for (int j = 0; j < tr; j++) { int o = (tr - 1 - j) * tr; for (int i = 0; i < tr; i++) h[j, i] = v[o + i] / 65535f; }
             }
             else for (int j = 0; j < tr; j++)
@@ -342,9 +367,9 @@ namespace Kartograf.UnityImport
             var t = go.GetComponent<Terrain>();
             if (tmat != null) t.materialTemplate = tmat;
             t.groupingID = 7310; t.allowAutoConnect = true; t.drawInstanced = true;
-            t.heightmapPixelError = 4; t.basemapDistance = Math.Max(1500f, ts * 0.4f);
+            t.heightmapPixelError = KQuality.PixelError[Mathf.Clamp(c.o.quality, 0, 3)]; t.basemapDistance = Math.Max(1500f, ts * 0.4f);
             t.treeDistance = Math.Min(5000f, Math.Max(1500f, c.size * 0.3f)); t.treeBillboardDistance = 400; t.treeMaximumFullLODCount = 400;
-            t.detailObjectDistance = 140; t.detailObjectDensity = 1f;
+            t.detailObjectDistance = KQuality.DetailDistance[Mathf.Clamp(c.o.quality, 0, 3)]; t.detailObjectDensity = 1f;
             return t;
         }
 
@@ -470,13 +495,13 @@ namespace Kartograf.UnityImport
             cam.nearClipPlane = 0.2f; cam.farClipPlane = Math.Max(3000f, c.size * 1.5f);
             wk.view = cam.transform;
             if (streamer != null) streamer.player = go.transform;
-            c.log.Append("Игрок стоит у «" + NearestName(c, X, Z) + "». ");
+            c.log.Append(KL.T("Игрок стоит у «", "The walker stands at «") + NearestName(c, X, Z) + "». ");
         }
 
         static string NearestName(Ctx c, float X, float Z)
         {
             if (c.w.pois != null) foreach (var p in c.w.pois) if (Math.Abs(p.x_m - X) < 1 && Math.Abs(c.size - p.z_m - Z) < 1 && !string.IsNullOrEmpty(p.name)) return p.name;
-            return "середины карты";
+            return KL.T("середины карты", "the middle of the map");
         }
 
         static void AddToBuild(List<string> paths)
@@ -497,8 +522,8 @@ namespace Kartograf.UnityImport
         {
             var biomes = c.w.biomes ?? new KBiome[0];
             var protos = KStyleKit.Trees(c.st, c.dir); int P = protos.Length;
-            var mixes = new Mix[biomes.Length];
-            for (int b = 0; b < biomes.Length; b++) { Mix m; mixes[b] = TreeMix.TryGetValue(biomes[b].id ?? "", out m) ? m : null; }
+            var mixes = new Mix[biomes.Length]; var bushOf = new float[biomes.Length]; var zones = ZonesOf(c);
+            for (int b = 0; b < biomes.Length; b++) { mixes[b] = MixOf(c, biomes[b]); bushOf[b] = biomes[b].vegetation != null ? biomes[b].vegetation.bush : 0f; }
             var townBox = new List<Rect>();
             if (c.w.towns != null) foreach (var tn in c.w.towns)
             {
@@ -508,7 +533,8 @@ namespace Kartograf.UnityImport
                 if (bx1 > bx0) townBox.Add(Rect.MinMaxRect(bx0 - 15f, bz0 - 15f, bx1 + 15f, bz1 + 15f));
             }
             float cell = Math.Max(4f, c.size / 1600f); int nc = (int)Math.Ceiling(c.size / cell); float cellHa = cell * cell / 10000f;
-            var dens = new float[nc * nc * P]; double total = 0;
+            var dens = new float[nc * nc * P]; var bush = new float[nc * nc]; double total = 0;
+            float dMul = c.st != null && c.st.vegetation != null ? Math.Max(0f, c.st.vegetation.density_mul) : 1f;
             for (int cz = 0; cz < nc; cz++) for (int cx = 0; cx < nc; cx++)
             {
                 float X = (cx + 0.5f) * cell, Z = (cz + 0.5f) * cell, fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
@@ -517,12 +543,20 @@ namespace Kartograf.UnityImport
                 if (c.MaskAt(c.plots, fx, fy) > 0) block = 1;
                 foreach (var tb in townBox) if (tb.Contains(new Vector2(X, Z))) { block = 1; break; } // no forest inside towns
                 if (block >= 1) continue;
-                int o = (cz * nc + cx) * P;
-                for (int b = 0; b < biomes.Length; b++)
+                int o = (cz * nc + cx) * P, bo = cz * nc + cx;
+                VegZone zone = ZoneAt(c, zones, fx, fy);   // a vegetation zone replaces the biomes under it
+                if (zone != null)
+                {
+                    float n = zone.perHa * cellHa * (1 - block) * c.o.treeDensity * dMul;
+                    for (int p = 0; p < P; p++) { dens[o + p] += n * zone.share[p]; total += n * zone.share[p]; }
+                    bush[bo] += zone.bush * BushPerHa * cellHa * (1 - block);
+                }
+                else for (int b = 0; b < biomes.Length; b++)
                 {
                     var m = mixes[b]; if (m == null) continue; float wb = c.Biome(b, fx, fy); if (wb <= 0.01f) continue;
-                    float n = m.perHa * cellHa * wb * (1 - block) * c.o.treeDensity;
+                    float n = m.perHa * cellHa * wb * (1 - block) * c.o.treeDensity * dMul;
                     for (int p = 0; p < P; p++) { dens[o + p] += n * m.share[p]; total += n * m.share[p]; }
+                    bush[bo] += bushOf[b] * wb * BushPerHa * cellHa * (1 - block);
                 }
             }
             // oases: a ring of palms around the water
@@ -557,11 +591,27 @@ namespace Kartograf.UnityImport
                         float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
                         float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
                         if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < 0.6f) continue;
-                        Mix m = DominantMix(c, mixes, fx, fy); float s = m != null ? Mathf.Lerp(m.sMin, m.sMax, (float)rnd.NextDouble()) : 1f;
+                        VegZone vz = ZoneAt(c, zones, fx, fy); Mix m = vz == null ? DominantMix(c, mixes, fx, fy) : null;
+                        float s = m != null ? Mathf.Lerp(m.sMin, m.sMax, (float)rnd.NextDouble()) : vz != null ? Mathf.Lerp(0.85f, 1.25f, (float)rnd.NextDouble()) * vz.scale : 1f;
                         put(X, Z, p, s);
                     }
                 }
             }
+            // bushes: small broadleaf plants between the trees, by the bush cover of the biome or zone
+            int bushes = 0;
+            if (c.o.bushes)
+                for (int cz = 0; cz < nc; cz++) for (int cx = 0; cx < nc; cx++)
+                {
+                    float nb = bush[cz * nc + cx]; if (nb <= 0) continue;
+                    int k = (int)nb; if (rnd.NextDouble() < nb - k) k++;
+                    for (int q = 0; q < k; q++)
+                    {
+                        float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
+                        float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
+                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < 0.6f) continue;
+                        put(X, Z, 1, 0.28f + 0.2f * (float)rnd.NextDouble()); bushes++;
+                    }
+                }
             int palms = 0;
             foreach (var q in oases)
             {
@@ -575,7 +625,37 @@ namespace Kartograf.UnityImport
             }
             var tp = new TreePrototype[P]; for (int p = 0; p < P; p++) tp[p] = new TreePrototype { prefab = protos[p], bendFactor = 0 };
             c.treePlan = perTile; c.treeProtos = tp;
-            if (palms > 0 || scale < 1) c.log.Append((palms > 0 ? "Пальм у оазисов: " + palms + ". " : "") + (scale < 1 ? "Деревья урезаны до лимита " + (long)limit + ". " : ""));
+            if (palms > 0 || scale < 1) c.log.Append((palms > 0 ? KL.T("Пальм у оазисов: ", "Palms at oases: ") + palms + ". " : "") + (scale < 1 ? KL.T("Деревья урезаны до лимита ", "Trees cut down to the cap of ") + (long)limit + ". " : ""));
+        }
+
+        const float BushPerHa = 60f; // bushes per hectare at full bush cover
+
+        // a biome's vegetation: the export's values, or the built-in tables for an older export
+        static Mix MixOf(Ctx c, KBiome b)
+        {
+            var v = b.vegetation;
+            if (v == null) { Mix m; return TreeMix.TryGetValue(b.id ?? "", out m) ? m : null; }
+            float ts = c.st != null && c.st.vegetation != null ? c.st.vegetation.tree_scale : 1f;
+            bool hasRange = v.tree_scale != null && v.tree_scale.Length == 2;
+            return new Mix(v.trees_per_ha, Shares(v.species), (hasRange ? v.tree_scale[0] : 0.8f) * ts, (hasRange ? v.tree_scale[1] : 1.2f) * ts);
+        }
+        static float[] Shares(KSpecies s) { return s == null ? new float[4] : new[] { s.conifer, s.broadleaf, s.palm, s.acacia }; }
+        static float GrassOf(KBiome b) { if (b.vegetation != null) return b.vegetation.grass; float g; return GrassAmount.TryGetValue(b.id ?? "", out g) ? g : 0f; }
+
+        // a vegetation zone: its own density, species, grass and bush cover
+        sealed class VegZone { public float perHa, grass, bush, scale; public float[] share; }
+        static VegZone[] ZonesOf(Ctx c)
+        {
+            var src = c.vegZones ?? new KVegZone[0]; var list = new VegZone[src.Length];
+            float ts = c.st != null && c.st.vegetation != null ? c.st.vegetation.tree_scale : 1f;
+            for (int k = 0; k < src.Length; k++) list[k] = new VegZone { perHa = src[k].trees_per_ha, grass = src[k].grass, bush = src[k].bush, share = Shares(src[k].species), scale = ts };
+            return list;
+        }
+        // the zone under a map point, or null; the nearest pixel, so the zone edges stay sharp
+        static VegZone ZoneAt(Ctx c, VegZone[] zones, float fx, float fy)
+        {
+            if (c.vegMask == null || zones == null || zones.Length == 0) return null;
+            int v = c.vegMask.Nearest(fx, fy, 0); return v >= 1 && v <= zones.Length ? zones[v - 1] : null;
         }
 
         static Mix DominantMix(Ctx c, Mix[] mixes, float fx, float fy)
@@ -587,8 +667,8 @@ namespace Kartograf.UnityImport
 
         static void GrassSetup(Ctx c)
         {
-            var biomes = c.w.biomes ?? new KBiome[0]; var amount = new float[biomes.Length]; bool any = false;
-            for (int b = 0; b < biomes.Length; b++) { float g; amount[b] = GrassAmount.TryGetValue(biomes[b].id ?? "", out g) && c.biomeLayer[b] >= 0 ? g : 0; any |= amount[b] > 0; }
+            var biomes = c.w.biomes ?? new KBiome[0]; var amount = new float[biomes.Length]; bool any = c.vegZones != null && c.vegZones.Length > 0;
+            for (int b = 0; b < biomes.Length; b++) { amount[b] = c.biomeLayer[b] >= 0 ? GrassOf(biomes[b]) : 0; any |= amount[b] > 0; }
             if (!any) return;
             c.grassAmount = amount;
             c.grassProto = new DetailPrototype
@@ -602,7 +682,8 @@ namespace Kartograf.UnityImport
         static void GrassTile(Ctx c, TerrainData td, int tx, int tz, int aRes)
         {
             if (c.grassProto == null) return;
-            var biomes = c.w.biomes ?? new KBiome[0]; var amount = c.grassAmount;
+            var biomes = c.w.biomes ?? new KBiome[0]; var amount = c.grassAmount; var zones = ZonesOf(c);
+            float gMul = c.st != null && c.st.vegetation != null ? Math.Max(0f, c.st.vegetation.grass_mul) : 1f;
             int dRes = Math.Min(1024, aRes), patch = dRes >= 32 ? 32 : 8; float ts = c.size / c.T;
             SetInstanceCountMode(td);
             td.SetDetailResolution(dRes, patch); td.detailPrototypes = new[] { c.grassProto };
@@ -613,7 +694,9 @@ namespace Kartograf.UnityImport
                 for (int i = 0; i < dRes; i++)
                 {
                     float X = (tx + (i + 0.5f) / dRes) * ts, fx = X / c.size * (c.M - 1);
-                    float g = 0; for (int b = 0; b < biomes.Length; b++) if (amount[b] > 0) g += c.Biome(b, fx, fy) * amount[b];
+                    float g = 0; VegZone vz = ZoneAt(c, zones, fx, fy);
+                    if (vz != null) g = vz.grass; else for (int b = 0; b < biomes.Length; b++) if (amount[b] > 0) g += c.Biome(b, fx, fy) * amount[b];
+                    g *= gMul;
                     if (g <= 0.02f) continue;
                     g *= (1 - c.MaskAt(c.rock, fx, fy)) * (1 - c.MaskAt(c.roads, fx, fy)) * (1 - c.MaskAt(c.rivers, fx, fy)) * (c.MaskAt(c.plots, fx, fy) > 0 ? 0.25f : 1f);
                     g *= 0.55f + 0.9f * Mathf.PerlinNoise(X * 0.012f, Z * 0.012f);
@@ -700,7 +783,31 @@ namespace Kartograf.UnityImport
             }
             if (n == 0) { Object.DestroyImmediate(group); return; }
             MeshObject(c, "Реки, вода", mb.Build("Kartograf_Rivers"), new[] { mat }, group.transform, false);
-            c.log.Append("Рек: " + n + ". ");
+            c.log.Append(KL.T("Рек: ", "Rivers: ") + n + ". ");
+        }
+
+        // lakes: each water surface lies flat at its level over the outline; the basin itself is in the terrain
+        static void Lakes(Ctx c)
+        {
+            var lakes = c.w.lakes;
+            var mat = KStyleKit.IsDefault(c.st) || c.st.water == null ? KAssets.Water("Kartograf_Lake", new Color(0.16f, 0.40f, 0.60f, 0.84f))
+                : KAssets.Water("Lake", WaterColor(c, 0.3f, 0.1f), c.st.water.kind == "realistic" ? c.st.water.smooth : Mathf.Min(c.st.water.smooth, 0.6f), c.dir + "/Materials/Lake.mat");
+            var mb = new KAssets.MeshBuilder(1); int n = 0;
+            foreach (var l in lakes)
+            {
+                if (l.polygon == null || l.polygon.Length < 3) continue;
+                var pts = new List<Vector2>();
+                foreach (var q in l.polygon) { var v2 = new Vector2(q.x_m, c.size - q.z_m); if (pts.Count == 0 || (pts[pts.Count - 1] - v2).sqrMagnitude > 1e-6f) pts.Add(v2); }
+                if (pts.Count > 3 && (pts[0] - pts[pts.Count - 1]).sqrMagnitude < 1e-6f) pts.RemoveAt(pts.Count - 1);
+                if (pts.Count < 3) continue;
+                var tris = Triangulate(pts);
+                for (int k = 0; k + 2 < tris.Count; k += 3)
+                    mb.Tri(0, new Vector3(pts[tris[k]].x, l.level_m, pts[tris[k]].y), new Vector3(pts[tris[k + 1]].x, l.level_m, pts[tris[k + 1]].y), new Vector3(pts[tris[k + 2]].x, l.level_m, pts[tris[k + 2]].y), Vector3.up);
+                n++;
+            }
+            if (n == 0) return;
+            MeshObject(c, "Озёра", mb.Build("Kartograf_Lakes"), new[] { mat }, c.root.transform, false);
+            c.log.Append(KL.T("Озёр: ", "Lakes: ") + n + ". ");
         }
 
         static void Markers(Ctx c)
@@ -718,7 +825,7 @@ namespace Kartograf.UnityImport
                 count++;
             }
             if (nat.transform.childCount == 0) Object.DestroyImmediate(nat);
-            c.log.Append("Меток: " + count + ". ");
+            c.log.Append(KL.T("Меток: ", "Markers: ") + count + ". ");
         }
 
         static void SetLabelIcon(GameObject go, int color)
@@ -794,7 +901,7 @@ namespace Kartograf.UnityImport
                     MeshObject(c, (t.name ?? "Город") + ", стены", wb.Build("Kartograf_Walls"), new[] { stone }, g.transform, true);
                 }
             }
-            c.log.Append("Зданий: " + nb + ". ");
+            c.log.Append(KL.T("Зданий: ", "Buildings: ") + nb + ". ");
         }
 
         static int RoofSub(string roof)
@@ -889,6 +996,14 @@ namespace Kartograf.UnityImport
             KStyleKit.Sky(c.st, sun, c.size, c.dir);
             var sv = SceneView.lastActiveSceneView;
             if (sv != null) { sv.LookAt(center, Quaternion.Euler(38f, -35f, 0f), c.size * 0.55f); sv.Repaint(); }
+        }
+
+        /// <summary>The folder of a map under Assets/Kartograf: its name plus its id, so two maps with the same name do not share assets
+        /// and the same map imported again finds its own. Exports made before the id existed use the name alone.</summary>
+        public static string FolderName(KWorld w)
+        {
+            string s = Slug(string.IsNullOrEmpty(w.name) ? "karta" : w.name);
+            return string.IsNullOrEmpty(w.id) ? s : s + "_" + Slug(w.id);
         }
 
         public static string Slug(string s)

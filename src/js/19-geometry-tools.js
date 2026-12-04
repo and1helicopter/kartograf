@@ -34,6 +34,17 @@ function finishDraft(){
   if (kind === 'zone' && pts.length >= 3) {
     pushUndo(); const t = ZONE_TYPES[brush.zoneType]; const z = {type: t.id, name: `${t.name}${zones.some(q => q.type === t.id) ? ' ' + (zones.filter(q => q.type === t.id).length + 1) : ''}`, pts};
     if (brush.zonePaint) paintZoneBiome(z); zones.push(z); scheduleSave();
+  } else if (kind === 'veg' && pts.length >= 3) {
+    pushUndo(); vegZones.push({name: `Растительность ${vegZones.length + 1}`, pts, perHa: brush.vegPerHa, share: brush.vegShare.slice(), grass: brush.vegGrass, bush: brush.vegBush}); scheduleSave();
+  } else if (kind === 'lake' && pts.length >= 3) {
+    if (!lakeMask(pts).inside.some(v => v)) toast('Контур озера получился слишком узким. Обведите участок щелчками по его краю.');
+    else if (lakeFloor(pts) < 0) toast('Участок захватывает море: его самая низкая точка ниже уровня моря. Обведите озеро на суше.');
+    else {
+      pushUndo(); const {lake: l, M} = makeLake(pts, {depth: brush.lakeDepth, bank: brush.lakeBank, flood: brush.lakeFlood});
+      markDirty(M.x0, M.y0, M.x1 + 1, M.y1 + 1); scheduleSave();
+      const pct = Math.round(lakeCover(l) * 100);
+      toast(!brush.lakeFlood ? `Озеро на высоте ${Math.round(l.level)} м` : pct < 2 ? `Озеро на высоте ${Math.round(l.level)} м, но воды почти не видно: участок лежит на склоне. Поднимите уровень в списке озёр.` : `Озеро на высоте ${Math.round(l.level)} м: вода заняла ${pct}% участка`);
+    }
   } else if (kind === 'plot' && pts.length >= 3) {
     pushUndo(); const t = PLOT_TYPES[brush.plotType];
     const pl = {type: t.id, name: `${t.name} ${plots.filter(p => p.type === t.id).length + 1}`, pts, flatten: brush.flatten, margin: brush.plotMargin, wall: brush.plotWall, level: null};
@@ -41,11 +52,11 @@ function finishDraft(){
   } else if (kind === 'cliff' && pts.length >= 2) {
     pushUndo(); const cl = {pts: thinPts(smoothPath(pts), 1), height: brush.cliffH, slope: brush.cliffSlope, reach: brush.cliffReach, jag: brush.cliffJag, side: brush.cliffSide, mode: brush.cliffMode, ledges: brush.cliffLedges};
     const bb = applyCliff(cl); cliffs.push(cl);
-    if (bb && ero.auto) naturalize(...bb, ero.autoStr * 0.6); scheduleSave();
+    if (bb && ero.auto && !isManual()) naturalize(...bb, ero.autoStr * 0.6); scheduleSave();
   } else if (kind === 'canyon' && pts.length >= 2) {
     pushUndo(); const cn = drawnCanyon(pts);
     const bb = applyCanyon(cn);
-    if (bb && ero.auto) naturalize(...bb, ero.autoStr * 0.7);
+    if (bb && ero.auto && !isManual()) naturalize(...bb, ero.autoStr * 0.7);
     if (cn.course) canyons.push({course: thinPts(cn.course, 1.5), floor: cn.floor, top: cn.top, depth: cn.depth});
     if (brush.canyonRiver && cn.course) { const w = Math.max(2, Math.round(brush.canyonFloor * 0.3)); rivers.push({pts: thinPts(chaikin(cn.course, 1), 1.2), width: w, kind: w < 12 ? 'stream' : 'mountain'}); }
     scheduleSave();
@@ -321,7 +332,7 @@ function applyCliff(cl){
     if (lower > 0) { const far = dT > R ? 1 - smooth((dT - R) / (0.7 * R)) : 1; delta = H * hv * frac * far; }
     else { const dl = -dT - Wpx - Wtal, far = dl > R ? 1 - smooth((dl - R) / (0.7 * R)) : 1; delta = -H * hv * (1 - frac) * far; }
     if (!delta) continue;
-    const i = y * N + x; elev[i] = clamp(elev[i] + delta * tp, -8000, 8000);
+    const i = y * N + x; elev[i] = clamp(elev[i] + delta * tp, -H_MAX, H_MAX);
   }
   // re-entrants: short canyons that cut back into the top from the foot of the wall, ending in amphitheatres, so the
   // escarpment is a line of promontories and bays (Book Cliffs, Vermilion Cliffs), more with «Неровность»
@@ -465,6 +476,91 @@ function hitPoi(mx, my){ const tol = 10 / cam.zoom; for (let k = pois.length - 1
 function hitTown(mx, my){ for (let k = towns.length - 1; k >= 0; k--) for (const b of towns[k].buildings) if (pointInPoly(mx, my, b.pts)) return k; return -1; }
 function hitLine(list, mx, my){ const tol = 7 / cam.zoom; for (let k = list.length - 1; k >= 0; k--) { const p = list[k].pts; for (let j = 0; j < p.length - 1; j++) if (distToSeg(mx, my, p[j][0], p[j][1], p[j+1][0], p[j+1][1]) <= tol) return k; } return -1; }
 function hitPlot(mx, my){ for (let k = plots.length - 1; k >= 0; k--) if (pointInPoly(mx, my, plots[k].pts)) return k; return -1; }
+/* ---------- lakes: an outline with a water level; the basin is dug below the level and rises to the shore ---------- */
+const LAKE_TYPE = {id: 'lake', name: 'Озеро', color: '#3a77ab'};
+const LAKE_DEPTH_M = 6; // default depth of the basin below the water level, metres
+// the level a lake fills to: the lowest point of its rim
+function lakeAutoLevel(pts, exact){
+  let lo = Infinity;
+  for (let k = 0; k < pts.length; k++) {
+    const a = pts[k], b = pts[(k + 1) % pts.length], L = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1])));
+    for (let s = 0; s <= L; s++) { const x = a[0] + (b[0] - a[0]) * s / L, y = a[1] + (b[1] - a[1]) * s / L; lo = Math.min(lo, elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)]); }
+  }
+  return Number.isFinite(lo) ? (exact ? lo : Math.round(lo)) : 0;
+}
+// Pixels inside the outline and each one's distance to the shore, in pixels. The box is the outline's bounding box,
+// widened by `pad` pixels; with a pad, `out` is the distance of an outside pixel from the shore.
+function lakeMask(pts, pad = 0){
+  let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity;
+  for (const p of pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
+  const px0 = Math.floor(a), py0 = Math.floor(b), px1 = Math.ceil(c), py1 = Math.ceil(d);
+  const x0 = clamp(px0 - pad, 0, N - 1), y0 = clamp(py0 - pad, 0, N - 1), x1 = clamp(px1 + pad, 0, N - 1), y1 = clamp(py1 + pad, 0, N - 1);
+  const w = x1 - x0 + 1, h = y1 - y0 + 1, inside = new Uint8Array(w * h), dist = new Float32Array(w * h);
+  for (let y = Math.max(y0, py0); y <= Math.min(y1, py1); y++) for (let x = Math.max(x0, px0); x <= Math.min(x1, px1); x++) inside[(y - y0) * w + x - x0] = pointInPoly(x + 0.5, y + 0.5, pts) ? 1 : 0;
+  // two-pass chamfer distance transform: `on` picks the pixels that get a distance, the others are the zero set
+  const chamfer = (D, on) => {
+    for (let i = 0; i < D.length; i++) D[i] = inside[i] === on ? 1e9 : 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const i = y * w + x; if (inside[i] !== on) continue; let v = D[i];
+      if (x > 0) v = Math.min(v, D[i - 1] + 1); if (y > 0) { v = Math.min(v, D[i - w] + 1); if (x > 0) v = Math.min(v, D[i - w - 1] + 1.414); if (x < w - 1) v = Math.min(v, D[i - w + 1] + 1.414); } D[i] = v; }
+    for (let y = h - 1; y >= 0; y--) for (let x = w - 1; x >= 0; x--) { const i = y * w + x; if (inside[i] !== on) continue; let v = D[i];
+      if (x < w - 1) v = Math.min(v, D[i + 1] + 1); if (y < h - 1) { v = Math.min(v, D[i + w] + 1); if (x < w - 1) v = Math.min(v, D[i + w + 1] + 1.414); if (x > 0) v = Math.min(v, D[i + w - 1] + 1.414); } D[i] = v; }
+    return D;
+  };
+  chamfer(dist, 1);
+  return {x0, y0, x1, y1, w, h, inside, dist, out: pad ? chamfer(new Float32Array(w * h), 0) : null};
+}
+// the lowest ground inside the outline
+function lakeFloor(pts, M = lakeMask(pts)){
+  let lo = Infinity;
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.inside[y * M.w + x]) lo = Math.min(lo, elev[(M.y0 + y) * N + M.x0 + x]);
+  return Number.isFinite(lo) ? lo : lakeAutoLevel(pts);
+}
+// the share of the outlined area that is under water
+function lakeCover(l){
+  const M = lakeMask(l.pts); let n = 0, w = 0;
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.inside[y * M.w + x]) { n++; if (elev[(M.y0 + y) * N + M.x0 + x] < l.level) w++; }
+  return n ? w / n : 0;
+}
+// A new lake. The whole outlined area becomes water: its surface stands at the lowest point of the area, the ground
+// inside is dug below it and the ground around is cut back to gentle banks (carveLake). With `flood` the relief is left
+// alone instead: the surface stands `depth` metres above the lowest ground and covers only what lies below it.
+function makeLake(pts, o = {}){
+  const depth = o.depth ?? LAKE_DEPTH_M, floor = lakeFloor(pts);
+  const l = {name: o.name || `Озеро ${lakes.length + 1}`, pts, level: o.level ?? (o.flood ? +(floor + depth).toFixed(1) : Math.floor(Math.min(floor, lakeAutoLevel(pts, true)) * 10) / 10), depth};
+  lakes.push(l); const M = o.flood ? lakeMask(pts) : carveLake(l, o.bank); rebuildLakes();
+  return {lake: l, M};
+}
+// redraws the map under a lake after its level changed
+function lakeDirty(l){ let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const q of l.pts) { a = Math.min(a, q[0]); b = Math.min(b, q[1]); c = Math.max(c, q[0]); d = Math.max(d, q[1]); } markDirty(Math.floor(a) - 1, Math.floor(b) - 1, Math.ceil(c) + 2, Math.ceil(d) + 2); needsDraw = true; }
+const LAKE_BANK_DEG = 30; // default steepness of the banks cut around a lake
+// Digs the lake. Inside the outline the ground drops below the water level, deeper away from the shore. Outside it
+// the ground is cut back to a bank that starts as a beach and then rises no steeper than `bankDeg`, so a lake drawn
+// on a slope gets shores instead of sheer walls. Returns the mask of the box that changed.
+function carveLake(l, bankDeg = LAKE_BANK_DEG){
+  const s = Math.tan(clamp(bankDeg, 5, 80) * Math.PI / 180) * mppNow(), depth = l.depth ?? LAKE_DEPTH_M, ramp = 6;
+  let top = -Infinity; for (let i = 0; i < elev.length; i++) if (elev[i] > top) top = elev[i];
+  const M = lakeMask(l.pts, clamp(Math.ceil((top - l.level) / s) + 4, 2, N));
+  for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) { const k = y * M.w + x, i = (M.y0 + y) * N + M.x0 + x;
+    const d = M.out[k], t = M.inside[k] ? l.level - depth * Math.min(1, M.dist[k] / ramp) : l.level + s * d * d / (d + 3);
+    if (elev[i] > t) elev[i] = t; }
+  return M;
+}
+// the water level of every pixel inside a lake's outline (NaN elsewhere): rendering shows water where the ground is below it
+function rebuildLakes(){
+  if (!lakes.length || !N) { lakeLvl = null; return; }
+  lakeLvl = new Float32Array(N * N).fill(NaN);
+  for (const l of lakes) { const M = lakeMask(l.pts); for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.inside[y * M.w + x]) lakeLvl[(M.y0 + y) * N + M.x0 + x] = l.level; }
+}
+/* ---------- vegetation: zones with their own tree density, species, grass and bush; biomes give the defaults ---------- */
+const VEG_TYPE = {id: 'veg', name: 'Растительность', color: '#4f8f3a'};
+// a biome's vegetation: the default, with the map's own per-biome override on top
+function vegOfBiome(id){ return Object.assign({}, VEG_DEFAULTS[id] || VEG_DEFAULTS.glacier, vegBiome[id] || {}); }
+// species shares as fractions that add up to 1 (all zero stays zero)
+function normSpecies(share){ const s = share.reduce((a, b) => a + b, 0) || 1; return {conifer: +(share[0] / s).toFixed(3), broadleaf: +(share[1] / s).toFixed(3), palm: +(share[2] / s).toFixed(3), acacia: +(share[3] / s).toFixed(3)}; }
+// what world.json carries per biome
+function vegExport(id){ const v = vegOfBiome(id); return {trees_per_ha: +v.perHa.toFixed(2), species: normSpecies(v.share), tree_scale: [v.sMin, v.sMax], grass: +v.grass.toFixed(3), bush: +v.bush.toFixed(3)}; }
+function hitVeg(mx, my){ for (let k = vegZones.length - 1; k >= 0; k--) if (pointInPoly(mx, my, vegZones[k].pts)) return k; return -1; }
+function hitLake(mx, my){ for (let k = lakes.length - 1; k >= 0; k--) if (pointInPoly(mx, my, lakes[k].pts)) return k; return -1; }
 function hitZone(mx, my){ for (let k = zones.length - 1; k >= 0; k--) if (pointInPoly(mx, my, zones[k].pts)) return k; return -1; }
 // fills the zone's biome inside its outline (land only), so a whole climate belt is painted at once
 function paintZoneBiome(z){

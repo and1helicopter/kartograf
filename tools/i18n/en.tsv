@@ -150,7 +150,7 @@
 Тайлов по стороне	Tiles per side
 Детали	Detail
 Эрозия	Erosion
-В Unity импортёр Картографа (Tools → Картограф) с галочкой «Стриминг тайлов» положит каждый тайл в свою сцену: в игре грузятся только тайлы вокруг игрока, дальние выгружаются, а на горизонте остаётся лёгкий дальний план всей карты. Так карту можно пройти из края в край, не держа её в памяти целиком. Регионы для этого не нужны — они для отдельных мест с ещё большей детализацией.	In Unity, the Kartograf importer (Tools → Kartograf) with «Stream tiles» checked puts every tile into its own scene: in the game only the tiles around the player are loaded, distant ones are unloaded, and a light far view of the whole map stays on the horizon. That way the map can be crossed from edge to edge without holding all of it in memory. Regions are not needed for this — they are for single places with even more detail.
+В Unity импортёр Картографа (Tools → Картограф) с галочкой «Стриминг тайлов» положит каждый тайл в свою сцену: в игре грузятся только тайлы вокруг игрока, дальние выгружаются, а на горизонте остаётся лёгкий дальний план всей карты. Так карту можно пройти из края в край, не держа её в памяти целиком. Регионы для этого не нужны — они для отдельных мест с ещё большей детализацией.	In Unity, the Kartograf importer (Tools → Картограф) with «Stream tiles» checked puts every tile into its own scene: in the game only the tiles around the player are loaded, distant ones are unloaded, and a light far view of the whole map stays on the horizon. That way the map can be crossed from edge to edge without holding all of it in memory. Regions are not needed for this — they are for single places with even more detail.
 Для Terrain Diffusion	For Terrain Diffusion
 Климатические TIFF + скрипты запуска	Climate TIFFs + launch scripts
 Модель	Model
@@ -904,3 +904,239 @@ ACES — киношная	ACES — filmic
 {0} — {1} м	{0} — {1} m
 · кисть {0}	· brush {0}
 Масштаб: гора {0} м стоит на подножии шириной ≈ {1} (склоны около 23°), а кисть сейчас {2}. Массив под горой насыплется сам, когда отпустите кнопку. Пиксель карты — {3}. Отдельную острую вершину точной высоты удобнее ставить инструментом «Вершина» (Y).	Scale: a {0} m mountain stands on a foot about {1} wide (slopes around 23°), and the brush is now {2}. The massif under the mountain builds itself when you release the button. A map pixel is {3}. A single sharp peak of an exact height is easier to place with the «Peak» tool (Y).
+Вертикальный масштаб	Vertical scale
+Масштаб по вертикали	Vertical scale factor
+По умолчанию 1.0: высоты в истинном масштабе, 1 м по высоте = 1 м по горизонтали. Меняет только 3D-вид; экспорт всегда в метрах.	Default 1.0: heights at true scale, 1 m vertical = 1 m horizontal. Changes the 3D view only; exports are always in metres.
+Править рельеф в 3D (кисти левой кнопкой)	Edit the relief in 3D (brushes with the left button)
+Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — во вкладке «Карта» или включите правку выше.	Left button — rotate, right button or Shift — pan, wheel — zoom. Paint on the Map tab, or turn on editing above.
+Озеро {0}	Lake {0}
+Ручная доводка: рельеф не пересчитывается после мазков	Manual finishing: the relief is not recalculated after strokes
+Уровень воды — по низшей точке берега	Water level — at the lowest point of the shore
+Уровень воды	Water level
+Глубина котловины	Basin depth
+Обведите озеро щелчками; двойной щелчок или Enter замыкает контур. Озеро выкапывает котловину ниже уровня воды, а вода рисуется на этом уровне на любой высоте. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.	Outline the lake with clicks; a double click or Enter closes the outline. The lake digs a basin below the water level, and the water is drawn at that level at any height. Deleting removes the water; Ctrl+Z restores the relief. In the export: lakes_mask.png and the list in world.json → lakes.
+Название озера	Lake name
+Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?	Rebuilding from the sketch will replace the whole relief and erase manual finishing. Continue?
+Выберите кисть рельефа на панели слева	Choose a relief brush in the panel on the left
+Левая кнопка — кисть, Alt+мышь — вращать, правая — сдвиг, колёсико — масштаб	Left button — brush, Alt+mouse — rotate, right — pan, wheel — zoom
+Левая кнопка — кисть рельефа, Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.	Left button — relief brush, Alt+mouse — rotate, right or Shift — pan, wheel — zoom. Choose the brush in the panel on the left.
+Растительность	Vegetation
+Густота деревьев и кустов ×	Tree and bush density ×
+Размер деревьев ×	Tree size ×
+Трава ×	Grass ×
+Кусты ×	Bushes ×
+Растительность {0}	Vegetation {0}
+Биом даёт растительность по умолчанию: деревьев на гектар, смесь пород, размер, трава и кусты. Числа в списке ниже меняют её по всему биому.	The biome gives the default vegetation: trees per hectare, species mix, size, grass and bushes. The numbers in the list below change it over the whole biome.
+Деревьев на гектар	Trees per ha
+Трава, %	Grass, %
+Деревьев на гектар (новая зона)	Trees per ha (new zone)
+Трава (новая зона)	Grass (new zone)
+Кусты (новая зона)	Bushes (new zone)
+Хвойные	Conifers
+Лиственные	Broadleaf
+Пальмы	Palms
+Акации	Acacias
+Доля:	Share:
+Обведите зону щелчками; двойной щелчок или Enter замыкает контур. Внутри зоны деревья и кусты берутся из её значений, а не из биома. В экспорте — vegetation_mask.png и veg_zones в world.json.	Outline the zone with clicks; a double click or Enter closes the outline. Inside the zone trees and bushes come from its own values, not from the biome. In the export: vegetation_mask.png and veg_zones in world.json.
+Название зоны растительности	Vegetation zone name
+Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — в виде «Карта» или включите правку выше.	Left button — rotate, right button or Shift — pan, wheel — zoom. Paint in the «Map» view, or turn on editing above.
+Готовый пример: континент 100 км, ~15 с	Ready example: a 100 km continent, ~15 s
+Текущий мир и все его регионы будут заменены. Заменённую карту можно один раз вернуть — кнопка появится здесь.	The current world and all its regions will be replaced. The replaced map can be brought back once — the button will appear here.
+Вернуть прошлую карту	Bring back the previous map
+Из мира переносятся рельеф, биомы, реки, дороги, озёра, зоны и объекты. Обрывы, каньоны и участки переносятся только формой рельефа: как отдельные линии в регион они не попадают. Регион — отдельная копия: более поздние правки мира в него не попадут. Детализация добавляет мелкие холмы и неровности, которых на карте мира не видно.	Relief, biomes, rivers, roads, lakes, zones and objects are carried over from the world. Cliffs, canyons and plots come across only as the shape of the relief: they do not arrive in the region as separate lines. A region is a separate copy: later edits to the world will not reach it. Detail adds small hills and bumps that the world map is too coarse to show.
+Заменить текущую карту?	Replace the current map?
+В текущей карте есть правки, которых нет в файле проекта. Она будет заменена вместе со всеми регионами.	The current map has edits that are in no project file. It will be replaced together with all its regions.
+Заменённую карту можно один раз вернуть: «Новая карта» → «Вернуть прошлую карту».	The replaced map can be brought back once: «New map» → «Bring back the previous map».
+Сохранить проект и заменить	Save project and replace
+Заменить	Replace
+Подождите, карта строится	Please wait, the map is being built
+Сохранить проект в файл (Ctrl+S)	Save the project to a file (Ctrl+S)
+Сохраняю…	Saving…
+Сохранено	Saved
+Не сохранено	Not saved
+Карта записывается в память браузера	The map is being written to the browser storage
+Карта сохранена в этом браузере и откроется при следующем запуске. Файл проекта — кнопка «Сохранить проект» (Ctrl+S).	The map is saved in this browser and will open again next time. For a project file use «Save project» (Ctrl+S).
+Браузер не дал сохранить карту: нет места или хранение запрещено. Сохраните проект в файл.	The browser refused to store the map: no space left or storage is blocked. Save the project to a file.
+Не удалось сохранить карту в браузере. Нажмите «Сохранить проект», чтобы не потерять работу.	Could not save the map in the browser. Press «Save project» so the work is not lost.
+Прошлая карта не найдена	The previous map was not found
+Прошлая карта возвращена	The previous map is back
+Обычный вид: цвета местности с тенями рельефа	The usual view: terrain colours with relief shading
+Только форма земли: тени и склоны без цвета биомов	The shape of the land only: shading and slopes without biome colours
+Окраска по высоте со шкалой	Coloured by height, with a scale
+Только природные зоны: где какой биом	Natural zones only: which biome is where
+Объёмный вид: карту можно вращать и рассматривать вблизи	A 3D view: the map can be rotated and looked at up close
+Нарисовать эскиз	Draw a sketch
+Открыть гайд	Open the guide
+Рельеф не пересчитывается после мазков: нет авто-эрозии и «Естественной формы». Выключается в панели инструмента, блок «После мазка».	The relief is not recalculated after strokes: no auto-erosion and no «Natural shape». Turn it off in the tool panel, block «After the stroke».
+Ручной режим	Manual mode
+Сколько километров от западного края карты до восточного	How many kilometres from the west edge of the map to the east edge
+Сколько точек высоты в карте по стороне. Чем их больше, тем мельче детали и тем медленнее правка	How many height points the map has along a side. More points mean finer detail and slower editing
+Широта задаёт климат: от неё зависят температура и биомы по умолчанию	Latitude sets the climate: temperature and the default biomes depend on it
+Ширина полосы, где один биом плавно переходит в другой. Пусто — редактор подберёт сам	The width of the band where one biome blends into another. Empty — the editor picks it
+С чего начать	Where to start
+Сгенерировать	Generate
+Нарисовать или загрузить	Draw or load
+Готовые примеры	Ready examples
+Дополнительно: сетка и сид	More: grid and seed
+Сетка — сколько точек высоты в карте. 512 хватает для карты мира: детали дорисовываются в регионах, а сетку можно удвоить позже. Сид — число, от которого зависит случайный рельеф: тот же сид даёт ту же карту.	The grid is how many height points the map has. 512 is enough for a world map: details are drawn in regions, and the grid can be doubled later. The seed is the number the random relief depends on: the same seed gives the same map.
+Настроить тайлы	Tile settings
+Дополнительно: разрешение, 3D-модель, другие программы	More: resolution, 3D model, other programs
+Климатические TIFF + скрипты запуска (нейросеть дорисовывает рельеф)	Climate TIFFs + launch scripts (a neural network adds detail to the relief)
+Насколько строго следовать рисунку: левее — свободнее, правее — точнее	How strictly to follow the drawing: left is looser, right is closer
+Эрозия: дождь размывает карту	Erosion: rain is washing the map
+Эрозия: осыпи на склонах	Erosion: scree on the slopes
+Остановлено, рельеф возвращён.	Stopped, the relief is back as it was.
+Эрозия остановлена, рельеф возвращён	Erosion stopped, the relief is back as it was
+Форма	Shape
+Отделка	Finish
+Обрывы и каньоны	Cliffs and canyons
+Объекты	Objects
+Берег	Coast
+Горы и метки	Mountains and markers
+Реки и дороги	Rivers and roads
+Правка	Editing
+Местность	Terrain
+Красит тип местности: кисть плавно приводит высоту к морю, равнине, холмам или горам.	Paints the terrain type: the brush eases the height towards sea, plain, hills or mountains.
+Поднимает рельеф под кистью, пока держите кнопку. С Alt или правой кнопкой — опускает.	Raises the relief under the brush while the button is held. With Alt or the right button it lowers.
+Ставит щелчком отдельную гору заданной высоты и формы.	A click places a single mountain of the chosen height and shape.
+Кисть поднимает цепь гребней и отрогов, как у горного хребта. С Alt — опускает.	The brush raises a chain of crests and spurs, like a mountain range. With Alt it lowers.
+Кисть поднимает скалы: острые выступы вместо гладкого холма. С Alt — срезает.	The brush raises rock: sharp crags instead of a smooth hill. With Alt it cuts down.
+Выровнять	Flatten
+Приводит рельеф к заданной высоте: плато, полка на склоне, площадка под город.	Brings the relief to a set height: a plateau, a shelf on a slope, a site for a town.
+Дождь размывает склоны: овраги, русла, осыпи. Кистью — на месте, кнопкой — по всей карте.	Rain washes the slopes: gullies, channels, scree. The brush works on the spot, the button on the whole map.
+Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы.	Turns a slope into steps: rock steps, shelves on a mountain, terraced fields.
+Рисуете линию — вдоль неё встаёт обрыв заданной высоты.	Draw a line — a cliff of the chosen height rises along it.
+Рисуете линию — вдоль неё прорезается каньон со стенами и дном.	Draw a line — a canyon with walls and a floor is cut along it.
+Рисуете русло; река врезается в рельеф. К ней можно добавить притоки и дельту.	Draw the channel; the river cuts into the relief. Tributaries and a delta can be added to it.
+Обводите контур — появляется озеро с котловиной и своим уровнем воды.	Draw an outline — a lake appears with its basin and its own water level.
+Красит природную зону: лес, степь, пустыню. От неё зависят цвет карты и растительность.	Paints a natural zone: forest, steppe, desert. The map colour and the vegetation depend on it.
+Задаёт, сколько растёт деревьев, травы и кустов: в обведённой зоне или по всему биому.	Sets how many trees, how much grass and how many bushes grow: in an outlined zone or over a whole biome.
+Обводите область с названием: климатический пояс или граница игрового района. Рельеф не меняется.	Outline a named area: a climate belt or the border of a game district. The relief does not change.
+Обводите площадку под постройки: квартал, поле, порт. Может выровнять землю под собой.	Outline a site for buildings: a district, a field, a port. It can level the ground under itself.
+Рисуете дорогу; полотно может врезаться в склон.	Draw a road; its bed can be cut into the slope.
+Ставит на карту отдельное место. Щелчок ставит, щелчок по готовому выбирает, перетаскивание двигает.	Puts a single place on the map. A click places it, a click on an existing one selects it, dragging moves it.
+Щелчок по линии, зоне или объекту удаляет его.	A click on a line, zone or object deletes it.
+Обводите сушу: материк и острова.	Outline the land: the continent and islands.
+Обводка вырезает воду из суши: заливы, проливы, внутренние моря.	The outline cuts water out of the land: bays, straits, inland seas.
+Проводите линию гор.	Draw a line of mountains.
+Проводите широкую долину между горами.	Draw a wide valley between mountains.
+Проводите узкое ущелье или каньон.	Draw a narrow gorge or canyon.
+Отмечаете области (лес, пустыня, болото) и места (город, замок), по желанию с подписью.	Mark areas (forest, desert, swamp) and places (town, castle), with a label if you like.
+Проводите реку от гор к морю.	Draw a river from the mountains to the sea.
+Проводите дорогу между местами.	Draw a road between places.
+Щелчок стирает метку, линию или контур суши под курсором.	A click erases the marker, line or land outline under the cursor.
+Выделяете квадрат на карте мира — открывается его отдельная детальная карта.	Drag a square on the world map — its own detailed map opens.
+Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.	Drags the map. In any tool, Space with the mouse or the middle button does the same.
+Показать названия инструментов	Show the tool names
+Свернуть панель до значков	Fold the panel to icons
+Диаметр кисти. Клавиши [ и ] меняют его с клавиатуры	Brush diameter. The [ and ] keys change it from the keyboard
+Насколько сильно кисть меняет рельеф за один проход	How much the brush changes the relief in one pass
+Насколько резко площадка обрывается по краю кисти	How sharply the flat area ends at the edge of the brush
+Сколько дождя прольётся: больше капель — сильнее размыв	How much rain falls: more droplets wash more away
+Насколько глубоко капли врезаются в склон	How deep the droplets cut into a slope
+Насколько глубоко реки врезаются в горы	How deep rivers cut into the mountains
+Высота одного уступа	The height of one step
+Крутизна стенки между ступенями	How steep the wall between steps is
+Сколько твёрдых пластов выступает из стены	How many hard layers stand out of the wall
+Ширина стены обрыва по горизонтали: 1–5 м — скала, 20 м и больше — крутой откос	The horizontal width of the cliff wall: 1–5 m is rock, 20 m and more is a steep bank
+Как далеко от кромки тянется изменённая площадка	How far from the rim the changed ground reaches
+Насколько изрезана кромка: бухты, мысы, короткие боковые каньоны	How ragged the rim is: coves, headlands, short side canyons
+Ширина ровной части на дне каньона	The width of the flat part of the canyon floor
+Сколько скальных ступеней на стенах: 0 — отвесная стена над осыпью	How many rock steps the walls have: 0 is a sheer wall above scree
+Ширина плавного перехода от площадки к окружающему рельефу	The width of the smooth transition from the site to the relief around it
+На сколько устьев разделится река у моря или озера	How many mouths the river splits into at the sea or a lake
+Насколько далеко дельта выдвинется в воду	How far the delta reaches into the water
+Насколько сильно дождь меняет только что нарисованное	How much the rain changes what was just drawn
+Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. Правая кнопка (или Alt) опускает. В центре кисти примерно {0} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Авто-эрозия» в блоке «После мазка»). Точную высоту удобнее ставить «Выровнять до высоты» (F).	Hold the button in place — the mountain grows while you hold; drag — you get a ridge. The right button (or Alt) lowers. About {0} m per dab at the brush centre. With «Natural shape» the mountain grows unevenly, and when you release the button rivers cut valleys and spurs into it (this needs «Auto-erosion» in the «After the stroke» block). An exact height is easier to set with «Flatten to height» (F).
+Тонкая настройка	Fine settings
+После мазка	After the stroke
+ручной режим	manual mode
+авто-эрозия	auto-erosion
+ничего	nothing
+Авто-эрозия: дождь проходит по правке	Auto-erosion: rain passes over the edit
+Сила авто-эрозии	Auto-erosion strength
+Ручной режим: рельеф остаётся как нарисован	Manual mode: the relief stays as drawn
+Авто-эрозия: когда отпускаете кнопку, по изменённому месту проходит дождь — промоины на склонах, осыпи у подножий, швы между мазками сглаживаются. Отменяется вместе с правкой (Ctrl+Z). Ручной режим отключает и её, и «Естественную форму»: высоты остаются ровно такими, как нарисованы. Он запоминается для этой карты.	Auto-erosion: when you release the button, rain passes over the changed spot — gullies on the slopes, scree at the foot, the seams between strokes are smoothed. It is undone together with the edit (Ctrl+Z). Manual mode turns off both it and «Natural shape»: heights stay exactly as drawn. It is remembered for this map.
+Породы деревьев в новой зоне	Tree mix in a new zone
+Настроить по биомам	Set per biome
+дер. на га	trees per ha
+трава, %	grass, %
+Свернуть	Show less
+Подробнее	Show more
+Остановлено. Эскиз остался как был.	Stopped. The sketch is as it was.
+Левая кнопка — кисть, с Ctrl — наоборот; Alt+мышь — вращать, правая — сдвиг, колёсико — масштаб	Left button — brush, with Ctrl — reversed; Alt+mouse — rotate, right button — pan, wheel — zoom
+Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.	Left button — the relief brush; with Ctrl the brush works in reverse — it lowers instead of raising. Alt+mouse — rotate, right button or Shift — pan, wheel — zoom. Pick the brush on the panel on the left.
+Это пример острова: можно рисовать прямо на нём. Слева инструменты, справа их настройки. Или начните своё:	This is an example island: you can draw right on it. Tools are on the left, their settings on the right. Or start your own:
+Сетка ×2: добавляю детали	Grid ×2: adding detail
+Температура	Temperature
+Сезонность температуры	Temperature seasonality
+Осадки	Precipitation
+Сезонность осадков	Precipitation seasonality
+Остановлено. Карта осталась как была.	Stopped. The map is as it was.
+Контур озера получился слишком узким. Обведите участок щелчками по его краю.	The lake outline came out too narrow. Outline the area with clicks along its edge.
+Озеро на высоте {0} м, но воды почти не видно: участок лежит на склоне. Поднимите уровень в списке озёр.	The lake is at {0} m, but there is almost no water to see: the area lies on a slope. Raise the level in the list of lakes.
+Озеро на высоте {0} м: вода заняла {1}% участка	The lake is at {0} m: water covers {1}% of the area
+Обводите участок — вода заливает его низину. Рельеф не меняется.	Outline an area — the water fills its low ground. The relief does not change.
+Насколько вода поднимется над самой низкой точкой участка	How far the water rises above the lowest point of the area
+Глубина воды	Water depth
+Выкопать котловину по всему контуру	Dig a basin over the whole outline
+Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Вода встаёт у самой низкой точки участка, выше неё на «Глубину воды», и заливает всё, что ниже. Рельеф не меняется: холмы внутри участка остаются сушей. Уровень готового озера меняется в списке ниже — вода сразу прибывает или уходит. «Выкопать котловину» работает иначе: озером становится весь контур на высоте самой низкой точки берега, а земля внутри срезается — годится для ровного места, на склоне выйдет яма. В экспорте — lakes_mask.png и список в world.json → lakes.	Outline the area with clicks; a double click or Enter closes the outline. The water stands at the lowest point of the area, higher by «Water depth», and covers everything below. The relief does not change: hills inside the area stay dry. The level of a finished lake is changed in the list below — the water rises or falls at once. «Dig a basin» works differently: the whole outline becomes water at the height of the lowest point of its shore, and the ground inside is cut away — fine on flat ground, a pit on a slope. In the export: lakes_mask.png and the list in world.json → lakes.
+Уровень воды, м	Water level, m
+Озеро на высоте {0} м	The lake is at {0} m
+Крутизна берегов	Bank steepness
+Не менять рельеф: залить только низину	Leave the relief alone: fill only the low ground
+Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. С галочкой «Не менять рельеф» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.	Outline the area with clicks; a double click or Enter closes the outline. The whole area becomes a lake at the height of its lowest point: the ground inside goes under water, and around it the ground is cut back to gentle banks, with no sheer walls. The higher the ground in the area was, the wider the cut. With «Leave the relief alone» the water stands above the lowest point by «Depth» and covers only what lies below; hills stay dry. The level of a finished lake is changed in the list below. Deleting removes the water; Ctrl+Z brings the relief back. In the export: lakes_mask.png and the list in world.json → lakes.
+Обводите участок — он становится озером на высоте своей самой низкой точки, с пологими берегами.	Outline an area — it becomes a lake at the height of its lowest point, with gentle banks.
+Глубина озера вдали от берега	The depth of the lake away from the shore
+Насколько круто земля поднимается от воды: меньше — шире и положе берег	How steeply the ground rises from the water: lower means a wider, gentler bank
+Текущий мир и все его регионы будут заменены. Заменённая карта остаётся в этом браузере и появляется в списке ниже (хранится пять последних).	The current world and all its regions will be replaced. The replaced map stays in this browser and appears in the list below (the last five are kept).
+Прошлые карты	Earlier maps
+Из мира переносятся рельеф, биомы, реки, дороги, озёра, зоны, обрывы, каньоны, участки и объекты. Регион — отдельная копия: более поздние правки мира в него не попадут. Детализация добавляет мелкие холмы и неровности, которых на карте мира не видно.	Relief, biomes, rivers, roads, lakes, zones, cliffs, canyons, plots and objects are carried over from the world. A region is a separate copy: later edits to the world will not reach it. Detail adds small hills and bumps that the world map is too coarse to show.
+Положить в архив и все регионы, каждый в своей папке	Put every region into the archive too, each in its own folder
+Картинка карты в том виде, который сейчас открыт: один пиксель карты — один пиксель картинки, реки и дороги нарисованы поверх	A picture of the map in the view that is open now: one map pixel is one picture pixel, rivers and roads are drawn on top
+Карта картинкой (PNG)	Map as a picture (PNG)
+Заменённая карта останется в этом браузере: «Новая карта» → «Прошлые карты».	The replaced map stays in this browser: «New map» → «Earlier maps».
+Обрыв {0} · {1}	Cliff {0} · {1}
+Каньон {0} · глубина {1}	Canyon {0} · depth {1}
+Название участка	Plot name
+Удалить участок	Delete the plot
+Река {0}	River {0}
+Дорога {0} · {1}	Road {0} · {1}
+Удвоить сетку?	Double the grid?
+Карта станет {0} × {1} точек. Рельеф по всей карте получит мелкие детали и эрозию — в том числе там, где вы правили его вручную.	The map will be {0} × {1} points. The relief of the whole map gets fine detail and erosion — including the places you shaped by hand.
+Удвоить	Double
+Отменить это нельзя: история отмены мира очистится. Надёжнее сначала сохранить проект в файл.	This cannot be undone: the world's undo history is cleared. It is safer to save the project to a file first.
+Пиксель {0}. Регион вырезан из мира «{1}»: смещение {2} на восток и {3} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.	Pixel {0}. The region is cut out of the world «{1}»: offset {2} east and {3} south of the north-west corner. Size and climate come from the world. A region is a separate copy: later edits to the world do not reach it.
+открыт	open
+Вернуть	Bring back
+Удалён: {0}	Deleted: {0}
+Регион {0} из {1}: {2}	Region {0} of {1}: {2}
+Это не архив экспорта Картографа	This is not a Kartograf export archive
+Архив больше 4 ГБ: распакуйте его и откройте файл .kartograf.json	The archive is larger than 4 GB: unpack it and open the .kartograf.json file
+Не удалось распаковать файл проекта из архива	Could not unpack the project file from the archive
+В архиве нет файла проекта. При экспорте включите «Положить в архив файл проекта».	The archive has no project file. Turn on «Put the project file into the archive» when exporting.
+Прошлую карту не удалось сохранить	The earlier map could not be kept
+Браузер не дал сохранить заменяемую карту: нет места или хранение запрещено. Если заменить её сейчас, вернуть её будет нельзя.	The browser refused to keep the map being replaced: no space left or storage is blocked. If you replace it now, it cannot be brought back.
+Всё равно заменить	Replace anyway
+Надёжнее сначала нажать «Отмена» и сохранить проект в файл.	It is safer to press «Cancel» and save the project to a file first.
+Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis	Open a Kartograf project (a .kartograf.json file or an export archive) or a town from Magna Urbis
+Положить в архив импортёр для Unity	Put the Unity importer into the archive
+Сохранить только пакет импортёра: Kartograf_Unity_Importer.unitypackage. В Unity его ставят один раз	Save only the importer package: Kartograf_Unity_Importer.unitypackage. It is installed in Unity once
+Скачать импортёр Unity	Save the Unity importer
+Его сохраняет кнопка «Скачать импортёр Unity» в окне «Экспорт» Картографа.	The «Save the Unity importer» button in Kartograf's «Export» window saves it.
+Участок захватывает море: его самая низкая точка ниже уровня моря. Обведите озеро на суше.	The area takes in the sea: its lowest point is below sea level. Outline the lake on land.
+Оформление интерфейса	Interface look
+Светлое или тёмное	Light or dark
+Как в системе	As in the system
+Светлое	Light
+Тёмное	Dark
+Топограф	Surveyor
+Бирюза на холодной бумаге	Teal on cool paper
+Графит	Graphite
+Нейтральный серый, синий акцент, чёткие углы	Neutral grey, a blue accent, crisp corners
+Пергамент	Parchment
+Тёплая бумага, сепия, заголовки с засечками	Warm paper, sepia, serif headings
+Свежий	Fresh
+Белые панели, зелёный акцент, мягкие формы	White panels, a green accent, soft shapes
+Аа Бб 12	Aa Bb 12
+Удалить зону растительности	Delete the vegetation zone

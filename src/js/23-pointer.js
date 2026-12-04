@@ -1,15 +1,33 @@
 /* ================= Pointer input ================= */
 let panning = null, spaceDown = false, poiDrag = null;
+let camMoved = false; // the user has panned or zoomed since the page opened
+// Touch screens: two fingers pinch to zoom and drag to pan. What the first finger began (a dab, a point, an object)
+// is taken back when the second one lands.
+const touches = new Map(); let pinch = null, touchUndo = 0, touchDraft = -1;
+function abortTouchAction(){
+  panning = null; regionDrag = null; poiDrag = null; skStroke = null; skDrag = null;
+  if (stroke) { if (stroke.timer) clearInterval(stroke.timer); stroke = null; }
+  if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
+  if (!inSketch() && undoStack.length > touchUndo) { undo(); redoStack.pop(); updUndo(); }
+  needsDraw = true;
+}
+const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = null; };
 cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
+  if (e.pointerType === 'touch') {
+    touches.set(e.pointerId, [sx, sy]);
+    if (touches.size === 1) { touchUndo = undoStack.length; touchDraft = draft ? draft.pts.length : -1; }
+    else { if (!pinch) abortTouchAction(); const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; return; }
+    if (pinch) return;
+  }
   if (e.button === 1 || spaceDown || tool === 'hand') { panning = {sx, sy, cx: cam.x, cy: cam.y}; cv.style.cursor = 'grabbing'; return; }
-  if (eroding) { toast('Подождите, идёт эрозия'); return; }
+  if (eroding) { toast(genBusy ? 'Подождите, карта строится' : 'Подождите, идёт эрозия'); return; }
   if (inSketch()) { if (e.button === 0) skDown(e, mx, my); return; }
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
   if (tool === 'peak') { if (e.button === 0 && mx >= 0 && my >= 0 && mx < N && my < N) { placePeak(mx, my); peakHoverPlan = null; } return; }
-  if (BRUSH_TOOLS.includes(tool)) { pushUndo(); const sign = (e.button === 2 || e.altKey) ? -1 : 1; stroke = {last: [mx, my], cur: [mx, my], sign, bb: [Infinity, Infinity, -Infinity, -Infinity], tool};
+  if (BRUSH_TOOLS.includes(tool)) { pushUndo(); const sign = (e.button === 2 || e.altKey || e.ctrlKey) ? -1 : 1; stroke = {last: [mx, my], cur: [mx, my], sign, bb: [Infinity, Infinity, -Infinity, -Infinity], tool};
     dab(mx, my, sign);
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
     if (tool !== 'biome') stroke.timer = setInterval(() => { if (!stroke || stroke.tool !== tool) return; dab(stroke.cur[0], stroke.cur[1], stroke.sign, tool === 'erode' ? 0.5 : 0.35); }, 60);
@@ -17,7 +35,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (LINE_TOOLS.includes(tool)) {
     if (e.button === 2) { finishDraft(); return; }
     if (!draft) draft = {kind: tool, pts: []};
-    if ((draft.kind === 'plot' || draft.kind === 'zone') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
+    if ((draft.kind === 'plot' || draft.kind === 'zone' || draft.kind === 'lake' || draft.kind === 'veg') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
     draft.pts.push([mx, my]); draft.dragging = true; needsDraw = true; return;
   }
   if (tool === 'region') {
@@ -39,7 +57,10 @@ cv.addEventListener('pointerdown', (e) => {
     else if (tab === 'nature') {
       if ((k = hitLine(cliffs, mx, my)) >= 0) { pushUndo(); cliffs.splice(k, 1); }
       else if ((k = hitLine(rivers, mx, my)) >= 0) { pushUndo(); rivers.splice(k, 1); }
+      else if ((k = hitLine(canyons.map(c => ({pts: c.course})), mx, my)) >= 0) { pushUndo(); canyons.splice(k, 1); }
       else if ((k = hitZone(mx, my)) >= 0) { pushUndo(); zones.splice(k, 1); }
+      else if ((k = hitLake(mx, my)) >= 0) { pushUndo(); lakes.splice(k, 1); rebuildLakes(); needsDraw = true; scheduleSave(); }
+      else if ((k = hitVeg(mx, my)) >= 0) { pushUndo(); vegZones.splice(k, 1); needsDraw = true; scheduleSave(); }
       else return;
     } else {
       if (!showStruct) { toast('Структуры скрыты — включите «Показывать структуры на карте»'); return; }
@@ -53,8 +74,17 @@ cv.addEventListener('pointerdown', (e) => {
 });
 cv.addEventListener('pointermove', (e) => {
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
+  if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
+    touches.set(e.pointerId, [sx, sy]);
+    if (pinch && touches.size >= 2) {
+      const [a, b] = [...touches.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+      if (pinch.d > 0 && d > 0) zoomAt(cx, cy, d / pinch.d);
+      cam.x += cx - pinch.cx; cam.y += cy - pinch.cy; pinch = {d, cx, cy}; needsDraw = true; return;
+    }
+    if (pinch) return; // one finger is still down after a pinch: it does not draw
+  }
   hover = [mx, my]; needsDraw = true; updateReadout(mx, my);
-  if (panning) { cam.x = panning.cx + sx - panning.sx; cam.y = panning.cy + sy - panning.sy; return; }
+  if (panning) { cam.x = panning.cx + sx - panning.sx; cam.y = panning.cy + sy - panning.sy; camMoved = true; return; }
   if (inSketch()) { skMove(e, mx, my); return; }
   if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
   if (regionDrag) { regionDrag.b = [clamp(mx, 0, N), clamp(my, 0, N)]; return; }
@@ -65,7 +95,7 @@ function endPointer(){
   if (skStroke || skDrag) skUp();
   if (panning) { panning = null; cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair'; }
   if (stroke) { const s0 = stroke; stroke = null; if (s0.timer) clearInterval(s0.timer);
-    if (ero.auto && AUTO_ERO_TOOLS.includes(tool) && s0.bb[2] >= s0.bb[0]) {
+    if (ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool) && s0.bb[2] >= s0.bb[0]) {
       // a new hill or range: its rivers cut valleys and spurs into it, then rain does the fine work
       const grown = (tool === 'raise' || tool === 'terrain') && brush.natural !== false && undoStack.length ? growReliefLocal(...s0.bb, undoStack[undoStack.length - 1].elev) : null;
       if (grown) naturalize(...grown, ero.autoStr * 0.5); else naturalize(...s0.bb);
@@ -84,10 +114,12 @@ function endPointer(){
 }
 cv.addEventListener('pointerup', endPointer);
 cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointerup', liftTouch);
+cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
 cv.addEventListener('dblclick', () => { if (draft) finishDraft(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
-function zoomAt(sx, sy, f){ const nz = clamp(cam.zoom * f, 0.1, 60); const k = nz / cam.zoom; cam.x = sx - (sx - cam.x) * k; cam.y = sy - (sy - cam.y) * k; cam.zoom = nz; needsDraw = true; updateZoomHud(); }
+function zoomAt(sx, sy, f){ camMoved = true; const nz = clamp(cam.zoom * f, 0.1, 60); const k = nz / cam.zoom; cam.x = sx - (sx - cam.x) * k; cam.y = sy - (sy - cam.y) * k; cam.zoom = nz; needsDraw = true; updateZoomHud(); }
 function centerZoom(f){ const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); }
 function updateReadout(mx, my){
   const x = Math.floor(mx), y = Math.floor(my);

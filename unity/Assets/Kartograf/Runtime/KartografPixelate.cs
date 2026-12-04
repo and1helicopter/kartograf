@@ -7,7 +7,7 @@ namespace Kartograf.Runtime
     [RequireComponent(typeof(Camera))]
     public sealed class KartografPixelate : MonoBehaviour
     {
-        [Tooltip("Размер пикселя на экране")] [Range(1, 12)] public int pixel = 4;
+        [Tooltip("Размер пикселя на экране · Pixel size on screen")] [Range(1, 12)] public int pixel = 4;
         Camera cam, blank; RenderTexture rt; int w, h;
 
         void OnEnable() { cam = GetComponent<Camera>(); }

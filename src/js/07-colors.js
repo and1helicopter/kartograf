@@ -1,7 +1,7 @@
 /* ================= Colors ================= */
-const LAND_STOPS = [[0,'#7ea56b'],[150,'#9dbb7d'],[500,'#cdcd92'],[1100,'#ccae7b'],[1900,'#a88662'],[2800,'#8e7e71'],[3600,'#cdc7c0'],[4600,'#f3f2ef'],[8000,'#ffffff']];
-const SEA_STOPS = [[-8000,'#0b1d38'],[-3000,'#173b69'],[-1000,'#21558a'],[-150,'#3a77ab'],[0,'#6aa2c7']];
-const LUT_MIN = -8000, LUT_STEP = 5, LUT_LEN = 3201;
+const LAND_STOPS = [[0,'#7ea56b'],[150,'#9dbb7d'],[500,'#cdcd92'],[1100,'#ccae7b'],[1900,'#a88662'],[2800,'#8e7e71'],[3600,'#cdc7c0'],[4600,'#f3f2ef'],[H_MAX,'#ffffff']];
+const SEA_STOPS = [[-H_MAX,'#0b1d38'],[-3000,'#173b69'],[-1000,'#21558a'],[-150,'#3a77ab'],[0,'#6aa2c7']];
+const LUT_MIN = -H_MAX, LUT_STEP = 5, LUT_LEN = 2 * H_MAX / 5 + 1;
 const HYPSO = new Uint8Array(LUT_LEN * 3);
 (function(){
   for (let k = 0; k < LUT_LEN; k++) {
