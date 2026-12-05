@@ -100,6 +100,11 @@ button,input,select{font:inherit;color:inherit}
 .seg button{border:0;background:transparent;padding:var(--s-3) var(--s-6);cursor:pointer;font-family:var(--font-label);font-weight:600;letter-spacing:.03em;font-size:var(--fs-base)}
 .seg.seg2{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.seg2 button{padding:var(--s-3) var(--s-2)}.seg.seg2 button:nth-child(n+3){border-top:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
+/* compact segmented control for floating map panels (the 2D mode switcher in #mapOpts) */
+.seg.small button {
+  padding: var(--s-2) var(--s-4);
+  font-size: var(--fs-md);
+}
 .grow{flex:1 1 auto}
 .btn{border:1px solid var(--line);background:var(--panel);border-radius:var(--r-md);padding:var(--s-3) var(--s-6);cursor:pointer;font-weight:500;white-space:nowrap}
 .btn:hover{border-color:var(--accent)}

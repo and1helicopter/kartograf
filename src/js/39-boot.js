@@ -52,6 +52,7 @@ window.__kartograf = {
   addPlot: (pts, opts) => { const pl = Object.assign({type: 'district', name: 'Квартал', pts, flatten: true, margin: 12, wall: false, level: null}, opts || {}); applyPlot(pl); plots.push(pl); saveActive(); return pl.level; },
   heightAt: (x, y) => elev[Math.floor(y) * N + Math.floor(x)],
   runIslandDemo, runRingsWorld, refToggle: () => { refOn = !refOn; syncRefBtn(); needsDraw = true; }, setView: (v) => setView(v), orbit: (o) => { Object.assign(orbit, o); applyOrbit(); }, look: (l) => { v3.look = l; build3D(); },
+  viewState: () => ({view, mode2d}),
   envelope: () => { const n = N, S = meta.km * 1000, w = 512, R = sketchRaster(sketch, N, w, sketch.opt.seed, S), foot = sketch.opt.foot ?? 0.55;
     const hs = clamp(Math.pow(S / 100000, 0.6), 0.16, 1) * (sketch.opt.hMul || 1), fs = clamp(Math.pow(S / 100000, 0.8), 0.1, 1);
     const it = worldFromClasses(R.cls, w, w, {n, S, seed: sketch.opt.seed, margin: 0, hScale: hs, fScale: fs, mtnBlur: 5 + Math.round(4 * foot), footAmp: 0.6 + 0.9 * foot, crest: 1, noErosion: true,

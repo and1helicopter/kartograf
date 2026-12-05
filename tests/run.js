@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), {spawn} = require('child_proce
 const {build, writeDist, BuildError} = require('../tools/build');
 
 const CASES = path.join(__dirname, 'cases'), OUT = path.join(__dirname, 'out');
-const QUICK = ['tools', 'tabs', 'sketch', 'rivers', 'peak', 'brush-high', 'style', 'ui', 'save', 'safety', 'simple', 'objects', 'height', 'lakes', 'manual', 'vegetation', 'view3d-edit'];
+const QUICK = ['views', 'tools', 'tabs', 'sketch', 'rivers', 'peak', 'brush-high', 'style', 'ui', 'save', 'safety', 'simple', 'objects', 'height', 'lakes', 'manual', 'vegetation', 'view3d-edit'];
 const LONG = ['export-hires', 'hires-zoom', 'style-export'];
 const TIMEOUT = 15 * 60 * 1000;
 
