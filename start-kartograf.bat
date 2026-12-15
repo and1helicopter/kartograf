@@ -1,5 +1,5 @@
 @echo off
-rem Launches Kartograf: installs dependencies on the first run, builds dist\index.html
+rem Launches Kartograf: installs missing dependencies, builds dist\index.html
 rem and opens it in the default browser. Run it by double-clicking.
 setlocal
 cd /d "%~dp0"
@@ -11,9 +11,11 @@ if errorlevel 1 (
   exit /b 1
 )
 
-if not exist "node_modules\" (
-  echo First run: installing dependencies...
-  call npm install
+rem An existing node_modules can be missing packages after a project update.
+call npm ls --depth=0 --include=dev --silent >nul 2>&1
+if errorlevel 1 (
+  echo Installing project dependencies...
+  call npm install --include=dev --no-save --prefer-offline --no-audit --no-fund
   if errorlevel 1 goto :fail
 )
 
