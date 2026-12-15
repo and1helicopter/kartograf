@@ -1,6 +1,4 @@
-// Map views: the top bar holds two views («Карта» #v2d and «3D» #v3d); the 2D modes («Обычный», «Рельеф»,
-// «Высоты», «Биомы») are switched on the map, in the first row of #mapOpts. The last 2D mode comes back after 3D
-// and survives a reload (localStorage['kartograf.mode2d']); a sketch allows only «Обычный».
+// Five workspaces share a world. The 2D base returns after 3D and survives reloads.
 const {chromium} = require('playwright');
 const path = require('path');
 const {pathToFileURL} = require('url');
@@ -106,7 +104,7 @@ const LOAD_3D_TIMEOUT = 300000;
 
   const checkTopBar = async () => {
     const topBar = await page.evaluate(() => {
-      const group = document.querySelector('.strip .seg[aria-label="Вид карты"]');
+      const group = document.querySelector('.strip .spaces[aria-label="Вид карты"]');
       const buttons = group ? [...group.querySelectorAll('button')] : [];
       const strip = document.querySelector('.strip');
       return {
@@ -119,8 +117,16 @@ const LOAD_3D_TIMEOUT = 300000;
       };
     });
     out.topBar = topBar;
-    check('AC-1 top bar buttons', topBar.ids.join() === 'v2d,v3d', topBar.ids);
-    check('AC-1 top bar texts', topBar.texts.join() === 'Карта,3D', topBar.texts);
+    check(
+      'AC-1 top bar buttons',
+      topBar.ids.join() === 'v2d,v3d,vSketch,vAtlas,vCaves',
+      topBar.ids,
+    );
+    check(
+      'AC-1 top bar texts',
+      topBar.texts.join() === '2D-карта,3D-карта,Эскиз,Схема,Пещеры',
+      topBar.texts,
+    );
     check('AC-1 no mode buttons in the top bar', topBar.modesInStrip.length === 0, topBar);
     check('AC-1 #v2d title', /Рельеф/.test(topBar.title2d) && /карте/.test(topBar.title2d), topBar);
   };
@@ -131,7 +137,7 @@ const LOAD_3D_TIMEOUT = 300000;
       const panel = document.getElementById('mapOpts');
       const buttons = [...group.querySelectorAll('button')];
       return {
-        isFirstRow: panel.firstElementChild.contains(group),
+        isFirstRow: panel.querySelector('.mo-row').contains(group),
         role: group.getAttribute('role'),
         label: group.getAttribute('aria-label'),
         hasSeg: group.classList.contains('seg'),
@@ -227,6 +233,7 @@ const LOAD_3D_TIMEOUT = 300000;
     await page.evaluate(() => window.__kartograf.setUi('graphite', 'auto'));
     await page.setViewportSize({width: 820, height: 880});
     await page.waitForTimeout(400);
+    await page.click('#layersToggle');
     await page.locator('#mapOpts').screenshot({path: `${dir}/views_narrow.png`});
     check('AC-3 switcher fits (820 px)', (await switcherProblems()).length === 0, null);
     await page.setViewportSize({width: 1400, height: 880});
@@ -247,13 +254,13 @@ const LOAD_3D_TIMEOUT = 300000;
   const checkGuide = async () => {
     const viewsRu = await readGuide('views', 'views_guide_ru.png');
     const screenRu = await readGuide('screen');
-    const ruWords = ['Карта', '3D', 'Обычный', 'Рельеф', 'Высоты', 'Биомы', 'после 3D', 'эскиз'];
+    const ruWords = ['2D-карта', '3D', 'Обычный', 'Рельеф', 'Высоты', 'Биомы', 'после 3D', 'эскиз'];
     check(
       'AC-11 guide views (ru)',
       ruWords.every((w) => viewsRu.includes(w)),
       viewsRu,
     );
-    check('AC-11 guide top strip (ru)', screenRu.includes('Карта или 3D'), null);
+    check('AC-11 guide top strip (ru)', screenRu.includes('Пещеры'), null);
   };
 
   const checkEnglish = async () => {
@@ -267,7 +274,7 @@ const LOAD_3D_TIMEOUT = 300000;
       title2d: document.getElementById('v2d').title,
     }));
     out.english = english;
-    check('AC-10 top bar (en)', english.v2d === 'Map' && english.v3d === '3D', english);
+    check('AC-10 top bar (en)', english.v2d === '2D map' && english.v3d === '3D map', english);
     check('AC-10 switcher (en)', english.modes.join() === MODE_LABELS_EN.join(), english);
     check('AC-10 switcher label (en)', english.label === 'Map mode', english);
     check('AC-10 #v2d title (en)', /Normal/.test(english.title2d), english);
@@ -280,7 +287,7 @@ const LOAD_3D_TIMEOUT = 300000;
       enWords.every((w) => viewsEn.includes(w)),
       viewsEn,
     );
-    check('AC-11 guide top strip (en)', screenEn.includes('Map or 3D'), null);
+    check('AC-11 guide top strip (en)', screenEn.includes('Caves'), null);
     await page.evaluate(() => window.__kartograf.setLang('ru'));
     await page.waitForTimeout(300);
   };
@@ -320,9 +327,10 @@ const LOAD_3D_TIMEOUT = 300000;
     const isOk =
       sketch.inSketch &&
       sketch.view === 'map' &&
-      sketch.v3dDisabled &&
+      !sketch.v3dDisabled &&
       !sketch.v2dDisabled &&
-      sketch.v2dPressed === 'true';
+      sketch.v2dPressed === 'false' &&
+      (await page.getAttribute('#vSketch', 'aria-pressed')) === 'true';
     check('AC-8 sketch state', isOk, sketch);
     check('AC-8 #mapOpts hidden in sketch', !(await page.isVisible('#mapOpts')), null);
     check(

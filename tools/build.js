@@ -115,6 +115,16 @@ function build({missing = false} = {}){
   syntaxCheck(html, map);   // before the dictionary goes in: its lines would shift the map
   const miss = missing ? missingStrings(html, map, en) : undefined;
   html = html.slice(0, a) + d.block + html.slice(b + E.length);
+  // Keep the browser distribution self-contained, including third-party notices.
+  const vendor = [
+    ['three/build/three.min.js', 'three/LICENSE'],
+    ['konva/konva.min.js', 'konva/LICENSE'],
+    ['animejs/lib/anime.min.js', 'animejs/LICENSE.md'],
+  ].map(([file, notice]) => {
+    const local = name => readText(path.join(ROOT, 'node_modules', name));
+    return '/*! ' + local(notice) + ' */\n' + local(file) + '\n;';
+  }).join('\n');
+  html = html.replace('/*@browser-libraries*/', () => vendor);
   return {html, standalone: STANDALONE_HEAD + html, dict: {exact: d.exact, patterns: d.pats}, missing: miss};
 }
 

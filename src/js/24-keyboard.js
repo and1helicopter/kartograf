@@ -16,7 +16,10 @@ window.addEventListener('keydown', (e) => {
   if (control && (e.key === ' ' || /^(Arrow|Home|End|Page)/.test(e.key))) return;
   if (e.key === 'F1') { e.preventDefault(); openGuide(); return; }
   if (document.querySelector('.modal:not([hidden])')) { if (e.key === 'Escape') closeModals(); return; }
-  if (view === '3d' && !v3.edit) return; // in 3D editing the tool keys work, the map keys wait
+  if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&!draft&&space!=='caves'&&space!=='atlas')return;
+  if(!cmd&&!e.altKey&&!e.shiftKey&&/^[1-5]$/.test(key)){switchSpace(Object.keys(spaces)[+key-1]);return;}
+  if(layerKey(e,key,cmd))return;
+  if (view === '3d' && !v3.edit && !cmd) return; // in 3D editing the tool keys work, the map keys wait
   if (!cmd && !e.altKey && view !== '3d') {
     const zk = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd' ? 1.25 : e.key === '-' || e.code === 'NumpadSubtract' ? 0.8 : 0;
     if (zk) { centerZoom(zk); return; }

@@ -18,8 +18,8 @@ function syncDocUI(){
     const W = docs.world; const mppW = W.km * 1000 / W.N;
     $('cellInfo').textContent = `Пиксель ${fmtLen(mpp)}. Регион вырезан из мира «${W.name}»: смещение ${fmtLen(active.rect.x * mppW)} на восток и ${fmtLen(active.rect.y * mppW)} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.`;
   } else $('cellInfo').textContent = `Один пиксель ≈ ${fmtLen(mpp)}. Широта задаёт климат для биома «Авто».`;
-  $('newBtn').textContent = 'Новая карта';
-  $('regionsCard').hidden = false; renderRegionList();
+  $('mapSize').textContent = fmtLen(meta.km*1000) + ' × ' + fmtLen(meta.km*1000);
+  $('regionsCard').hidden = category!=='tabRegions'; renderRegionList();
   $('upRow').hidden = reg || N >= 4096; $('upBtn').textContent = `Сетка ×2: ${N * 2} × ${N * 2}`; $('upBtn').title = `Удвоить разрешение карты: ${fmtLen(mpp)} → ${fmtLen(mpp / 2)} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.`;
 }
 let goneRegion = null; // the region deleted last: «Вернуть» brings it back until the project is replaced
@@ -46,7 +46,7 @@ function renderRegionList(){
 }
 $('backWorld').onclick = () => activate(docs.world);
 $('mapName').oninput = (e) => { meta.name = e.target.value || 'Без названия'; saveActive(); renderRegionList(); needsDraw = true; scheduleSave(); };
-$('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); scheduleSave(); };
+$('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); if(view==='3d')build3D(true); scheduleSave(); };
 $('latN').onchange = (e) => { if (isRegion()) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 $('latS').onchange = (e) => { if (isRegion()) return; meta.latS = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 
@@ -74,7 +74,7 @@ view = mode2d;
 
 function rememberMode2d(mode) {
   mode2d = mode;
-  // sketch forces the normal mode for a while; it must not replace the user's choice
+  // The top navigation restores the previous mode when leaving the sketch.
   if (inSketch()) return;
   try {
     localStorage.setItem(MODE2D_KEY, mode);
@@ -84,9 +84,7 @@ function rememberMode2d(mode) {
 }
 
 function syncViewButtons() {
-  const is3d = view === '3d';
-  $('v2d').setAttribute('aria-pressed', String(!is3d));
-  $('v3d').setAttribute('aria-pressed', String(is3d));
+
   for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
     $(id).setAttribute('aria-pressed', String(mode === mode2d));
   }
@@ -104,17 +102,20 @@ function setView(nextView) {
   view = nextView;
   if (!is3d) rememberMode2d(nextView);
   syncViewButtons();
+  if (space==='scene'||space==='map') space=is3d?'scene':'map';
   if (nextView === 'height') updHRange();
   syncMapOpts();
   if (is3d) {
     if (previousView !== '3d') enter3D();
+    syncStudio();
     return;
   }
   if (previousView === '3d') exit3D();
+  syncStudio();
   markDirty(0, 0, N, N);
 }
 function syncMapOpts(){
-  $('mapOpts').hidden = view === '3d' || inSketch();
+  $('mapOpts').hidden = space!=='map';
   $('dpOn').checked = CT.detail !== false; $('flatOn').checked = !!CT.flat; $('flatLeg').hidden = !CT.flat; $('ctOn').checked = CT.on; $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('ctLbl').disabled = !CT.on; $('hMode').value = CT.hmode;
   const hv = view === 'height'; $('hLegend').hidden = !hv; if (hv) drawHLegend();
 }
@@ -133,11 +134,6 @@ $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw
 $('dpOn').onchange = (e) => { CT.detail = e.target.checked; saveCT(); DP.img = null; needsDraw = true; };
 $('flatOn').onchange = (e) => { CT.flat = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
 $('hMode').onchange = (e) => { CT.hmode = e.target.value; saveCT(); markDirty(0, 0, N, N); drawHLegend(); };
-$('v2d').onclick = () => {
-  // in 2D the view already shows the remembered mode
-  if (view === '3d') setView(mode2d);
-};
-$('v3d').onclick = () => setView('3d');
 for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
   $(id).onclick = () => setView(mode);
 }

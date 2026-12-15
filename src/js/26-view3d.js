@@ -1,5 +1,4 @@
 /* ================= 3D view ================= */
-const THREE_URL = 'https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';
 let T3 = null; // {THREE, renderer, scene, camera, group, poiGroup, water, dir, info}
 let need3D = false, built = null;
 const v3 = {water: true, labels: true, look: 'natural', edit: false}; // edit: brush strokes on the 3D terrain
@@ -7,19 +6,15 @@ const v3 = {water: true, labels: true, look: 'natural', edit: false}; // edit: b
 const vExag = () => (active && active.vscale) || 1;
 const orbit = {tx: 0, ty: 0, tz: 0, r: 1500, theta: 0.65, phi: 0.92, ptrs: new Map(), mode: null, pinch: 0};
 const R_MIN = 10, R_MAX = 6000;
-function loadThree(){
-  if (window.THREE) return Promise.resolve(window.THREE);
-  return new Promise((res, rej) => { const s = document.createElement('script'); s.src = THREE_URL; s.onload = () => window.THREE ? res(window.THREE) : rej(new Error('нет THREE')); s.onerror = () => rej(new Error('библиотека three.js не загрузилась')); document.head.appendChild(s); });
-}
 async function enter3D(){
-  $('view').hidden = true; $('view3d').hidden = false; $('panel3d').hidden = false; $('rail').classList.toggle('off', !v3.edit);
+  $('view').hidden = true; $('view3d').hidden = false; $('rail').classList.toggle('off', !v3.edit);
   document.querySelector('.zoombox').hidden = true; $('hudZoom').hidden = true; $('hudHint').textContent = 'Перетаскивание — вращать, колёсико — масштаб';
   $('load3d').hidden = false; $('load3d').textContent = 'Строю 3D…';
-  try { const THREE = await loadThree(); init3D(THREE); await new Promise(r => setTimeout(r, 30)); build3D(); $('load3d').hidden = true; }
-  catch (e) { $('load3d').textContent = 'Не удалось открыть 3D: ' + (e && e.message || e) + '. Проверьте интернет и попробуйте ещё раз.'; }
+  try { init3D(window.THREE); await new Promise(r => setTimeout(r, 30)); if (view !== '3d') return; build3D(); $('load3d').hidden = true; }
+  catch (e) { $('load3d').textContent = 'Не удалось открыть 3D: ' + (e && e.message || e) + '. Проверьте поддержку WebGL.'; }
 }
 function exit3D(){
-  $('view').hidden = false; $('view3d').hidden = true; $('panel3d').hidden = true; $('load3d').hidden = true; $('rail').classList.remove('off');
+  $('view').hidden = false; $('view3d').hidden = true; $('load3d').hidden = true; $('rail').classList.remove('off');
   document.querySelector('.zoombox').hidden = false; $('hudZoom').hidden = false; $('hudHint').textContent = 'Колёсико — масштаб, пробел + мышь — сдвиг';
   needsDraw = true;
 }
@@ -44,7 +39,7 @@ function init3D(THREE){
     canvas.setPointerCapture(e.pointerId); orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
     if (orbit.ptrs.size === 2) { const [a, b] = [...orbit.ptrs.values()]; orbit.mode = 'pinch'; orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y); }
     else orbit.mode = (e.button === 2 || e.shiftKey) ? 'pan' : 'rot';
-    if (v3.edit && e.button === 0 && !e.shiftKey && !e.altKey && orbit.ptrs.size === 1) start3DStroke(e);
+    if (space!=='caves' && v3.edit && e.button === 0 && !e.shiftKey && !e.altKey && orbit.ptrs.size === 1) start3DStroke(e);
     canvas.style.cursor = 'grabbing';
   });
   canvas.addEventListener('pointermove', (e) => {
@@ -73,7 +68,16 @@ function applyOrbit(){
   T3.camera.position.set(orbit.tx + r * Math.sin(phi) * Math.sin(theta), ty + r * Math.cos(phi), orbit.tz + r * Math.sin(phi) * Math.cos(theta));
   T3.camera.lookAt(orbit.tx, ty, orbit.tz); need3D = true;
 }
-function resetOrbit(top){ orbit.tx = 0; orbit.tz = 0; orbit.r = top ? 1350 : 1500; orbit.theta = top ? 0 : 0.65; orbit.phi = top ? 0.06 : 0.92; applyOrbit(); }
+function resetOrbit(top) {
+  if (!T3 || !built) return;
+  const {minH, maxH, baseH, upm} = built;
+  orbit.tx = orbit.tz = 0;
+  orbit.ty = ((maxH + Math.max(minH, baseH)) / 2 - baseH) * upm * 0.5;
+  orbit.r = (top ? 1400 : 1820) / Math.min(1, T3.camera.aspect || 1);
+  orbit.theta = top ? 0 : 0.65;
+  orbit.phi = top ? 0.06 : 0.92;
+  applyOrbit();
+}
 // map texture: base colours in "map" mode plus plots, roads, rivers, cliffs
 function makeTextureCanvas(size){
   const img = new ImageData(N, N); recolor(0, 0, N, N, img.data, 'map');
@@ -100,7 +104,7 @@ function heightGrid(G){
       out[y * G + x] = (elev[y0 * N + x0] * (1 - wx) + elev[y0 * N + x1] * wx) * (1 - wy) + (elev[y1 * N + x0] * (1 - wx) + elev[y1 * N + x1] * wx) * wy; } }
   return out;
 }
-function disposeGroup(g){ while (g.children.length) { const o = g.children.pop(); o.traverse && o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) { if (c.material.map) c.material.map.dispose(); if (c.material.normalMap) c.material.normalMap.dispose(); c.material.dispose(); } }); } }
+function disposeGroup(g){ while (g.children.length) { const o = g.children.pop(); o.traverse && o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material) { if (c.material.map) c.material.map.dispose(); if (c.material.alphaMap) c.material.alphaMap.dispose(); if (c.material.normalMap) c.material.normalMap.dispose(); c.material.dispose(); } }); } }
 // "Natural" look: ground colours without baked shading (the lights do the shading), a per-pixel normal map from
 // the full-resolution heights, and a tiling detail texture that keeps the ground from looking flat up close.
 const NAT_RGB = [[0,0,0],[232,238,242],[146,148,118],[50,72,50],[58,82,50],[64,96,48],[172,156,94],[128,130,80],[198,182,140],[176,156,90],[42,86,46],[76,90,64],[126,132,96],[112,146,66]];
@@ -189,7 +193,7 @@ function addDetailLayer(mat, THREE){
 function applyLook3D(){
   const nat = v3.look === 'natural', THREE = T3.THREE, R = T3.renderer;
   R.toneMapping = nat ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping; R.toneMappingExposure = nat ? 1.05 : 1;
-  const sky = new THREE.Color(nat ? '#a7c3d4' : '#b9cfd9'); T3.scene.background = sky; T3.scene.fog = new THREE.Fog(sky, nat ? 1700 : 2600, nat ? 6200 : 7000);
+  const sky = new THREE.Color('#18232e'); T3.scene.background = sky; T3.scene.fog = new THREE.Fog(sky, nat ? 1700 : 2600, nat ? 6200 : 7000);
   if (nat) { T3.dir.position.set(-760, 520, -540); T3.dir.intensity = 1.8; T3.dir.color.set(0xffefd8); T3.hemi.intensity = 0.75; T3.hemi.color.set(0xd6e6f2); T3.hemi.groundColor.set(0x5a4c3c); }
   else { T3.dir.position.set(-650, 900, -450); T3.dir.intensity = 1.05; T3.dir.color.set(0xfff3e0); T3.hemi.intensity = 0.62; T3.hemi.color.set(0xe8f1f6); T3.hemi.groundColor.set(0x4a4036); }
 }
@@ -224,7 +228,7 @@ function build3D(keepView){
   const skirt = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({color: '#6a5646', roughness: 1, side: THREE.DoubleSide})); skirt.receiveShadow = true; T3.group.add(skirt);
   const baseGeo = new THREE.PlaneGeometry(1000, 1000); const basePlate = new THREE.Mesh(baseGeo, new THREE.MeshStandardMaterial({color: '#4e4035', roughness: 1})); basePlate.rotation.x = Math.PI / 2; basePlate.position.y = bottom; T3.group.add(basePlate);
   if (hasSea) {
-    const water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), nat ? new THREE.MeshStandardMaterial({color: minH < -150 ? new THREE.Color('#123f5e').convertSRGBToLinear() : new THREE.Color('#1d6a80'), transparent: true, opacity: minH < -150 ? 0.9 : 0.42, roughness: minH < -150 ? 0.55 : 0.07, metalness: minH < -150 ? 0 : 0.1, depthWrite: false})
+    const water = new THREE.Mesh(new THREE.PlaneGeometry(1000, 1000), nat ? new THREE.MeshStandardMaterial({color: minH < -150 ? new THREE.Color('#123f5e').convertSRGBToLinear() : new THREE.Color('#1d6a80'), transparent: true, opacity: minH < -150 ? 0.9 : 0.42, roughness: minH < -150 ? 0.91 : 0.3, metalness: minH < -150 ? 0 : 0.1, depthWrite: false})
       : new THREE.MeshStandardMaterial({color: '#2b6c9b', transparent: true, opacity: 0.82, roughness: 0.18, metalness: 0.05}));
     water.rotation.x = -Math.PI / 2; water.position.y = (0 - baseH) * upm + 0.05; water.receiveShadow = true; water.visible = v3.water; T3.group.add(water); T3.water = water;
   }
@@ -237,8 +241,7 @@ function build3D(keepView){
   }
   built = {G, baseH, upm, minH, maxH};
   T3.group.scale.y = vExag();
-  if (!keepView) orbit.ty = ((maxH + Math.max(minH, baseH)) / 2 - baseH) * upm * 0.5;
-  placePois3D();
+  placePois3D();drawCaves3D();
   $('v3Info').textContent = `${fmtLen(meta.km * 1000)} × ${fmtLen(meta.km * 1000)}, высоты ${Math.round(minH)}…${Math.round(maxH)} м, сетка ${G}×${G}.`;
   $('v3Water').disabled = !hasSea;
   if (keepView) applyOrbit(); else resetOrbit(false);
@@ -335,12 +338,12 @@ function placePois3D(){
     let pin = null; if (pinned) { pin = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 16, 6), new THREE.MeshBasicMaterial({color: '#24313a', toneMapped: false})); pin.position.set(x, y + 8, z); T3.poiGroup.add(pin); }
     const c = document.createElement('canvas'); const g = c.getContext('2d'); const fs = 44;
     g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; const w = Math.ceil(g.measureText(p.name).width) + 36; c.width = w; c.height = fs + 26;
-    g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillStyle = 'rgba(255,255,255,.92)';
+    g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`; g.fillStyle = 'rgba(18,29,38,.84)';
     const rr = 14; g.beginPath(); g.moveTo(rr, 0); g.lineTo(w - rr, 0); g.quadraticCurveTo(w, 0, w, rr); g.lineTo(w, c.height - rr); g.quadraticCurveTo(w, c.height, w - rr, c.height); g.lineTo(rr, c.height); g.quadraticCurveTo(0, c.height, 0, c.height - rr); g.lineTo(0, rr); g.quadraticCurveTo(0, 0, rr, 0); g.fill();
-    g.fillStyle = '#1b282c'; g.textBaseline = 'middle'; g.fillText(p.name, 18, c.height / 2 + 2);
+    g.fillStyle = '#fff4db'; g.textBaseline = 'middle'; g.fillText(p.name, 18, c.height / 2 + 2);
     const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
     // labels keep the same size on screen at any distance
-    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: true, depthWrite: false, transparent: true, toneMapped: false, sizeAttenuation: false})); const s = 0.03 / c.height;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({map: tex, depthTest: true, depthWrite: false, transparent: true, toneMapped: false, sizeAttenuation: false})); const s = 0.023 / c.height;
     sprite.center.set(0.5, 0); sprite.scale.set(c.width * s, c.height * s, 1); sprite.position.set(x, labelY, z); sprite.renderOrder = 10; sprite.userData = {tier: POI_TIER[p.type] || 3, pin}; T3.poiGroup.add(sprite);
   }
   need3D = true;
@@ -373,12 +376,11 @@ function refresh3DHeights(normals){
 }
 function end3DStroke(){
   if (!stroke || !stroke.is3D) return;
-  endPointer(); refresh3DHeights(true); need3D = true;
+  endPointer(); refresh3DHeights(true);drawCaves3D(); need3D = true;
 }
 $('v3Edit').onchange = (e) => {
-  v3.edit = e.target.checked; $('rail').classList.toggle('off', !v3.edit);
-  $('hudHint').textContent = v3.edit ? 'Левая кнопка — кисть, с Ctrl — наоборот; Alt+мышь — вращать, правая — сдвиг, колёсико — масштаб' : 'Перетаскивание — вращать, колёсико — масштаб';
-  $('v3Hint').textContent = v3.edit ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.' : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать. Рисовать — во вкладке «Карта» или включите правку выше.';
+  v3.edit = e.target.checked; if(v3.edit&&!BRUSH_TOOLS.includes(tool))setTool('terrain');syncStudio();renderRail(); $('rail').classList.toggle('off', !v3.edit);
+  $('v3Hint').textContent = v3.edit ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.' : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.';
 };
 $('v3Water').onchange = (e) => { v3.water = e.target.checked; if (T3 && T3.water) { T3.water.visible = v3.water; need3D = true; } if (T3) (T3.lakeMeshes || []).forEach(m => m.visible = v3.water); };
 $('v3Labels').onchange = (e) => { v3.labels = e.target.checked; if (T3) { T3.poiGroup.visible = v3.labels; need3D = true; } };

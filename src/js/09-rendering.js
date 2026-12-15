@@ -51,13 +51,18 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
         if (bc0 + bc1 + bc2 === 0) { const c = BIOME_RGB[resolvedBiome(i)]; bc0 = c[0]; bc1 = c[1]; bc2 = c[2]; pf = biome[i] ? 1 : 0; }
         const m = S && SFX.light === 1 ? sfxCel(shade) : clamp(0.42 + 0.62 * shade, 0.32, 1.28);
         if (vmode === 'biome') { const w = 0.35 * (1 - pf); r = lerp(bc0, 255, w); g = lerp(bc1, 255, w); b = lerp(bc2, 255, w); }
-        else { const k = hypsoIndex(h); const t = 0.28 + 0.27 * pf; r = lerp(HYPSO[k], bc0, t); g = lerp(HYPSO[k+1], bc1, t); b = lerp(HYPSO[k+2], bc2, t); }
+        else { const k = hypsoIndex(h); const t = 0.12 + 0.58 * pf; r = lerp(HYPSO[k], bc0, t); g = lerp(HYPSO[k+1], bc1, t); b = lerp(HYPSO[k+2], bc2, t); }
         // bare rock on steep slopes (> ~35°)
-        const rock = smooth((steep - 0.55) / 0.5) * (vmode === 'biome' ? 0.5 : 0.85);
+        const rock = smooth((steep - 0.55) / 0.5) * (1-smooth((h-1500)/900)) * (vmode === 'biome' ? 0.5 : 0.85);
         if (rock > 0) { r = lerp(r, 128, rock); g = lerp(g, 120, rock); b = lerp(b, 112, rock); }
         r *= m; g *= m; b *= m; if (S && SFX.light === 1 && m < 0.8) { r *= SFX_SHADOW[0]; g *= SFX_SHADOW[1]; b *= SFX_SHADOW[2]; }
         if (S && SFX.ink > 0) { if (sfxShore(x, y, SFX.ink, true)) { r = SFX.inkRGB[0]; g = SFX.inkRGB[1]; b = SFX.inkRGB[2]; } }
-        else if (vmode === 'map' && (hl < 0 || hr < 0 || hu < 0 || hd < 0)) { r *= 0.62; g *= 0.62; b *= 0.62; }
+        else if (vmode === 'map' && (hl < 0 || hr < 0 || hu < 0 || hd < 0)) { r = 238; g = 222; b = 171; }
+      }
+      if(!S&&vmode==='map'){
+        const grain=((Math.imul(i^(i>>>7),1597334677)>>>24)/255-.5)*(h<0?5:19);
+        const haze=h>0?Math.max(0,.7-shade)*14:0;
+        r+=grain;g+=grain+haze;b+=grain+1.7*haze;
       }
       if (S) { const q = sfxGrade(r, g, b, x, y, Math.atan2(gy, gx) + 1.5708); r = q[0]; g = q[1]; b = q[2]; }
       const o = i * 4; d[o] = r; d[o+1] = g; d[o+2] = b; d[o+3] = 255;
@@ -118,7 +123,7 @@ function flushBase(){
 }
 function bioSync(){ if (dirty) bioUpdate(dirty[0], dirty[1], dirty[2], dirty[3]); else if (!bioIdx || bioIdx.length !== N * N) bioUpdate(0, 0, N, N); }
 function resizeCanvas(){ const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
-function fit(){ const r = cv.getBoundingClientRect(); const z = Math.min(r.width, r.height) / N * 0.94; cam.zoom = z > 0 ? z : 1; cam.x = (r.width - N * cam.zoom) / 2; cam.y = (r.height - N * cam.zoom) / 2; needsDraw = true; updateZoomHud(); }
+function fit(){ const r = $('stage').getBoundingClientRect(); const z = Math.min(r.width, r.height) / N * 0.94; cam.zoom = z > 0 ? z : 1; cam.x = (r.width - N * cam.zoom) / 2; cam.y = (r.height - N * cam.zoom) / 2; needsDraw = true; updateZoomHud(); }
 function toMap(sx, sy){ return [(sx - cam.x) / cam.zoom, (sy - cam.y) / cam.zoom]; }
 function toScreen(mx, my){ return [mx * cam.zoom + cam.x, my * cam.zoom + cam.y]; }
 function updateZoomHud(){ $('hudZoom').textContent = Math.round(cam.zoom * 100) + '%'; }
@@ -129,6 +134,7 @@ function draw(){
   const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = cv.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
   if (inSketch()) { drawSketch(); return; }
+  if(space==="atlas"){paintAtlas();return}
   ctx.imageSmoothingEnabled = cam.zoom < 3 && !(SFX.on && SFX.pixel > 1); ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(base, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
   if (refOn && active && active.ref && active.ref.src) {
@@ -137,13 +143,13 @@ function draw(){
   }
   drawDetail();
   drawFlat();
-  ctx.strokeStyle = 'rgba(0,0,0,.35)'; ctx.lineWidth = 1; ctx.strokeRect(cam.x - 0.5, cam.y - 0.5, N * cam.zoom + 1, N * cam.zoom + 1);
+  ctx.strokeStyle = 'rgba(236,248,255,.15)'; ctx.lineWidth = 1; ctx.strokeRect(cam.x - 0.5, cam.y - 0.5, N * cam.zoom + 1, N * cam.zoom + 1);
   drawContours(r);
   const mpp = mppNow();
   // features cut out of the world (zones, rivers) may run past a region's edge: keep them inside the map
   ctx.save(); ctx.beginPath(); ctx.rect(cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.clip();
   for (const z of zones) drawZone(z.pts, ZONE_TYPES.find(t => t.id === z.type) || ZONE_TYPES[4], z.name, false, z.outline);
-  for (const l of lakes) drawZone(l.pts, LAKE_TYPE, l.name, false);
+  if($('waterOn').checked)for (const l of lakes) drawZone(l.pts, LAKE_TYPE, l.name, false);
   for (const z of vegZones) drawZone(z.pts, VEG_TYPE, z.name, false);
   // structures: hidden with the checkbox, dimmed while the «Природа» tab is open
   const dim = tab === 'nature' ? 0.55 : 1;
@@ -152,7 +158,7 @@ function draw(){
     drawTowns();
     for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
     ctx.restore(); }
-  for (const rv of rivers) drawLine(rv.pts, 'river', rv.width / mpp, false, rv.kind);
+  if($('waterOn').checked)for (const rv of rivers) drawLine(rv.pts, 'river', rv.width / mpp, false, rv.kind);
   for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
   ctx.restore();
   if ((tool === 'canyon' || (tool === 'erase' && tab === 'nature')) && canyons.length) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(150,78,28,.75)'; ctx.lineWidth = 1.5; for (const c of canyons) { ctx.beginPath(); c.course.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); } ctx.restore(); }
@@ -185,6 +191,9 @@ function draw(){
     ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
     const lbl = fmtLen(q.size * mpp); ctx.strokeText(lbl, sx + 6, sy + 16); ctx.fillText(lbl, sx + 6, sy + 16); ctx.restore();
   }
+  if(sketch&&$('skOverlay').checked)drawSketch(true);
+  if($('pathsOn').checked)drawCavePlan();
+  if($('overlayOn').checked)drawAtlasOverlay();
   if (hover && tool === 'peak') {
     const P = peakHover(), [sx, sy] = toScreen(hover[0], hover[1]), rad = P.R / P.mpp * cam.zoom;
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
@@ -202,11 +211,11 @@ function drawScaleBar(r){
   const mpp = mppNow(); const meters = 110 / cam.zoom * mpp;
   const pow = Math.pow(10, Math.floor(Math.log10(meters)));
   const nice = [1, 2, 5, 10].map(k => k * pow).reduce((a, b) => Math.abs(b - meters) < Math.abs(a - meters) ? b : a);
-  const px = nice / mpp * cam.zoom; const x = r.width - 64 - px, y = r.height - 22;
-  ctx.fillStyle = 'rgba(255,255,255,.85)'; ctx.fillRect(x - 6, y - 16, px + 12, 24);
-  ctx.fillStyle = '#1b282c'; ctx.fillRect(x, y, px, 3); ctx.fillRect(x, y - 4, 1.5, 7); ctx.fillRect(x + px - 1.5, y - 4, 1.5, 7);
+  const px = nice / mpp * cam.zoom; const x = (r.width - px)/2, y = r.height - 30;
+  if(r.width<580)return; ctx.save();ctx.shadowBlur=3;ctx.shadowColor='#081722';
+  ctx.fillStyle = '#fff4da'; ctx.fillRect(x, y, px, 2); ctx.fillRect(x, y - 4, 1.5, 7); ctx.fillRect(x + px - 1.5, y - 4, 1.5, 7);
   ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center';
-  ctx.fillText(nice >= 1000 ? (nice / 1000) + ' км' : nice + ' м', x + px / 2, y - 5); ctx.textAlign = 'left';
+  ctx.fillText(nice >= 1000 ? (nice / 1000) + ' км' : nice + ' м', x + px / 2, y - 5); ctx.restore();
 }
 /* ================= Contour lines (горизонтали) =================
    Marching squares over 64-cell chunks, cached as Path2D in map coordinates. Zoomed out, a chunk samples every 2^L-th
@@ -513,29 +522,31 @@ function poiGlyph(c, type, x, y, s){
 // label priority: big places first, small ones appear as you zoom in; labels never overlap
 const POI_TIER = {city: 1, port: 1, rockcity: 1, ring: 1, castle: 1, village: 2, oasis: 2, temple: 2, arch: 2, skyisle: 2, techruin: 2, tower: 2, ruins: 3, outpost: 3, camp: 3, cave: 3, special: 3, peak: 2, landmark: 3, label: 1};
 const TIER_ZOOM = [0, 260, 1100, 1900];
+function poiFont(){return cam.zoom*N<500?'bold 11px Georgia,serif':'bold 15px Georgia,serif'}
 function drawPoisLayer(){
-  const shown = (p) => showStruct || !isStructPoi(p);
+  const shown = (p) => (showStruct || !isStructPoi(p)) && (p.type!=='label'||$('namesOn').checked);
   const order = pois.map((p, i) => i).filter(i => shown(pois[i])).sort((a, b) => (a === selectedPoi ? -1 : b === selectedPoi ? 1 : (POI_TIER[pois[a].type] || 3) - (POI_TIER[pois[b].type] || 3)));
-  const boxes = []; ctx.save(); ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", sans-serif';
+  const boxes = []; ctx.save(); ctx.font = poiFont();
   const label = new Set();
   for (const i of order) { const p = pois[i]; if (!p.name) continue; const tier = POI_TIER[p.type] || 3; if (i !== selectedPoi && cam.zoom * N <= TIER_ZOOM[tier]) continue;
     const [sx, sy] = toScreen(p.x, p.y); const w = ctx.measureText(p.name).width, b = [sx - 8, sy - 9, sx + 11 + w, sy + 9];
     if (i !== selectedPoi && boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; boxes.push(b); label.add(i); }
   ctx.restore();
-  pois.forEach((p, i) => { if (!shown(p)) return; ctx.save(); ctx.globalAlpha = isStructPoi(p) && tab === 'nature' ? 0.55 : 1; drawPoi(p, i === selectedPoi, label.has(i)); ctx.restore(); });
+  pois.forEach((p, i) => { if (!shown(p)) return; ctx.save(); drawPoi(p, i === selectedPoi, $('namesOn').checked && label.has(i)); ctx.restore(); });
 }
 function drawPoi(p, sel, showLabel = true){
   const [sx, sy] = toScreen(p.x, p.y); const s = 6;
+  if (p.type === 'label' && !sel && cam.zoom*N<460)return;
   if (p.type === 'label') { // a name written on the map: seas, bays, regions
-    ctx.save(); ctx.font = `italic 600 ${clamp(12 + cam.zoom * 3, 13, 22)}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.strokeText(p.name, sx, sy); ctx.fillStyle = sel ? MAPCOL.sel : 'rgba(20,40,60,.85)'; ctx.fillText(p.name, sx, sy); ctx.restore(); return; }
+    ctx.save(); ctx.letterSpacing='3px';ctx.font = `italic 400 ${clamp(12 + cam.zoom * 3, 13, 22)}px Georgia, "Times New Roman", serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.shadowBlur=3;ctx.shadowColor='#182639';ctx.fillStyle = sel ? MAPCOL.sel : 'rgba(215,241,244,.82)'; ctx.fillText(p.name, sx, sy); ctx.restore(); return; }
   ctx.save(); poiGlyph(ctx, p.type, sx, sy, s);
   ctx.lineWidth = 3.5; ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.stroke();
   if (!NOFILL.has(p.type)) { ctx.fillStyle = sel ? MAPCOL.sel : '#24313a'; ctx.fill(); }
   ctx.lineWidth = 1.5; ctx.strokeStyle = sel ? MAPCOL.sel : '#24313a'; ctx.stroke();
   if (p.name && showLabel && cam.zoom * N > 260) {
-    ctx.font = '600 13px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.strokeText(p.name, sx + s + 5, sy); ctx.fillStyle = '#1b282c'; ctx.fillText(p.name, sx + s + 5, sy);
+    ctx.font = poiFont(); const flip=sx+ctx.measureText(p.name).width+15>cv.clientWidth;const labelX=sx+(flip?-1:1)*(s+5);ctx.textAlign = flip?'right':'left'; ctx.textBaseline = 'middle';
+    ctx.shadowBlur=3;ctx.shadowColor='#17252a';ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(21,33,34,.75)'; ctx.strokeText(p.name, labelX, sy); ctx.fillStyle = '#fff4d7'; ctx.fillText(p.name, labelX, sy);
   }
   ctx.restore();
 }

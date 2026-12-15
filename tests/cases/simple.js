@@ -19,9 +19,9 @@ const { chromium } = require('playwright');
   const toastText = () => K(() => document.getElementById('toast').textContent);
 
   // first run: Russian, the example, and three ways to start
-  check('firstRun', await vis('#banner') && await vis('#wNew') && await vis('#wSketch') && await vis('#wGuide'), await K(() => document.documentElement.lang));
+  check('firstRun', !(await vis('#banner')) && await vis('#newBtn') && await vis('#vSketch') && await vis('#helpBtn'), await K(() => document.documentElement.lang));
   await page.screenshot({path: `${dir}/simple_first.png`});
-  await page.click('#wSketch'); await page.waitForTimeout(200);
+  await page.click('#newBtn'); await page.click('[data-tpl=sketch]'); await page.waitForTimeout(200);
   check('welcomeSketch', await vis('#newModal') && !(await vis('#banner')) && await K(() => document.querySelector('[data-tpl="sketch"]').getAttribute('aria-pressed') === 'true'), true);
   check('newFolded', !(await vis('#newSize')) && await vis('#newKm') && await vis('#newName'), await K(() => [...document.querySelectorAll('#tplOpts .optcap')].map(e => e.textContent)));
   await page.click('[data-tpl="continent"]'); await page.locator('#newModal .dialog').screenshot({path: `${dir}/simple_new.png`});
@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
 
   // the rail: groups, names, and it fits without scrolling
   const rail = await K(() => { const r = document.getElementById('rail'); return {caps: [...r.querySelectorAll('.railcap')].map(e => e.textContent), names: [...r.querySelectorAll('.tool .n')].map(e => e.textContent), fits: r.scrollHeight <= r.clientHeight + 1, tips: [...r.querySelectorAll('.tool')].every(b => b.title.length > 15)}; });
-  check('rail', rail.caps.join('|') === 'Форма|Отделка|Обрывы и каньоны|Вода|Биомы и зоны|Объекты|Карта' && rail.names.length === 21 && rail.names[0] === 'Местность' && rail.fits && rail.tips, rail);
+  check('rail', rail.caps.join('|') === 'Рельеф' && rail.names.length === 12 && rail.names[0] === 'Местность' && rail.fits && rail.tips, rail);
 
   // a tool panel: one line on what the tool does, fine settings folded, and the fold remembers its state
   await page.keyboard.press('k'); await page.waitForTimeout(150);
@@ -61,11 +61,11 @@ const { chromium } = require('playwright');
   const look = () => K(() => { const cs = getComputedStyle(document.documentElement), b = getComputedStyle(document.body); return {ui: document.documentElement.dataset.ui, theme: document.documentElement.dataset.theme || '', accent: cs.getPropertyValue('--accent').trim(), font: b.fontFamily.split(',')[0].replace(/"/g, ''), bg: b.backgroundColor}; });
   const l0 = await look();
   await page.click('#setBtn'); await page.waitForTimeout(200); const cards = await K(() => [...document.querySelectorAll('#uiCards .uicard')].map(c => c.dataset.ui));
-  await page.click('#uiCards [data-ui="parchment"]'); await page.waitForTimeout(200); const l1 = await look();
+  await page.selectOption('#setMode', 'light'); await page.click('#uiCards [data-ui="parchment"]'); await page.waitForTimeout(200); const l1 = await look();
   await page.selectOption('#setMode', 'dark'); await page.waitForTimeout(200); const l2 = await look();
   await page.locator('#setModal .dialog').screenshot({path: `${dir}/simple_look.png`});
   await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(1500); const l3 = await look();
-  check('interfaceLook', cards.join('|') === 'graphite|classic|parchment|fresh' && l0.ui === 'graphite' && l0.font === 'Inter' && l1.ui === 'parchment' && l1.accent !== l0.accent && l1.font === 'PT Sans' && l2.theme === 'dark' && l2.bg !== l1.bg && l3.ui === 'parchment' && l3.theme === 'dark', {l0, l1, l2, l3});
+  check('interfaceLook', cards.join('|') === 'graphite|classic|parchment|fresh' && l0.ui === 'graphite' && l0.font === 'Segoe UI' && l0.theme === 'dark' && l1.ui === 'parchment' && l1.accent !== l0.accent && l1.font === 'PT Sans' && l2.theme === 'dark' && l2.bg !== l1.bg && l3.ui === 'parchment' && l3.theme === 'dark', {l0, l1, l2, l3});
   await K(() => { window.__kartograf.setUi('graphite', 'auto'); localStorage.removeItem('kartograf.ui'); localStorage.removeItem('kartograf.mode'); document.getElementById('banner').hidden = true; });
   // fields share one look, and a toggle button shows that it is pressed
   await page.keyboard.press('f'); await page.waitForTimeout(150);
@@ -95,7 +95,7 @@ const { chromium } = require('playwright');
 
   // the rail folds to icons and back
   await page.click('#railToggle'); await page.waitForTimeout(150);
-  check('railCompact', await K(() => document.getElementById('rail').classList.contains('compact') && document.getElementById('rail').getBoundingClientRect().width < 70) && !(await vis('#tool-raise .n')), true);
+  check('railCompact', await K(() => document.querySelector('.app').classList.contains('folded') && document.getElementById('rail').getBoundingClientRect().width === 0) && !(await vis('#tool-raise .n')), true);
   await page.screenshot({path: `${dir}/simple_compact.png`});
   await page.click('#railToggle'); await page.waitForTimeout(150);
 
@@ -144,7 +144,7 @@ const { chromium } = require('playwright');
   const en = await open({locale: 'en-US'});
   const enInfo = await en.evaluate(() => ({lang: document.documentElement.lang, first: document.querySelector('#rail .tool .n').textContent, cap: document.querySelector('#rail .railcap').textContent, banner: document.getElementById('bannerText').textContent.slice(0, 30),
     cyr: [...document.querySelectorAll('#rail .tool, #rail .railcap, #toolBody *, #bannerActs button')].flatMap(e => [e.title || '', ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)]).filter(s => /[А-Яа-яЁё]/.test(s))}));
-  check('english', enInfo.lang === 'en' && enInfo.first === 'Terrain' && enInfo.cap === 'Shape' && !enInfo.cyr.length, enInfo);
+  check('english', enInfo.lang === 'en' && enInfo.first === 'Terrain' && enInfo.cap === 'Relief' && !enInfo.cyr.length, enInfo);
   await en.screenshot({path: `${dir}/simple_en.png`});
 
   console.log(JSON.stringify(Object.assign(out, {errors}), null, 1));

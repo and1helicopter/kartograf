@@ -41,13 +41,15 @@ function skCountText(){
 
 function syncSketchUI(){
   const sk = inSketch();
+  if(sk)space='sketch';else if(space==='sketch')space='map';
   $('tabsRow').hidden = sk; $('showStructRow').hidden = sk; $('skSteps').hidden = !sk;
   $('skBack').hidden = !(sketch && !sk && active && active.kind === 'world');
-  if (sk && tab !== 'sketch') { tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
+  if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
   else if (!sk && tab === 'sketch') { tab = 'nature'; tool = lastTool.nature; $('tabNature').setAttribute('aria-selected', 'true'); $('tabStruct').setAttribute('aria-selected', 'false'); }
+  if(sketch && !sk)sketch.fromMap=true;
   if (sk) $('skSteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.step === sketch.stage ? 'step' : 'false'));
-  // the 2D mode buttons are hidden with #mapOpts in sketch; only 3D needs disabling
-  $('v3d').disabled = sk;
+  // The top navigation always provides a way back to the current terrain.
+  syncStudio();
   if (typeof syncMapOpts === 'function') syncMapOpts();
   cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
   renderRail(); renderToolBody(); renderProps(); updUndo(); needsDraw = true;
@@ -241,14 +243,16 @@ function skLabel(text, x, y, opts){
   ctx.font = opts.font; ctx.textAlign = opts.align || 'center'; ctx.textBaseline = 'middle';
   ctx.lineWidth = 3.5; ctx.strokeStyle = opts.halo || 'rgba(244,236,214,.92)'; ctx.strokeText(text, x, y); ctx.fillStyle = opts.color || SK_INK; ctx.fillText(text, x, y);
 }
-function drawSketch(){
+function drawSketch(overlay=false){
   const Z = cam.zoom, X0 = cam.x, Y0 = cam.y, S = N * Z, plan = sketch.stage === 'points';
   const sp = (p) => [X0 + p[0] * Z, Y0 + p[1] * Z];
   ctx.save();
   if (plan) { ctx.imageSmoothingEnabled = true; ctx.drawImage(skPlanCanvas(), X0, Y0, S, S); }
   else {
-    ctx.fillStyle = '#dbe5e4'; ctx.fillRect(X0, Y0, S, S);
+    if(!overlay){ctx.fillStyle = '#dbe5e4'; ctx.fillRect(X0, Y0, S, S);}else ctx.globalAlpha=.32;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(skLandCanvas(), X0, Y0, S, S);
+    if(overlay)ctx.globalAlpha=1;
+    if(!overlay&&$('trace').checked){ctx.globalAlpha=.32;ctx.drawImage(base,X0,Y0,S,S);ctx.globalAlpha=1;}
     ctx.strokeStyle = 'rgba(90,80,64,.09)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < 8; k++) { const v = k / 8 * S; ctx.moveTo(X0 + v, Y0); ctx.lineTo(X0 + v, Y0 + S); ctx.moveTo(X0, Y0 + v); ctx.lineTo(X0 + S, Y0 + v); } ctx.stroke();
     ctx.strokeStyle = SK_INK; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
     for (const L of skCoast()) { ctx.beginPath(); L.forEach((p, k) => { const [x, y] = sp(p); k ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }); ctx.stroke(); }
@@ -313,7 +317,7 @@ function drawSketch(){
     ctx.strokeStyle = t === 'sk_river' ? '#3f74a3' : t === 'sk_road' ? '#8a6a42' : SK_INK; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
   }
   ctx.restore();
-  if (!plan && !sketch.land.length && !sketch.marks.length && !sketch.lines.length) {
+  if (!overlay && !sketch.fromMap && !plan && !sketch.land.length && !sketch.marks.length && !sketch.lines.length) {
     const r = cv.getBoundingClientRect(); skLabel('Обведите сушу от руки — инструмент «Суша» (L)', r.width / 2, r.height / 2, {font: 'italic 600 20px Georgia, "Times New Roman", serif', color: 'rgba(75,64,52,.7)'});
   }
 }
@@ -508,7 +512,7 @@ function* sketchGen(sk, opt){
 }
 async function buildFromSketch(){
   if (!sketch || eroding || genBusy) return;
-  if (isManual() && !confirm('Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?')) return;
+  if ((isManual()||sketch.fromMap) && !confirm('Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?')) return;
   if (!sketch.land.some(l => !l.cut) && !sketch.lines.some(l => l.kind === 'ridge') && !sketch.marks.some(m => m.kind === 'mountains' || m.kind === 'highmtn')) { toast('В эскизе нет суши'); return; }
   pushUndo(); genBusy = true; eroding = true; let o = null;
   try { o = await runGen(sketchGen(sketch, {n: N, Nsk: N, S: meta.km * 1000, seed: sketch.opt.seed, hMul: sketch.opt.hMul}), 'Модель по эскизу'); }
@@ -516,7 +520,7 @@ async function buildFromSketch(){
   finally { genBusy = false; eroding = false; busyHide(); }
   if (!o) { undoStack.pop(); updUndo(); return; }
   elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
-  sketch.stage = 'model'; skSel = -1;
+  sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');
   showBanner('Модель построена по эскизу. Рельеф выращен реками: хребты с отрогами и седловинами, долины с ровными днищами. Реки — сеть от ручьёв в горах до устьев у моря и озёр: горные бурные, спокойные, широкие судоходные (тип и ширина — в «Под курсором»). Биомы, места и зоны — с вашими подписями. Где ставить сёла и города — галочка «Ровные места» справа вверху (зелёное — до 6°). Дальше — как с любой картой: правьте кистями, открывайте регионы, смотрите в 3D. «✎ Вернуться к эскизу» над инструментами вернёт карту точек; пересборка заменит рельеф (Ctrl+Z отменяет).');
 }

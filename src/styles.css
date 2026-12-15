@@ -307,20 +307,6 @@ table.keys{border-collapse:collapse;width:100%}table.keys td{padding:var(--s-2) 
 @media (max-width: 900px){
   /* on a narrow screen the map options wrap to several rows: the banner goes to the bottom of the map, clear of them and of the zoom buttons */
   .banner{top:auto;bottom:var(--s-5);right:52px;z-index:var(--z-float)}
-  .app{height:auto;min-height:100%}
-  .main{grid-template-columns:minmax(0,1fr)}
-  .main.compact{grid-template-columns:minmax(0,1fr)}
-  .rail{flex-direction:row;overflow-x:auto;align-items:center}
-  .rail .tool{width:42px;height:42px;display:grid;place-items:center;padding:0}
-  .rail .tool svg{width:22px;height:22px}
-  .rail .tool .n{display:none}
-  .rail .tool .k{position:absolute;right:3px;bottom:1px;font-size:var(--fs-xs)}
-  .rail .railcap{font-size:0;padding:0;margin:0 3px;border-left:1px solid var(--line);align-self:stretch}
-  .rail .railcap:first-child,.rail .railtoggle{display:none}
-  .rail hr{width:auto;border-top:0;border-left:1px solid var(--line);margin:0 3px}
-  .stage{height:62vh}
-  .inspector{overflow:visible}
-  .mapname{flex-basis:150px}
-  .hud .chip.wide{display:none}
+
 }
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }

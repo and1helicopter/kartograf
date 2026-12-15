@@ -16,7 +16,7 @@ const { chromium } = require('playwright');
       if (!E) return null; const sl = Math.atan(Math.hypot((E[i + 1] - E[i - 1]) / (2 * mpp), (E[i + N] - E[i - N]) / (2 * mpp))) * 57.3; if (E[i] > 2500) { cnt++; if (sl > 40) s40++; smax = Math.max(smax, sl); } }
     return {top: Math.round(top), at: [ti % N, Math.floor(ti / N)], maxSlope: Math.round(smax), steepShare: cnt ? +(s40 / cnt).toFixed(2) : 0, mpp: +mpp.toFixed(1)}; }, b);
   // 1) the «Relief» brush, «High mountains», dragged on the map with the mouse (natural shape, erosion touch-up)
-  await page.click('#tNature').catch(() => {}); await page.click('#t_terrain').catch(() => {});
+  await page.click('#tabNature');
   await K(() => { const k = window.__kartograf; }); 
   const toolIds = await K(() => [...document.querySelectorAll('#rail .tool')].map(b => b.id)); o.tools = toolIds;
   await page.click('#' + toolIds.find(t => /terrain/.test(t)));

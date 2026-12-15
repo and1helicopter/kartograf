@@ -137,10 +137,10 @@ ${m.engine ? `- \`engine/\` — для Unity или Godot:${m.tiles ? `
 ` : ''}${m.td ? `- \`terrain_diffusion/\` — климатические TIFF (${m.cells}×${m.cells} ячеек) для генерации реалистичного рельефа.
 - \`run_terrain_diffusion.bat\` и \`tif_to_r16.py\` — запуск и конвертация результата.
 ` : ''}${m.mu ? `- \`magna_urbis/heightmap.png\` — рельеф для генератора городов Magna Urbis: ${m.mu.res}×${m.mu.res}, ${m.mu.lo}…${m.mu.hi} м, ширина ${m.mu.widthM} м (записаны внутри PNG). Загрузите его в мастерской V2 как источник рельефа, постройте город и экспортируйте JSON — «Открыть» в Картографе положит город на эту же карту.
-` : ''}${m.regionDirs ? `- \`regions/\` — регионы мира, каждый в своей папке со своим README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. Импортёру Unity укажите папку региона кнопкой «Папка…» (архив нужно распаковать).
+` : ''}${m.regionDirs ? `- \`regions/\` — регионы мира, каждый в своей папке со своим README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. ${regionsNote(m.target, 'ru')}
 ` : ''}${m.project ? `- \`${m.projectName}\` — файл проекта (мир и все регионы): «Открыть» в Картографе, чтобы продолжить. Можно открыть и сам архив — Картограф достанет проект из него.
 ` : ''}
-${m.engine ? `## Unity
+${m.engine && m.target === 'unity' ? `## Unity
 
 Проще всего — импортёр Картографа. ${m.importer ? 'Он лежит в этом архиве: \`Kartograf_Unity_Importer.unitypackage\`.' : 'Его сохраняет кнопка «Скачать импортёр Unity» в окне «Экспорт» Картографа.'} Один раз установите его: при открытом проекте Unity дважды щёлкните файл (или Assets → Import Package → Custom Package) и нажмите Import. Потом Tools → Картограф → Импорт террейна… → выбрать этот архив. Ассеты карты лягут в \`Assets/Kartograf/<имя карты>_${m.id}\`; повторный импорт той же карты обновит их. Он соберёт террейн (для больших карт — тайлами со стримингом), слои земли в стиле карты, воду, реки, деревья, города, небо и свет. Вручную:
 
@@ -157,7 +157,7 @@ ${m.engine ? `## Unity
 
 Импортёр Terrain3D принимает R16: \`engine/heightmap_${m.res}.r16\`, размер ${m.res}, диапазон высот ${m.hmin}…${m.hmax} м. Размер пикселя ${m.mpp} м — задайте его как масштаб по горизонтали, если 1 вершина = 1 м.
 
-` : ''}${m.td ? `## Terrain Diffusion (нейросетевой рельеф)
+` : ''}${m.targetGuide ? '\n' + m.targetGuide + '\n' : ''}${m.td ? `## Terrain Diffusion (нейросетевой рельеф)
 
 Один раз:
 
@@ -204,10 +204,10 @@ ${m.engine ? `- \`engine/\` — for Unity or Godot:${m.tiles ? `
 ` : ''}${m.td ? `- \`terrain_diffusion/\` — climate TIFFs (${m.cells}×${m.cells} cells) for generating realistic relief.
 - \`run_terrain_diffusion.bat\` and \`tif_to_r16.py\` — launch and conversion of the result.
 ` : ''}${m.mu ? `- \`magna_urbis/heightmap.png\` — relief for the Magna Urbis city generator: ${m.mu.res}×${m.mu.res}, ${m.mu.lo}…${m.mu.hi} m, width ${m.mu.widthM} m (stored inside the PNG). Load it in the V2 workshop as the relief source, build a town and export JSON — «Open» in Kartograf puts the town onto this same map.
-` : ''}${m.regionDirs ? `- \`regions/\` — the regions of the world, each in its own folder with its own README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. Point the Unity importer at a region's folder with «Папка…» (unpack the archive first).
+` : ''}${m.regionDirs ? `- \`regions/\` — the regions of the world, each in its own folder with its own README: ${m.regionDirs.map(d => '\`' + d + '\`').join(', ')}. ${regionsNote(m.target, 'en')}
 ` : ''}${m.project ? `- \`${m.projectName}\` — the project file (the world and all regions): «Open» it in Kartograf to carry on. The archive itself can be opened too — Kartograf takes the project out of it.
 ` : ''}
-${m.engine ? `## Unity
+${m.engine && m.target === 'unity' ? `## Unity
 
 The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive: \`Kartograf_Unity_Importer.unitypackage\`.' : 'The «Save the Unity importer» button in Kartograf\'s «Export» window saves it.'} Install it once: with the Unity project open, double-click the file (or Assets → Import Package → Custom Package) and press Import. Then Tools → Картограф → Импорт террейна… → pick this archive. The map's assets go to \`Assets/Kartograf/<map name>_${m.id}\`; importing the same map again updates them. It builds the terrain (tiled and streamed for large maps), ground layers in the map's style, water, rivers, trees, towns, sky and light. By hand:
 
@@ -224,7 +224,7 @@ The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive
 
 The Terrain3D importer takes R16: \`engine/heightmap_${m.res}.r16\`, size ${m.res}, height range ${m.hmin}…${m.hmax} m. The pixel size is ${m.mpp} m — set it as the horizontal scale if 1 vertex = 1 m. The style's ground textures are in \`engine/style/ground/\`.
 
-` : ''}${m.td ? `## Terrain Diffusion (neural relief)
+` : ''}${m.targetGuide ? '\n' + m.targetGuide + '\n' : ''}${m.td ? `## Terrain Diffusion (neural relief)
 
 Once:
 
@@ -360,10 +360,12 @@ async function buildHiRes(opt, progress, files){
 }
 async function exportFiles(opt, progress = () => {}){
   saveActive();
+  const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
+  opt = exportOptionsForTarget(opt, target);
   const files = []; const reg = isRegion();
   const W = docs.world; const mppW = W.km * 1000 / W.N;
   const title = reg ? `${W.name} — ${meta.name}` : meta.name; const base = slug(reg ? `${W.name}_${meta.name}` : meta.name);
-  const m = {title, id: active.id, date: new Date().toISOString().slice(0, 10), importer: !!(opt.importer && opt.engine), engine: opt.engine, td: opt.td && !reg, project: opt.project, sizeM: meta.km * 1000, regionDirs: opt.regionDirs || null};
+  const m = {title, id: active.id, date: new Date().toISOString().slice(0, 10), importer: !!(opt.importer && opt.engine), target, engine: opt.engine, td: opt.td && !reg, project: opt.project, sizeM: meta.km * 1000, regionDirs: opt.regionDirs || null};
   if (reg) m.region = {parent: W.name, origin_m: [+(active.rect.x * mppW).toFixed(1), +(active.rect.y * mppW).toFixed(1)], size_m: +(meta.km * 1000).toFixed(1)};
   if (opt.engine) {
     let M = opt.res, hm, lo = Infinity, hi = -Infinity, rockHi = null, tilesInfo = null;
@@ -421,7 +423,7 @@ async function exportFiles(opt, progress = () => {}){
     const toW = (x, y) => ({x_m: +(x * mpp).toFixed(2), z_m: +(y * mpp).toFixed(2), u: +(x / N).toFixed(5), v: +(y / N).toFixed(5)});
     const hAt = (x, y) => +elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)].toFixed(2);
     const worldJson = {
-      format: 'kartograf-world/2', id: active.id, vertical_scale: vExag(), name: title, exported: new Date().toISOString(),
+      format: 'kartograf-world/2', export_target: target, id: active.id, vertical_scale: vExag(), name: title, exported: new Date().toISOString(),
       world: {width_m: sizeM, depth_m: sizeM, sea_level_m: 0, origin: 'top-left = north-west corner; +x east, +z south; u,v in 0..1'},
       region: m.region || null,
       heightmap: {file: `heightmap_${M}.r16`, png16: `heightmap_${M}_16bit.png`, resolution: M, byte_order: 'little-endian', min_height_m: lo, max_height_m: hi, height_range_m: hi - lo, metres_per_pixel: +mppO.toFixed(3), decode: 'height_m = min_height_m + value / 65535 * height_range_m',
@@ -449,8 +451,13 @@ async function exportFiles(opt, progress = () => {}){
     const lib = styleLib().filter(s => s.id !== STYLE.id).map(s => styleResolve(s));
     worldJson.styles = [{id: STYLE.id, name: styleName(STYLE), file: 'style/style.json', active: true}].concat(lib.map(s => ({id: s.id, name: styleName(s), file: `style/library/${s.id}.json`, active: false})));
     for (const s of lib) files.push({name: `engine/style/library/${s.id}.json`, data: JSON.stringify(Object.assign({}, s, {name: styleName(s), ground_layers: []}), null, 2)});
+    const targetCtx = {resolution: M, sizeM, lo, hi, heightmapFile: `heightmap_${M}.r16`};
+    const targetBlock = targetWorldBlock(target, targetCtx);
+    if (targetBlock) worldJson.targets = {[target]: targetBlock};
+    if(active.caves.length) worldJson.caves=exportCaves();
     files.push({name: 'engine/world.json', data: JSON.stringify(worldJson, null, 2)});
     Object.assign(m, {res: M, hmin: lo, hmax: hi, mpp: mppO.toFixed(2), tiles: tilesInfo});
+    m.targetGuide = targetGuide(target, targetCtx, lang());
   }
   if (opt.glb) {
     progress('3D-модель рельефа…');
@@ -476,6 +483,7 @@ async function exportFiles(opt, progress = () => {}){
 // folder with its own README: the regions are opened one after another and the document that was open comes back.
 async function buildExport(opt, progress = () => {}){
   const rs = opt.regions && !isRegion() ? docs.regions.slice() : [];
+  const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
   const dirs = rs.map((r, k) => `regions/${String(k + 1).padStart(2, '0')}_${slug(r.name)}`);
   const main = await exportFiles(Object.assign({}, opt, {regionDirs: dirs.length ? dirs : null}), progress), files = main.files;
   if (rs.length) {
@@ -483,7 +491,7 @@ async function buildExport(opt, progress = () => {}){
     try {
       for (let k = 0; k < rs.length; k++) {
         activate(rs[k]);
-        const sub = await exportFiles(Object.assign({}, opt, {td: false, mu: false, project: false, importer: false, hires: false, regionDirs: null, res: N >= 2048 ? 2049 : N >= 1024 ? 1025 : 513}), (t) => progress(`Регион ${k + 1} из ${rs.length}: ${t}`));
+        const sub = await exportFiles(Object.assign({}, opt, {td: false, mu: false, project: false, importer: false, hires: false, regionDirs: null, res: exportTargetResolution(target, {isRegion: true, gridN: N}), target}), (t) => progress(`Регион ${k + 1} из ${rs.length}: ${t}`));
         for (const f of sub.files) files.push(Object.assign({}, f, {name: `${dirs[k]}/${f.name}`}));
       }
     } finally { activate(back); }

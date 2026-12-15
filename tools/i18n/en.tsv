@@ -1143,3 +1143,72 @@ ACES — киношная	ACES — filmic
 Обычный	Normal
 Режим карты	Map mode
 Плоская карта сверху. Режим — Обычный, Рельеф, Высоты или Биомы — выбирается на самой карте	The flat map from above. The mode — Normal, Relief, Heights or Biomes — is chosen on the map itself
+Куда экспортируем	Export for
+Террейн, тайлы для стриминга, стиль и импортёр для Unity.	Terrain, streaming tiles, the style and the importer for Unity.
+Карта высот 16 бит (.r16) для Terrain3D: диапазон высот и размер записаны в world.json и README.	A 16-bit heightmap (.r16) for Terrain3D: the height range and size are written in world.json and the README.
+Карта высот для Landscape допустимого размера; масштабы и положение посчитаны в world.json и README.	A heightmap of a valid Landscape size; the scales and location are computed in world.json and the README.
+Универсальный набор	Generic set
+Нейтральный набор для любого движка или своей программы: карта высот, маски, world.json.	A neutral set for any engine or your own program: heightmap, masks, world.json.
+Тайлы высокого разрешения есть у Unity и универсального набора: для этого движка их нет.	High-resolution tiles exist for Unity and the generic set; this engine does not use them.
+Параметры проекта	Project settings
+Слои на карте: Обычный, Рельеф, Высоты и Биомы	Map layers: Normal, Relief, Heights and Biomes
+2D-карта	2D map
+3D-карта	3D map
+Схема	Diagram
+Пещеры и туннели	Caves and tunnels
+Пещеры	Caves
+Сохранить проект (Ctrl+S)	Save project (Ctrl+S)
+Панель инструментов	Tool panel
+Точки	Points
+Карта под эскизом	Map under sketch
+Вернуться к эскизу	Return to sketch
+Сдвиг карты (H)	Pan map (H)
+Слои карты	Map layers
+Подложка	Reference
+. Проверьте поддержку WebGL.	. Check WebGL support.
+Архипелаг Астер	Aster Islands
+Вестхольм	Westholm
+Нордхейм	Nordheim
+Астера	Astera
+Миравель	Miravel
+Вальден	Walden
+Северное море	Northern Sea
+Южный пролив	South Strait
+Атлас	Atlas
+Полночь	Midnight
+Гора	Mountain
+Маршрут	Route
+Схематическая карта	Schematic map
+Стиль	Style
+Готово	Done
+Скачать схему PNG	Download diagram PNG
+Добавляйте точки щелчком. Перетащите узел для правки. Завершите клавишей Enter.	Click to add points. Drag a node to adjust it. Press Enter to finish.
+Выберите знак и щёлкните на карте. Готовые знаки можно перетаскивать.	Choose a symbol and click the map. Drag placed symbols to move them.
+Щёлкните по рельефу, чтобы создать пещеру. Следующие точки соединяются туннелем. Вращайте карту перетаскиванием.	Click the terrain to create a cave. Further points form a tunnel. Drag to rotate.
+Глубина, м	Depth, m
+Радиус, м	Radius, m
+Выход на поверхность	Surface entrance
+Удалить точку	Delete point
+Удалить маршрут	Delete route
+Туннели видны сквозь поверхность. Тонкие линии показаны увеличенными. В файле сохраняется точный радиус.	Tunnels are visible through the terrain. Thin lines are enlarged. Files use the exact radius.
+Маршруты	Routes
+Завершить маршрут	Finish route
+Продолжить маршрут	Continue route
+Растения	Plants
+Ущелье	Gorge
+Сдвиг	Pan
+Щелчок — поставить знак, перетаскивание — переместить	Click to place a symbol, drag to move it
+Щелчок — точка, перетаскивание — поворот	Click to add a point, drag to rotate
+Разрез ·	Section ·
+Красным отмечены выходы на поверхность.	Red marks where the tunnel breaks the surface.
+Щёлкните по новому месту	Click the new location
+Перенести точку	Move point
+Орнамент и рельеф	Border and relief
+Названия с карты	Map labels
+Схема в PNG	Diagram PNG
+Реки и озёра	Rivers and lakes
+Названия	Names
+Заглубить маршрут	Lower entire route
+Туннели сквозь рельеф	Show tunnels through terrain
+Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.	Drag to rotate. Right-drag or hold Shift to pan. Use the wheel to zoom.
+Левая кнопка — кисть, Alt + мышь — вращать	Left button to paint, Alt + drag to orbit

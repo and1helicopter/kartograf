@@ -89,8 +89,6 @@ function drawProposals(){
   }
   ctx.restore();
 }
-$('tabNature').onclick = () => setTab('nature'); $('tabStruct').onclick = () => setTab('struct');
-$('tabNature').parentElement.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') { e.preventDefault(); const tb = tab === 'nature' ? 'struct' : 'nature'; setTab(tb); $(tb === 'nature' ? 'tabNature' : 'tabStruct').focus(); } });
 $('showStruct').checked = showStruct;
 $('showStruct').onchange = (e) => { showStruct = e.target.checked; try { localStorage.setItem('kartograf-struct', showStruct ? '1' : '0'); } catch {} if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1; needsDraw = true; renderToolBody(); if (view === '3d' && T3) build3D(true); };
 $('showProps').onchange = (e) => { showProps = e.target.checked; needsDraw = true; renderToolBody(); };

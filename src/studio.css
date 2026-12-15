@@ -1,0 +1,806 @@
+/* Desktop workspace */
+:root[data-ui='graphite'][data-theme='dark'] {
+  --bg: #14181e;
+  --panel: #1c2129;
+  --line: #303741;
+  --edge: #47505d;
+  --ink: #edf0f3;
+  --muted: #a1adba;
+  --accent: #efbd75;
+  --accent-ink: #211b12;
+  --sel: #f6c078;
+  --stage: #102e3b;
+  --font-ui: 'Segoe UI', system-ui, sans-serif;
+  --font-label: var(--font-ui);
+  --font-num: Consolas, monospace;
+}
+body {
+  overflow: hidden;
+}
+.app {
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) 32px;
+  padding: 0;
+  gap: 0;
+  --tint: color-mix(in srgb, var(--accent) 13%, transparent);
+  --hover: color-mix(in srgb, var(--ink) 6%, transparent);
+}
+.app button {
+  transition:
+    background-color 0.14s,
+    color 0.14s;
+  cursor: pointer;
+}
+.app button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.app .strip {
+  background: var(--bg);
+  display: flex;
+  flex-flow: row nowrap;
+  gap: 12px;
+  padding: 0 18px;
+  height: 64px;
+  border-bottom: 1px solid var(--line);
+  z-index: 8;
+}
+.app .brand {
+  font: 650 19px var(--font-ui);
+  letter-spacing: -0.03em;
+  text-transform: none;
+  gap: 9px;
+}
+.app .brand svg {
+  color: var(--accent);
+  width: 33px;
+  height: 33px;
+}
+.app .crumb {
+  border-left: 1px solid var(--line);
+  padding-left: 12px;
+  gap: 0;
+  flex: 0 1 auto;
+}
+.app .mapname {
+  font: 500 14px var(--font-ui);
+  width: 134px;
+  min-width: 50px;
+  height: 32px;
+  text-overflow: ellipsis;
+  padding: 0 5px;
+  color: var(--ink);
+}
+.app .plain,
+.spaces button,
+.app #dock button,
+footer button,
+#layersToggle,
+.floating .btn {
+  background: none;
+  border: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  gap: 8px;
+  color: var(--muted);
+  border-radius: 6px;
+}
+.app .plain,
+.floating .btn {
+  height: 34px;
+  width: 34px;
+  flex: none;
+}
+.app .plain svg,
+.spaces svg,
+.files svg,
+.floating svg,
+#layersToggle svg,
+footer svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+.app .plain:hover,
+.app #dock button:hover,
+.app footer button:hover,
+.floating .btn:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.app .plain[aria-pressed='true'] {
+  color: var(--accent);
+}
+#projectBtn {
+  width: 24px;
+}
+.spaces {
+  display: flex;
+  height: 100%;
+  gap: 4px;
+  margin: auto;
+}
+.spaces button {
+  padding: 0 clamp(10px, 1.15vw, 22px);
+  border-radius: 0;
+  position: relative;
+  white-space: nowrap;
+  font-size: 14px;
+  font-weight: 550;
+}
+.spaces button:hover {
+  color: var(--ink);
+  background: var(--hover);
+}
+.spaces button[aria-pressed='true'] {
+  color: var(--accent);
+  background: linear-gradient(transparent 22%, var(--tint));
+  box-shadow: inset 0 -2px var(--accent);
+}
+.files {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.files .plain {
+  color: var(--ink);
+}
+#exportBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 15px;
+  margin-left: 8px;
+  font-size: 14px;
+  border-radius: 7px;
+}
+.app .main {
+  display: grid;
+  grid-template-columns: 72px 284px minmax(0, 1fr);
+  position: relative;
+  gap: 0;
+  min-height: 0;
+}
+.app.folded .main {
+  grid-template-columns: 72px minmax(0, 1fr);
+}
+.folded .inspector {
+  display: none;
+}
+#dock {
+  background: var(--bg);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 12px 6px;
+  gap: 4px;
+  border-right: 1px solid var(--line);
+  overflow: auto;
+}
+#tabsRow {
+  width: 100%;
+  display: grid;
+  gap: 6px;
+}
+.app #dock button {
+  height: 39px;
+  width: 100%;
+  flex: none;
+  position: relative;
+}
+.app #dock button svg {
+  width: 21px;
+  height: 21px;
+}
+.app #tabsRow button {
+  height: 59px;
+  font-size: 11px;
+  font-weight: 500;
+  flex-direction: column;
+  gap: 5px;
+  letter-spacing: -0.02em;
+}
+.app #tabsRow button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+#dock .badge {
+  position: absolute;
+  right: 3px;
+  top: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-radius: 10px;
+  font-size: 10px;
+  min-width: 15px;
+}
+.app .inspector {
+  background: var(--panel);
+  border-right: 1px solid var(--line);
+  padding: 0;
+  gap: 0;
+  min-height: 0;
+  display: flex;
+  flex-flow: column nowrap;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--edge) transparent;
+}
+.app.folded .inspector {
+  display: none;
+}
+.inspector > * {
+  flex: none;
+}
+.inspector .card,
+.app .rail,
+.app .panel3d {
+  position: static;
+  display: flex;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  gap: 14px;
+  padding: 18px;
+  background: none;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  box-shadow: none;
+}
+.app .rail {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  overflow: visible;
+}
+.inspector h2,
+.app .railcap {
+  margin: 0;
+  padding: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font: 600 16px var(--font-label);
+  color: var(--ink);
+}
+.app .railcap {
+  grid-column: 1/-1;
+  margin-bottom: 8px;
+  font-size: 19px;
+}
+.rail .tool {
+  height: 36px;
+  font-size: 13px;
+  padding: 0 8px;
+  gap: 7px;
+  background: var(--hover);
+  color: var(--ink);
+  border-radius: 6px;
+}
+.rail .tool svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+.rail .tool:hover {
+  border-color: var(--edge);
+}
+.rail .tool[aria-pressed='true'],
+.chips button[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+  border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+.rail .tool[aria-pressed='true'] svg {
+  color: inherit;
+}
+.inspector .cardhead h2,
+.panelLabel {
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.025em;
+}
+#toolBody {
+  gap: 13px;
+}
+#toolBody .what {
+  font-size: 13px;
+  color: var(--muted);
+}
+#toolBody:has([data-ter]) > .what,
+#toolBody:has([data-ter]) > .hint:not(.scale),
+#propNote {
+  display: none;
+}
+#toolBody .row:has(> input[type='range']) {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+}
+#toolBody .row:has(> input[type='range']) label {
+  max-width: 100%;
+  font-size: 13px;
+}
+#toolBody .row:has(> input[type='range']) output {
+  grid-area: 1/2;
+  font-size: 13px;
+}
+#toolBody input[type='range'],
+.inspector input[type='range'] {
+  grid-column: 1/-1;
+  width: 100%;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.app .swatches:has([data-ter]) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+}
+.app .sw[data-ter] {
+  display: grid;
+  grid-template-columns: 16px 1fr;
+  gap: 1px 6px;
+  align-items: center;
+  border-radius: 5px;
+  padding: 5px;
+  color: var(--ink);
+  font-size: 12px;
+}
+.app .sw[data-ter] i {
+  grid-row: 1/3;
+  width: 15px;
+  height: 29px;
+  border-radius: 4px;
+}
+.app .sw[data-ter] span {
+  line-height: 1.2;
+}
+.app .sw[data-ter] small {
+  text-align: left;
+}
+.app .sw[aria-pressed='true'] {
+  color: var(--accent);
+}
+.app .check {
+  font-size: 13px;
+  gap: 8px;
+  line-height: 1.4;
+}
+.app .check input {
+  margin: 0;
+  accent-color: var(--accent);
+  flex: none;
+}
+.app .steps {
+  display: flex;
+  margin: 14px 12px;
+}
+.app #traceRow,
+.app #skBack {
+  margin: 12px 18px;
+}
+#projectModal .dialog {
+  width: 460px;
+}
+#closeProject {
+  float: right;
+}
+.app .panel3d {
+  order: -1;
+}
+.app[data-space='scene'] #tabsRow button:not(#tabNature),
+.app[data-space='scene'] .north,
+.app[data-space='caves'] .north {
+  display: none;
+}
+.app .stage {
+  border: none;
+  border-radius: 0;
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+  background-color: #102e3b;
+  background-image: radial-gradient(#bedfee25 0.8px, transparent 0.9px);
+  background-size: 16px 16px;
+}
+.floating {
+  position: absolute;
+  display: flex;
+  background: color-mix(in srgb, var(--panel) 96%, transparent);
+  border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px #0003;
+  z-index: 3;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+}
+.actionsMap {
+  top: 18px;
+  left: 18px;
+}
+.floating .plain,
+.floating .btn {
+  color: var(--ink);
+}
+#panBtn,
+#zFit {
+  border-left: 1px solid var(--line);
+  border-radius: 0 5px 5px 0;
+}
+.app .zoombox {
+  bottom: 18px;
+  right: 18px;
+  flex-direction: row;
+}
+#hudZoom {
+  font: 500 14px var(--font-num);
+  min-width: 44px;
+  text-align: center;
+}
+.north {
+  position: absolute;
+  pointer-events: none;
+  left: 25px;
+  bottom: 26px;
+  width: 58px;
+  color: #fff4da;
+  filter: drop-shadow(0 1px 3px #0009);
+}
+.app .mapopts {
+  right: 18px;
+  top: 18px;
+  bottom: auto;
+  left: auto;
+  width: 208px;
+  max-height: calc(100% - 92px);
+  padding: 14px;
+  gap: 10px;
+  align-items: stretch;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+#layersToggle {
+  font-weight: 600;
+  font-size: 14px;
+  justify-content: flex-start;
+  color: var(--ink);
+  flex: none;
+}
+#layersToggle svg {
+  color: var(--accent);
+}
+#layersToggle:after {
+  content: '';
+  margin-left: auto;
+  margin-right: 4px;
+  width: 6px;
+  height: 6px;
+  border: solid var(--muted);
+  border-width: 1.5px 1.5px 0 0;
+  transform: rotate(-45deg);
+}
+#layersToggle[aria-expanded='false']:after {
+  transform: rotate(135deg);
+}
+#mapOpts.collapsed {
+  width: 154px;
+  padding: 12px;
+}
+#mapOpts.collapsed > :not(#layersToggle) {
+  display: none;
+}
+.app .mo-row {
+  width: 100%;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+}
+#viewModes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line);
+}
+#viewModes button {
+  font-size: 12px;
+  color: var(--muted);
+  border-radius: 5px;
+  letter-spacing: 0;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  justify-items: stretch;
+  background: none;
+  font-weight: 500;
+}
+#viewModes button canvas {
+  width: 100%;
+  height: 44px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 2px solid transparent;
+}
+#viewModes button:hover canvas {
+  border-color: var(--muted);
+}
+#viewModes button[aria-pressed='true'] {
+  color: var(--accent);
+}
+#viewModes button[aria-pressed='true'] canvas {
+  border-color: currentColor;
+}
+.app .mapopts .check {
+  display: flex;
+  flex-direction: row-reverse;
+  justify-content: space-between;
+  width: 100%;
+  color: var(--ink);
+  font-size: 13px;
+}
+.app .mapopts input {
+  appearance: none;
+  width: 27px;
+  height: 16px;
+  background: var(--edge);
+  border-radius: 12px;
+  padding: 3px;
+  cursor: pointer;
+}
+.app .mapopts input:checked {
+  background: var(--accent);
+}
+.app .mapopts input:after {
+  content: '';
+  display: block;
+  width: 10px;
+  height: 10px;
+  background: var(--panel);
+  border-radius: 50%;
+}
+.app .mapopts input:checked:after {
+  margin-left: 11px;
+  background: var(--accent-ink);
+}
+.app .mapopts select {
+  width: 100%;
+  font-size: 12px;
+  padding: 4px;
+}
+.app .mapopts .hleg,
+#hLegCv {
+  width: 100%;
+  min-width: 0;
+}
+#mapOpts:not(:has(#ctOn:checked)) :is(#ctStep, label:has(#ctLbl)) {
+  display: none;
+}
+#atlasCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  touch-action: none;
+}
+.app .banner,
+.app .busy,
+.app .load3d {
+  z-index: 6;
+}
+.app footer {
+  display: flex;
+  align-items: center;
+  padding: 0 18px;
+  font-size: 12px;
+  color: var(--muted);
+  gap: 14px;
+  border-top: 1px solid var(--line);
+  overflow: hidden;
+  white-space: nowrap;
+}
+.app footer button {
+  color: var(--ink);
+  flex: none;
+}
+.app footer svg {
+  width: 15px;
+  height: 15px;
+}
+.app footer .readout {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.app footer dd {
+  margin: 0;
+  font-family: var(--font-num);
+  min-width: 18px;
+  color: var(--ink);
+}
+.app footer dt:nth-of-type(n + 4),
+.app footer dd:nth-of-type(n + 4) {
+  display: none;
+}
+#hudManual {
+  color: var(--warn);
+}
+#saveState:not(.bad):before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 6px;
+  height: 6px;
+  background: #7ace9e;
+  margin-right: 7px;
+  border-radius: 50%;
+}
+#workspacePanel .field {
+  display: grid;
+  gap: 6px;
+}
+#workspacePanel :is(input[type='text'], input[type='number'], select) {
+  width: 100%;
+  padding: 8px;
+}
+#workspacePanel .chips {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+#workspacePanel .btn {
+  font-size: 13px;
+  white-space: normal;
+  padding: 9px;
+}
+#workspacePanel h3 {
+  font-size: 13px;
+  margin: 0;
+  color: var(--muted);
+}
+#workspacePanel hr {
+  width: 100%;
+  border: none;
+  border-top: 1px solid var(--line);
+  margin: 3px 0;
+}
+#workspacePanel .stack {
+  gap: 6px;
+}
+#workspacePanel .stack button {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 1250px) {
+  .app .brand span {
+    display: none;
+  }
+  .spaces button {
+    padding: 0 10px;
+    font-size: 13px;
+  }
+  .app .strip {
+    gap: 8px;
+    padding: 0 12px;
+  }
+  .app .main {
+    grid-template-columns: 68px 270px minmax(0, 1fr);
+  }
+  .app .mapname {
+    width: 106px;
+  }
+  .app #hudHint {
+    display: none;
+  }
+}
+@media (max-width: 1060px) {
+  .app .strip {
+    height: 98px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    grid-template-rows: 50px 44px;
+    gap: 4px;
+  }
+  .app .spaces {
+    grid-area: 2/1/3/4;
+    width: 100%;
+    justify-content: center;
+  }
+  .app .spaces button {
+    flex: 1;
+  }
+  .app .brand span {
+    display: block;
+  }
+  .app .mapname {
+    width: 140px;
+  }
+}
+@media (max-width: 760px) {
+  .app .main,
+  .app.folded .main {
+    grid-template-columns: 58px minmax(0, 1fr);
+  }
+  .app .inspector {
+    position: absolute;
+    inset: 0 auto 0 58px;
+    width: min(280px, calc(100vw - 84px));
+    z-index: 7;
+    box-shadow: 4px 0 15px #0003;
+  }
+  .app #dock {
+    padding: 5px 2px;
+  }
+  .app #dock button {
+    height: 32px;
+  }
+  .app #tabsRow button {
+    font-size: 10px;
+    height: 48px;
+  }
+  .app .spaces button {
+    font-size: 11px;
+    flex-direction: column;
+    gap: 3px;
+    padding: 0;
+  }
+  .app .brand span,
+  .app footer .readout,
+  .north {
+    display: none;
+  }
+  .app .mapname {
+    width: 104px;
+  }
+  .app .crumb {
+    padding-left: 2px;
+  }
+  .app .strip {
+    padding: 0 6px;
+  }
+  .files {
+    gap: 0;
+  }
+  #exportBtn {
+    font-size: 0;
+    gap: 0;
+    padding: 7px;
+    margin-left: 0;
+  }
+  .app .mapopts,
+  #mapOpts.collapsed {
+    top: 60px;
+    right: 8px;
+    max-height: calc(100% - 120px);
+  }
+  .app .actionsMap {
+    left: 8px;
+    top: 8px;
+  }
+  .app .zoombox {
+    bottom: 8px;
+    right: 8px;
+  }
+}
+
+#profile {
+  display: block;
+  width: 100%;
+  margin: 7px 0;
+  background: var(--bg);
+  border-radius: 6px;
+}

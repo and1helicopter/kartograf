@@ -13,7 +13,7 @@ const fs = require('fs'), path = require('path'), {spawn} = require('child_proce
 const {build, writeDist, BuildError} = require('../tools/build');
 
 const CASES = path.join(__dirname, 'cases'), OUT = path.join(__dirname, 'out');
-const QUICK = ['views', 'tools', 'tabs', 'sketch', 'rivers', 'peak', 'brush-high', 'style', 'ui', 'save', 'safety', 'simple', 'objects', 'height', 'lakes', 'manual', 'vegetation', 'view3d-edit'];
+const QUICK = ['studio', 'views', 'tools', 'tabs', 'sketch', 'rivers', 'peak', 'brush-high', 'style', 'ui', 'save', 'safety', 'simple', 'objects', 'height', 'lakes', 'manual', 'vegetation', 'view3d-edit', 'targets'];
 const LONG = ['export-hires', 'hires-zoom', 'style-export'];
 const TIMEOUT = 15 * 60 * 1000;
 
@@ -21,7 +21,7 @@ const args = process.argv.slice(2), names = args.filter(a => !a.startsWith('--')
 const list = names.length ? names : args.includes('--all') ? QUICK.concat(LONG) : QUICK;
 for (const n of list) if (!fs.existsSync(path.join(CASES, n + '.js'))) { console.error(`no test case tests/cases/${n}.js`); process.exit(2); }
 
-// three.js r128 from node_modules: the page asks the CDN for it, the tests hand over the local copy
+// The page embeds three.js. Keep the local path argument for older test fixtures.
 let three;
 try { three = require.resolve('three/build/three.min.js'); }
 catch { console.error('three.js is not installed: run `npm install` first'); process.exit(2); }
