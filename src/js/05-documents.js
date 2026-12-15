@@ -11,7 +11,7 @@ let active = null; // the doc object currently mirrored in globals
 let selectedPoi = -1;
 
 // id: a short stable name of the document; the Unity importer keeps each map's assets in a folder named after it
-function newDoc(kind){ return {kind, id: Math.random().toString(36).slice(2, 8), name:'', N:512, km:40, vscale:1, manual:false, vegZones:[], vegBiome:{}, latN:55, latS:40, seed:7, blend:0, elev:null, biome:null, rivers:[], roads:[], pois:[], cliffs:[], canyons:[], plots:[], zones:[], lakes:[], towns:[], proposals:[], sketch:null, rect:null, detailAmp:0, ref:null}; }
+function newDoc(kind){ return {kind, id: Math.random().toString(36).slice(2, 8), name:'', N:512, km:40, vscale:1, manual:false, exportTarget:'unity', vegZones:[], vegBiome:{}, latN:55, latS:40, seed:7, blend:0, elev:null, biome:null, rivers:[], roads:[], pois:[], cliffs:[], canyons:[], plots:[], zones:[], lakes:[], towns:[], proposals:[], sketch:null, rect:null, detailAmp:0, ref:null}; }
 function saveActive(){
   if (!active) return;
   Object.assign(active, {N, elev, biome, rivers, roads, pois, cliffs, canyons, plots, zones, lakes, vegZones, vegBiome, towns, proposals, sketch, name: meta.name, km: meta.km, latN: meta.latN, latS: meta.latS, seed: meta.seed, blend: meta.blend});
@@ -19,7 +19,7 @@ function saveActive(){
 function mirror(d){
   N = d.N; elev = d.elev; biome = d.biome; rivers = d.rivers; roads = d.roads; pois = d.pois; cliffs = d.cliffs || []; canyons = d.canyons || []; plots = d.plots || []; zones = d.zones || []; lakes = d.lakes || []; vegZones = d.vegZones || []; vegBiome = d.vegBiome || {}; towns = d.towns || []; proposals = d.proposals || []; sketch = d.sketch || null;
   Object.assign(meta, {name: d.name, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0});
-  active = d;
+  active = d; normalizeArtwork(d);
   rebuildLakes();
 }
 function isRegion(){ return active && active.kind === 'region'; }

@@ -102,7 +102,7 @@ function applyUi(id, mode){
 }
 // the system switching between light and dark changes the tokens too
 if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => refreshMapCol()); }
-function loadUi(){ let id = null, mode = null; try { id = localStorage.getItem(UI_KEY); mode = localStorage.getItem(MODE_KEY); } catch {} applyUi(id || UI_DEFAULT, mode || 'auto'); }
+function loadUi(){ let id = null, mode = null; try { id = localStorage.getItem(UI_KEY); mode = localStorage.getItem(MODE_KEY); } catch {} applyUi(id || UI_DEFAULT, mode || 'dark'); }
 function uiCards(){
   const box = $('uiCards'); box.innerHTML = '';
   for (const t of UI_THEMES) {
@@ -117,7 +117,7 @@ $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { loca
 function openSettings(){ uiCards(); $('setLang').value = lang(); $('setVscale').value = (active && active.vscale) || 1; styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
 $('setBtn').onclick = openSettings;
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
-$('setVscale').onchange = (e) => { if (!active) return; active.vscale = clamp(+e.target.value || 1, 0.1, 10); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
+$('setVscale').onchange = (e) => { if (!active) return; active.vscale = clamp(+e.target.value || 1, 0.1, 10); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
 $('stEdit').onclick = () => { const ed = $('stEditor'); ed.hidden = !ed.hidden; $('stEdit').textContent = ed.hidden ? 'Настроить стиль' : 'Скрыть параметры'; if (!ed.hidden) styleEditor(); };
 $('stSave').onclick = () => { const full = styleResolve(STYLE); full.format = 'kartograf-style/1'; offerFile(slug(styleName(STYLE)) + '.style.json', JSON.stringify(full, null, 2)); };
 $('stLoad').onclick = () => $('stFile').click();

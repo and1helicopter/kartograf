@@ -31,7 +31,7 @@ const fs = require('fs');
   await page.screenshot({path: dir + '/tabs_rings_struct.png'});
   await page.hover('#propList .prop:nth-child(1)'); await page.waitForTimeout(250); await page.locator('#stage').screenshot({path: dir + '/tabs_rings_hover.png'});
   // region from the world with proposals inside it
-  await page.click('#tool-zone').catch(async () => { await K(() => window.__kartograf.setTool('zone')); }); await page.waitForTimeout(200);
+  await page.click('#tabCover'); await page.click('#tool-zone').catch(async () => { await K(() => window.__kartograf.setTool('zone')); }); await page.waitForTimeout(200);
   const zi = await K(() => window.__kartograf.world().zones.findIndex(z => /Лазурный залив/.test(z.name)));
   await page.click(`[data-zreg="${zi}"]`); await page.waitForTimeout(200); await page.selectOption('#regSize', '1024'); await page.click('#regCreate');
   await page.waitForFunction(() => /Регион создан/.test(document.getElementById('toast').textContent), null, {timeout: 300000});

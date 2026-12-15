@@ -7,14 +7,12 @@ async function boot(){
   if (rec) { docs.world = rec.world; docs.regions = rec.regions; active = null; activate(rec.active >= 0 && rec.regions[rec.active] ? rec.regions[rec.active] : rec.world); fileDirty = rec.dirty; setSaveState('saved'); }
   else {
     makeSample(); active = null; activate(docs.world); fileDirty = false; // the untouched example is replaced without asking
-    let seen = false; try { seen = localStorage.getItem('kartograf-banner') === '1'; } catch {}
-    if (!seen) showWelcome();
   }
   syncMapOpts();
   requestAnimationFrame(() => { resizeCanvas(); fit(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => requestAnimationFrame(() => { if (!camMoved) { resizeCanvas(); fit(); } }));
   window.addEventListener('resize', () => { needsDraw = true; });
-  new ResizeObserver(() => { needsDraw = true; }).observe($('stage'));
+  new ResizeObserver(() => { if(!camMoved)fit();needsDraw = true; }).observe($('stage'));
   loop();
 }
 window.__kartograf = {
@@ -63,6 +61,17 @@ window.__kartograf = {
   lineTool: (kind, pts, over) => { Object.assign(brush, over || {}); tool = kind; draft = {kind, pts: pts.map(p => p.slice())}; finishDraft(); saveActive(); },
   riverList: () => rivers.map(r => ({kind: r.kind || '', w: r.width, km2: r.km2 || 0, name: r.name || '', n: r.pts.length, a: r.pts[0], b: r.pts[r.pts.length - 1]})),
   zoom: () => cam.zoom, undoN: () => undoStack.length, setUi: (id, mode) => applyUi(id, mode), ui: () => ({theme: uiTheme, mode: uiMode}), mapCol: () => MAPCOL.sel,
+  exportTargets: () => Object.keys(EXPORT_TARGETS),
+  exportTargetFns: {
+    normalizeExportTarget,
+    exportTargetResolution,
+    exportTargetPreset,
+    targetWorldBlock,
+    targetGuide,
+  },
+  exportTarget: () => currentExportTarget(),
+  setExportTarget,
+  parseProject,
   saveInfo: () => ({state: saveState, dirty: fileDirty}), keptList, openKept, mapPicture, hl: () => hlObj, tool: () => tool, canyonCourses: () => canyons.map(c => c.course),
   mapImage: () => { const c = document.createElement('canvas'); c.width = N; c.height = N; const img = new ImageData(N, N); recolor(0, 0, N, N, img.data, 'map'); c.getContext('2d').putImageData(img, 0, 0); return c.toDataURL('image/png'); },
 };

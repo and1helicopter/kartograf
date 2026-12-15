@@ -30,7 +30,7 @@ const { chromium } = require('playwright');
   out.junctionFloor = await K((p) => [window.__kartograf.elevAt(p[0], p[1]), window.__kartograf.elevAt(p[0] + 25, p[1] - 40)], out.cnPt);
   const shot = async (u, v, wheel, name, view) => { await page.click('#zFit'); await page.click(view || '#vMap'); const [sx, sy] = await K(([x, y]) => window.__kartograf.screenOf(x, y), [u * 1024, v * 1024]);
     for (let q = 0; q < wheel; q++) { await page.mouse.move(sx, sy); await page.mouse.wheel(0, -240); await page.waitForTimeout(40); }
-    await page.waitForFunction(() => window.__kartograf.dp().cur, null, {timeout: 60000}).catch(() => {}); await page.waitForTimeout(600); await page.mouse.move(5, 5); await page.locator('#stage').screenshot({path: dir + `/${tag}_${name}.png`}); };
+    if (await K(() => window.__kartograf.zoom() * devicePixelRatio >= 2.2)) await page.waitForFunction(() => window.__kartograf.dp().cur, null, {timeout: 60000}); await page.waitForTimeout(600); await page.mouse.move(5, 5); await page.locator('#stage').screenshot({path: dir + `/${tag}_${name}.png`}); };
   await shot(0.5, 0.5, 0, 'full', '#vRelief');
   await shot(0.44, 0.82, 3, 'delta');
   await shot(0.3, 0.35, 3, 'junction');

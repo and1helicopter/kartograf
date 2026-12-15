@@ -3,7 +3,7 @@ function openModal(id){ $(id).hidden = false; const f = $(id).querySelector('but
 function closeModals(){
   // the focus must not stay in a field of a closed dialog: shortcuts would go nowhere
   const f = document.activeElement; if (f && f.closest && f.closest('.modal')) f.blur();
-  ['newModal','exportModal','regionModal','setModal','guideModal'].forEach(id => $(id).hidden = true); pendingRect = null; if (askRes) askDone(false);
+  ['projectModal','newModal','exportModal','regionModal','setModal','guideModal'].forEach(id => $(id).hidden = true); pendingRect = null; if (askRes) askDone(false);
 }
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));

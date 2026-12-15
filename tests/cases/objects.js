@@ -51,6 +51,7 @@ const { chromium } = require('playwright');
 
   // regions: opened from one another, a deleted one comes back
   await K(() => { window.__kartograf.createRegion({x: 200, y: 200, size: 200}, 'Второй', 512, 0); }); await page.waitForTimeout(500);
+  await page.click('#tabRegions');
   const list1 = await K(() => [...document.querySelectorAll('#regList .reg')].map(e => [e.querySelector('b') ? e.querySelector('b').textContent : '', e.classList.contains('cur')]));
   await page.click('#regList .reg:not(.cur) [data-open]'); await page.waitForTimeout(400); s = await st();
   check('regionToRegion', JSON.stringify(list1) === JSON.stringify([['Первый', false], ['Второй', true]]) && s.name === 'Первый' && s.undo === 1, {list1, s});
@@ -62,11 +63,12 @@ const { chromium } = require('playwright');
   // the grid is doubled only after a question; canyon lines and region frames follow the new grid
   await page.click('#backWorld'); await page.waitForTimeout(300);
   const c0 = await K(() => window.__kartograf.canyonCourses()[0][0]); const rect0 = await K(() => window.__kartograf.regions()[0].rect.size);
-  await page.click('#upBtn'); await page.waitForTimeout(200);
+  await page.click('#projectBtn'); await page.click('#upBtn'); await page.waitForTimeout(200);
   const asked = await K(() => !document.getElementById('askModal').hidden && document.getElementById('askTitle').textContent);
   await page.locator('#askModal .dialog').screenshot({path: `${dir}/objects_double.png`});
   await page.click('#askCancel'); await page.waitForTimeout(200); const nKept = (await st()).N;
   await page.click('#upBtn'); await page.click('#askGo'); await page.waitForFunction(() => window.__kartograf.N() === 1024, null, {timeout: 180000}); await page.waitForTimeout(400);
+  await page.click('#closeProject');
   const c1 = await K(() => window.__kartograf.canyonCourses()[0][0]); const rect1 = await K(() => window.__kartograf.regions()[0].rect.size);
   check('doubleGrid', asked === 'Удвоить сетку?' && nKept === 512 && Math.abs(c1[0] - c0[0] * 2) < 1e-6 && rect1 === rect0 * 2 && (await st()).undo === 0, {asked, nKept, c0, c1, rect0, rect1});
 

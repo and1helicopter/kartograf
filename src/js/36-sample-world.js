@@ -1,19 +1,104 @@
-/* ================= Sample world ================= */
-function makeSample(){
-  const W = newDoc('world'); Object.assign(W, {name: 'Пример: остров', N: 512, km: 40, latN: 55, latS: 40, seed: 7}); active = null; mirror(W);
-  generate('continent', 7); buildFields();
-  const paint = (cx, cy, r, b) => { for (let y = Math.max(0, cy - r); y < Math.min(N, cy + r); y++) for (let x = Math.max(0, cx - r); x < Math.min(N, cx + r); x++) { const d = Math.hypot(x - cx, y - cy) + (detail[y * N + x] - 0.5) * 40; if (d < r && elev[y * N + x] > 0) biome[y * N + x] = b; } };
-  paint(330, 330, 70, 8); paint(220, 150, 60, 3);
-  const land = (px, py) => { for (let rr = 0; rr < 120; rr += 4) for (let a = 0; a < 6.28; a += 0.5) { const x = Math.round(px + Math.cos(a) * rr), y = Math.round(py + Math.sin(a) * rr); if (x >= 0 && y >= 0 && x < N && y < N && elev[y * N + x] > 30 && elev[y * N + x] < 900) return [x, y]; } return null; };
-  for (const [x, y, type, name] of [[256, 270, 'city', 'Самтави'], [180, 300, 'village', 'Ахали'], [300, 200, 'castle', 'Цихе'], [340, 330, 'ruins', 'Старый город'], [220, 160, 'temple', 'Джвари']]) { const p = land(x, y); if (p) proposals.push({kind: 'poi', item: {type, name, x: p[0] + 0.5, y: p[1] + 0.5}}); }
-  let best = -1, bi = 0; for (let y = 200; y < 312; y++) for (let x = 200; x < 312; x++) { const i = y * N + x; if (elev[i] > best) { best = elev[i]; bi = i; } }
-  let x = bi % N, y = (bi / N) | 0; const pts = [[x + 0.5, y + 0.5]];
-  for (let step = 0; step < 400 && elev[y * N + x] > -5; step++) {
-    let nx = x, ny = y, lo = Infinity;
-    for (let dy = -3; dy <= 3; dy++) for (let dx = -3; dx <= 3; dx++) { if (!dx && !dy) continue; const xx = x + dx, yy = y + dy; if (xx < 0 || yy < 0 || xx >= N || yy >= N) continue; const v = elev[yy * N + xx] + Math.hypot(dx, dy) * 2 - (dx * 1.5 + dy * 2.5); if (v < lo) { lo = v; nx = xx; ny = yy; } }
-    if (nx === x && ny === y) break; x = nx; y = ny; if (step % 3 === 0) pts.push([x + 0.5, y + 0.5]);
+/* An editable island chain. All elevations, rivers and annotations are ordinary project data. */
+function makeSample() {
+  const W = newDoc('world');
+  Object.assign(W, {name: tr('Архипелаг Астер'), N: 512, km: 92, latN: 55, latS: 40, seed: 7});
+  active = null;
+  mirror(W);
+  const H = sampleHeights();
+  const it = evolveRelief(H, N, mppNow(), {seed: 17, noCone: true, res: 512});
+  let step = it.next();
+  while (!step.done) step = it.next();
+  elev = step.value;
+  biome = new Uint8Array(N * N);
+  const {rec, acc} = drainage(elev, N),
+    seen = new Set();
+  for (let i = 0; i < elev.length; i++) {
+    if (acc[i] < 230 || elev[i] <= 0 || seen.has(i)) continue;
+    const pts = [];
+    for (let j = i; j >= 0; j = rec[j]) {
+      pts.push([(j % N) + 0.5, Math.floor(j / N) + 0.5]);
+      if (seen.has(j)) break;
+      seen.add(j);
+    }
+    if (pts.length > 22) rivers.push({pts, width: 50});
   }
-  pts.push([x + 0.5, y + 0.5]); if (pts.length > 3) { const rv = {pts, width: 60}; rivers.push(rv); carveRiver(rv); }
-  saveActive(); docs.world = W; docs.regions = [];
+  sampleNames();
+  saveActive();
+  docs.world = W;
+  docs.regions = [];
 }
 
+function sampleHeights() {
+  const nz = makeNoise(83),
+    H = new Float32Array(N * N);
+  const islands = [
+    [242, 242, 135, 153],
+    [145, 195, 82, 62],
+    [289, 143, 60, 86],
+    [350, 313, 93, 55],
+    [175, 351, 72, 50],
+    [111, 393, 32, 37],
+    [395, 194, 25, 33],
+    [84, 275, 31, 32],
+    [325, 419, 42, 30],
+    [194, 83, 35, 28],
+  ];
+  for (let y = 0; y < N; y++)
+    for (let x = 0; x < N; x++) {
+      const u = x + (nz.fbm(x / 94, y / 94, 7) - 0.5) * 86,
+        v = y + (nz.fbm(x / 81 + 13, y / 81, 7) - 0.5) * 84;
+      let d = -Infinity;
+      for (const [cx, cy, w, h] of islands)
+        d = Math.max(
+          d,
+          (1 - Math.sqrt(((u - cx) / w) ** 2 + ((v - cy) / h) ** 2)) * Math.min(w, h),
+        );
+      const coast = Math.min(
+        d - 15 + 72 * (nz.fbm(x / 42, y / 42, 6) - 0.5) + 28 * (nz.fbm(x / 12, y / 12, 5) - 0.5),
+        Math.min(x, y, N - 1 - x, N - 1 - y) * 2 - 58,
+      );
+      const ridge = (cx, cy, w, h, s) =>
+        Math.exp(-(((u - cx) / w) ** 2 + ((v - cy - (u - cx) * s) / h) ** 2));
+      const peaks =
+        ridge(220, 214, 75, 37, 0.82) +
+        ridge(285, 155, 46, 30, -1.5) +
+        ridge(328, 318, 51, 24, 0.6) +
+        ridge(166, 339, 42, 22, -0.38);
+      H[y * N + x] =
+        coast < 0
+          ? Math.max(-3200, coast * 38)
+          : Math.min(coast / 23, 1) *
+            (55 +
+              300 * nz.fbm(x / 70, y / 70, 5) +
+              peaks * (1300 + 5500 * nz.fbm(x / 27, y / 27, 6)));
+    }
+  return H;
+}
+
+function sampleNames() {
+  for (const [px, py, type, name] of [
+    [138, 180, 'port', 'Вестхольм'],
+    [285, 106, 'castle', 'Нордхейм'],
+    [248, 282, 'city', 'Астера'],
+    [370, 322, 'port', 'Миравель'],
+    [143, 360, 'castle', 'Вальден'],
+  ]) {
+    let best = Infinity,
+      index = -1;
+    for (let y = py - 48; y <= py + 48; y++)
+      for (let x = px - 48; x <= px + 48; x++) {
+        const i = y * N + x,
+          h = elev[i],
+          cost = (x - px) ** 2 + (y - py) ** 2 + h * (type === 'port' ? 15 : 1);
+        if (h > 0 && cost < best) {
+          best = cost;
+          index = i;
+        }
+      }
+    if (index >= 0) pois.push({type, name, x: (index % N) + 0.5, y: Math.floor(index / N) + 0.5});
+  }
+  pois.push(
+    {type: 'label', name: 'Северное море', x: 101, y: 97},
+    {type: 'label', name: 'Южный пролив', x: 260, y: 441},
+  );
+}

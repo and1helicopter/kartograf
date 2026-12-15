@@ -87,6 +87,7 @@ function activate(d){
     const kept = undoKeep.get(d); undoKeep.delete(d); undoStack.length = 0; redoStack.length = 0;
     if (kept) { undoStack.push(...kept.u); redoStack.push(...kept.r); }
   }
+  resetStudio();
   updUndo(); selectedPoi = -1;
   if (isRegion() && tool === 'region') tool = tab === 'struct' ? 'poi' : 'terrain';
   skCache.land = null; skCache.coast = null; skCache.plan = null; skSel = -1; skStroke = null; skDrag = null; syncSketchUI();
@@ -95,7 +96,7 @@ function activate(d){
     if (!brush.tsUser) brush.terraceStep = nice(clamp(m * 0.5, 2, 200));
     if (!brush.ldUser) brush.lakeDepth = Math.round(clamp(m * 0.25, 6, 60)); // a coarse world map needs a deeper lake to show at all
     if (!brush.cnUser) { brush.canyonTop = Math.round(clamp(m * 10, 60, 6000) / 10) * 10; brush.canyonFloor = Math.round(brush.canyonTop * 0.15); brush.canyonDepth = Math.round(clamp(m * 2, 30, 800) / 5) * 5; } }
-  syncDocUI(); renderRail(); renderToolBody(); renderProps(); fit(); syncMapOpts();
+  syncDocUI(); renderRail(); renderToolBody(); renderProps(); fit(); syncMapOpts(); thumbnails();
   if (view === '3d') build3D();
 }
 

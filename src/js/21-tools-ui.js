@@ -82,23 +82,6 @@ const inTab = (t, tb) => tb === 'sketch' ? (t.tab === 'sketch' || t.id === 'hand
 function availTools(){ return TOOLS.filter(t => !(t.worldOnly && isRegion()) && inTab(t, tab)); }
 const tabPoiTypes = () => POI_TYPES.filter(t => tab === 'nature' ? NATURE_POI.has(t.id) : !NATURE_POI.has(t.id));
 const poiInTab = (p) => tab === 'nature' ? !isStructPoi(p) : isStructPoi(p);
-// the rail shows names beside the icons; «compact» folds it back to icons for those who know the tools
-let railCompact = false; try { railCompact = localStorage.getItem('kartograf.rail') === 'compact'; } catch {}
-function renderRail(){
-  const rail = $('rail'); rail.innerHTML = ''; let g = null;
-  rail.setAttribute('aria-label', tab === 'nature' ? 'Инструменты: природа' : 'Инструменты: структуры');
-  rail.classList.toggle('compact', railCompact); rail.parentElement.classList.toggle('compact', railCompact);
-  for (const t of availTools()) {
-    if (t.group !== g) { g = t.group; const h = document.createElement('div'); h.className = 'railcap'; h.textContent = TOOL_GROUPS[g]; rail.appendChild(h); }
-    const b = document.createElement('button'); b.className = 'tool'; b.id = 'tool-' + t.id; b.title = t.desc; b.setAttribute('aria-label', t.name);
-    b.setAttribute('aria-pressed', String(tool === t.id)); b.innerHTML = ICONS[t.id] + `<span class="n">${t.short || t.name}</span><span class="k">${t.key}</span>`; b.onclick = () => setTool(t.id);
-    rail.appendChild(b);
-  }
-  const tg = document.createElement('button'); tg.className = 'railtoggle'; tg.id = 'railToggle'; tg.textContent = railCompact ? '»' : '«';
-  tg.title = railCompact ? 'Показать названия инструментов' : 'Свернуть панель до значков'; tg.setAttribute('aria-label', tg.title);
-  tg.onclick = () => { railCompact = !railCompact; try { localStorage.setItem('kartograf.rail', railCompact ? 'compact' : 'wide'); } catch {} renderRail(); needsDraw = true; };
-  rail.appendChild(tg);
-}
 function setTab(tb, keepTool){
   if (tb === tab) return;
   if (draft) finishDraft();
@@ -112,6 +95,7 @@ function setTab(tb, keepTool){
 function setTool(id){
   if (draft && id !== tool) finishDraft();
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
+  if (space==='scene'&&v3.edit&&!BRUSH_TOOLS.includes(id))return;
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
   if (!inTab(t, tab)) { tool = id; setTab(t.tab, true); }
   tool = id; if (t.tab) lastTool[t.tab] = id; else if (id === 'poi') lastTool[tab] = id;

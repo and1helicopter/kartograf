@@ -11,9 +11,10 @@ async function buildGLB(G, texSize){
   }
   const idx = new Uint32Array((G - 1) * (G - 1) * 6); let o = 0;
   for (let y = 0; y < G - 1; y++) for (let x = 0; x < G - 1; x++) { const a = y * G + x, b = a + 1, c = a + G, d = c + 1; idx[o++] = a; idx[o++] = c; idx[o++] = b; idx[o++] = b; idx[o++] = c; idx[o++] = d; }
-  const texCanvas = document.createElement('canvas'); texCanvas.width = texCanvas.height = texSize; { const g = texCanvas.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(makeNaturalCanvas(), 0, 0, texSize, texSize); }
+  const texCanvas = document.createElement('canvas'); texCanvas.width = texCanvas.height = texSize; { const g = texCanvas.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(makeNaturalCanvas(), 0, 0, texSize, texSize); if(hasPortals()){g.globalCompositeOperation='destination-out';portalMask(g,texSize)} }
   const png = new Uint8Array(await (await new Promise(res => texCanvas.toBlob(res, 'image/png'))).arrayBuffer());
   const parts = [pos, nor, uv, idx].map(a => new Uint8Array(a.buffer)); parts.push(png);
+  const addCaves=prepareCaveMeshes(parts,W);
   const views = []; let off = 0; const pad4 = (n) => (n + 3) & ~3;
   for (const p of parts) { views.push({byteOffset: off, byteLength: p.length}); off = pad4(off + p.length); }
   const bin = new Uint8Array(off); parts.forEach((p, k) => bin.set(p, views[k].byteOffset));
@@ -36,6 +37,7 @@ async function buildGLB(G, texSize){
     ],
     buffers: [{byteLength: bin.length}],
   };
+  addCaves(gltf,views);
   let json = enc.encode(JSON.stringify(gltf)); const jpad = pad4(json.length); if (jpad !== json.length) { const j = new Uint8Array(jpad).fill(0x20); j.set(json); json = j; }
   const total = 12 + 8 + json.length + 8 + bin.length; const out = new Uint8Array(total); const dv = new DataView(out.buffer);
   dv.setUint32(0, 0x46546C67, true); dv.setUint32(4, 2, true); dv.setUint32(8, total, true);
@@ -46,11 +48,6 @@ async function buildGLB(G, texSize){
 $('undoBtn').onclick = undo; $('redoBtn').onclick = redo;
 $('zIn').onclick = () => centerZoom(1.25); $('zOut').onclick = () => centerZoom(0.8); $('zFit').onclick = fit;
 $('zRef').onclick = () => { refOn = !refOn; syncRefBtn(); needsDraw = true; };
-function showBanner(text){ $('bannerText').textContent = text; $('bannerActs').hidden = true; $('banner').hidden = false; }
-// the first run: the example is on the screen, and the banner offers the ways to start one's own map
-function showWelcome(){ showBanner('Это пример острова: можно рисовать прямо на нём. Слева инструменты, справа их настройки. Или начните своё:'); $('bannerActs').hidden = false; }
-$('wNew').onclick = () => { $('bannerClose').click(); $('newBtn').click(); };
-$('wSketch').onclick = () => { $('bannerClose').click(); $('newBtn').click(); document.querySelector('#tplOpts [data-tpl="sketch"]').click(); };
-$('wGuide').onclick = () => openGuide('start');
+function showBanner(text){ $('bannerText').textContent = text; $('banner').hidden = false; }
 $('bannerClose').onclick = () => { $('banner').hidden = true; try { localStorage.setItem('kartograf-banner', '1'); } catch {} };
 
