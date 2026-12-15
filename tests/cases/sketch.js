@@ -48,7 +48,10 @@ const { chromium } = require('playwright');
   await page.screenshot({path: dir + '/sk_3_model.png'});
   await page.click('#vRelief'); await page.waitForTimeout(600); await page.locator('#stage').screenshot({path: dir + '/sk_4_relief.png'}); await page.click('#vMap');
   await page.click('#v3d'); await page.waitForFunction(() => document.getElementById('load3d').hidden, null, {timeout: 300000}); await K(() => { document.getElementById('panel3d').hidden = true; });
-  await K(() => window.__kartograf.orbit({r: 780, theta: 0.55, phi: 0.95})); await page.waitForTimeout(2500); await page.locator('#stage').screenshot({path: dir + '/sk_5_3d.png'}); await page.click('#vMap');
+  await K(() => window.__kartograf.orbit({r: 780, theta: 0.55, phi: 0.95}));
+  await page.waitForTimeout(2500);
+  await page.locator('#stage').screenshot({path: dir + '/sk_5_3d.png'});
+  await page.click('#v2d');
   // back to the sketch and Ctrl+Z of the build
   await page.click('#skBack'); await page.waitForTimeout(300); out.back = await K(() => ({stage: window.__kartograf.sketch().stage, tab: window.__kartograf.state().tab}));
   await page.screenshot({path: dir + '/sk_6_back.png'});

@@ -50,15 +50,67 @@ $('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.targ
 $('latN').onchange = (e) => { if (isRegion()) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 $('latS').onchange = (e) => { if (isRegion()) return; meta.latS = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 
-function setView(v){
-  if (inSketch() && v !== 'map') { toast('Сначала постройте модель — шаг 3'); return; }
-  const was = view; view = v;
-  ['vMap','vRelief','vHeight','vBiome','v3d'].forEach(id => $(id).setAttribute('aria-pressed', 'false'));
-  $({map:'vMap', relief:'vRelief', height:'vHeight', biome:'vBiome', '3d':'v3d'}[v]).setAttribute('aria-pressed', 'true');
-  if (v === 'height') updHRange();
+// 2D display modes and the ids of their buttons in the on-map switcher (#viewModes)
+const MODE2D_BUTTONS = {map: 'vMap', relief: 'vRelief', height: 'vHeight', biome: 'vBiome'};
+const MODE2D_KEY = 'kartograf.mode2d';
+
+function isMode2d(value) {
+  return Object.hasOwn(MODE2D_BUTTONS, value);
+}
+
+function storedMode2d() {
+  let stored = null;
+  try {
+    stored = localStorage.getItem(MODE2D_KEY);
+  } catch {
+    // storage is optional: without it the page starts in the normal mode
+  }
+  return isMode2d(stored) ? stored : 'map';
+}
+
+// The last 2D mode: the 2D view button returns to it after 3D; it survives a reload.
+let mode2d = storedMode2d();
+view = mode2d;
+
+function rememberMode2d(mode) {
+  mode2d = mode;
+  // sketch forces the normal mode for a while; it must not replace the user's choice
+  if (inSketch()) return;
+  try {
+    localStorage.setItem(MODE2D_KEY, mode);
+  } catch {
+    // storage is optional: the mode is then remembered until the page closes
+  }
+}
+
+function syncViewButtons() {
+  const is3d = view === '3d';
+  $('v2d').setAttribute('aria-pressed', String(!is3d));
+  $('v3d').setAttribute('aria-pressed', String(is3d));
+  for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
+    $(id).setAttribute('aria-pressed', String(mode === mode2d));
+  }
+}
+
+// Switches the view to a 2D mode (map | relief | height | biome) or '3d'; ignores other values.
+function setView(nextView) {
+  const is3d = nextView === '3d';
+  if (!is3d && !isMode2d(nextView)) return;
+  if (inSketch() && nextView !== 'map') {
+    toast('Сначала постройте модель — шаг 3');
+    return;
+  }
+  const previousView = view;
+  view = nextView;
+  if (!is3d) rememberMode2d(nextView);
+  syncViewButtons();
+  if (nextView === 'height') updHRange();
   syncMapOpts();
-  if (v === '3d') { if (was !== '3d') enter3D(); return; }
-  if (was === '3d') exit3D();
+  if (is3d) {
+    if (previousView !== '3d') enter3D();
+    return;
+  }
+  if (previousView === '3d') exit3D();
   markDirty(0, 0, N, N);
 }
 function syncMapOpts(){
@@ -81,5 +133,13 @@ $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw
 $('dpOn').onchange = (e) => { CT.detail = e.target.checked; saveCT(); DP.img = null; needsDraw = true; };
 $('flatOn').onchange = (e) => { CT.flat = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
 $('hMode').onchange = (e) => { CT.hmode = e.target.value; saveCT(); markDirty(0, 0, N, N); drawHLegend(); };
-$('vMap').onclick = () => setView('map'); $('vRelief').onclick = () => setView('relief'); $('vHeight').onclick = () => setView('height'); $('vBiome').onclick = () => setView('biome'); $('v3d').onclick = () => setView('3d');
+$('v2d').onclick = () => {
+  // in 2D the view already shows the remembered mode
+  if (view === '3d') setView(mode2d);
+};
+$('v3d').onclick = () => setView('3d');
+for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
+  $(id).onclick = () => setView(mode);
+}
+syncViewButtons();
 

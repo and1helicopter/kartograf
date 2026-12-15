@@ -31,7 +31,7 @@ function renderProps(){
 }
 function itemPts(pr){ return pr.kind === 'poi' ? [[pr.item.x, pr.item.y]] : pr.item.pts; }
 function focusItems(items){
-  if (view === '3d') setView('map');
+  if (view === '3d') setView(mode2d);
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const pr of items) for (const [x, y] of itemPts(pr)) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
   const r = cv.getBoundingClientRect(), pad = Math.max(12, (c - a + d - b) * 0.15);
   const z = clamp(Math.min(r.width / (c - a + pad * 2), r.height / (d - b + pad * 2)), 0.1, 60);

@@ -16,7 +16,7 @@ ru: [
 <p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка возле названия карты; файл проекта — «Сохранить проект» или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`],
 ['screen', 'Экран, навигация, отмена', `
 <ul>
-<li><b>Верхняя полоса</b> — название карты, вид карты (Карта, Рельеф, Высоты, Биомы, 3D), отмена и повтор, «Новая карта», «Открыть», «Сохранить проект», «Экспорт», а также ⚙ настройки и ? этот гайд.</li>
+<li><b>Верхняя полоса</b> — название карты, вид карты (Карта или 3D), отмена и повтор, «Новая карта», «Открыть», «Сохранить проект», «Экспорт», а также ⚙ настройки и ? этот гайд.</li>
 <li><b>Слева</b> — инструменты текущей вкладки, собранные в группы: «Форма», «Отделка», «Обрывы и каньоны», «Вода», «Биомы и зоны», «Объекты». Буква справа от названия — горячая клавиша, подсказка при наведении говорит, что инструмент делает. Кнопка « внизу сворачивает панель до значков.</li>
 <li><b>Справа</b> — вкладки «Природа» и «Структуры», настройки выбранного инструмента, «Под курсором» (высота, уклон, биом, река, климат точки), параметры мира и список регионов. В настройках инструмента на виду главное; остальное — под «Тонкая настройка», длинное пояснение раскрывает «Подробнее».</li>
 <li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу) показывают ход в середине карты. «Остановить» прерывает их, и карта остаётся как была.</li>
@@ -86,7 +86,9 @@ ru: [
 <p>Регион — детальная карта участка мира, 1–2 м на пиксель. Инструмент <b>Регион</b> (M): протяните квадрат по карте мира, задайте сетку и детализацию — откроется участок с перенесёнными рельефом, биомами, реками и объектами. Здесь удобно рисовать обрывы, террасы и кварталы. «← Мир» возвращает к карте мира. В регион переносятся также обрывы, каньоны и участки. Регион — отдельная копия: более поздние правки мира в него не попадают. Из региона можно сразу открыть другой, а удалённый регион возвращает кнопка «Вернуть» в списке. Список регионов — справа внизу. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.</p>`],
 ['views', 'Виды карты и подсказки', `
 <ul>
-<li><b>Карта</b> — высоты цветом и тени со стилем; <b>Рельеф</b> — природные цвета стиля; <b>Высоты</b> — шкала высот (пояса, плавная или серая, как в экспорте); <b>Биомы</b> — где какой биом; <b>3D</b> — объёмный вид: левая кнопка вращает, правая сдвигает, колёсико приближает.</li>
+<li>Вверху два вида: <b>Карта</b> — плоская карта сверху, и <b>3D</b> — объёмный вид: левая кнопка вращает, правая сдвигает, колёсико приближает.</li>
+<li>Режим плоской карты выбирается на самой карте, в панели справа вверху: <b>Обычный</b> — высоты цветом и тени со стилем; <b>Рельеф</b> — природные цвета стиля; <b>Высоты</b> — шкала высот (пояса, плавная или серая, как в экспорте); <b>Биомы</b> — где какой биом.</li>
+<li>Выбранный режим запоминается: после 3D кнопка «Карта» возвращает к нему, и он же открывается при следующем запуске. В эскизе доступен только режим «Обычный».</li>
 <li><b>Горизонтали</b> с шагом от 5 до 500 м и подписями; <b>Детально</b> — при сильном приближении показывает мелкий рельеф и эрозию, как в экспорте тайлами.</li>
 <li><b>Ровные места</b> — зелёным уклон до 6° (сёла, поля, города), жёлтым 6–12° (строить на террасах).</li>
 </ul>`],
@@ -168,7 +170,7 @@ en: [
 <p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark beside the map name says so; for a project file use «Save project» or <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`],
 ['screen', 'Screen, navigation, undo', `
 <ul>
-<li><b>Top strip</b> — the map name, map view (Map, Relief, Heights, Biomes, 3D), undo and redo, «New map», «Open», «Save project», «Export», plus ⚙ settings and ? this guide.</li>
+<li><b>Top strip</b> — the map name, map view (Map or 3D), undo and redo, «New map», «Open», «Save project», «Export», plus ⚙ settings and ? this guide.</li>
 <li><b>Left</b> — the tools of the current tab in groups: «Shape», «Finish», «Cliffs and canyons», «Water», «Biomes and zones», «Objects». The letter to the right of a name is its hotkey, and the tooltip says what the tool does. The « button at the bottom folds the panel to icons.</li>
 <li><b>Right</b> — the «Nature» and «Structures» tabs, the settings of the selected tool, «Under the cursor» (height, slope, biome, river, climate of the point), world parameters and the list of regions. The tool settings show the main controls; the rest is under «Fine settings», and «Show more» opens a long explanation.</li>
 <li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch) show their progress in the middle of the map. «Stop» breaks them off, and the map stays as it was.</li>
@@ -238,7 +240,9 @@ en: [
 <p>A region is a detailed map of a part of the world, 1–2 m per pixel. The <b>Region</b> tool (M): drag a square on the world map, set the grid and the detail — an area opens with the relief, biomes, rivers and objects carried over. It is the place for cliffs, terraces and town quarters. «← World» goes back to the world map. Cliffs, canyons and plots are carried into a region too. A region is a separate copy: later edits to the world do not reach it. One region can be opened straight from another, and «Bring back» in the list restores a deleted region. The list of regions is at the bottom right. Good sizes: 1–4 km for a town with its surroundings, 5–10 km for a valley.</p>`],
 ['views', 'Map views and map aids', `
 <ul>
-<li><b>Map</b> — heights in colour with shading in the style; <b>Relief</b> — the style's natural colours; <b>Heights</b> — a height scale (bands, smooth or grey as in the export); <b>Biomes</b> — where each biome is; <b>3D</b> — a 3D view: the left button rotates, the right one pans, the wheel zooms.</li>
+<li>The top strip has two views: <b>Map</b> — the flat map from above, and <b>3D</b> — a 3D view: the left button rotates, the right one pans, the wheel zooms.</li>
+<li>The mode of the flat map is chosen on the map itself, in the panel at the top right: <b>Normal</b> — heights in colour with shading in the style; <b>Relief</b> — the style's natural colours; <b>Heights</b> — a height scale (bands, smooth or grey as in the export); <b>Biomes</b> — where each biome is.</li>
+<li>The chosen mode is remembered: after 3D the «Map» button brings it back, and it opens again on the next start. In a sketch only the «Normal» mode is available.</li>
 <li><b>Contours</b> with an interval from 5 to 500 m and labels; <b>Detailed</b> — when zoomed in close, shows the fine relief and erosion as in the tiled export.</li>
 <li><b>Flat ground</b> — green for slopes up to 6° (villages, fields, towns), yellow for 6–12° (build on terraces).</li>
 </ul>`],

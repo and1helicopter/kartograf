@@ -46,7 +46,8 @@ function syncSketchUI(){
   if (sk && tab !== 'sketch') { tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
   else if (!sk && tab === 'sketch') { tab = 'nature'; tool = lastTool.nature; $('tabNature').setAttribute('aria-selected', 'true'); $('tabStruct').setAttribute('aria-selected', 'false'); }
   if (sk) $('skSteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.step === sketch.stage ? 'step' : 'false'));
-  ['vRelief', 'vHeight', 'vBiome', 'v3d'].forEach(id => { const el = $(id); if (el) el.disabled = sk; });
+  // the 2D mode buttons are hidden with #mapOpts in sketch; only 3D needs disabling
+  $('v3d').disabled = sk;
   if (typeof syncMapOpts === 'function') syncMapOpts();
   cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
   renderRail(); renderToolBody(); renderProps(); updUndo(); needsDraw = true;

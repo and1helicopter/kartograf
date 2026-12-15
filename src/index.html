@@ -20,10 +20,7 @@
       <span class="savestate" id="saveState" hidden aria-live="polite"></span>
     </div>
     <div class="seg" role="group" aria-label="Вид карты">
-      <button id="vMap" aria-pressed="true" title="Обычный вид: цвета местности с тенями рельефа">Карта</button>
-      <button id="vRelief" aria-pressed="false" title="Только форма земли: тени и склоны без цвета биомов">Рельеф</button>
-      <button id="vHeight" aria-pressed="false" title="Окраска по высоте со шкалой">Высоты</button>
-      <button id="vBiome" aria-pressed="false" title="Только природные зоны: где какой биом">Биомы</button>
+      <button id="v2d" aria-pressed="true" title="Плоская карта сверху. Режим — Обычный, Рельеф, Высоты или Биомы — выбирается на самой карте">Карта</button>
       <button id="v3d" aria-pressed="false" title="Объёмный вид: карту можно вращать и рассматривать вблизи">3D</button>
     </div>
     <div class="grow"></div>
@@ -72,6 +69,14 @@
         <span class="chip wide" id="hudHint">Колёсико — масштаб, пробел + мышь — сдвиг</span>
       </div>
       <div class="mapopts" id="mapOpts">
+        <div class="mo-row">
+          <div class="seg small" id="viewModes" role="group" aria-label="Режим карты">
+            <button id="vMap" aria-pressed="true" title="Обычный вид: цвета местности с тенями рельефа">Обычный</button>
+            <button id="vRelief" aria-pressed="false" title="Только форма земли: тени и склоны без цвета биомов">Рельеф</button>
+            <button id="vHeight" aria-pressed="false" title="Окраска по высоте со шкалой">Высоты</button>
+            <button id="vBiome" aria-pressed="false" title="Только природные зоны: где какой биом">Биомы</button>
+          </div>
+        </div>
         <div class="mo-row">
         <label class="check" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
         <select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select>
