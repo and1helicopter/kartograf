@@ -4,8 +4,9 @@ const undoStack = [],
 // the history of a document that is not open: the world and every region keep their own, and a dropped document takes its history with it
 const undoKeep = new WeakMap();
 // Sketch strokes have their own undo stack. World edits must never rewind a newer sketch.
-function snapshot() {
+function snapshot(withStyle = false) {
   return {
+    style: withStyle ? styleDocOf(STYLE) : undefined,
     elev: elev.slice(),
     biome: biome.slice(),
     v: JSON.stringify({
@@ -45,6 +46,7 @@ function restore(s) {
   rebuildLakes();
   vegZones = v.vegZones || [];
   vegBiome = v.vegBiome || {};
+  if (s.style) applyStyle(s.style);
   saveActive();
   selectedPoi = -1;
   markDirty(0, 0, N, N);
@@ -55,8 +57,8 @@ function restore(s) {
   if (view === '3d') build3D(true);
   scheduleSave();
 }
-function pushUndo() {
-  undoStack.push(snapshot());
+function pushUndo(withStyle = false) {
+  undoStack.push(snapshot(withStyle));
   const cap = N > 2048 ? 3 : N > 1024 ? 5 : N > 512 ? 12 : 30;
   while (undoStack.length > cap) undoStack.shift();
   redoStack.length = 0;
@@ -68,7 +70,7 @@ function undo() {
     return;
   }
   if (!undoStack.length) return;
-  redoStack.push(snapshot());
+  redoStack.push(snapshot(!!undoStack.at(-1).style));
   restore(undoStack.pop());
   updUndo();
 }
@@ -78,7 +80,7 @@ function redo() {
     return;
   }
   if (!redoStack.length) return;
-  undoStack.push(snapshot());
+  undoStack.push(snapshot(!!redoStack.at(-1).style));
   restore(redoStack.pop());
   updUndo();
 }

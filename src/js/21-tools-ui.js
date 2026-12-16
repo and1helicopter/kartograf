@@ -6,9 +6,13 @@ const ICONS = {
   smooth:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 15c3-4 5 2 9-2s6 2 9-1"/><path d="M3 19h18"/></svg>',
   rough:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 16l2-3 2 2 2-5 2 4 2-3 2 3 2-4 2 3 2-2"/><path d="M3 20h18"/></svg>',
   terrace:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 20h4v-4h4v-4h4V8h4V4"/><path d="M3 20h18"/></svg>',
+  materials:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 7 12 2 22 7 12 12zM2 12l10 5 10-5M2 17l10 5 10-5"/></svg>',
   biome:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l5 7h-3l4 6H6l4-6H7z"/><path d="M12 16v5"/></svg>',
   cliff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 9c4-2 8 1 12-1s5-1 6-1"/><path d="M5 9v4M8 9v4M11 9v4M14 8v4M17 8v4"/><path d="M3 19h18"/></svg>',
+  town:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 20V9l5-4 5 4v11H3m10 0h8V5h-2v2h-4V5h-2v4M7 20v-6h2v6m7-8h2m-2 4h2"/></svg>',
   plot:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 7l7-3 9 4-2 11-12 1z" stroke-dasharray="3 2"/><path d="M9 14h6M12 11v6"/></svg>',
+  runoff:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 3v4l8 7v7m0-7 7-7V3m-7 10V3m7 4h4M4 7H1"/></svg>',
+  falls:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 4h9q7 0 7 7v5M2 8h6q6 0 6 5v4M2 12h5q3 0 3 5m-6 3q2-3 5 0 2-3 5 0 2-3 6 0"/></svg>',
   river:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 3c4 3-2 6 2 9s-2 6 2 9"/><path d="M12 3c4 3-2 6 2 9s-2 6 2 9"/></svg>',
   road:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 3L4 21M16 3l4 18"/><path d="M12 4v3M12 10v3M12 16v3"/></svg>',
   poi:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 21s-6-6-6-11a6 6 0 0112 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/></svg>',
@@ -32,11 +36,15 @@ const TOOLS = [
   {id:'terrace', name:'Террасы', key:'T', group:'finish', tab:'nature', desc:'Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы.'},
   {id:'cliff', name:'Обрыв', key:'C', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё встаёт обрыв заданной высоты.'},
   {id:'canyon', name:'Каньон', key:'K', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё прорезается каньон со стенами и дном.'},
+  {id:'runoff', name:'Сток', key:'Q', group:'water', tab:'nature', desc:'Укажите исток на карте для одной реки или рассчитайте всю сеть по водосборам.'},
+  {id:'falls', name:'Водопад', key:'L', group:'water', tab:'nature', desc:'Щелчок на крутом спуске реки добавляет или убирает водопад.'},
   {id:'river', name:'Река', key:'V', group:'water', tab:'nature', desc:'Рисуете русло; река врезается в рельеф. К ней можно добавить притоки и дельту.'},
   {id:'lake', name:'Озеро', key:'N', group:'water', tab:'nature', desc:'Обводите участок — он становится озером на высоте своей самой низкой точки, с пологими берегами.'},
+  {id:'materials', name:'Материалы', key:'', group:'cover', tab:'nature', desc:'Выберите стиль мира. Образцы показывают цвет и рельеф текстур для движка.'},
   {id:'biome', name:'Биом', key:'G', group:'cover', tab:'nature', desc:'Красит природную зону: лес, степь, пустыню. От неё зависят цвет карты и растительность.'},
   {id:'veg', name:'Растительность', key:'A', group:'cover', tab:'nature', desc:'Задаёт, сколько растёт деревьев, травы и кустов: в обведённой зоне или по всему биому.'},
   {id:'zone', name:'Зона', key:'Z', group:'cover', tab:'nature', desc:'Обводите область с названием: климатический пояс или граница игрового района. Рельеф не меняется.'},
+  {id:'town', name:'Поселение', key:'I', group:'build', tab:'struct', desc:'Щёлкните по суше, участку или значку города. Выберите готовое поселение, чтобы изменить его план.'},
   {id:'plot', name:'Участок', key:'P', group:'build', tab:'struct', desc:'Обводите площадку под постройки: квартал, поле, порт. Может выровнять землю под собой.'},
   {id:'road', name:'Дорога', key:'D', group:'build', tab:'struct', desc:'Рисуете дорогу; полотно может врезаться в склон.'},
   {id:'poi', name:'Объект', key:'O', group:'place', desc:'Ставит на карту отдельное место. Щелчок ставит, щелчок по готовому выбирает, перетаскивание двигает.'},
@@ -243,7 +251,19 @@ function renderToolBody(){
     parts.push(`<p class="hint">Биом задаёт климат для генерации рельефа и маску растительности. «Авто» стирает нарисованный биом. «Переход» — ширина полосы, где один биом перетекает в другой (на карте и в масках для движка); «авто» — около ${fmtLen(clamp(350 / mpp, 2.5, 40) * mpp)}. Резкая граница — меньше пикселя (${fmtLen(mpp)}).</p>`);
     binds.push(() => body.querySelectorAll('[data-bio]').forEach(b => b.onclick = () => { brush.biome = +b.dataset.bio; renderToolBody(); }));
   }
+  if(tool==='materials') materialPanel(parts,binds,add,esc);
+  if (tool === 'town') townPanel(parts,binds,add,esc);
   if (tool === 'plot') {
+    if(plots.length) {
+      parts.push('<button class="btn" id="townFromPlot">Застроить последний участок</button>');
+      binds.push(
+        () =>
+          ($('townFromPlot').onclick = () => {
+            setTool('town');
+            buildTown({plot: plots.at(-1)});
+          }),
+      );
+    }
     parts.push('<div class="swatches" role="group" aria-label="Тип участка">' + PLOT_TYPES.map((p, k) =>
       `<button class="sw" data-plot="${k}" aria-pressed="${k === brush.plotType}"><i style="background:${p.color}"></i><span>${p.name}</span></button>`).join('') + '</div>');
     parts.push(`<label class="check"><input type="checkbox" id="pFlat" ${brush.flatten ? 'checked' : ''}> Выровнять рельеф под участком</label>`);
@@ -281,15 +301,34 @@ function renderToolBody(){
     });
   }
   if (tool === 'lake') {
+    parts.push('<label class="check"><input type="checkbox" id="fillBasin"> Заполнить впадину щелчком</label>');
+    binds.push(
+      () =>
+        ($('fillBasin').onchange = (e) => {
+          if (draft) draft = null;
+          hydro.basin = e.target.checked;
+          needsDraw = true;
+          renderToolBody();
+        }),
+    );
+    if(hydro.basin){
+      parts.push('<p class="hint">Щёлкните внутри замкнутой низины. Уровень воды ограничен высотой перелива и заданной глубиной. Рельеф сохранится.</p>');
+      binds.push(()=>$('fillBasin').checked=true);
+    }
     add(sliderRow('Глубина', 'lkDepth', 1, 300, 1, brush.lakeDepth, v => v + ' м', v => { brush.lakeDepth = v; brush.ldUser = true; }));
+    if(!hydro.basin){
     fold(tool, 'Тонкая настройка');
     add(sliderRow('Крутизна берегов', 'lkBank', 10, 60, 1, brush.lakeBank, v => v + '°', v => brush.lakeBank = v));
     parts.push(`<label class="check"><input type="checkbox" id="lkFlood" ${brush.lakeFlood ? 'checked' : ''}> Не менять рельеф: залить только низину</label>`);
     unfold();
     parts.push('<p class="hint">Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. С галочкой «Не менять рельеф» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.</p>');
+    }
     if (lakes.length) parts.push('<div class="zlist">' + lakes.map((l, k) => `<div class="row" data-hl="lake:${k}"><i class="dot" style="background:${LAKE_TYPE.color}"></i><input data-lname="${k}" value="${l.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название озера" class="w-grow"><input type="number" step="1" value="${+l.level.toFixed(1)}" data-llevel="${k}" title="Уровень воды, м" aria-label="Уровень воды, м" class="w-num"><button class="btn small" data-ldel="${k}">Удалить</button></div>`).join('') + '</div>');
     binds.push(() => {
-      $('lkFlood').onchange = (e) => { brush.lakeFlood = e.target.checked; };
+      if ($('lkFlood'))
+        $('lkFlood').onchange = (e) => {
+          brush.lakeFlood = e.target.checked;
+        };
       body.querySelectorAll('[data-lname]').forEach(el => el.oninput = () => { lakes[+el.dataset.lname].name = el.value; needsDraw = true; scheduleSave(); });
       // the level of a finished lake: the water follows at once; one undo step per edited field
       body.querySelectorAll('[data-llevel]').forEach(el => { let armed = true;
@@ -313,6 +352,7 @@ function renderToolBody(){
         const rect = squareRect([a, b], [c, d]); openRegionDialog(rect); $('regName').value = z.name.replace(/^Регион · /, ''); if (z.size_km >= 6) $('regSize').value = '2048'; updateRegPx(); });
     });
   }
+  if(tool==='runoff'||tool==='falls') waterPanel(parts,binds,add);
   if (tool === 'river') {
     add(sliderRow('Ширина', 'rW', 2, 400, 1, brush.riverW, v => v + ' м', v => brush.riverW = v));
     add(sliderRow('Извилистость', 'rMe', 0, 1, 0.05, brush.riverMeander, v => v < 0.05 ? 'как нарисовано' : v < 0.5 ? 'плавные изгибы' : 'меандры', v => brush.riverMeander = v));
@@ -325,7 +365,7 @@ function renderToolBody(){
     parts.push(`<div class="row wrap"><button class="btn small" id="rDelta" ${rivers.length ? '' : 'disabled'}>Дельта у последней реки</button></div>`);
     unfold();
     parts.push('<p class="hint">Ставьте точки щелчками или ведите мышью — линия сама сглаживается в плавные повороты. Начните или закончите у существующей реки (появится кружок) — получится развилка: приток, если новая река течёт в неё, или рукав, если вытекает; направление определяется по высоте, рисовать можно с любого конца. Так строится целая сеть: главная река, притоки, притоки притоков. «Дельта» — у устья в море или озере река намоет веер низкой земли и ветвится на протоки, которые снова делятся, до заданного числа устьев; «Веер» — насколько дельта выдвинется в воду. Дельту можно добавить и к уже нарисованной реке кнопкой «Дельта у последней реки». Двойной щелчок или Enter — закончить, Esc — отменить, Ctrl+Z — убрать последнюю реку.</p>');
-    objList('river', rivers, (rv, k) => `${rv.name ? esc(rv.name) : `Река ${k + 1}`} · ${RIVER_KINDS[rv.kind] || 'река'} · ${fmtLen(rv.width)}`);
+    riverList(parts, binds, esc);
     binds.push(() => { $('rCarve').onchange = (e) => brush.carve = e.target.checked; $('rAuto').onchange = (e) => brush.riverAutoW = e.target.checked; $('rKind').onchange = (e) => brush.riverKind = e.target.value;
       $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) undo(); else { scheduleSave(); renderToolBody(); } }; });
   }
@@ -345,6 +385,16 @@ function renderToolBody(){
       parts.push(`<div class="field"><label for="poiName">Название</label><input id="poiName" value="${p.name.replace(/"/g, '&quot;')}" maxlength="60"></div>
         <div class="field"><label for="poiType">Тип</label><select id="poiType">${tabPoiTypes().map(t => `<option value="${t.id}" ${t.id === p.type ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
 `);
+      if (townMarker(p)) {
+        parts.push('<button class="btn" id="townFromPoi">План поселения</button>');
+        binds.push(
+          () =>
+            ($('townFromPoi').onclick = () => {
+              setTool('town');
+              townClick(p.x, p.y);
+            }),
+        );
+      }
       const pd = POI_DEFAULTS[p.type]; let armed = true;
       const changed = () => { if (armed) { pushUndo(); armed = false; } needsDraw = true; scheduleSave(); if (view === '3d' && T3) placePois3D(); };
       const deg = (v) => v + '°';

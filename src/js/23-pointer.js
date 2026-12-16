@@ -32,11 +32,26 @@ cv.addEventListener('pointerdown', (e) => {
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
     if (tool !== 'biome') stroke.timer = setInterval(() => { if (!stroke || stroke.tool !== tool) return; dab(stroke.cur[0], stroke.cur[1], stroke.sign, tool === 'erode' ? 0.5 : 0.35); }, 60);
     return; }
+  if (tool === 'lake' && hydro.basin) {
+    if (e.button === 0) fillBasin(mx, my);
+    return;
+  }
   if (LINE_TOOLS.includes(tool)) {
     if (e.button === 2) { finishDraft(); return; }
     if (!draft) draft = {kind: tool, pts: []};
     if ((draft.kind === 'plot' || draft.kind === 'zone' || draft.kind === 'lake' || draft.kind === 'veg') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
     draft.pts.push([mx, my]); draft.dragging = true; needsDraw = true; return;
+  }
+  if (tool === 'runoff' || tool === 'falls') {
+    if (e.button === 0) {
+      if (tool === 'runoff') traceSpring(mx, my);
+      else toggleFall(mx, my);
+    }
+    return;
+  }
+  if (tool === 'town') {
+    if (e.button === 0) townClick(mx, my);
+    return;
   }
   if (tool === 'region') {
     const k = hitRegion(mx, my);
@@ -65,7 +80,11 @@ cv.addEventListener('pointerdown', (e) => {
     } else {
       if (!showStruct) { toast('Структуры скрыты — включите «Показывать структуры на карте»'); return; }
       if ((k = hitLine(roads, mx, my)) >= 0) { pushUndo(); roads.splice(k, 1); }
-      else if ((k = hitTown(mx, my)) >= 0) { pushUndo(); towns.splice(k, 1); if (view === '3d' && T3) placePois3D(); }
+      else if ($('townsOn').checked && (k = hitTown(mx, my)) >= 0) {
+        pushUndo();
+        towns.splice(k, 1);
+        if (view === '3d' && T3) placePois3D();
+      }
       else if ((k = hitPlot(mx, my)) >= 0) { pushUndo(); plots.splice(k, 1); }
       else return;
     }
@@ -119,7 +138,16 @@ cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
 cv.addEventListener('dblclick', () => { if (draft) finishDraft(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
-function zoomAt(sx, sy, f){ camMoved = true; const nz = clamp(cam.zoom * f, 0.1, 60); const k = nz / cam.zoom; cam.x = sx - (sx - cam.x) * k; cam.y = sy - (sy - cam.y) * k; cam.zoom = nz; needsDraw = true; updateZoomHud(); }
+function zoomAt(sx, sy, f) {
+  camMoved = true;
+  const nz = clamp(cam.zoom * f, 0.1, maxMapZoom());
+  const k = nz / cam.zoom;
+  cam.x = sx - (sx - cam.x) * k;
+  cam.y = sy - (sy - cam.y) * k;
+  cam.zoom = nz;
+  needsDraw = true;
+  updateZoomHud();
+}
 function centerZoom(f){ const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); }
 function updateReadout(mx, my){
   const x = Math.floor(mx), y = Math.floor(my);
@@ -130,7 +158,7 @@ function updateReadout(mx, my){
   const hl = elev[y * N + Math.max(0, x - 1)], hr = elev[y * N + Math.min(N - 1, x + 1)], hu = elev[Math.max(0, y - 1) * N + x], hd = elev[Math.min(N - 1, y + 1) * N + x];
   const s = Math.atan(Math.hypot((hr - hl) / (2 * mpp), (hd - hu) / (2 * mpp))) * 180 / Math.PI;
   $('roS').textContent = `${s.toFixed(0)}°${s > 35 ? ' · скала' : ''}`;
-  $('roB').textContent = elev[i] < 0 ? 'вода' : BIOMES[resolvedBiome(i)].name + (biome[i] ? '' : ' (авто)');
+  $('roB').textContent = elev[i] < 0 || (lakeLvl&&lakeLvl[i]>elev[i]) ? 'вода' : BIOMES[resolvedBiome(i)].name + (biome[i] ? '' : ' (авто)');
   const c = climateAt(i); $('roC').textContent = `${c[0].toFixed(1)}° · ${Math.round(c[2])} мм`;
   $('roR').textContent = riverInfoAt(mx, my, mpp);
 }

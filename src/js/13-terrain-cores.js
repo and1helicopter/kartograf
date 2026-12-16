@@ -126,7 +126,7 @@ function distanceField(mask, n){
   const out = new Float32Array(n * n); for (let i = 0; i < n * n; i++) out[i] = Math.sqrt(g[i]); return out;
 }
 // Priority-flood fill + steepest descent + flow accumulation (cells)
-function drainage(H, n){
+function drainage(H, n, fillOnly=false){
   const N2 = n * n; const Z = Float64Array.from(H); const seen = new Uint8Array(N2);
   const hk = new Float64Array(N2 + 1), hi = new Int32Array(N2 + 1); let hs = 0;
   const push = (k, i) => { let c = ++hs; while (c > 1) { const p = c >> 1; if (hk[p] <= k) break; hk[c] = hk[p]; hi[c] = hi[p]; c = p; } hk[c] = k; hi[c] = i; };
@@ -134,8 +134,23 @@ function drainage(H, n){
   for (let i = 0; i < N2; i++) { const x = i % n, y = (i / n) | 0; if (H[i] < 0 || x === 0 || y === 0 || x === n - 1 || y === n - 1) { seen[i] = 1; push(Z[i], i); } }
   const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1], DL = [1, 1, 1, 1, 1.4142, 1.4142, 1.4142, 1.4142];
   const order = new Int32Array(N2); let oc = 0;
-  while (hs) { const i = pop(); order[oc++] = i; const x = i % n, y = (i / n) | 0;
-    for (let k = 0; k < 8; k++) { const xx = x + DX[k], yy = y + DY[k]; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const j = yy * n + xx; if (seen[j]) continue; seen[j] = 1; if (Z[j] <= Z[i]) Z[j] = Z[i] + 1e-4 * DL[k]; push(Z[j], j); } }
+  while (hs) {
+    const i = pop();
+    order[oc++] = i;
+    const x = i % n,
+      y = (i / n) | 0;
+    for (let k = 0; k < 8; k++) {
+      const xx = x + DX[k],
+        yy = y + DY[k];
+      if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
+      const j = yy * n + xx;
+      if (seen[j]) continue;
+      seen[j] = 1;
+      if (Z[j] <= Z[i]) Z[j] = Z[i] + (fillOnly ? 0 : 1e-4 * DL[k]);
+      push(Z[j], j);
+    }
+  }
+  if (fillOnly) return Z;
   const rec = new Int32Array(N2).fill(-1);
   for (let i = 0; i < N2; i++) { if (H[i] < 0) continue; const x = i % n, y = (i / n) | 0; let best = 0, bj = -1;
     for (let k = 0; k < 8; k++) { const xx = x + DX[k], yy = y + DY[k]; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const j = yy * n + xx; const s = (Z[i] - Z[j]) / DL[k]; if (s > best) { best = s; bj = j; } }

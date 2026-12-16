@@ -120,7 +120,8 @@ namespace Kartograf.UnityImport
             public KExport ex; public KWorld w; public KImportOptions o; public Pipe pipe; public KStyle st;
             public int M, T, A; public float size, lo, range, mpp;
             public ushort[] H;
-            public Mask[] splat; public Mask rock, rivers, roads, plots;
+            public Mask[] splat; public Mask rock, rivers, roads, plots, wetness;
+            public KLine[] roadLines;
             public List<LayerDef> layers = new List<LayerDef>();
             public int[] biomeLayer;            // per export biome → layer index or -1
             public int[] biomeSplat, biomeCh;   // where each biome's weight is stored
@@ -206,7 +207,12 @@ namespace Kartograf.UnityImport
             }
             c.splat = new Mask[splatFiles.Count];
             for (int k = 0; k < splatFiles.Count; k++) c.splat[k] = c.ex.ReadMask(splatFiles[k]);
-            if (w.masks != null) { c.rock = c.ex.ReadMask(w.masks.rock); c.rivers = c.ex.ReadMask(w.masks.rivers); c.roads = c.ex.ReadMask(w.masks.roads); c.plots = c.ex.ReadMask(w.masks.plots); c.vegMask = c.ex.ReadMask(w.masks.vegetation); }
+            if (w.masks != null) { c.wetness = c.ex.ReadMask(w.masks.wetness); c.rock = c.ex.ReadMask(w.masks.rock); c.rivers = c.ex.ReadMask(w.masks.rivers); c.roads = c.ex.ReadMask(w.masks.roads); c.plots = c.ex.ReadMask(w.masks.plots); c.vegMask = c.ex.ReadMask(w.masks.vegetation); }
+            var roads = new List<KLine>(w.roads ?? new KLine[0]);
+            if (w.towns != null) foreach (var t in w.towns)
+                if (t.streets != null) foreach (var st in t.streets)
+                    if (!st.bridge && st.polyline != null) roads.Add(new KLine { width_m = st.width_m, points = st.polyline });
+            c.roadLines = roads.ToArray();
             c.vegZones = w.veg_zones ?? new KVegZone[0];
 
             // ---- which ground layers this map needs ----
@@ -381,7 +387,7 @@ namespace Kartograf.UnityImport
             var wgt = new float[L]; var biomes = c.w.biomes ?? new KBiome[0];
             float mppH = ts / (tr - 1), X0 = tx * ts, Z0 = tz * ts;
             float[,] riv = c.riverL >= 0 && c.w.rivers != null ? LineRaster(c.w.rivers, c, X0, Z0, ts, aRes, 0.6f, 1.2f) : null;
-            float[,] rd = c.roadL >= 0 && c.w.roads != null && c.w.roads.Length > 0 ? LineRaster(c.w.roads, c, X0, Z0, ts, aRes, 0.5f, 1.5f) : null;
+            float[,] rd = c.roadL >= 0 && c.roadLines.Length > 0 ? LineRaster(c.roadLines, c, X0, Z0, ts, aRes, 0.5f, 1.5f) : null;
             for (int z0 = 0; z0 < aRes; z0 += rows)
             {
                 int n = Math.Min(rows, aRes - z0); var map = new float[n, aRes, L];
@@ -404,6 +410,8 @@ namespace Kartograf.UnityImport
                             float rk = above > 0.5f ? Mathf.Clamp01((deg - 31f) / 14f) : 0; rk = rk * rk * (3 - 2 * rk);
                             Over(wgt, c.rockL, rk);
                         }
+                        if (c.wetness != null && c.riverL >= 0)
+                            Over(wgt, c.riverL, Mathf.InverseLerp(0.56f, 1f, c.MaskAt(c.wetness, fx, fy)) * 0.32f);
                         Over(wgt, c.riverL, riv != null ? riv[z0 + j, i] * 0.9f : c.MaskAt(c.rivers, fx, fy) * 0.9f);
                         Over(wgt, c.plotL, c.MaskAt(c.plots, fx, fy) > 0 ? 0.85f : 0);
                         Over(wgt, c.roadL, rd != null ? rd[z0 + j, i] : c.MaskAt(c.roads, fx, fy));
@@ -759,11 +767,14 @@ namespace Kartograf.UnityImport
                 : KAssets.Water("River", WaterColor(c, 0.2f, 0.08f), c.st.water.kind == "realistic" ? c.st.water.smooth : Mathf.Min(c.st.water.smooth, 0.6f), c.dir + "/Materials/River.mat");
             var group = new GameObject("Реки"); group.transform.SetParent(c.root.transform, false);
             var mb = new KAssets.MeshBuilder(1); int n = 0;
+            var foam = new KAssets.MeshBuilder(1);
+            int cascades = 0;
             foreach (var r in c.w.rivers)
             {
                 if (r.points == null || r.points.Length < 2) continue;
                 var pts = new List<Vector3>(); foreach (var q in r.points) pts.Add(new Vector3(q.x_m, 0, c.size - q.z_m));
-                if (c.Ground(pts[0].x, pts[0].z) < c.Ground(pts[pts.Count - 1].x, pts[pts.Count - 1].z)) pts.Reverse(); // walk from the source down to the mouth
+                bool reverse = c.Ground(pts[0].x, pts[0].z) < c.Ground(pts[pts.Count - 1].x, pts[pts.Count - 1].z);
+                if (reverse) pts.Reverse(); // walk from the source down to the mouth
                 float half = r.width_m * 0.5f + c.mpp * 0.8f, depth = Math.Min(6 + r.width_m / 12f, 3 + r.width_m / 6f);
                 float level = float.MaxValue; var L = new Vector3[pts.Count]; var R = new Vector3[pts.Count];
                 for (int k = 0; k < pts.Count; k++)
@@ -779,10 +790,31 @@ namespace Kartograf.UnityImport
                     R[k] = new Vector3(pts[k].x + side.x * half, level, pts[k].z + side.z * half);
                 }
                 for (int k = 0; k < pts.Count - 1; k++) mb.Quad(0, L[k], R[k], R[k + 1], L[k + 1], Vector3.up);
+                if (r.waterfalls != null) foreach (var fall in r.waterfalls)
+                {
+                    int k = reverse ? pts.Count - 2 - fall.segment : fall.segment;
+                    if (k < 0 || k >= pts.Count - 1 || L[k].y <= L[k + 1].y) continue;
+                    Vector3 left = L[k], right = R[k];
+                    for (int j = 1; j <= 10; j++)
+                    {
+                        float f = j / 10f;
+                        var a = Vector3.Lerp(L[k], L[k + 1], f);
+                        var b = Vector3.Lerp(R[k], R[k + 1], f);
+                        a.y = b.y = Mathf.Lerp(L[k].y, L[k + 1].y, f * f) + 0.08f;
+                        foam.Quad(0, left, right, b, a, Vector3.up);
+                        left = a; right = b;
+                    }
+                    cascades++;
+                }
                 n++;
             }
             if (n == 0) { Object.DestroyImmediate(group); return; }
             MeshObject(c, "Реки, вода", mb.Build("Kartograf_Rivers"), new[] { mat }, group.transform, false);
+            if (cascades > 0)
+            {
+                var spray = KAssets.Water("Kartograf_Foam", new Color(0.76f, 0.94f, 1f, 0.92f));
+                MeshObject(c, "Водопады", foam.Build("Kartograf_Waterfalls"), new[] { spray }, group.transform, false);
+            }
             c.log.Append(KL.T("Рек: ", "Rivers: ") + n + ". ");
         }
 
@@ -839,7 +871,7 @@ namespace Kartograf.UnityImport
             catch (Exception) { }
         }
 
-        // towns from Magna Urbis: buildings as prisms coloured by roof, walls and towers in stone
+        // Generated towns and Magna Urbis imports: buildings as prisms coloured by roof, walls and towers in stone
         static void Towns(Ctx c)
         {
             Material wallsM, roofFlat, roofTile, roofDome, roofThatch, stone;
@@ -875,6 +907,14 @@ namespace Kartograf.UnityImport
                     var poly = new List<Vector2>(); foreach (var q in b.polygon) poly.Add(new Vector2(q.x_m, c.size - q.z_m));
                     float h = b.height_m > 0 ? b.height_m : 3.2f * Math.Max(1, b.storeys) + 1.5f;
                     Prism(c, mb, poly, h, RoofSub(b.roof)); nb++;
+                }
+                if (t.streets != null) foreach (var street in t.streets)
+                {
+                    if (!street.bridge || street.polyline == null || street.polyline.Length < 2) continue;
+                    var p = street.polyline[0]; var q = street.polyline[1];
+                    var a = new Vector2(p.x_m, c.size - p.z_m); var b = new Vector2(q.x_m, c.size - q.z_m);
+                    var side = new Vector2(a.y - b.y, b.x - a.x).normalized * (street.width_m * 0.5f);
+                    Prism(c, mb, new List<Vector2> { a + side, b + side, b - side, a - side }, 2f, 1, true);
                 }
                 MeshObject(c, (t.name ?? "Город") + ", здания", mb.Build("Kartograf_Town"), new[] { wallsM, roofFlat, roofTile, roofDome, roofThatch }, g.transform, true);
                 if (t.walls != null && t.walls.Length > 0)
@@ -915,10 +955,16 @@ namespace Kartograf.UnityImport
             }
         }
 
-        static void Prism(Ctx c, KAssets.MeshBuilder mb, List<Vector2> poly, float height, int roofSub)
+        static void Prism(Ctx c, KAssets.MeshBuilder mb, List<Vector2> poly, float height, int roofSub, bool deck = false)
         {
-            float baseY = float.MaxValue; foreach (var p in poly) baseY = Math.Min(baseY, c.Ground(p.x, p.y));
-            baseY -= 0.3f; float top = baseY + 0.3f + height;
+            float baseY = float.MaxValue, top = float.MinValue;
+            foreach (var p in poly)
+            {
+                float ground = c.Ground(p.x, p.y);
+                baseY = Math.Min(baseY, ground - 0.3f);
+                top = Math.Max(top, ground + height);
+            }
+            if (deck) baseY = top - 1f;
             float area = 0; for (int k = 0; k < poly.Count; k++) { var a = poly[k]; var b = poly[(k + 1) % poly.Count]; area += a.x * b.y - b.x * a.y; }
             if (Math.Abs(area) < 1e-4f) return;
             Vector2 cen = Vector2.zero; foreach (var p in poly) cen += p; cen /= poly.Count;

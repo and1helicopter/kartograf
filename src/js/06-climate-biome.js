@@ -9,13 +9,26 @@ function classify(T, P, h){
   if (T < 20) { if (P < 280) return 8; if (P < 650) return 7; return 5; }
   if (P < 350) return 8; if (P < 1400) return 9; return 10;
 }
-function resolvedBiome(i){ if (elev[i] < 0) return 0; if (biome[i]) return biome[i]; const y = (i / N) | 0; const c = autoClimate(i, y); return classify(c[0], c[1], elev[i]); }
-/* Soft biome borders. bioIdx caches the resolved biome per pixel (0 = water). A blended field samples it through a
+function resolvedBiome(i) {
+  return lakeLvl && lakeLvl[i] > elev[i] ? 0 : groundBiome(i);
+}
+// Keep the terrain below a lake available for editing and for the separate 3D water surface.
+function groundBiome(i) {
+  if (elev[i] < 0) return 0;
+  if (biome[i]) return biome[i];
+  const c = autoClimate(i, (i / N) | 0);
+  return classify(c[0], c[1], elev[i]);
+}
+/* Soft biome borders. bioIdx caches ground biomes (0 = sea). A blended field samples it through a
    noise warp (borders interfinger instead of running along a ruler) and box-blurs it, averaging land pixels only. */
 let bioIdx = null;
 function bioUpdate(x0, y0, x1, y1){
   if (!bioIdx || bioIdx.length !== N * N) { bioIdx = new Uint8Array(N * N); x0 = 0; y0 = 0; x1 = N; y1 = N; }
-  for (let y = Math.max(0, y0); y < Math.min(N, y1); y++) for (let x = Math.max(0, x0); x < Math.min(N, x1); x++) { const i = y * N + x; bioIdx[i] = resolvedBiome(i); }
+  for (let y = Math.max(0, y0); y < Math.min(N, y1); y++)
+    for (let x = Math.max(0, x0); x < Math.min(N, x1); x++) {
+      const i = y * N + x;
+      bioIdx[i] = groundBiome(i);
+    }
 }
 function blendPx(){ const m = mppNow(); return meta.blend > 0 ? clamp(meta.blend / m, 0, 160) : clamp(350 / m, 2.5, 40); }
 const blendReach = () => { const R = blendPx(); return R < 0.75 ? 0 : Math.ceil(R * 0.6 + R * 0.9 + 2); };

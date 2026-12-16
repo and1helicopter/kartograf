@@ -1212,3 +1212,72 @@ ACES — киношная	ACES — filmic
 Туннели сквозь рельеф	Show tunnels through terrain
 Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.	Drag to rotate. Right-drag or hold Shift to pan. Use the wheel to zoom.
 Левая кнопка — кисть, Alt + мышь — вращать	Left button to paint, Alt + drag to orbit
+
+Море, реки и озёра	Sea, rivers and lakes
+Золотистый — сухо, бирюзовый — влажно	Gold indicates dry soil, turquoise indicates wet soil
+Влажность почвы	Soil wetness
+Сток	Runoff
+Укажите исток на карте для одной реки или рассчитайте всю сеть по водосборам.	Click a spring to trace one river or generate a drainage network for the whole map.
+Водопад	Waterfall
+Щелчок на крутом спуске реки добавляет или убирает водопад.	Click a steep river segment to add or remove a waterfall.
+Материалы	Materials
+Выберите стиль мира. Образцы показывают цвет и рельеф текстур для движка.	Choose the world style. The samples show the colour and surface detail of the engine textures.
+Поселение	Settlement
+Щёлкните по суше, участку или значку города. Выберите готовое поселение, чтобы изменить его план.	Click on land, a plot or a town marker. Select an existing settlement to edit its plan.
+Застроить последний участок	Build on the last plot
+Заполнить впадину щелчком	Click to fill a basin
+Щёлкните внутри замкнутой низины. Уровень воды ограничен высотой перелива и заданной глубиной. Рельеф сохранится.	Click in a closed depression. Water rises to the spill point or the chosen depth, whichever is lower. The terrain stays intact.
+План поселения	Settlement plan
+Зданий	Buildings
+Участков	Plots
+Русел	Channels
+Озёр	Lakes
+Водопадов	Waterfalls
+Зданий у воды или в русле · {0}	Buildings at the waterline or in a channel · {0}
+Озёр без воды · {0}	Dry lakes · {0}
+Русел с обратным уклоном · {0}	Channels with an uphill section · {0}
+Проверены затопления зданий, уровни озёр и уклоны русел.	Checked for flooded buildings, dry lakes and uphill channels.
+Русло	Riverbed
+К кисти	Paint
+Материал	Material
+Цвет	Colour
+Нормали	Normals
+Оттенок	Tint
+Масштаб и рельефность применяются ко всем текстурам земли при экспорте.	Tile scale and relief apply to all exported ground textures.
+Настройки стиля	Style settings
+Выберите низину на суше.	Choose a depression on land.
+Здесь вода стекает дальше. Укажите дно замкнутой впадины.	Water runs off here. Choose the bottom of a closed basin.
+У впадины есть выход к воде или к границе карты.	This basin drains into water or reaches the map edge.
+Недостаточно стока. Увеличьте густоту сети.	Insufficient runoff. Increase the network density.
+Выберите исток на суше.	Choose a spring on land.
+Исток слишком близко к воде или границе карты.	The spring is too close to water or the map edge.
+Щёлкните по руслу реки.	Click on a river channel.
+На этом отрезке нужен перепад от 2 м и уклон от 35%.	The segment needs a drop of at least 2 m and a gradient of at least 35%.
+Ширина от истока	Spring width
+Врезать русла в рельеф	Carve channels into terrain
+Речная сеть	River network
+Густота	Density
+Рассчитать по рельефу	Generate from terrain
+Заменяет только автоматическую сеть. Ручные реки и заданные истоки сохраняются. Старые углубления останутся в рельефе.	Replaces the automatic network. Drawn rivers, springs and existing cuts in the terrain are preserved.
+Минимальный перепад	Minimum drop
+Пересчитать водопады	Recalculate waterfalls
+Поиск заменит выбор на всех реках. Уклон от 55%, до четырёх водопадов на русло.	Replaces selected falls on all rivers. Finds up to four per channel at gradients of 55% or more.
+Водопады · {0}	Waterfalls · {0}
+Слишком большой контур. Выберите квартал до 2 км и 512 вершин.	The plot is too large. Choose a block up to 2 km across with up to 512 corners.
+Нет места для домов. Выберите сухой пологий участок или выровняйте площадку.	No room for houses. Pick a dry, gentle slope or flatten a plot.
+Здесь уже есть постройки. Выберите свободное место.	There are buildings here already. Choose an empty site.
+Поселения	Settlements
++ Создать	+ Create
+Ширина русла, м	Channel width, m
+Жителей ≈	Residents ≈
+Автоматически	Automatic
+Планировка	Street layout
+Регулярная	Grid
+Радиус	Radius
+Плотность	Density
+Поворот улиц	Street rotation
+Стены и башни	Walls and towers
+Применить	Apply
+Вариант	Variation
+Убрать застройку	Remove buildings
+Для своей границы обведите площадку инструментом «Участок». Застройка учитывает уклон, дороги и воду.	Draw a custom boundary with the Plot tool. The layout accounts for slope, roads and water.

@@ -304,6 +304,65 @@ footer svg {
   font-weight: 600;
   letter-spacing: 0.025em;
 }
+.style-grid,
+.material-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  font-size: 12px;
+}
+.style-grid button,
+.material-pair div {
+  background: var(--hover);
+  border: 1px solid var(--edge);
+  color: var(--ink);
+  border-radius: 6px;
+  overflow: hidden;
+  padding: 0 0 5px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.style-grid button:hover,
+.style-grid [aria-pressed='true'] {
+  border-color: var(--accent);
+  color: var(--accent);
+  background: var(--tint);
+}
+.style-grid canvas,
+.material-pair canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 5px;
+}
+.material-pair canvas {
+  height: 72px;
+  object-fit: cover;
+}
+#worldReview {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 12px;
+}
+#worldReview button {
+  text-align: left;
+}
+#worldReview .hint {
+  margin: 0;
+}
+.plan-stats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--tint);
+  font-size: 13px;
+}
+.plan-stats b {
+  color: var(--accent);
+}
 #toolBody {
   gap: 13px;
 }

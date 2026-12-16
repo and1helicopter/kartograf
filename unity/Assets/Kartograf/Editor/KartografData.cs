@@ -47,7 +47,7 @@ namespace Kartograf.UnityImport
     }
 
     [Serializable] public class KBiome { public int index; public string id; public string name; public string color; public string splat_file; public string splat_channel; public KVegetation vegetation; }
-    [Serializable] public class KMasks { public string rock; public string plots; public string rivers; public string roads; public string zones; public string vegetation; public int resolution; }
+    [Serializable] public class KMasks { public string wetness; public string rock; public string plots; public string rivers; public string roads; public string zones; public string vegetation; public int resolution; }
 
     // x_m / z_m: metres from the north-west corner, +x east, +z south
     [Serializable] public class KPt { public float x_m; public float z_m; }
@@ -64,7 +64,9 @@ namespace Kartograf.UnityImport
         public float diameter_m;
     }
 
-    [Serializable] public class KLine { public float width_m; public KPt[] points; }
+    [Serializable] public class KLine { public float width_m; public KPt[] points; public KFall[] waterfalls; }
+    [Serializable] public class KFall { public int segment; }
+    [Serializable] public class KStreet { public float width_m; public KPt[] polyline; public bool bridge; }
 
     [Serializable] public class KTown
     {
@@ -72,6 +74,7 @@ namespace Kartograf.UnityImport
         public string culture;
         public int population;
         public KBuilding[] buildings;
+        public KStreet[] streets;
         public KWall[] walls;
     }
 
@@ -104,6 +107,7 @@ namespace Kartograf.UnityImport
             Lines(w.rivers, s); Lines(w.roads, s);
             if (w.towns != null) foreach (var t in w.towns)
             {
+                if (t.streets != null) foreach (var st in t.streets) { st.width_m *= s; Pts(st.polyline, s); }
                 if (t.buildings != null) foreach (var b in t.buildings) { b.height_m *= s; Pts(b.polygon, s); }
                 if (t.walls != null) foreach (var wl in t.walls)
                 {

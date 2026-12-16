@@ -385,7 +385,15 @@ async function exportFiles(opt, progress = () => {}){
     }
     files.push({name: 'engine/rock_mask.png', data: await encodePNG(M, M, 0, 8, rock)});
     progress('Природная покраска…');
-    { const c = makeNaturalCanvas(); files.push({name: 'engine/terrain_color.png', data: new Uint8Array(await (await new Promise(res => c.toBlob(res, 'image/png'))).arrayBuffer())}); }
+    {
+      const c = makeNaturalCanvas(true, true);
+      files.push({
+        name: 'engine/terrain_color.png',
+        data: new Uint8Array(
+          await (await new Promise((res) => c.toBlob(res, 'image/png'))).arrayBuffer(),
+        ),
+      });
+    }
     progress('Маски биомов и участков…');
     const res = new Uint8Array(N * N); for (let i = 0; i < res.length; i++) res[i] = resolvedBiome(i);
     const idxRgb = new Uint8Array(N * N * 3); for (let i = 0; i < res.length; i++) { const c = res[i] ? BIOME_RGB[res[i]] : [58, 110, 165]; idxRgb[i*3] = c[0]; idxRgb[i*3+1] = c[1]; idxRgb[i*3+2] = c[2]; }
@@ -407,16 +415,20 @@ async function exportFiles(opt, progress = () => {}){
     }
     for (let s = 0; s < nSplat; s++) files.push({name: `engine/biome_splat_${s}.png`, data: await encodePNG(M, M, 6, 8, splats[s])});
     if (zones.length) files.push({name: 'engine/zones_mask.png', data: await encodePNG(M, M, 0, 8, rasterZones(M))});
+    let lakeIds=null;
     if (lakes.length) {
       // a lake covers only the part of its outline that lies below its level, so the mask keeps only those pixels
       const lm = rasterLakes(M), hm = resampleHeights(M);
       for (let i = 0; i < lm.length; i++) if (lm[i] && !(hm[i] < lakes[lm[i] - 1].level)) lm[i] = 0;
+      lakeIds=lm;
       files.push({name: 'engine/lakes_mask.png', data: await encodePNG(M, M, 0, 8, lm)});
     }
     if (vegZones.length) files.push({name: 'engine/vegetation_mask.png', data: await encodePNG(M, M, 0, 8, rasterVeg(M))});
     files.push({name: 'engine/plots_mask.png', data: await encodePNG(M, M, 0, 8, rasterPlots(M))});
     progress('Реки и дороги…');
-    files.push({name: 'engine/rivers_mask.png', data: await encodePNG(M, M, 0, 8, rasterLines(rivers, M))});
+    const riverMask=rasterLines(rivers,M);
+    files.push({name:'engine/rivers_mask.png',data:await encodePNG(M,M,0,8,riverMask)});
+    files.push({name:'engine/wetness_mask.png',data:await encodePNG(M,M,0,8,wetnessMap(M,hm,riverMask,lakeIds))});
     files.push({name: 'engine/roads_mask.png', data: await encodePNG(M, M, 0, 8, rasterLines(roads.concat(...towns.map(t => t.streets)), M))});
     if (towns.length) files.push({name: 'engine/buildings_mask.png', data: await encodePNG(M, M, 0, 8, rasterPaths(M, (g, s) => { g.fillStyle = '#fff'; for (const t of towns) for (const b of t.buildings) { g.beginPath(); b.pts.forEach((p, k) => k ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.closePath(); g.fill(); } }))});
     const mpp = mppNow();
@@ -431,19 +443,20 @@ async function exportFiles(opt, progress = () => {}){
       unity: {heightmap_resolution: tilesInfo ? tilesInfo.resolution : M, tiles_per_side: tilesInfo ? tilesInfo.count : 1, terrain_size: [sizeM, hi - lo, sizeM], terrain_position_y: lo},
       biomes: BIOMES.slice(1).map((b, j) => ({index: j + 1, id: b.id, name: tr(b.name), color: b.color, splat_file: `biome_splat_${j >> 2}.png`, splat_channel: 'RGBA'[j & 3], climate: {temp_c: b.T, temp_seasonality_c: b.Tstd, precip_mm: b.P, precip_cv_pct: b.Pcv}, vegetation: vegExport(b.id)})),
       biome_index: {file: 'biome_index.png', resolution: N, note: '0 = water, otherwise biome index'},
-      masks: {rock: 'rock_mask.png', plots: 'plots_mask.png', rivers: 'rivers_mask.png', roads: 'roads_mask.png', zones: zones.length ? 'zones_mask.png' : null, lakes: lakes.length ? 'lakes_mask.png' : null, vegetation: vegZones.length ? 'vegetation_mask.png' : null, resolution: M},
+      masks: {wetness:'wetness_mask.png',buildings:towns.length?'buildings_mask.png':null, rock: 'rock_mask.png', plots: 'plots_mask.png', rivers: 'rivers_mask.png', roads: 'roads_mask.png', zones: zones.length ? 'zones_mask.png' : null, lakes: lakes.length ? 'lakes_mask.png' : null, vegetation: vegZones.length ? 'vegetation_mask.png' : null, resolution: M},
       plot_types: PLOT_TYPES.map((t, j) => ({value: j + 1, id: t.id, name: tr(t.name)})),
       cliffs: cliffs.map(c => ({height_m: c.height, face_width_m: c.slope, top_reach_m: c.reach, high_side: c.side === 1 ? 'left' : 'right', points: c.pts.map(p => ({...toW(p[0], p[1]), elevation_m: hAt(p[0], p[1])}))})),
       plots: plots.map(p => ({type: p.type, name: p.name, level_m: p.level, flattened: p.flatten, edge: p.wall ? 'wall' : 'slope', polygon: p.pts.map(q => toW(q[0], q[1]))})),
-      towns: towns.map(t => ({name: t.name, culture: t.culture, population: t.population, source: t.source,
+      towns: towns.map(t => ({name: t.name, culture: t.culture, population: t.population, source: t.source, layout:t.options?.layout, boundary:t.outline?.map(q=>toW(...q)),
         buildings: t.buildings.map(b => ({kind: b.kind, storeys: b.storeys, height_m: b.h, roof: b.roof, material: b.material, base_m: +Math.min(...b.pts.map(q => hAt(q[0], q[1]))).toFixed(2), polygon: b.pts.map(q => toW(q[0], q[1]))})),
-        streets: t.streets.map(st => ({width_m: st.width, rank: st.rank, polyline: st.pts.map(q => toW(q[0], q[1]))})),
+        streets: t.streets.map(st => ({width_m: st.width, rank: st.rank, bridge:!!st.bridge, polyline: st.pts.map(q => toW(q[0], q[1]))})),
         walls: t.walls.map(w => ({closed: w.closed, thickness_m: w.thick, tower_shape: w.square ? 'square' : 'round', polyline: w.pts.map(q => toW(q[0], q[1])), towers: w.towers.map(q => ({...toW(q[0], q[1]), scale: q[2]}))}))})),
       veg_zones: vegZones.map((z, k) => ({index: k + 1, name: z.name, trees_per_ha: +z.perHa.toFixed(2), species: normSpecies(z.share), grass: +z.grass.toFixed(3), bush: +z.bush.toFixed(3), polygon: z.pts.map(q => toW(q[0], q[1]))})),
       lakes: lakes.map((l, k) => ({index: k + 1, name: l.name, level_m: +l.level.toFixed(2), depth_m: l.depth, polygon: l.pts.map(q => toW(q[0], q[1]))})),
       zones: zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return {index: k + 1, type: z.type, name: z.name, color: t.color, biome: t.biome ? BIOMES[t.biome].id : null, planned_region: !!z.outline, size_km: z.size_km || null, in_mask: !z.outline, polygon: z.pts.map(q => toW(q[0], q[1]))}; }),
       pois: pois.map(p => ({type: p.type, name: p.name, ...toW(p.x, p.y), elevation_m: hAt(p.x, p.y), ...poiParams(p), biome: BIOMES[resolvedBiome(clamp(Math.floor(p.y), 0, N - 1) * N + clamp(Math.floor(p.x), 0, N - 1))].id})),
-      rivers: rivers.map(r => Object.assign({width_m: r.width, points: r.pts.map(p => toW(p[0], p[1]))}, r.kind ? {kind: r.kind, navigable: r.kind === 'navigable', fast: r.kind === 'mountain' || r.kind === 'stream'} : {}, r.km2 ? {basin_km2: r.km2, gradient: r.slope} : {}, r.name ? {name: r.name} : {})),
+      rivers: rivers.map(r => Object.assign({width_m: r.width, points: r.pts.map(p => ({...toW(...p),bed_m:hAt(...p)})),
+        waterfalls:cascades(r).map(f=>({segment:f.index,drop_m:+f.drop.toFixed(2),top_m:+f.top.toFixed(2),bottom_m:+f.bottom.toFixed(2)}))}, r.kind ? {kind: r.kind, navigable: r.kind === 'navigable', fast: r.kind === 'mountain' || r.kind === 'stream'} : {}, r.km2 ? {basin_km2: r.km2, gradient: r.slope} : {}, r.name ? {name: r.name} : {})),
       roads: roads.map(r => ({width_m: r.width, points: r.pts.map(p => toW(p[0], p[1]))})),
     };
     { const sf = await styleFiles(progress); files.push(...sf.files); worldJson.style = {file: 'style/style.json', id: STYLE.id, base: STYLE.base, name: styleName(STYLE)}; m.style = styleName(STYLE); m.styleKind = sf.json.ground.kind; }
@@ -499,14 +512,34 @@ async function buildExport(opt, progress = () => {}){
   progress('Упаковка…');
   return {blob: await buildZip(files), names: files.map(f => f.name), filename: `${main.base}${main.reg ? '_region' : '_world'}.zip`};
 }
-// The map as a picture: the open view in map pixels, with rivers and roads drawn over it.
-function mapPicture(){
-  const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'), img = new ImageData(N, N), mpp = mppNow();
-  recolor(0, 0, N, N, img.data, view === '3d' ? 'map' : view); g.putImageData(img, 0, 0); g.lineCap = 'round'; g.lineJoin = 'round';
-  const line = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = Math.max(1, w); g.beginPath(); pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); };
-  for (const rv of rivers) line(rv.pts, rv.width / mpp, '#3f7fb4');
-  for (const rd of roads) line(rd.pts, rd.width / mpp, '#8a6b4a');
-  return new Promise(res => c.toBlob(res, 'image/png'));
+// Flat map export shares the feature painters but omits editing handles and HUD.
+function mapPicture(town = null) {
+  const size = town ? 2048 : N,
+    c = document.createElement('canvas');
+  c.width = c.height = size;
+  const savedCtx = ctx,
+    savedCam = {...cam},
+    mpp = mppNow();
+  try {
+    flushBase();
+    ctx = c.getContext('2d');
+    const box = town ? townBounds(town.outline) : {x: N / 2, y: N / 2, span: N};
+    cam.zoom = (size / box.span) * (town ? 0.86 : 1);
+    cam.x = size / 2 - box.x * cam.zoom;
+    cam.y = size / 2 - box.y * cam.zoom;
+    ctx.drawImage(base, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
+    if (showStruct || town) {
+      for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
+      if ($('townsOn').checked || town) drawTowns();
+    }
+    if ($('waterOn').checked || town) for (const r of rivers) drawRiverFeature(r, mpp);
+    if ((showStruct && $('townsOn').checked) || town) drawBridges(mpp);
+    if (!town) drawPoisLayer();
+  } finally {
+    ctx = savedCtx;
+    Object.assign(cam, savedCam);
+  }
+  return new Promise((res) => c.toBlob(res, 'image/png'));
 }
 // The project file out of an export archive: the entry whose name ends in .kartograf.json, stored or deflated.
 async function projectFromZip(file){
@@ -683,7 +716,12 @@ function ampJob(ox, oy, n, mOut, gOff, protect, extra){
 function protectRaster(){
   const c = document.createElement('canvas'); c.width = N; c.height = N; const g = c.getContext('2d'); const mpp = mppNow();
   g.fillStyle = '#000'; g.fillRect(0, 0, N, N); g.fillStyle = '#fff'; g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineJoin = 'round';
-  for (const pl of plots) { g.beginPath(); pl.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); }
+  for (const pl of plots.concat(towns.filter((t) => t.outline).map((t) => ({pts: t.outline})))) {
+    g.beginPath();
+    pl.pts.forEach((p, k) => (k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])));
+    g.closePath();
+    g.fill();
+  }
   // cliffs and canyons are protected too: export-time detail must not soften hand-made rock
   for (const cl of cliffs) { g.lineWidth = Math.max(2, (cl.reach || 40) / mpp); g.beginPath(); cl.pts.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
   for (const cn of canyons) { if (!cn.course) continue; g.lineWidth = Math.max(2, (cn.top || 200) / mpp); g.beginPath(); cn.course.forEach((p, k) => k ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke(); }
@@ -746,6 +784,7 @@ async function dpCompute(){
 }
 // colour a fine tile the way the current view colours the map
 function shadeDetail(H, n, cs, w, vmode){
+  const showLakes = $('waterOn').checked && lakeLvl && vmode !== 'height';
   const img = new ImageData(n, n), d = img.data;
   const bx0 = Math.max(0, Math.floor(w.x) - 1), by0 = Math.max(0, Math.floor(w.y) - 1), bx1 = Math.min(N, Math.ceil(w.x + w.L) + 2), by1 = Math.min(N, Math.ceil(w.y + w.L) + 2), bw = bx1 - bx0, bh = by1 - by0;
   // biome colour between map pixels: bilinear over the land neighbours only
@@ -761,7 +800,13 @@ function shadeDetail(H, n, cs, w, vmode){
     const yu = Math.max(0, y - 1) * n, yd = Math.min(n - 1, y + 1) * n, yr = y * n, yu3 = Math.max(0, y - k3) * n, yd3 = Math.min(n - 1, y + k3) * n;
     const bv = w.y + (y + 0.5) / w.s - 0.5 - by0;
     for (let x = 0; x < n; x++) {
-      const i = yr + x, h = H[i];
+      const i = yr + x;
+      let h=H[i];
+      if (showLakes) {
+        const x0=clamp(Math.floor(w.x+(x+0.5)/w.s),0,N-1), y0=clamp(Math.floor(w.y+(y+0.5)/w.s),0,N-1);
+        const lv=lakeLvl[y0*N+x0];
+        if(h<lv)h-=lv;
+      }
       const gx = (H[yr + Math.min(n - 1, x + 1)] - H[yr + Math.max(0, x - 1)]) / (2 * cs), gy = (H[yd + x] - H[yu + x]) / (2 * cs);
       const nx = -gx * ex, ny = -gy * ex, inv = 1 / Math.sqrt(nx * nx + ny * ny + 1);
       const key = Math.max(0, (-0.5 * nx - 0.5 * ny + 0.707) * inv) / 0.707, fill = Math.max(0, (0.45 * nx - 0.35 * ny + 0.82) * inv);
@@ -815,7 +860,22 @@ function scaleFeatures(d, f){
   for (const l of [d.rivers, d.roads, d.cliffs, d.plots, d.zones, d.lakes, d.vegZones]) (l || []).forEach(o => P(o.pts));
   (d.canyons || []).forEach(c => P(c.course));
   (d.pois || []).forEach(p => { p.x *= f; p.y *= f; });
-  (d.towns || []).forEach(t => { (t.buildings || []).forEach(b => P(b.pts)); (t.streets || []).forEach(s => P(s.pts)); (t.walls || []).forEach(w => { P(w.pts); (w.towers || []).forEach(q => { q[0] *= f; q[1] *= f; }); }); if (t.x != null) { t.x *= f; t.y *= f; } });
+  (d.towns || []).forEach((t) => {
+    P(t.outline);
+    (t.buildings || []).forEach((b) => P(b.pts));
+    (t.streets || []).forEach((s) => P(s.pts));
+    (t.walls || []).forEach((w) => {
+      P(w.pts);
+      (w.towers || []).forEach((q) => {
+        q[0] *= f;
+        q[1] *= f;
+      });
+    });
+    if (t.x != null) {
+      t.x *= f;
+      t.y *= f;
+    }
+  });
   (d.proposals || []).forEach(pr => { const it = pr.item; if (!it) return; if (it.pts) P(it.pts); if (it.x != null) { it.x *= f; it.y *= f; } });
   if (d.sketch) { (d.sketch.land || []).forEach(l => P(l.pts)); (d.sketch.lines || []).forEach(l => P(l.pts)); (d.sketch.marks || []).forEach(m => { m.x *= f; m.y *= f; if (m.r) m.r *= f; }); }
   if (d.ref) { d.ref.x *= f; d.ref.y *= f; d.ref.w *= f; d.ref.h *= f; }

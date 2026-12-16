@@ -60,7 +60,10 @@ ru: [
 <li><b>Обрыв</b> (C) — нарисуйте кромку щелчками или ведя мышью, двойной щелчок или <kbd>Enter</kbd> — построить. Штрихи на линии смотрят вниз. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним. «Склон» — ширина стены, «Полки» — сколько твёрдых пластов.</li>
 <li><b>Каньон</b> (K) — линия сама сглаживается в плавные повороты. Начните или закончите у существующего каньона или реки — появится кружок, и получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного. «Уступы» 0 — отвесная кромка над осыпью, 2 и больше — чередование скал и полок, как в Юте. По дну можно пустить реку.</li>
 </ul>`],
-['water', 'Реки и дельты', `
+['water', 'Реки, водопады и озёра', `
+<p><b>Сток (Q).</b> Щёлкните по склону, чтобы провести реку от истока к ближайшему руслу, озеру, морю или краю карты. «Рассчитать по рельефу» создаёт сеть по площади водосборов. Сначала проверьте её без врезания. Повторный расчёт сохраняет заданные вручную истоки, линии и старые углубления.</p>
+<p><b>Водопад (L).</b> Щёлкните на крутом перепаде реки или найдите водопады сразу на всей карте. Поиск заменяет предыдущий выбор. Нажмите на высоту, чтобы приблизить место, или на 3D для осмотра. В списках рек и водопадов можно поменять ширину всего русла в метрах. Расчёт новой сети сбросит ширину автоматически созданных рек.</p>
+<p><b>Заполнить впадину щелчком.</b> В инструменте озера включите этот режим и укажите дно котловины. Вода поднимется до заданной глубины или ближайшей седловины. В режиме «Влажность почвы» яркие бирюзовые полосы показывают сырые берега.</p>
 <ul>
 <li><b>Озеро</b> (N) — обведите участок: он весь становится озером на высоте своей самой низкой точки. Земля внутри уходит под воду, вокруг срезается пологими берегами («Крутизна берегов» — в тонкой настройке). С галочкой «Не менять рельеф» вода заливает только низину участка, а уровень готового озера меняется в списке озёр.</li>
 <li><b>Река</b> (V) — ставьте точки или ведите мышью; линия сглаживается без изломов. Направление течения определяется по высоте, так что рисовать можно с любого конца.</li>
@@ -70,11 +73,13 @@ ru: [
 <li>Двойной щелчок или <kbd>Enter</kbd> — закончить реку, <kbd>Esc</kbd> — отменить черновик.</li>
 </ul>`],
 ['biomes', 'Биомы и зоны', `
+<p><b>Материалы.</b> Выберите стиль, затем материал биома. Сравните образцы цвета и нормалей. «К кисти» переключает на выбранный биом. Изменения стиля распространяются на весь проект.</p>
 <ul>
 <li><b>Биом</b> (G) — кисть климата и растительности: ледник, тундра, тайга, леса, степь, пустыня, саванна, джунгли, болото, луга. «Авто» стирает нарисованное — биом вычисляется по широте, высоте и влажности. «Переход» (в параметрах мира) — ширина плавной границы между биомами.</li>
 <li><b>Зона</b> (Z) — обведите область с названием: климатический пояс или будущий игровой регион. Можно покрасить биом зоны внутри контура. В экспорте — маска zones_mask.png и контуры в world.json.</li>
 </ul>`],
 ['struct', 'Структуры: участки, дороги, объекты', `
+<p><b>Поселение (I).</b> Щёлкните по участку, значку города или свободному месту. В списке планов выберите поселение, задайте плотность и направление улиц. «Применить» обновляет план, «Вариант» даёт новую раскладку в той же границе. Осмотрите застройку в 3D и скачайте отдельный PNG. Число жителей оценено по этажам жилых домов.</p>
 <ul>
 <li><b>Участок</b> (P) — площадка под квартал, крепость, деревню, поле, карьер. Рельеф под ним выравнивается, вокруг — откос или подпорная стена.</li>
 <li><b>Дорога</b> (D) — линия; полотно может врезаться в склон (выемки и насыпи).</li>
@@ -214,7 +219,9 @@ en: [
 <li><b>Cliff</b> (C) — draw the edge with clicks or by dragging, double-click or <kbd>Enter</kbd> builds it. The ticks on the line point down. «Raise the top» lifts the ground above the cliff, «Lower the bottom» drops the ground below it. «Slope» is the width of the wall, «Ledges» — how many hard beds there are.</li>
 <li><b>Canyon</b> (K) — the line smooths itself into gentle bends. Start or end at an existing canyon or river — a ring appears and you get a fork: a side canyon whose floor meets the main floor exactly. «Benches» 0 — a sheer rim above scree, 2 and more — alternating cliffs and ledges, as in Utah. A river can run along the floor.</li>
 </ul>`],
-['water', 'Rivers and deltas', `
+['water', 'Rivers, waterfalls and lakes', `
+<p><b>Runoff (Q).</b> Click a spring or create a network from drainage areas. Try this with carving off first. Rebuilding preserves drawn channels, springs and old terrain cuts. Use Waterfall (L) on a steep reach or recalculate falls across the map. Select a drop to zoom or inspect it in 3D. Edit the channel width in metres in either the river or waterfall list. Rebuilding the network resets widths for generated reaches.</p>
+<p><b>Lake (N).</b> Enable one-click filling and pick a closed depression. The water rises to the spill point or your depth limit. The soil wetness overlay marks wet banks in turquoise.</p>
 <ul>
 <li><b>Lake</b> (N) — outline an area: all of it becomes a lake at the height of its lowest point. The ground inside goes under water, and around it the ground is cut back to gentle banks («Bank steepness» is in the fine settings). With «Leave the relief alone» the water covers only the low ground of the area, and the level of a finished lake is changed in the list of lakes.</li>
 <li><b>River</b> (V) — place points or drag; the line smooths out with no kinks. The flow direction is found from the heights, so you can draw from either end.</li>
@@ -224,11 +231,13 @@ en: [
 <li>Double-click or <kbd>Enter</kbd> finishes a river, <kbd>Esc</kbd> cancels the draft.</li>
 </ul>`],
 ['biomes', 'Biomes and zones', `
+<p><b>Materials.</b> Pick a style and a ground layer. Preview the colour and normals and switch to the biome brush with Paint. Style changes affect the whole project.</p>
 <ul>
 <li><b>Biome</b> (G) — a brush of climate and vegetation: glacier, tundra, taiga, forests, steppe, desert, savanna, rainforest, swamp, meadows. «Auto» erases what was painted — the biome then comes from latitude, height and moisture. «Transition» (in the world parameters) is the width of the soft border between biomes.</li>
 <li><b>Zone</b> (Z) — outline an area with a name: a climate belt or a future game region. The zone's biome can be painted inside the outline. In the export — the zones_mask.png mask and outlines in world.json.</li>
 </ul>`],
 ['struct', 'Structures: plots, roads, objects', `
+<p><b>Settlement (I).</b> Click a plot, town marker or free land. Choose a plan, density and street direction. Apply updates the plan. Variation generates another layout inside the same boundary. Inspect in 3D or save a PNG. Resident counts are estimates based on residential storeys.</p>
 <ul>
 <li><b>Plot</b> (P) — a pad for a quarter, fortress, village, field or quarry. The ground under it is levelled, with an embankment or a retaining wall around it.</li>
 <li><b>Road</b> (D) — a line; the roadbed can cut into the slope (cuts and fills).</li>
@@ -311,7 +320,7 @@ en: [
 };
 /*I18N-SKIP-END*/
 // which part of the guide explains a tool
-const GUIDE_FOR = {peak: 'relief', terrain: 'relief', raise: 'relief', rock: 'relief', ridge: 'relief', flatten: 'relief', smooth: 'relief', rough: 'relief', erode: 'relief', terrace: 'relief', cliff: 'cliffs', canyon: 'cliffs',
+const GUIDE_FOR = {town:'struct',runoff:'water',falls:'water',materials:'biomes',peak: 'relief', terrain: 'relief', raise: 'relief', rock: 'relief', ridge: 'relief', flatten: 'relief', smooth: 'relief', rough: 'relief', erode: 'relief', terrace: 'relief', cliff: 'cliffs', canyon: 'cliffs',
   biome: 'biomes', zone: 'biomes', river: 'water', lake: 'water', veg: 'biomes', plot: 'struct', road: 'struct', poi: 'struct', erase: 'screen', hand: 'screen', region: 'regions'};
 let guideSec = 'start';
 function renderGuide(){

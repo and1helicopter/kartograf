@@ -69,6 +69,7 @@ exportTargetSelect.onchange = () => setExportTarget(exportTargetSelect.value);
 const openExportDialog = $('exportBtn').onclick;
 $('exportBtn').onclick = () => {
   openExportDialog();
+  reviewWorld();
   // the dialog opens on its primary button at the bottom: bring the target, its first question, into view
   exportTargetSelect.focus();
   const id = currentExportTarget();

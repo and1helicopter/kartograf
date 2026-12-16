@@ -70,7 +70,7 @@
         <h2>3D-вид</h2>
         <label class="check"><input type="checkbox" id="v3Edit"> Править рельеф в 3D (кисти левой кнопкой)</label>
         <div class="row"><label for="v3Look">Покраска</label><select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option></select></div>
-        <label class="check"><input type="checkbox" id="v3Water" checked> Вода на уровне моря</label>
+        <label class="check"><input type="checkbox" id="v3Water" checked> Море, реки и озёра</label>
         <label class="check"><input type="checkbox" id="v3Labels" checked> Подписи объектов</label>
         <label class="check" id="xrayRow" hidden><input type="checkbox" id="xray" checked> Туннели сквозь рельеф</label>
         <div class="row wrap"><button class="btn small" id="v3Reset">Сбросить вид</button><button class="btn small" id="v3Top">Сверху</button></div>
@@ -109,7 +109,9 @@
         </div>
 
         <label class="check" id="showStructRow"><input type="checkbox" id="showStruct" checked> Объекты</label>
+        <label class="check"><input type="checkbox" id="townsOn" checked> Застройка</label>
         <label class="check"><input type="checkbox" id="waterOn" checked> Реки и озёра</label>
+        <label class="check" title="Золотистый — сухо, бирюзовый — влажно"><input type="checkbox" id="wetOn"> Влажность почвы</label>
         <label class="check"><input type="checkbox" id="namesOn" checked> Названия</label>
         <label class="check" id="skOverlayRow"><input type="checkbox" id="skOverlay"> Эскиз</label>
         <label class="check" id="overlayRow"><input type="checkbox" id="overlayOn"> Схема</label>
@@ -248,6 +250,7 @@
       <p class="hint" id="exTargetHint"></p>
       <p class="hint" id="exTargetNote" hidden></p>
     </div>
+    <div id="worldReview"></div>
     <fieldset class="fieldset">
       <legend>Для движка</legend>
       <label class="check"><input type="checkbox" id="exEngine" checked> Карта высот, маски биомов, скал и участков, реки, дороги, объекты</label>
@@ -451,6 +454,12 @@
 @include js/cave-export.js
 @include js/cave-profile.js
 @include js/caves.js
+@include js/review.js
+@include js/materials.js
+@include js/surface-mesh.js
+@include js/hydrology.js
+@include js/settlements.js
+@include js/planning.js
 @include js/studio.js
 @include js/39-boot.js
 })();
