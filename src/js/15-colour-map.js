@@ -251,7 +251,7 @@ function riverNetwork(H, n, mpp, opt = {}){
     const w = Math.round(clamp(2.2 * Math.sqrt(A), 1.5, 2000) * (S > 0.03 ? 0.75 : 1) * 10) / 10, kind = riverKind(w, S, A, Amin);
     let pts = chaikin(path.map(toN), 2);
     if (S < 0.004) pts = meanderize(pts, H, n, w / mpp, w, (opt.seed || 1) * 131 + s % 9973, kind === 'river' || kind === 'navigable' ? 1 : 0.5);
-    out.push({pts: thinPts(pts, 1.2), width: w, kind, km2: Math.round(A), slope: +S.toFixed(4)});
+    out.push({runoff:true,pts: thinPts(pts, 1.2), width: w, kind, km2: Math.round(A), slope: +S.toFixed(4)});
   }
   return out;
 }

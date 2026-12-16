@@ -52,9 +52,9 @@ const categories = {
     'cliff',
     'canyon',
   ],
-  tabWater: ['Вода', 'river', 'lake', 'erase'],
-  tabCover: ['Биомы', 'biome', 'veg', 'zone', 'poi', 'erase'],
-  tabStruct: ['Объекты', 'poi', 'road', 'plot', 'erase'],
+  tabWater: ['Вода', 'river', 'lake', 'runoff', 'falls', 'erase'],
+  tabCover: ['Биомы', 'biome', 'materials', 'veg', 'zone', 'poi', 'erase'],
+  tabStruct: ['Объекты', 'poi', 'town', 'road', 'plot', 'erase'],
   tabRegions: ['Регионы', 'region', 'hand'],
   sketch: [
     'Эскиз',
@@ -133,7 +133,7 @@ function renderRail() {
     const b = document.createElement('button');
     b.className = 'tool';
     b.id = 'tool-' + id;
-    b.title = tr(t.desc) + ' (' + t.key + ')';
+    b.title = tr(t.desc) + (t.key ? ' (' + t.key + ')' : '');
     b.setAttribute('aria-label', t.name);
     b.setAttribute('aria-pressed', String(id === tool));
     const label =
@@ -245,7 +245,12 @@ Object.entries(spaces).forEach(([name, id], i) => {
   b.onclick = () => switchSpace(name);
   b.setAttribute('aria-keyshortcuts', String(i + 1));
 });
-$('waterOn').onchange =
+$('waterOn').onchange = () => {
+  for (const lake of lakes) lakeDirty(lake);
+  needsDraw = true;
+};
+$('wetOn').onchange =
+  $('townsOn').onchange =
   $('pathsOn').onchange =
   $('namesOn').onchange =
   $('skOverlay').onchange =

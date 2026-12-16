@@ -27,10 +27,20 @@ function snapLine(list, x, y, tol, skip = -1){
 const snapTol = () => 12 / cam.zoom;
 // where a new river or canyon would join an existing one, for the draft preview and the finished line
 function joinAt(kind, x, y){ if (kind === 'river') return snapLine(rivers, x, y, snapTol()); if (kind === 'canyon') return snapLine(canyons.map(c => ({pts: c.course, floor: c.floor})), x, y, snapTol()) || snapLine(rivers, x, y, snapTol()); return null; }
-function cleanPts(pts){ const out = []; for (const p of pts) { const l = out[out.length - 1]; if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > 0.75) out.push([+p[0].toFixed(2), +p[1].toFixed(2)]); } return out; }
+function cleanPts(pts, tolerance = 0.75) {
+  const out = [];
+  for (const p of pts) {
+    const l = out[out.length - 1];
+    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > tolerance)
+      out.push([+p[0].toFixed(2), +p[1].toFixed(2)]);
+  }
+  return out;
+}
 function finishDraft(){
   if (!draft) return;
-  const pts = cleanPts(draft.pts); const kind = draft.kind; draft = null;
+  const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
+  const kind = draft.kind;
+  draft = null;
   if (kind === 'zone' && pts.length >= 3) {
     pushUndo(); const t = ZONE_TYPES[brush.zoneType]; const z = {type: t.id, name: `${t.name}${zones.some(q => q.type === t.id) ? ' ' + (zones.filter(q => q.type === t.id).length + 1) : ''}`, pts};
     if (brush.zonePaint) paintZoneBiome(z); zones.push(z); scheduleSave();
@@ -240,7 +250,7 @@ function carveRiver(rv){
     for (let s = 0; s < n; s++) samples.push([ax + (bx - ax) * s / n, ay + (by - ay) * s / n]);
   }
   samples.push(rv.pts[rv.pts.length - 1]);
-  const at = (x, y) => elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)];
+  const at = (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)];
   let run = Infinity; const depth = Math.min(6 + rv.width / 12, 3 + rv.width / 6);
   const radius = Math.max(1.2, rv.width / mpp / 2 + Math.max(1.5, 6 / mpp));
   let minx = N, miny = N, maxx = 0, maxy = 0;
@@ -496,7 +506,17 @@ function lakeMask(pts, pad = 0){
   const px0 = Math.floor(a), py0 = Math.floor(b), px1 = Math.ceil(c), py1 = Math.ceil(d);
   const x0 = clamp(px0 - pad, 0, N - 1), y0 = clamp(py0 - pad, 0, N - 1), x1 = clamp(px1 + pad, 0, N - 1), y1 = clamp(py1 + pad, 0, N - 1);
   const w = x1 - x0 + 1, h = y1 - y0 + 1, inside = new Uint8Array(w * h), dist = new Float32Array(w * h);
-  for (let y = Math.max(y0, py0); y <= Math.min(y1, py1); y++) for (let x = Math.max(x0, px0); x <= Math.min(x1, px1); x++) inside[(y - y0) * w + x - x0] = pointInPoly(x + 0.5, y + 0.5, pts) ? 1 : 0;
+  // Scanline even-odd fill. The outline of a natural basin can have thousands of corners.
+  for (let y = Math.max(y0, py0); y <= Math.min(y1, py1); y++) {
+    const cuts=[];
+    for(let k=0,j=pts.length-1;k<pts.length;j=k++){
+      const [ax,ay]=pts[j], [bx,by]=pts[k];
+      if((ay>y+0.5)!==(by>y+0.5)) cuts.push(Math.ceil(ax+(bx-ax)*(y+0.5-ay)/(by-ay)-0.5));
+    }
+    cuts.sort((a,b)=>a-b);
+    const offset=(y-y0)*w;
+    for(let k=0;k+1<cuts.length;k+=2)inside.fill(1,offset+clamp(cuts[k]-x0,0,w),offset+clamp(cuts[k+1]-x0,0,w));
+  }
   // two-pass chamfer distance transform: `on` picks the pixels that get a distance, the others are the zero set
   const chamfer = (D, on) => {
     for (let i = 0; i < D.length; i++) D[i] = inside[i] === on ? 1e9 : 0;

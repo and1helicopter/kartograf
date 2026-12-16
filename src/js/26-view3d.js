@@ -5,7 +5,8 @@ const v3 = {water: true, labels: true, look: 'natural', edit: false}; // edit: b
 // vertical scale of the 3D view: a per-document setting (Settings → Вертикальный масштаб); 1.0 = true metres
 const vExag = () => (active && active.vscale) || 1;
 const orbit = {tx: 0, ty: 0, tz: 0, r: 1500, theta: 0.65, phi: 0.92, ptrs: new Map(), mode: null, pinch: 0};
-const R_MIN = 10, R_MAX = 6000;
+const minOrbit = () => Math.min(10, 20 / meta.km);
+const R_MAX = 6000;
 async function enter3D(){
   $('view').hidden = true; $('view3d').hidden = false; $('rail').classList.toggle('off', !v3.edit);
   document.querySelector('.zoombox').hidden = true; $('hudZoom').hidden = true; $('hudHint').textContent = 'Перетаскивание — вращать, колёсико — масштаб';
@@ -46,7 +47,12 @@ function init3D(THREE){
     const p = orbit.ptrs.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
     if (stroke && stroke.is3D) { paint3D(e); return; }
-    if (orbit.mode === 'pinch' && orbit.ptrs.size === 2) { const [a, b] = [...orbit.ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y); if (orbit.pinch > 0) orbit.r = clamp(orbit.r * orbit.pinch / d, R_MIN, R_MAX); orbit.pinch = d; }
+    if (orbit.mode === 'pinch' && orbit.ptrs.size === 2) {
+      const [a, b] = [...orbit.ptrs.values()];
+      const d = Math.hypot(a.x - b.x, a.y - b.y);
+      if (orbit.pinch > 0) orbit.r = clamp((orbit.r * orbit.pinch) / d, minOrbit(), R_MAX);
+      orbit.pinch = d;
+    }
     else if (orbit.mode === 'rot') { orbit.theta -= dx * 0.006; orbit.phi = clamp(orbit.phi - dy * 0.006, 0.06, 1.5); }
     else if (orbit.mode === 'pan') {
       const k = orbit.r * 0.0016; const rx = Math.cos(orbit.theta), rz = -Math.sin(orbit.theta); const fx = -Math.sin(orbit.theta), fz = -Math.cos(orbit.theta);
@@ -57,16 +63,80 @@ function init3D(THREE){
   });
   const up = (e) => { if (stroke && stroke.is3D) end3DStroke(); orbit.ptrs.delete(e.pointerId); if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot'; if (!orbit.ptrs.size) canvas.style.cursor = 'grab'; };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
-  canvas.addEventListener('wheel', (e) => { e.preventDefault(); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.0012), R_MIN, R_MAX); applyOrbit(); }, {passive: false});
+  canvas.addEventListener(
+    'wheel',
+    (e) => {
+      e.preventDefault();
+      orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.0012), minOrbit(), R_MAX);
+      applyOrbit();
+    },
+    {passive: false},
+  );
   const TIER_DIST = [0, Infinity, 420, 200];
   (function tick(){ if (view === '3d' && need3D && T3) { need3D = false;
-      if (T3.poiGroup.visible) { const cp = T3.camera.position; for (const o of T3.poiGroup.children) { if (!o.isSprite || !o.userData.tier) continue; const v = cp.distanceTo(o.position) < TIER_DIST[o.userData.tier]; o.visible = v; if (o.userData.pin) o.userData.pin.visible = v; } }
+      if (T3.poiGroup.visible) {
+        const cp = T3.camera.position;
+        for (const o of T3.poiGroup.children) {
+          if (!o.isSprite || !o.userData.tier) continue;
+          const v = orbit.r > 110 && cp.distanceTo(o.position) < TIER_DIST[o.userData.tier];
+          o.visible = v;
+          if (o.userData.pin) o.userData.pin.visible = v;
+        }
+      }
       T3.renderer.render(T3.scene, T3.camera); } requestAnimationFrame(tick); })();
 }
-function applyOrbit(){
-  if (!T3) return; const {r, theta, phi} = orbit; const ty = orbit.ty * vExag();
-  T3.camera.position.set(orbit.tx + r * Math.sin(phi) * Math.sin(theta), ty + r * Math.cos(phi), orbit.tz + r * Math.sin(phi) * Math.cos(theta));
-  T3.camera.lookAt(orbit.tx, ty, orbit.tz); need3D = true;
+// A world unit is one thousandth of the current map. Frame the shadow camera
+// around the visible neighbourhood so individual roofs can cast a shadow.
+function closeViewHeight(x, z) {
+  const {hg, G, baseH, upm} = built;
+  const px = (x / 1000 + 0.5) * N,
+    py = (z / 1000 + 0.5) * N;
+  const i = clamp(Math.floor(py), 0, N - 1) * N + clamp(Math.floor(px), 0, N - 1);
+  const lake = lakeLvl && v3.water ? lakeLvl[i] : 0;
+  return (
+    (Math.max(v3.water ? 0 : -Infinity, lake || -Infinity, meshHeight(hg, G, px, py)) - baseH) *
+    upm *
+    vExag()
+  );
+}
+function applyOrbit() {
+  if (!T3) return;
+  const {r, theta, phi, tx, tz} = orbit;
+  const {camera, dir} = T3;
+  const track = space === 'scene' && built && r < 110 ? smooth((110 - r) / 75) : 0;
+  let ty = orbit.ty * vExag();
+  if (track) ty = lerp(ty, closeViewHeight(tx, tz), track);
+  camera.position.set(
+    tx + r * Math.sin(phi) * Math.sin(theta),
+    ty + r * Math.cos(phi),
+    tz + r * Math.sin(phi) * Math.cos(theta),
+  );
+  if (track)
+    camera.position.y = Math.max(
+      camera.position.y,
+      closeViewHeight(camera.position.x, camera.position.z) + r * 0.03,
+    );
+  camera.near = Math.min(0.8, r * 0.04);
+  camera.updateProjectionMatrix();
+  camera.lookAt(tx, ty, tz);
+  const extent = Math.min(720, Math.max(r, 70 / meta.km));
+  const scale = extent / 720;
+  const aim = extent < 720;
+  dir.target.position.set(aim ? tx : 0, aim ? ty : 0, aim ? tz : 0);
+  if (v3.look === 'natural') dir.position.set(-760, 520, -540);
+  else dir.position.set(-650, 900, -450);
+  dir.position.multiplyScalar(scale).add(dir.target.position);
+  Object.assign(dir.shadow.camera, {
+    left: -extent,
+    right: extent,
+    top: extent,
+    bottom: -extent,
+    near: 10 * scale,
+    far: 4000 * scale,
+  });
+  dir.shadow.normalBias = 0.6 * scale;
+  dir.shadow.camera.updateProjectionMatrix();
+  need3D = true;
 }
 function resetOrbit(top) {
   if (!T3 || !built) return;
@@ -80,7 +150,8 @@ function resetOrbit(top) {
 }
 // map texture: base colours in "map" mode plus plots, roads, rivers, cliffs
 function makeTextureCanvas(size){
-  const img = new ImageData(N, N); recolor(0, 0, N, N, img.data, 'map');
+  const img = new ImageData(N, N);
+  recolor(0, 0, N, N, img.data, 'map', false);
   const tmp = document.createElement('canvas'); tmp.width = N; tmp.height = N; tmp.getContext('2d').putImageData(img, 0, 0);
   const tc = document.createElement('canvas'); tc.width = size; tc.height = size; const tctx = tc.getContext('2d');
   tctx.imageSmoothingEnabled = true; tctx.imageSmoothingQuality = 'high'; tctx.drawImage(tmp, 0, 0, size, size);
@@ -92,7 +163,6 @@ function makeTextureCanvas(size){
       for (const t of towns) for (const st of t.streets) { townPath(ctx, st.pts, false); ctx.strokeStyle = 'rgba(235,222,195,.95)'; ctx.lineWidth = Math.max(0.6, st.width / mpp * cam.zoom); ctx.stroke(); }
       for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
     }
-    for (const rv of rivers) drawLine(rv.pts, 'river', rv.width / mpp, false, rv.kind);
     for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
   } finally { ctx = savedCtx; Object.assign(cam, savedCam); }
   return tc;
@@ -109,7 +179,8 @@ function disposeGroup(g){ while (g.children.length) { const o = g.children.pop()
 // the full-resolution heights, and a tiling detail texture that keeps the ground from looking flat up close.
 const NAT_RGB = [[0,0,0],[232,238,242],[146,148,118],[50,72,50],[58,82,50],[64,96,48],[172,156,94],[128,130,80],[198,182,140],[176,156,90],[42,86,46],[76,90,64],[126,132,96],[112,146,66]];
 const FOREST = new Set([3, 4, 5, 10, 11]);
-function makeNaturalCanvas(){
+function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false){
+  const rockColor = hex(STYLE.palette.rock);
   const img = new ImageData(N, N), d = img.data, cs = mppNow(), gn = gradNoise(meta.seed * 31 + 5);
   const b1 = boxBlur(elev, N, Math.max(1, Math.round(5 / cs))), b2 = boxBlur(elev, N, Math.max(2, Math.round(45 / cs)));
   const fine = clamp(cs / 9, 0.02, 1), crown = 1 - smooth((cs - 6) / 10); // texture scales in pixels; crowns only on detailed maps
@@ -137,7 +208,11 @@ function makeNaturalCanvas(){
         // bare soil and scree on steep ground, rock on the steepest, with strata following the contours
         const scree = smooth((slope - 25) / 12) * 0.5, rock = smooth((slope - 36) / 12);
         if (scree > 0) { r = lerp(r, 128, scree); g = lerp(g, 112, scree); b = lerp(b, 88, scree); }
-        if (rock > 0) { const st = 0.78 + 0.34 * (gn.n2(h / 2.6, x * cs / 300) * 0.5 + 0.5); r = lerp(r, 104 * st, rock); g = lerp(g, 98 * st, rock); b = lerp(b, 90 * st, rock); }
+        if (rock > 0) {
+          const st = 0.78 + 0.34 * (gn.n2(h / 2.6, x * cs / 300) * 0.5 + 0.5);
+          r = lerp(r, rockColor[0] * st, rock);
+          g = lerp(g, rockColor[1] * st, rock);
+          b = lerp(b, rockColor[2] * st, rock); }
         // gullies a bit darker and lusher, crests lighter: makes the erosion pattern read from afar
         const cav = clamp((b1[i] - h) / (cs * 1.2), -1, 1), ao = clamp((h - b2[i]) / 28, -1, 1);
         const k = (1 - 0.13 * Math.max(0, cav) + 0.07 * Math.max(0, -cav)) * (1 + 0.09 * ao);
@@ -150,12 +225,65 @@ function makeNaturalCanvas(){
   // painted features on top, in ground colours instead of map symbols
   const px = (w) => Math.max(1, w / cs); g2.lineCap = 'round'; g2.lineJoin = 'round';
   const path = (pts) => { g2.beginPath(); pts.forEach((p, k) => k ? g2.lineTo(p[0], p[1]) : g2.moveTo(p[0], p[1])); };
-  for (const pl of showStruct ? plots : []) { const fill = {field: 'rgba(196,174,92,.55)', village: 'rgba(158,138,108,.55)', square: 'rgba(170,150,120,.7)', fortress: 'rgba(150,146,138,.75)', quarry: 'rgba(160,156,150,.7)', district: 'rgba(158,138,118,.6)'}[pl.type] || 'rgba(160,146,120,.6)';
-    path(pl.pts); g2.closePath(); g2.fillStyle = fill; g2.fill();
-    if (pl.type === 'field') { g2.save(); g2.clip(); g2.strokeStyle = 'rgba(120,110,60,.35)'; g2.lineWidth = Math.max(0.6, 1.2 / cs); const [ax, ay] = pl.pts[0], [bx, by] = pl.pts[1]; const L = Math.hypot(bx - ax, by - ay) || 1; const ux = (bx - ax) / L, uy = (by - ay) / L; for (let s = -80; s <= 80; s += Math.max(1.2, 3 / cs)) { g2.beginPath(); g2.moveTo(ax - uy * s - ux * 200, ay + ux * s - uy * 200); g2.lineTo(ax - uy * s + ux * 200, ay + ux * s + uy * 200); g2.stroke(); } g2.restore(); } }
-  for (const rd of showStruct ? roads : []) { path(rd.pts); g2.strokeStyle = 'rgba(126,108,82,.75)'; g2.lineWidth = px(rd.width + 2); g2.stroke(); g2.strokeStyle = 'rgba(168,148,112,.95)'; g2.lineWidth = px(rd.width); g2.stroke(); }
-  for (const t of showStruct ? towns : []) for (const st of t.streets) { path(st.pts); g2.strokeStyle = 'rgba(176,156,122,.95)'; g2.lineWidth = px(st.width); g2.stroke(); }
-  for (const rv of rivers) { path(rv.pts); g2.strokeStyle = 'rgba(72,84,70,.55)'; g2.lineWidth = px(rv.width + 6); g2.stroke(); g2.strokeStyle = 'rgba(44,96,110,.95)'; g2.lineWidth = px(rv.width); g2.stroke(); }
+  for (const pl of includeStructures ? plots : []) {
+    const fill =
+      {
+        field: 'rgba(196,174,92,.55)',
+        village: 'rgba(158,138,108,.55)',
+        square: 'rgba(170,150,120,.7)',
+        fortress: 'rgba(150,146,138,.75)',
+        quarry: 'rgba(160,156,150,.7)',
+        district: 'rgba(158,138,118,.6)',
+      }[pl.type] || 'rgba(160,146,120,.6)';
+    path(pl.pts);
+    g2.closePath();
+    g2.fillStyle = fill;
+    g2.fill();
+    if (pl.type === 'field') {
+      g2.save();
+      g2.clip();
+      g2.strokeStyle = 'rgba(120,110,60,.35)';
+      g2.lineWidth = Math.max(0.6, 1.2 / cs);
+      const [ax, ay] = pl.pts[0],
+        [bx, by] = pl.pts[1];
+      const L = Math.hypot(bx - ax, by - ay) || 1;
+      const ux = (bx - ax) / L,
+        uy = (by - ay) / L;
+      for (let s = -80; s <= 80; s += Math.max(1.2, 3 / cs)) {
+        g2.beginPath();
+        g2.moveTo(ax - uy * s - ux * 200, ay + ux * s - uy * 200);
+        g2.lineTo(ax - uy * s + ux * 200, ay + ux * s + uy * 200);
+        g2.stroke();
+      }
+      g2.restore();
+    }
+  }
+  for (const rd of includeStructures ? roads : []) {
+    path(rd.pts);
+    g2.strokeStyle = 'rgba(126,108,82,.75)';
+    g2.lineWidth = px(rd.width + 2);
+    g2.stroke();
+    g2.strokeStyle = 'rgba(168,148,112,.95)';
+    g2.lineWidth = px(rd.width);
+    g2.stroke();
+  }
+  for (const t of includeStructures ? towns : [])
+    for (const st of t.streets.filter((s) => s.width >= cs)) {
+      path(st.pts);
+      g2.strokeStyle = 'rgba(176,156,122,.95)';
+      g2.lineWidth = px(st.width);
+      g2.stroke();
+    }
+  for (const rv of paintChannels ? rivers : []) {
+    if (rv.width < cs * 0.6) continue;
+    path(rv.pts);
+    g2.strokeStyle = 'rgba(72,84,70,.55)';
+    g2.lineWidth = px(rv.width + 6);
+    g2.stroke();
+    g2.strokeStyle = 'rgba(44,96,110,.95)';
+    g2.lineWidth = px(rv.width);
+    g2.stroke();
+  }
   return c;
 }
 function makeNormalCanvas(){
@@ -180,15 +308,6 @@ function getDetailTexture(THREE){
   g.putImageData(img, 0, 0);
   detailTex = new THREE.CanvasTexture(c); detailTex.wrapS = detailTex.wrapT = THREE.RepeatWrapping; detailTex.anisotropy = T3.renderer.capabilities.getMaxAnisotropy();
   return detailTex;
-}
-function addDetailLayer(mat, THREE){
-  const dt = getDetailTexture(THREE), rep = meta.km * 1000 / 11;
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uDetail = {value: dt}; sh.uniforms.uRep = {value: rep};
-    sh.fragmentShader = 'uniform sampler2D uDetail;\nuniform float uRep;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-      vec2 dUv = vUv * uRep; float dA = texture2D(uDetail, dUv).r; float dB = texture2D(uDetail, dUv * 0.21 + 0.37).g;
-      diffuseColor.rgb *= 0.72 + 0.56 * (dA * 0.55 + dB * 0.45);`);
-  };
 }
 function applyLook3D(){
   const nat = v3.look === 'natural', THREE = T3.THREE, R = T3.renderer;
@@ -215,7 +334,8 @@ function build3D(keepView){
   const tex = new THREE.CanvasTexture(nat ? makeNaturalCanvas() : makeTextureCanvas(2048)); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = T3.renderer.capabilities.getMaxAnisotropy();
   const mo = {map: tex, roughness: 0.95, metalness: 0};
   if (nat) { const nm = new THREE.CanvasTexture(makeNormalCanvas()); nm.anisotropy = tex.anisotropy; mo.normalMap = nm; mo.normalMapType = THREE.ObjectSpaceNormalMap; }
-  const tmat = new THREE.MeshStandardMaterial(mo); if (nat) addDetailLayer(tmat, THREE);
+  const tmat = new THREE.MeshStandardMaterial(mo);
+  if (nat) addDetailLayer(tmat, THREE, hg, G);
   const terrain = new THREE.Mesh(geo, tmat); terrain.castShadow = true; terrain.receiveShadow = true;
   T3.terrain = terrain; T3.terrainGeo = geo; T3.group.add(terrain);
   // skirt: solid sides like a relief model
@@ -236,15 +356,42 @@ function build3D(keepView){
   T3.lakeMeshes = [];
   for (const l of lakes) {
     const sh = new THREE.Shape(l.pts.map(p => new THREE.Vector2((p[0] / N - 0.5) * 1000, -((p[1] / N - 0.5) * 1000))));
-    const lm = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshStandardMaterial({color: '#2f79b0', transparent: true, opacity: 0.86, roughness: 0.12, metalness: 0.05, depthWrite: false}));
-    lm.rotation.x = -Math.PI / 2; lm.position.y = (l.level - baseH) * upm + 0.3; lm.visible = v3.water; T3.group.add(lm); T3.lakeMeshes.push(lm);
+    const lm = new THREE.Mesh(
+      new THREE.ShapeGeometry(sh),
+      new THREE.MeshStandardMaterial({
+        color: lin(THREE, STYLE.palette.shallow).lerp(lin(THREE, STYLE.palette.deep), 0.43),
+        transparent: true,
+        opacity: STYLE.water.alpha,
+        roughness: 0.12,
+        metalness: 0.05,
+        depthWrite: false,
+      }),
+    );
+    lm.rotation.x = -Math.PI / 2;
+    lm.position.y = (l.level - baseH + 0.05) * upm;
+    lm.visible = v3.water;
+    T3.group.add(lm);
+    T3.lakeMeshes.push(lm);
   }
-  built = {G, baseH, upm, minH, maxH};
+  addRiverMesh(THREE,hg,G,upm,baseH);
+  built = {G, baseH, upm, minH, maxH,hg};
   T3.group.scale.y = vExag();
   placePois3D();drawCaves3D();
   $('v3Info').textContent = `${fmtLen(meta.km * 1000)} × ${fmtLen(meta.km * 1000)}, высоты ${Math.round(minH)}…${Math.round(maxH)} м, сетка ${G}×${G}.`;
-  $('v3Water').disabled = !hasSea;
-  if (keepView) applyOrbit(); else resetOrbit(false);
+  $('v3Water').disabled = !hasSea && !T3.lakeMeshes.length;
+  if (keepView) applyOrbit();
+  else if (space === 'scene' && focusScene) {
+    const {x, y, span} = focusScene;
+    focusScene = null;
+    orbit.tx = (x / N - 0.5) * 1000;
+    orbit.tz = (y / N - 0.5) * 1000;
+    orbit.ty = (meshHeight(hg, G, x, y) - baseH) * upm;
+    orbit.r = clamp((span * 1550) / N / Math.min(1, T3.camera.aspect), minOrbit(), R_MAX);
+    orbit.theta = focusDirection ?? 0.42;
+    orbit.phi = focusDirection == null ? 0.8 : 1.06;
+    focusDirection = null;
+    applyOrbit();
+  } else resetOrbit(false);
 }
 const lin = (THREE, hx) => new THREE.Color(hx).convertSRGBToLinear();
 // ---- world objects in 3D: rings and arches, floating islands, oases (true scale, standing on the terrain) ----
@@ -299,29 +446,176 @@ function oasisMesh(THREE, p, upm){
   return {g, height: 25 * upm};
 }
 // town buildings and walls as one merged mesh each: prisms standing on the lowest ground under their footprint
-function townMeshes(THREE){
-  const {baseH, upm} = built; const pos = [], col = [], cl = new THREE.Color();
-  const X = (px) => (px / N - 0.5) * 1000, gy = (x, y) => (Math.max(elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)], 0) - baseH) * upm * vExag();
-  const prism = (pts, height, hex) => {
-    if (pts.length < 3) return; let base = Infinity, area = 0; for (let k = 0; k < pts.length; k++) { base = Math.min(base, gy(pts[k][0], pts[k][1])); const a = pts[k], b = pts[(k + 1) % pts.length]; area += a[0] * b[1] - b[0] * a[1]; }
-    const top = base + height * upm, ccw = area > 0; cl.set(hex).convertSRGBToLinear(); const wr = cl.r * 0.78, wg = cl.g * 0.74, wb = cl.b * 0.7;
-    const P = pts.map(p => [X(p[0]), X(p[1])]);
-    for (let k = 0; k < P.length; k++) { const a = P[k], b = P[(k + 1) % P.length]; const [p0, p1] = ccw ? [a, b] : [b, a];
-      pos.push(p0[0], base - 0.2, p0[1], p1[0], base - 0.2, p1[1], p1[0], top, p1[1], p0[0], base - 0.2, p0[1], p1[0], top, p1[1], p0[0], top, p0[1]); for (let q = 0; q < 6; q++) col.push(wr, wg, wb); }
-    const tri = THREE.ShapeUtils.triangulateShape(P.map(p => new THREE.Vector2(p[0], p[1])), []);
-    for (const t of tri) for (const q of (ccw ? [t[0], t[2], t[1]] : t)) { pos.push(P[q][0], top, P[q][1]); col.push(cl.r, cl.g, cl.b); }
+function townMeshes(THREE, grid = built) {
+  const {baseH, upm, hg, G, width = 1000, vertical = vExag()} = grid;
+  const pos = [],
+    col = [],
+    cl = new THREE.Color();
+  const X = (px) => (px / N - 0.5) * width,
+    gy = (x, y) => (Math.max(meshHeight(hg, G, x, y), 0) - baseH) * upm * vertical;
+  const prism = (pts, height, hex, floors = 0, roof = 'flat') => {
+    if (pts.length < 3) return;
+    let base = Infinity,
+      area = 0;
+    for (let k = 0; k < pts.length; k++) {
+      base = Math.min(base, gy(pts[k][0], pts[k][1]));
+      const a = pts[k],
+        b = pts[(k + 1) % pts.length];
+      area += a[0] * b[1] - b[0] * a[1];
+    }
+    const pitched = pts.length === 4 && ['gable', 'hip', 'thatch-round', 'dome'].includes(roof);
+    const rise = pitched ? Math.min(3.4, height * 0.34) * upm : 0;
+    const top = Math.max(...pts.map((p) => gy(...p))) + height * upm - rise,
+      ccw = area > 0;
+    cl.set(pitched ? STYLE.buildings.walls : hex).convertSRGBToLinear();
+    const wr = cl.r * 0.87,
+      wg = cl.g * 0.85,
+      wb = cl.b * 0.82;
+    base -= 0.4 * upm;
+    const P = pts.map((p) => [X(p[0]), X(p[1])]);
+    for (let k = 0; k < P.length; k++) {
+      const a = P[k],
+        b = P[(k + 1) % P.length];
+      const [p0, p1] = ccw ? [b, a] : [a, b];
+      pos.push(
+        p0[0],
+        base,
+        p0[1],
+        p1[0],
+        base,
+        p1[1],
+        p1[0],
+        top,
+        p1[1],
+        p0[0],
+        base,
+        p0[1],
+        p1[0],
+        top,
+        p1[1],
+        p0[0],
+        top,
+        p0[1],
+      );
+      for (let q = 0; q < 6; q++) col.push(wr, wg, wb);
+      if (pitched && floors) facadePanels(a, b, top, floors, !k, upm, pos, col);
+    }
+    cl.set(hex).convertSRGBToLinear();
+    if (pitched) {
+      const [a, b, c, d] = P.map(([x, z]) => [x, top, z]);
+      const ridge = (p, q) => [(p[0] + q[0]) / 2, top + rise, (p[2] + q[2]) / 2];
+      const left = ridge(a, d),
+        right = ridge(b, c),
+        inset = roof === 'gable' ? 0 : roof === 'hip' ? 0.24 : 0.48;
+      const e = left.map((v, k) => lerp(v, right[k], inset)),
+        f = right.map((v, k) => lerp(v, left[k], inset));
+      for (const face of [
+        [a, e, f],
+        [a, f, b],
+        [b, f, c],
+        [c, f, e],
+        [c, e, d],
+        [d, e, a],
+      ]) {
+        for (const p of ccw ? face : face.reverse()) {
+          pos.push(...p);
+          col.push(cl.r, cl.g, cl.b);
+        }
+      }
+      return;
+    }
+    const tri = THREE.ShapeUtils.triangulateShape(
+      P.map((p) => new THREE.Vector2(p[0], p[1])),
+      [],
+    );
+    for (const t of tri)
+      for (const q of ccw ? [t[0], t[2], t[1]] : t) {
+        pos.push(P[q][0], top, P[q][1]);
+        col.push(cl.r, cl.g, cl.b);
+      }
   };
+  const details = towns.reduce((n, t) => n + t.buildings.length, 0) <= 1800;
   for (const t of towns) {
-    for (const b of t.buildings) prism(b.pts, b.h, ROOF_RGB[b.roof] || '#8f6f58');
+    for (const b of t.buildings) prism(b.pts, b.h, roofColor(b), details ? b.storeys : 0, b.roof);
+    drawBridgeDecks(t, X, gy, upm, pos, col);
     const mpp = mppNow();
-    for (const w of t.walls) { const half = (w.thick || 2.5) / mpp; const n2 = w.pts.length - (w.closed ? 0 : 1);
-      for (let k = 0; k < n2; k++) { const a = w.pts[k], b = w.pts[(k + 1) % w.pts.length]; const dx = b[0] - a[0], dy = b[1] - a[1], L = Math.hypot(dx, dy) || 1, ox = -dy / L * half, oy = dx / L * half;
-        prism([[a[0] + ox, a[1] + oy], [b[0] + ox, b[1] + oy], [b[0] - ox, b[1] - oy], [a[0] - ox, a[1] - oy]], 9, '#8a7a66'); }
-      const tr = 4 / mpp; for (const tw of w.towers) { const r = tr * (tw[2] || 1), q = []; for (let j = 0; j < (w.square ? 4 : 8); j++) { const a = (j + 0.5) / (w.square ? 4 : 8) * Math.PI * 2; q.push([tw[0] + Math.cos(a) * r, tw[1] + Math.sin(a) * r]); } prism(q, 13, '#7d6d5a'); } }
+    for (const st of t.streets)
+      if (!st.bridge) {
+        cl.set(STYLE.palette.road).convertSRGBToLinear().lerp(lin(THREE, '#eed4a9'), 0.55);
+        for (let k = 1; k < st.pts.length; k++) {
+          const a = st.pts[k - 1],
+            b = st.pts[k],
+            dx = b[0] - a[0],
+            dy = b[1] - a[1],
+            len = Math.hypot(dx, dy);
+          if (!len) continue;
+          const f = st.width / (2 * mpp * len);
+          const corner = (p, side, extend) => {
+            const x = p[0] + (extend * dx - side * dy) * f,
+              y = p[1] + (extend * dy + side * dx) * f;
+            return [X(x), gy(x, y) + 0.12 * upm, X(y)];
+          };
+          const p = corner(a, -1, -1),
+            q = corner(a, 1, -1),
+            r = corner(b, 1, 1),
+            s = corner(b, -1, 1);
+          for (const v of [p, q, r, p, r, s]) {
+            pos.push(...v);
+            col.push(cl.r, cl.g, cl.b);
+          }
+        }
+      }
+    for (const w of t.walls) {
+      const half = (w.thick || 2.5) / mpp;
+      const n2 = w.pts.length - (w.closed ? 0 : 1);
+      for (let k = 0; k < n2; k++) {
+        const a = w.pts[k],
+          b = w.pts[(k + 1) % w.pts.length];
+        const dx = b[0] - a[0],
+          dy = b[1] - a[1],
+          L = Math.hypot(dx, dy) || 1,
+          ox = (-dy / L) * half,
+          oy = (dx / L) * half;
+        prism(
+          [
+            [a[0] + ox, a[1] + oy],
+            [b[0] + ox, b[1] + oy],
+            [b[0] - ox, b[1] - oy],
+            [a[0] - ox, a[1] - oy],
+          ],
+          9,
+          '#8a7a66',
+        );
+      }
+      const tr = 4 / mpp;
+      for (const tw of w.towers) {
+        const r = tr * (tw[2] || 1),
+          q = [];
+        for (let j = 0; j < (w.square ? 4 : 8); j++) {
+          const a = ((j + 0.5) / (w.square ? 4 : 8)) * Math.PI * 2;
+          q.push([tw[0] + Math.cos(a) * r, tw[1] + Math.sin(a) * r]);
+        }
+        prism(q, 13, '#7d6d5a');
+      }
+    }
   }
   if (!pos.length) return null;
-  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({vertexColors: true, roughness: 0.92, metalness: 0, side: THREE.DoubleSide})); m.castShadow = true; m.receiveShadow = true; return m;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  geo.computeVertexNormals();
+  const m = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({
+      vertexColors: true,
+      roughness: 0.92,
+      metalness: 0,
+      side: THREE.DoubleSide,
+    }),
+  );
+  m.castShadow = true;
+  m.receiveShadow = true;
+  return m;
 }
 function placePois3D(){
   if (!T3 || !built) return; const THREE = T3.THREE; disposeGroup(T3.poiGroup); disposeGroup(T3.structGroup); T3.poiGroup.visible = v3.labels;
@@ -376,13 +670,25 @@ function refresh3DHeights(normals){
 }
 function end3DStroke(){
   if (!stroke || !stroke.is3D) return;
-  endPointer(); refresh3DHeights(true);drawCaves3D(); need3D = true;
+  endPointer();
+  build3D(true);
+  need3D = true;
 }
 $('v3Edit').onchange = (e) => {
   v3.edit = e.target.checked; if(v3.edit&&!BRUSH_TOOLS.includes(tool))setTool('terrain');syncStudio();renderRail(); $('rail').classList.toggle('off', !v3.edit);
   $('v3Hint').textContent = v3.edit ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.' : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.';
 };
-$('v3Water').onchange = (e) => { v3.water = e.target.checked; if (T3 && T3.water) { T3.water.visible = v3.water; need3D = true; } if (T3) (T3.lakeMeshes || []).forEach(m => m.visible = v3.water); };
+$('v3Water').onchange = (e) => {
+  v3.water = e.target.checked;
+  if (T3 && T3.water) {
+    T3.water.visible = v3.water;
+    need3D = true;
+  }
+  if (T3) {
+    (T3.lakeMeshes || []).forEach((m) => (m.visible = v3.water));
+    need3D = true;
+  }
+};
 $('v3Labels').onchange = (e) => { v3.labels = e.target.checked; if (T3) { T3.poiGroup.visible = v3.labels; need3D = true; } };
 $('v3Look').onchange = (e) => { v3.look = e.target.value; if (T3) { $('load3d').hidden = false; $('load3d').textContent = 'Перекрашиваю…'; setTimeout(() => { build3D(true); $('load3d').hidden = true; }, 30); } };
 $('v3Reset').onclick = () => resetOrbit(false); $('v3Top').onclick = () => resetOrbit(true);

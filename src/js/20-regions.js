@@ -54,6 +54,12 @@ function createRegion(rect, name, size, detailAmp){
   R.elev = e; R.biome = b;
   const tr = (p) => [+((p[0] - rect.x) / rect.size * size).toFixed(2), +((p[1] - rect.y) / rect.size * size).toFixed(2)];
   const inR = (p) => p[0] >= rect.x && p[1] >= rect.y && p[0] <= rect.x + rect.size && p[1] <= rect.y + rect.size;
+  R.towns = (W.towns || []).filter(t=>t.buildings.some(b=>b.pts.some(inR))).map(t=>({
+    ...t, ...(t.outline?{outline:t.outline.map(tr),x:tr([t.x,t.y])[0],y:tr([t.x,t.y])[1]}:{}),
+    buildings:t.buildings.map(b=>({...b,pts:b.pts.map(tr)})),
+    streets:t.streets.map(s=>({...s,pts:s.pts.map(tr)})),
+    walls:t.walls.map(w=>({...w,pts:w.pts.map(tr),towers:w.towers.map(q=>[...tr(q),q[2]])}))
+  }));
   R.pois = W.pois.filter(p => inR([p.x, p.y])).map(p => { const q = tr([p.x, p.y]); return {...p, x: q[0], y: q[1]}; });
   R.rivers = W.rivers.filter(l => l.pts.some(inR)).map(l => Object.assign({}, l, {pts: l.pts.map(tr)}));
   R.roads = W.roads.filter(l => l.pts.some(inR)).map(l => ({width: l.width, pts: l.pts.map(tr)}));

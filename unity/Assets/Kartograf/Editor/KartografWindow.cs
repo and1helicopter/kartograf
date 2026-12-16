@@ -183,7 +183,7 @@ namespace Kartograf.UnityImport
                 opt.rivers = EditorGUILayout.Toggle(KL.G("Вода в реках", "River water", "Полосы воды по руслам рек.", "Strips of water along the river channels."), opt.rivers);
                 if (Len(w.lakes) > 0) opt.lakes = EditorGUILayout.Toggle(KL.G("Озёра", "Lakes", "Поверхность воды каждого озера на его уровне.", "The water surface of every lake at its level."), opt.lakes);
                 opt.markers = EditorGUILayout.Toggle(KL.G("Метки мест", "Place markers", "Столбики с подписями там, где в Картографе стоят объекты.", "Posts with labels where Kartograf has objects."), opt.markers);
-                if (Len(w.towns) > 0) opt.towns = EditorGUILayout.Toggle(KL.G("Здания городов", "Town buildings", "Здания городов, импортированных в Картограф из Magna Urbis.", "The buildings of towns imported into Kartograf from Magna Urbis."), opt.towns);
+                if (Len(w.towns) > 0) opt.towns = EditorGUILayout.Toggle(KL.G("Здания городов", "Town buildings", "Дома, мосты, городские стены и башни.", "Buildings, bridges, city walls and towers."), opt.towns);
                 opt.walker = EditorGUILayout.Toggle(KL.G("Игрок для прогулки", "Walker", "Персонаж с камерой: Play, затем WASD, мышь, Shift — бег, F — полёт.", "A character with a camera: Play, then WASD, mouse, Shift to run, F to fly."), opt.walker);
 
                 EditorGUILayout.Space(6);

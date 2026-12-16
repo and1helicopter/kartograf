@@ -14,10 +14,14 @@ function markDirty(x0, y0, x1, y1){
   else { dirty[0] = Math.min(dirty[0], x0); dirty[1] = Math.min(dirty[1], y0); dirty[2] = Math.max(dirty[2], x1); dirty[3] = Math.max(dirty[3], y1); }
   needsDraw = true;
 }
-function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
-  if (y1 - y0 > 256) { for (let by = y0; by < y1; by += 256) recolor(x0, by, x1, Math.min(y1, by + 256), d, vmode); return; }
+function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = $('waterOn').checked){
+  if (y1 - y0 > 256) {
+    for (let by = y0; by < y1; by += 256)
+      recolor(x0, by, x1, Math.min(y1, by + 256), d, vmode, showLakes);
+    return;
+  }
   if (vmode === '3d') vmode = 'map';
-  if (vmode === 'relief') return recolorRelief(x0, y0, x1, y1, d);
+  if (vmode === 'relief') return recolorRelief(x0, y0, x1, y1, d, showLakes);
   const BL = vmode === 'height' ? null : biomeBlendRect(x0, y0, x1, y1, blendMap), bw = x1 - x0;
   const cs = meta.km * 1000 / N, S = SFX.on && vmode === 'map', BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   // exaggerate shading on coarse maps, keep it honest on detailed ones
@@ -27,7 +31,10 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
     for (let x = x0; x < x1; x++) {
       const i = yr + x; let h = elev[i];
       // a lake pixel below its water level is water: its depth is measured from the surface (not for the height view)
-      if (lakeLvl && vmode !== 'height') { const lv = lakeLvl[i]; if (lv === lv && h < lv) h -= lv; }
+      if (showLakes && lakeLvl && vmode !== 'height') {
+        const lv = lakeLvl[i];
+        if (lv === lv && h < lv) h -= lv;
+      }
       const hl = elev[yr + (x > 0 ? x - 1 : 0)], hr = elev[yr + (x < N - 1 ? x + 1 : N - 1)];
       const hu = elev[yu + x], hd = elev[yd + x];
       let gx = (hr - hl) / (2 * cs), gy = (hd - hu) / (2 * cs);
@@ -48,7 +55,13 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
         else { r = HYPSO[k] * m; g = HYPSO[k+1] * m; b = HYPSO[k+2] * m; }
       } else {
         const o4 = ((y - y0) * bw + x - x0) * 4; let bc0 = BL[o4], bc1 = BL[o4 + 1], bc2 = BL[o4 + 2], pf = BL[o4 + 3];
-        if (bc0 + bc1 + bc2 === 0) { const c = BIOME_RGB[resolvedBiome(i)]; bc0 = c[0]; bc1 = c[1]; bc2 = c[2]; pf = biome[i] ? 1 : 0; }
+        if (bc0 + bc1 + bc2 === 0) {
+          const c = BIOME_RGB[groundBiome(i)];
+          bc0 = c[0];
+          bc1 = c[1];
+          bc2 = c[2];
+          pf = biome[i] ? 1 : 0;
+        }
         const m = S && SFX.light === 1 ? sfxCel(shade) : clamp(0.42 + 0.62 * shade, 0.32, 1.28);
         if (vmode === 'biome') { const w = 0.35 * (1 - pf); r = lerp(bc0, 255, w); g = lerp(bc1, 255, w); b = lerp(bc2, 255, w); }
         else { const k = hypsoIndex(h); const t = 0.12 + 0.58 * pf; r = lerp(HYPSO[k], bc0, t); g = lerp(HYPSO[k+1], bc1, t); b = lerp(HYPSO[k+2], bc2, t); }
@@ -71,14 +84,17 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view){
 }
 // "Relief" style: natural ground colours under a soft key light from the north-west, a cool fill and sky light,
 // hollows a little darker and crests lighter, and a depth gradient at sea from turquoise shallows to navy deeps.
-function recolorRelief(x0, y0, x1, y1, d){
+function recolorRelief(x0, y0, x1, y1, d, showLakes){
   const BL = biomeBlendRect(x0, y0, x1, y1, blendNat), bw = x1 - x0;
   const cs = meta.km * 1000 / N, ex = cs > 20 ? 2.3 : cs > 4 ? 1.4 : 1.05, k3 = cs > 20 ? 2 : 3, lnDeep = Math.log(1 + 3000 / 30), S = SFX.on, BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N, yu3 = Math.max(0, y - k3) * N, yd3 = Math.min(N - 1, y + k3) * N;
     for (let x = x0; x < x1; x++) {
       const i = yr + x; let h = elev[i];
-      if (lakeLvl) { const lv = lakeLvl[i]; if (lv === lv && h < lv) h -= lv; }
+      if (showLakes && lakeLvl) {
+        const lv = lakeLvl[i];
+        if (lv === lv && h < lv) h -= lv;
+      }
       let gx = (elev[yr + (x < N - 1 ? x + 1 : x)] - elev[yr + (x > 0 ? x - 1 : x)]) / (2 * cs), gy = (elev[yd + x] - elev[yu + x]) / (2 * cs);
       if (S && SFX.light === 2) { const f = sfxFacet(x, y, cs); gx = f[0]; gy = f[1]; }
       else if (S && SFX.light === 1) { gx = (BF(x + 1, y) - BF(x - 1, y)) / (2 * cs); gy = (BF(x, y + 1) - BF(x, y - 1)) / (2 * cs); }
@@ -94,7 +110,12 @@ function recolorRelief(x0, y0, x1, y1, d){
         const m = 0.94 + 0.08 * key * (1 - t2); r *= m; g *= m; b *= m;
       } else {
         const bi = bioIdx[i], o4 = ((y - y0) * bw + x - x0) * 4; r = BL[o4]; g = BL[o4 + 1]; b = BL[o4 + 2];
-        if (r + g + b === 0) { const c = NAT_RGB[resolvedBiome(i)] || NAT_RGB[7]; r = c[0]; g = c[1]; b = c[2]; }
+        if (r + g + b === 0) {
+          const c = NAT_RGB[groundBiome(i)] || NAT_RGB[7];
+          r = c[0];
+          g = c[1];
+          b = c[2];
+        }
         const slope = Math.atan(Math.hypot(gx, gy)) * 57.2958;
         const scree = smooth((slope - 25) / 12) * 0.45, rock = smooth((slope - 36) / 12);
         if (scree > 0) { r = lerp(r, 128, scree); g = lerp(g, 112, scree); b = lerp(b, 88, scree); }
@@ -142,6 +163,7 @@ function draw(){
     if (refImg && refImg.complete && refImg.naturalWidth) { const rf = active.ref; ctx.save(); ctx.globalAlpha = 0.55; ctx.imageSmoothingEnabled = true; ctx.drawImage(refImg, cam.x + rf.x * cam.zoom, cam.y + rf.y * cam.zoom, rf.w * cam.zoom, rf.h * cam.zoom); ctx.restore(); }
   }
   drawDetail();
+  if(!stroke&&!eroding)drawWetness();
   drawFlat();
   ctx.strokeStyle = 'rgba(236,248,255,.15)'; ctx.lineWidth = 1; ctx.strokeRect(cam.x - 0.5, cam.y - 0.5, N * cam.zoom + 1, N * cam.zoom + 1);
   drawContours(r);
@@ -149,16 +171,17 @@ function draw(){
   // features cut out of the world (zones, rivers) may run past a region's edge: keep them inside the map
   ctx.save(); ctx.beginPath(); ctx.rect(cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.clip();
   for (const z of zones) drawZone(z.pts, ZONE_TYPES.find(t => t.id === z.type) || ZONE_TYPES[4], z.name, false, z.outline);
-  if($('waterOn').checked)for (const l of lakes) drawZone(l.pts, LAKE_TYPE, l.name, false);
+  if($('waterOn').checked)for (const l of lakes) drawZone(l.pts, LAKE_TYPE, $('namesOn').checked?l.name:'', false);
   for (const z of vegZones) drawZone(z.pts, VEG_TYPE, z.name, false);
   // structures: hidden with the checkbox, dimmed while the «Природа» tab is open
   const dim = tab === 'nature' ? 0.55 : 1;
   if (showStruct) { ctx.save(); ctx.globalAlpha = dim;
     for (const pl of plots) drawPlot(pl.pts, PLOT_TYPES.find(t => t.id === pl.type) || PLOT_TYPES[0], pl.name, false);
-    drawTowns();
+    if($('townsOn').checked)drawTowns();
     for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
     ctx.restore(); }
-  if($('waterOn').checked)for (const rv of rivers) drawLine(rv.pts, 'river', rv.width / mpp, false, rv.kind);
+  if($('waterOn').checked)for (const rv of rivers) drawRiverFeature(rv,mpp);
+  if(showStruct&&$('townsOn').checked) drawBridges(mpp);
   for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
   ctx.restore();
   if ((tool === 'canyon' || (tool === 'erase' && tab === 'nature')) && canyons.length) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(150,78,28,.75)'; ctx.lineWidth = 1.5; for (const c of canyons) { ctx.beginPath(); c.course.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); } ctx.restore(); }
@@ -182,6 +205,7 @@ function draw(){
   else if ((tool === 'river' || tool === 'canyon') && hover) drawJoins(tool, [hover]);
   if (tab === 'struct' && showProps && proposals.length) drawProposals();
   pois.forEach((p, i) => { const st = isStructPoi(p); if (st && !showStruct) return; ctx.save(); ctx.globalAlpha = st ? dim : 1; drawPoiFootprint(p, i === selectedPoi); ctx.restore(); });
+  if(tool==='town' && hover && showStruct) drawTownDraft();
   drawPoisLayer();
   if (!isRegion()) drawRegions();
   if (regionDrag) {
@@ -294,10 +318,33 @@ const FL = {cv: null, ver: -1, N: 0, timer: 0};
 function flatCompute(){
   FL.timer = 0; const r = Math.min(N, 2048), st = N / r, mpp = mppNow(), c = FL.cv && FL.cv.width === r ? FL.cv : document.createElement('canvas');
   c.width = r; c.height = r; const img = new ImageData(r, r), d = img.data, t6 = Math.tan(6 * Math.PI / 180) ** 2, t12 = Math.tan(12 * Math.PI / 180) ** 2;
-  for (let y = 0; y < r; y++) { const Y = Math.min(N - 1, Math.round((y + 0.5) * st)), ya = Math.max(0, Y - st), yb = Math.min(N - 1, Y + st);
-    for (let x = 0; x < r; x++) { const X = Math.min(N - 1, Math.round((x + 0.5) * st)), i = Y * N + X; if (elev[i] <= 0) continue;
-      const xa = Math.max(0, X - st), xb = Math.min(N - 1, X + st), gx = (elev[Y * N + xb] - elev[Y * N + xa]) / ((xb - xa) * mpp), gy = (elev[yb * N + X] - elev[ya * N + X]) / ((yb - ya) * mpp), s2 = gx * gx + gy * gy, o = (y * r + x) * 4;
-      if (s2 < t6) { d[o] = 47; d[o + 1] = 191; d[o + 2] = 74; d[o + 3] = 120; } else if (s2 < t12) { d[o] = 232; d[o + 1] = 194; d[o + 2] = 42; d[o + 3] = 110; } } }
+  for (let y = 0; y < r; y++) {
+    const Y = Math.min(N - 1, Math.round((y + 0.5) * st)),
+      ya = Math.max(0, Y - st),
+      yb = Math.min(N - 1, Y + st);
+    for (let x = 0; x < r; x++) {
+      const X = Math.min(N - 1, Math.round((x + 0.5) * st)),
+        i = Y * N + X;
+      if (elev[i] <= 0 || (lakeLvl && lakeLvl[i] > elev[i])) continue;
+      const xa = Math.max(0, X - st),
+        xb = Math.min(N - 1, X + st),
+        gx = (elev[Y * N + xb] - elev[Y * N + xa]) / ((xb - xa) * mpp),
+        gy = (elev[yb * N + X] - elev[ya * N + X]) / ((yb - ya) * mpp),
+        s2 = gx * gx + gy * gy,
+        o = (y * r + x) * 4;
+      if (s2 < t6) {
+        d[o] = 47;
+        d[o + 1] = 191;
+        d[o + 2] = 74;
+        d[o + 3] = 120;
+      } else if (s2 < t12) {
+        d[o] = 232;
+        d[o + 1] = 194;
+        d[o + 2] = 42;
+        d[o + 3] = 110;
+      }
+    }
+  }
   c.getContext('2d').putImageData(img, 0, 0); FL.cv = c; FL.ver = editVer; FL.N = N; needsDraw = true;
 }
 function drawFlat(){
@@ -379,8 +426,39 @@ function drawLine(pts, kind, widthPx, isDraft, rkind){
   pts.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
   const rs = kind === 'river' ? RIVER_STYLE[rkind] || RIVER_STYLE.river : null;
   const w = Math.max(rs ? rs.min : 1.4, widthPx * cam.zoom);
-  if (rs) { if (rkind === 'stream' && cam.zoom < 0.6) ctx.globalAlpha = 0.7; if (rs.halo) { ctx.strokeStyle = 'rgba(16,40,70,.35)'; ctx.lineWidth = w + rs.halo; ctx.stroke(); } ctx.strokeStyle = rs.col; ctx.lineWidth = w; ctx.stroke(); }
-  else { ctx.strokeStyle = 'rgba(255,248,230,.85)'; ctx.lineWidth = w + 2.5; ctx.stroke(); ctx.strokeStyle = '#6e4a2a'; ctx.lineWidth = w; ctx.setLineDash([Math.max(4, w * 2.5), Math.max(3, w * 1.5)]); ctx.stroke(); }
+  if (rs) {
+    if (rkind === 'stream' && cam.zoom < 0.6) ctx.globalAlpha = 0.7;
+    if (rs.halo) {
+      ctx.strokeStyle = 'rgba(16,40,70,.35)';
+      ctx.lineWidth = w + rs.halo;
+      ctx.stroke();
+    }
+    if (w > 4) {
+      ctx.strokeStyle = 'rgba(89,120,85,.48)';
+      ctx.lineWidth = w + Math.min(w * 0.35, 16);
+      ctx.stroke();
+      ctx.strokeStyle = STYLE.palette.shallow;
+      ctx.lineWidth = w;
+      ctx.stroke();
+      ctx.strokeStyle = STYLE.palette.deep;
+      ctx.globalAlpha *= 0.53;
+      ctx.lineWidth = w * 0.78;
+      ctx.stroke();
+      if (w > 10) drawRipples(pts, w);
+    } else {
+      ctx.strokeStyle = SFX.on ? STYLE.palette.shallow : rs.col;
+      ctx.lineWidth = w;
+      ctx.stroke();
+    }
+  } else {
+    ctx.strokeStyle = 'rgba(255,248,230,.85)';
+    ctx.lineWidth = w + 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#6e4a2a';
+    ctx.lineWidth = w;
+    ctx.setLineDash([Math.max(4, w * 2.5), Math.max(3, w * 1.5)]);
+    ctx.stroke();
+  }
   if (isDraft) drawVertices(pts);
   ctx.restore();
 }
@@ -462,9 +540,11 @@ function drawZone(pts, type, name, isDraft, outline){
       ctx.font = '600 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textBaseline = 'bottom'; ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(255,255,255,.88)'; ctx.strokeText(name, sx, sy - 3); ctx.fillStyle = type.color; ctx.fillText(name, sx, sy - 3); }
     ctx.restore(); return;
   }
+  if(type!==LAKE_TYPE||isDraft||tool==='lake'||view==='height'){
   ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.09)`; ctx.fill();
   ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.stroke();
   ctx.strokeStyle = type.color; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.stroke(); ctx.setLineDash([]);
+  }
   if (name) {
     let cx = 0, cy = 0, x0 = Infinity, x1 = -Infinity; for (const p of pts) { cx += p[0]; cy += p[1]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); } cx /= pts.length; cy /= pts.length;
     const [sx, sy] = toScreen(cx, cy); const label = name.toUpperCase();
@@ -524,7 +604,7 @@ const POI_TIER = {city: 1, port: 1, rockcity: 1, ring: 1, castle: 1, village: 2,
 const TIER_ZOOM = [0, 260, 1100, 1900];
 function poiFont(){return cam.zoom*N<500?'bold 11px Georgia,serif':'bold 15px Georgia,serif'}
 function drawPoisLayer(){
-  const shown = (p) => (showStruct || !isStructPoi(p)) && (p.type!=='label'||$('namesOn').checked);
+  const shown = (p) => !(tool!=='poi'&&showStruct&&$('townsOn').checked&&townMarker(p)&&towns.some(t=>t.outline&&townBounds(t.outline).span*cam.zoom>80&&pointInPoly(p.x,p.y,t.outline))) && (showStruct || !isStructPoi(p)) && (p.type!=='label'||$('namesOn').checked);
   const order = pois.map((p, i) => i).filter(i => shown(pois[i])).sort((a, b) => (a === selectedPoi ? -1 : b === selectedPoi ? 1 : (POI_TIER[pois[a].type] || 3) - (POI_TIER[pois[b].type] || 3)));
   const boxes = []; ctx.save(); ctx.font = poiFont();
   const label = new Set();
@@ -550,19 +630,68 @@ function drawPoi(p, sel, showLabel = true){
   }
   ctx.restore();
 }
-// towns imported from Magna Urbis: streets, buildings by roof type, walls with towers
+// Generated and imported towns: streets, buildings by roof type, walls with towers
 const ROOF_RGB = {flat: '#b8875c', terraced: '#b8875c', none: '#a98a6a', dome: '#d9d2c3', gable: '#9b4a34', hip: '#9b4a34', 'tiled-hip': '#9b4a34', pyramidal: '#8e5038', pagoda: '#6b3b2e', 'thatch-round': '#a8915d', conical: '#8a6a4a', barrel: '#a05a3c'};
 function townPath(c, pts, close){ c.beginPath(); pts.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? c.lineTo(sx, sy) : c.moveTo(sx, sy); }); if (close) c.closePath(); }
-function drawTowns(){
-  if (!towns.length) return; const mpp = mppNow(); ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+function drawBridges(mpp) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  for (const t of towns)
+    for (const st of t.streets)
+      if (st.bridge && (st.width * cam.zoom) / mpp > 0.75) {
+        townPath(ctx, st.pts, false);
+        ctx.lineWidth = (st.width * cam.zoom) / mpp + 3;
+        ctx.strokeStyle = '#554234';
+        ctx.stroke();
+        ctx.lineWidth -= 3;
+        ctx.strokeStyle = '#f0d9aa';
+        ctx.stroke();
+      }
+  ctx.restore();
+}
+function drawTowns() {
+  if (!towns.length) return;
+  const mpp = mppNow();
+  ctx.save();
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   for (const t of towns) {
-    for (const st of t.streets) { townPath(ctx, st.pts, false); ctx.strokeStyle = 'rgba(235,222,195,.95)'; ctx.lineWidth = Math.max(0.6, st.width / mpp * cam.zoom); ctx.stroke(); }
+    if (t.outline && !drawTownBase(t, mpp)) continue;
+    for (const st of t.streets) {
+      townPath(ctx, st.pts, false);
+      ctx.strokeStyle = 'rgba(235,222,195,.95)';
+      ctx.lineWidth = Math.max(0.6, (st.width / mpp) * cam.zoom);
+      ctx.stroke();
+    }
     const small = cam.zoom / mpp < 0.12; // far away: buildings as a single tone
-    for (const b of t.buildings) { townPath(ctx, b.pts, true); ctx.fillStyle = ROOF_RGB[b.roof] || '#8f6f58'; ctx.fill(); if (!small) { ctx.strokeStyle = 'rgba(40,28,20,.55)'; ctx.lineWidth = 0.6; ctx.stroke(); } }
+    for (const b of t.buildings) {
+      townPath(ctx, b.pts, true);
+      ctx.fillStyle = roofColor(b);
+      ctx.fill();
+      if (!small && b.pts.length === 4) drawRoof(b);
+      if (!small) {
+        ctx.strokeStyle = 'rgba(40,28,20,.55)';
+        ctx.lineWidth = 0.6;
+        ctx.stroke();
+      }
+    }
     for (const w of t.walls) {
-      townPath(ctx, w.pts, w.closed); ctx.strokeStyle = '#4a3b30'; ctx.lineWidth = Math.max(1.2, w.thick * 2 / mpp * cam.zoom); ctx.stroke();
-      const r = Math.max(1.6, 4 / mpp * cam.zoom); ctx.fillStyle = '#4a3b30';
-      for (const tw of w.towers) { const [sx, sy] = toScreen(tw[0], tw[1]); const rr = r * (tw[2] || 1); if (w.square) ctx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2); else { ctx.beginPath(); ctx.arc(sx, sy, rr, 0, Math.PI * 2); ctx.fill(); } }
+      townPath(ctx, w.pts, w.closed);
+      ctx.strokeStyle = '#4a3b30';
+      ctx.lineWidth = Math.max(1.2, ((w.thick * 2) / mpp) * cam.zoom);
+      ctx.stroke();
+      const r = Math.max(1.6, (4 / mpp) * cam.zoom);
+      ctx.fillStyle = '#4a3b30';
+      for (const tw of w.towers) {
+        const [sx, sy] = toScreen(tw[0], tw[1]);
+        const rr = r * (tw[2] || 1);
+        if (w.square) ctx.fillRect(sx - rr, sy - rr, rr * 2, rr * 2);
+        else {
+          ctx.beginPath();
+          ctx.arc(sx, sy, rr, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
     }
   }
   ctx.restore();

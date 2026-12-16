@@ -20,9 +20,19 @@ function makeSample() {
       if (seen.has(j)) break;
       seen.add(j);
     }
-    if (pts.length > 22) rivers.push({pts, width: 50});
+    if (pts.length > 22) rivers.push({pts: chaikin(pts, 2), width: 50, runoff: true});
   }
+  rivers.forEach((r) => (r.falls = findFalls(r)));
   sampleNames();
+  for (const p of pois.filter((p) => p.type === 'city' || p.type === 'castle')) {
+    const options = {
+      ...townDefaults,
+      seed: Math.floor(p.x * 131),
+      radius: p.type === 'city' ? 305 : 145,
+    };
+    const t = planTown(townOutline(p.x, p.y, options), p.name, options);
+    if (!t.error) towns.push(t);
+  }
   saveActive();
   docs.world = W;
   docs.regions = [];

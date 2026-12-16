@@ -21,6 +21,7 @@ engine/
   heightmap_<M>_16bit.png       the same heightmap as a 16-bit grey PNG
   heightmap_tiles/tile_<x>_<z>.png   high-resolution tiles (16-bit PNG); only with "whole map in high resolution"
   rock_mask.png                 slopes steeper than about 35 degrees (0..255)
+  wetness_mask.png              relative surface wetness (0..255)
   terrain_color.png             natural ground colour, no shading
   biome_index.png, biome_preview.png, biome_splat_<k>.png   biome maps (section 2.3)
   zones_mask.png, lakes_mask.png, vegetation_mask.png, plots_mask.png, rivers_mask.png, roads_mask.png, buildings_mask.png
@@ -53,7 +54,8 @@ All masks are 8-bit grey PNGs of the heightmap size M x M unless noted.
 | `zones_mask.png` | the zone number (`index` in `zones`), 0 outside zones |
 | `lakes_mask.png` | the lake number (`index` in `lakes`), 0 where there is no water |
 | `vegetation_mask.png` | the vegetation zone number (`index` in `veg_zones`), 0 outside |
-| `buildings_mask.png` | 255 inside a building footprint |
+| `buildings_mask.png` | 255 inside a building footprint. Present when the document has towns. |
+| `wetness_mask.png` | 0 for dry ground to 255 for saturated ground. Derived from upstream area, local slope and proximity to water. |
 | `biome_index.png` | biome index at the editing grid size (`biome_index.resolution`), 0 = water |
 | `biome_splat_<k>.png` | RGBA, M x M: weights of four biomes per image (section 2.3) |
 
@@ -89,14 +91,17 @@ JSON, `format: "kartograf-world/2"`. Distances are metres, angles degrees. The o
 
 Every point is `{x_m, z_m, u, v}`.
 
-- `rivers[]`: `width_m`, `points[]`, optionally `kind`, `navigable`, `fast`, `basin_km2`.
+- Each entry in `rivers[]` has `width_m`, `points[]` ordered downstream and optional `name`, `kind`, `navigable`, `fast`, `basin_km2` and `gradient`. Each point includes `bed_m`, the elevation sampled from the working grid. Each entry in `waterfalls[]` refers to a zero-based `segment` between `points[segment]` and `points[segment + 1]`. The surface heights `top_m`, `bottom_m` and their difference `drop_m` include lake levels and use interpolation. They can differ from the nearest bed samples.
 - `roads[]`: `width_m`, `points[]`.
 - `lakes[]`: `index`, `name`, `level_m` (water level), `depth_m`, `polygon[]`.
 - `zones[]`: `index`, `type`, `name`, `color`, `biome`, `polygon[]`.
 - `veg_zones[]`: `index`, `name`, `trees_per_ha`, `species`, `grass`, `bush`, `polygon[]`.
 - `plots[]`: `type`, `name`, `level_m`, `flattened`, `edge`, `polygon[]`.
 - `cliffs[]`: `height_m`, `face_width_m`, `top_reach_m`, `high_side`, `points[]` with `elevation_m`.
-- `towns[]`: `name`, `culture`, `population`, `buildings[]`, `streets[]`, `walls[]`.
+- A town has `name`, optional `culture`, `population`, `buildings[]`, `streets[]`, `walls[]` and an optional `source`. Locally generated plans use `source: "kartograf"` and include a `boundary[]` polygon and a `layout` of `old`, `grid` or `village`. Population is an estimate.
+  - Each building has a footprint `polygon[]`, `kind`, `storeys`, `height_m`, `roof`, `material` and `base_m` sampled at the lowest footprint vertex.
+  - Each street has a `polyline[]`, `width_m`, `rank` and optional boolean `bridge`. Adjacent bridge spans can share an endpoint. Their decks cross over the water. Keep the river below the street in the terrain data.
+  - Walls use `polyline[]`, `closed`, `thickness_m`, `tower_shape` and `towers[]` with a `scale` at each tower location. Open spans leave gaps at entrances and waterways.
 - `pois[]`: objects such as structures and landmarks: `type`, `name`, a point, `elevation_m`, `biome` and type-specific sizes.
 
 ### 2.3 Biomes
@@ -121,6 +126,8 @@ A document has: `kind` (`world` or `region`), `id`, `name`, `size` (grid N x N),
 steps), `biome_u8_b64`, `vscale`, `manual`, `style`, **`exportTarget`** (the export target of the project; present on every document, only the
 world's is used; missing or unknown means `unity`), and the drawn objects `rivers`, `roads`, `pois`, `cliffs`, `canyons`,
 `plots`, `zones`, `lakes`, `vegZones`, `vegBiome`, `towns`, `proposals`, `sketch`, `ref`.
+
+Native towns retain `outline` and `options` including the layout seed, alongside the generated geometry. A town is a snapshot of a site. Later terrain edits never silently rebuild the plan. River `falls` contains segment indices. Rebuilding the network replaces only reaches flagged with `runoff: true`. An explicitly traced spring uses `role: "spring"`.
 
 The project file is the only complete record of a map: the archive loses the editing grid and the drawing history of the
 objects. Reopen a map by opening the project file, or the whole archive when it contains one.
@@ -200,5 +207,7 @@ Project documents (world and regions) can contain two additional fields. Older f
 - `caves` is an array of routes. Each has `name`, `radius` in metres (1–2000) and a nonempty `points` list. Each point stores `x`, `y` and `depth` in metres (0–9000) below the current surface. Zero depth indicates an opening. A single point represents a chamber. Adjacent points form straight passages.
 
 When routes exist, the engine's `world.json` stores them as `caves[]` with `name`, `radius_m` and `points[]`. Each point has `x_m = x * km`, `z_m = y * km`, `y_m = local elevation - depth` and `depth_m`, where `km` is the document width in kilometres. X and Z measure east and south from the north-west corner. Vertical coordinates use sea level as zero.
+
+The optional GLB adds merged nodes named `settlements`, `rivers` and `lakes` when present. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual objects, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
 
 In `terrain_preview.glb`, X and Z are offset by half the world width to centre the terrain. Route nodes instance sphere and cylinder meshes. At zero-depth points the surface material uses an alpha mask with a minimum opening radius of 0.8 texture pixels. The height field stays unchanged. Games requiring walkable interiors must cut the surface mesh and supply appropriate collision geometry.
