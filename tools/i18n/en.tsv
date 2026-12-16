@@ -1281,3 +1281,16 @@ ACES — киношная	ACES — filmic
 Вариант	Variation
 Убрать застройку	Remove buildings
 Для своей границы обведите площадку инструментом «Участок». Застройка учитывает уклон, дороги и воду.	Draw a custom boundary with the Plot tool. The layout accounts for slope, roads and water.
+Обзорная текстура уменьшена до предела видеокарты.	The overview texture is scaled down to the GPU limit.
+Детально здесь	Inspect here
+Весь мир	Whole map
+Границы участка	Area bounds
+Отсчёт от левого верхнего угла (0, 0). До 1024 точек по каждой стороне.	Start at the top left (0, 0). Up to 1024 samples per side.
+Показать участок	Show area
+Обзор	Overview
+Вся сетка	Full grid
+Исходные точки X {0}–{1}, Y {2}–{3}	Native samples X {0}–{1}, Y {2}–{3}
+Шаг {0} м, вертикальный масштаб {1}×.	Spacing {0} m, vertical scale {1}×.
+Как проверить рельеф	Inspecting the terrain
+Наведите курсор на землю, чтобы узнать высоту и уклон. Для верных пропорций выберите в настройках масштаб 1×. Покраска «Как на карте» сохраняет цвета обычной карты.	Hover over the terrain for elevation and slope. Use 1× in Settings for true proportions. “As on the map” preserves the normal map colours.
+На крупной карте сдвиньте нужное место в центр и нажмите «Детально здесь». Каждая вершина участка покажет исходную высоту. «Весь мир» вернёт обзор.	On large maps, pan to centre an area and choose “Inspect here”. Each vertex shows its original elevation. Choose “Whole map” to return to the overview.

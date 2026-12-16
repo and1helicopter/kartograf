@@ -75,6 +75,29 @@
         <label class="check" id="xrayRow" hidden><input type="checkbox" id="xray" checked> Туннели сквозь рельеф</label>
         <div class="row wrap"><button class="btn small" id="v3Reset">Сбросить вид</button><button class="btn small" id="v3Top">Сверху</button></div>
         <p class="hint" id="v3Info"></p>
+        <details class="more">
+          <summary>Как проверить рельеф</summary>
+          <p class="hint">Наведите курсор на землю, чтобы узнать высоту и уклон. Для верных пропорций выберите в настройках масштаб 1×. Покраска «Как на карте» сохраняет цвета обычной карты.</p>
+          <p class="hint" id="v3NativeHelp">На крупной карте сдвиньте нужное место в центр и нажмите «Детально здесь». Каждая вершина участка покажет исходную высоту. «Весь мир» вернёт обзор.</p>
+        </details>
+        <p class="hint" id="v3TextureLimit" hidden>Обзорная текстура уменьшена до предела видеокарты.</p>
+        <div class="stack" id="v3Window" hidden>
+          <div class="row wrap"><button class="btn primary small" id="v3Native">Детально здесь</button><button class="btn small" id="v3Overview">Весь мир</button></div>
+          <details class="more"><summary>Границы участка</summary>
+            <div class="morebody">
+              <p class="hint">Отсчёт от левого верхнего угла (0, 0). До 1024 точек по каждой стороне.</p>
+              <div class="row">
+                <div class="field"><label for="v3WinX">X</label><input type="number" id="v3WinX" min="0"></div>
+                <div class="field"><label for="v3WinY">Y</label><input type="number" id="v3WinY" min="0"></div>
+              </div>
+              <div class="row">
+                <div class="field"><label for="v3WinW">Ширина</label><input type="number" id="v3WinW" min="2" max="1024"></div>
+                <div class="field"><label for="v3WinH">Высота</label><input type="number" id="v3WinH" min="2" max="1024"></div>
+              </div>
+              <button class="btn small" id="v3WinApply">Показать участок</button>
+            </div>
+          </details>
+        </div>
         <p class="hint" id="v3Hint">Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.</p>
       </div>
 
@@ -435,6 +458,11 @@
 @include js/24-keyboard.js
 @include js/25-doc-panel.js
 @include js/26-view3d.js
+@include js/view3d-terrain.js
+@include js/view3d-picking.js
+@include js/view3d-textures.js
+@include js/view3d-objects.js
+@include js/view3d-towns.js
 @include js/27-glb-export.js
 @include js/28-encoders.js
 @include js/29-export.js
@@ -443,6 +471,7 @@
 @include js/31-downloads.js
 @include js/32-dialogs.js
 @include js/33-settings.js
+@include js/view3d-window.js
 @include js/34-guide.js
 @include js/34a-export-target-ui.js
 @include js/35-autosave.js
