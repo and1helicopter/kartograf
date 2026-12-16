@@ -233,6 +233,7 @@ function switchSpace(next) {
   }
   syncSketchUI();
   const target = next === 'scene' || next === 'caves' ? '3d' : next === 'sketch' ? 'map' : mode2d;
+  if (next === 'caves' && view === '3d' && built?.window) build3D();
   setView(target);
   if (view === '3d' && $('load3d').hidden) drawCaves3D();
   if (next === 'scene' && v3.edit && !BRUSH_TOOLS.includes(tool)) setTool('terrain');

@@ -90,6 +90,7 @@ function drawCaves3D() {
     group.add(mesh);
   };
   drawRoutes({T, edit, through, overlay, baseH, upm});
+  clipOverlay3D(group);
 }
 function commitCave() {
   scheduleSave();

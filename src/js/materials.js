@@ -202,26 +202,45 @@ function materialAtlas(THREE) {
   return detailAtlas;
 }
 
-function addDetailLayer(mat, THREE, hg, G) {
+// Each grid sample stores one ID and its repeat size. Only the displayed rectangle
+// needs storage, even when heights are read from the full document.
+function detailIds3D(THREE, grid, scales) {
+  const {cols, rows, x, y, G, hg} = grid;
+  const data = new Uint8Array(4 * cols * rows);
+  const step = (N - 1) / (G - 1);
+  const metres = (meta.km * 1000) / (G - 1);
+  for (let j = 0; j < rows; j++) {
+    const row = y + j;
+    for (let i = 0; i < cols; i++) {
+      const col = x + i;
+      const offset = 4 * (j * cols + i);
+      const id = bioIdx[Math.round(row * step) * N + Math.round(col * step)];
+      const k = row * G + col;
+      const west = col > 0 ? 1 : 0,
+        east = col < G - 1 ? 1 : 0;
+      const north = row > 0 ? 1 : 0,
+        south = row < G - 1 ? 1 : 0;
+      const dx = (hg[k + east] - hg[k - west]) / (east + west);
+      const dy = (hg[k + south * G] - hg[k - north * G]) / (south + north);
+      const slope = (Math.atan(Math.hypot(dx, dy) / metres) * 180) / Math.PI;
+      data[offset] = id;
+      data[offset + 1] = scales[id];
+      data[offset + 2] = id ? Math.round(255 * smooth((slope - 25) / 18)) : 0;
+      data[offset + 3] = 255;
+    }
+  }
+  const ids = new THREE.DataTexture(data, cols, rows);
+  ids.needsUpdate = true;
+  return ids;
+}
+
+/** @param {object} grid Global height field and displayed sample rectangle from terrainGrid3D. */
+function addDetailLayer(mat, THREE, grid) {
   if (STYLE.ground.kind === 'flat') return;
   const {texture, side, scales} = materialAtlas(THREE);
-  const index = new Uint8Array(4 * G * G),
-    step = (N - 1) / (G - 1),
-    m = (meta.km * 1000) / (G - 1);
-  for (let y = 0; y < G; y++)
-    for (let x = 0; x < G; x++) {
-      const i = y * G + x,
-        bi = bioIdx[Math.round(y * step) * N + Math.round(x * step)];
-      const gx = hg[i + (x < G - 1 ? 1 : 0)] - hg[i - (x ? 1 : 0)];
-      const gy = hg[i + (y < G - 1 ? G : 0)] - hg[i - (y ? G : 0)];
-      const slope = (Math.atan(Math.hypot(gx, gy) / (2 * m)) * 180) / Math.PI;
-      index[i * 4] = bi;
-      index[i * 4 + 1] = scales[bi];
-      index[i * 4 + 2] = bi ? Math.round(255 * smooth((slope - 25) / 18)) : 0;
-      index[i * 4 + 3] = 255;
-    }
-  const ids = new THREE.DataTexture(index, G, G);
-  ids.needsUpdate = true;
+  const ids = detailIds3D(THREE, grid, scales);
+  const bounds = new THREE.Vector4(grid.x, grid.y, grid.cols, grid.rows);
+  const intervals = grid.G - 1;
   mat.addEventListener('dispose', () => ids.dispose());
   const width = (meta.km * 1000) / Math.max(0.01, STYLE.ground.tile);
   const broad = STYLE.ground.kind === 'natural' ? 0.45 : 0;
@@ -232,10 +251,14 @@ function addDetailLayer(mat, THREE, hg, G) {
     sh.uniforms.uAtlas = {value: texture};
     sh.uniforms.uAtlasSide = {value: side};
     sh.uniforms.uGroundIDs = {value: ids};
+    sh.uniforms.uGridRect = {value: bounds};
+    sh.uniforms.uGridIntervals = {value: intervals};
     sh.uniforms.uMetres = {value: width};
     sh.uniforms.uRockSize = {value: scales[14] / 10};
     sh.fragmentShader =
       `
+      uniform vec4 uGridRect;
+      uniform float uGridIntervals;
       uniform sampler2D uDetail, uAtlas, uGroundIDs;
       uniform float uStrength, uAtlasSide, uMetres, uRockSize;
       vec3 groundSample(float id, vec2 coords, float footprint){
@@ -244,18 +267,29 @@ function addDetailLayer(mat, THREE, hg, G) {
         vec3 detail = (texture2D(uAtlas,uv).rgb*255.0 - 128.0)/128.0;
         return detail*(1.0-smoothstep(0.03,0.23,footprint));
       }
+      vec3 materialAt(vec2 point, vec2 metres, float footprint, vec3 cliff) {
+        vec3 cover = texture2D(uGroundIDs,(point+0.5)/uGridRect.zw).rgb;
+        float tile = max(0.1, floor(cover.g*255.0+0.5)*0.1);
+        vec3 soil = groundSample(floor(cover.r*255.0+0.5),metres/tile,footprint/tile);
+        return mix(soil,cliff,cover.b);
+      }
     ` +
       sh.fragmentShader
         .replace(
           '#include <map_fragment>',
           `#include <map_fragment>
-      vec2 metres = vec2(vUv.x,1.0-vUv.y)*uMetres;
-      vec3 cover = texture2D(uGroundIDs,vec2(vUv.x,1.0-vUv.y)).rgb;
-      float tile = max(0.1, floor(cover.g*255.0+0.5)*0.1);
+      vec2 mapPoint = vec2(vUv.x,1.0-vUv.y);
+      vec2 metres = mapPoint*uMetres;
       float footprint = max(length(dFdx(metres)),length(dFdy(metres)));
-      vec3 soil = groundSample(floor(cover.r*255.0+0.5),metres/tile,footprint/tile);
       vec3 cliff = groundSample(14.0,metres/uRockSize,footprint/uRockSize);
-      vec3 fine = mix(soil,cliff,cover.b);
+      vec2 gridPoint = mapPoint*uGridIntervals-uGridRect.xy;
+      vec2 origin = floor(gridPoint);
+      vec2 weight = fract(gridPoint);
+      vec3 north = mix(materialAt(origin,metres,footprint,cliff),
+                       materialAt(origin+vec2(1.0,0.0),metres,footprint,cliff),weight.x);
+      vec3 south = mix(materialAt(origin+vec2(0.0,1.0),metres,footprint,cliff),
+                       materialAt(origin+vec2(1.0),metres,footprint,cliff),weight.x);
+      vec3 fine = mix(north,south,weight.y);
       vec2 dUv = metres / 11.0;
       float patchLight = texture2D(uDetail,dUv).r*0.55 + texture2D(uDetail,dUv*0.21+0.37).g*0.45;
       diffuseColor.rgb *= max(0.15,1.0+1.55*fine.r+uStrength*(patchLight-0.5));
