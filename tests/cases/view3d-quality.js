@@ -20,7 +20,7 @@ async function openPage(browser) {
   const file = path.join(dir, 'test.html');
   const html = fs.readFileSync(file, 'utf8').replace(
     'window.__kartograf = {',
-    `window.probe=()=>({T3,built,orbit,elev,biome,N,baseImg,flushBase,makeNaturalCanvas,meshHeight,markDirty,active,updateReadout,newDoc,openProject});
+    `window.probe=()=>({T3,built,orbit,elev,biome,N,baseImg,flushBase,makeNaturalCanvas,meshHeight,surfaceAt,CHUNKS,SURF,markDirty,active,updateReadout,newDoc,openProject});
 window.__kartograf = {`,
   );
   await page.route('**/test.html', (route) =>
@@ -124,10 +124,68 @@ async function grid(page, cols, rows, x = 0, y = 0) {
   return data;
 }
 
+// The whole map is shown by chunks of different density: they cover it exactly once, and their
+// vertices are the ground that everything else in 3D stands on.
+async function overview(page) {
+  await page.evaluate(() => window.__kartograf.whenRefined());
+  const data = await page.evaluate(() => {
+    const {T3, CHUNKS, SURF, N, built, surfaceAt} = window.probe();
+    const last = SURF.G - 1;
+    let area = 0,
+      maxError = 0;
+    const boxes = [];
+    for (const node of CHUNKS.shown) {
+      const {x, y, step, grid, mesh} = node;
+      // a chunk on the border may be folded onto the edge of the map
+      const box = [x, y, Math.min(x + step * 64, last), Math.min(y + step * 64, last)];
+      area += (box[2] - x) * (box[3] - y);
+      boxes.push(box);
+      maxError = Math.max(
+        maxError,
+        Math.abs(mesh.position.x - (x / last - 0.5) * 1000),
+        Math.abs(mesh.position.z - (y / last - 0.5) * 1000),
+      );
+      for (let k = 0; k < 65 * 65; k += 97) {
+        const i = k % 65,
+          j = Math.floor(k / 65);
+        const height = grid[(j + 1) * 67 + i + 1],
+          mx = (Math.min(x + i * step, last) / last) * N,
+          my = (Math.min(y + j * step, last) / last) * N;
+        // a vertex on a border is shared with a chunk that may be coarser
+        if (i % 64 && j % 64) maxError = Math.max(maxError, Math.abs(surfaceAt(mx, my) - height));
+      }
+    }
+    const overlaps = boxes.some((a, i) =>
+      boxes.some((b, j) => i < j && a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]),
+    );
+    return {
+      state: window.__kartograf.terrainInfo().state,
+      info: document.getElementById('v3Info').textContent,
+      selected: built.window,
+      chunks: CHUNKS.shown.size,
+      covered: area / (last * last),
+      overlaps,
+      maxError,
+      textureWidth: T3.terrainMaterial.map.image.width,
+      isVisible: [...CHUNKS.shown].every((node) => node.mesh.visible),
+      sea: T3.water?.position.y,
+      enabled: !document.getElementById('v3Water').disabled,
+      contextLost: T3.renderer.getContext().isContextLost(),
+    };
+  });
+  console.log('overview', data);
+  assert.equal(data.state, 'refined');
+  assert.equal(data.selected, null);
+  assert.equal(data.covered, 1);
+  assert.ok(!data.overlaps && data.isVisible && !data.contextLost);
+  assert.ok(data.maxError < 0.01);
+  return data;
+}
+
 async function geometry(page) {
   await page.click('#v3d');
   await ready(page);
-  const start = await grid(page, 512, 512);
+  const start = await overview(page);
   assert.equal(start.sea, 0);
   assert.match(start.info, /92 км.*512.*1×/);
   await starter(page, ready);
@@ -137,10 +195,10 @@ async function geometry(page) {
   await ready(page);
   await fixture(page, 2048);
   await hoverCheck(page, [800, 900], 10, 0);
-  const overview = await grid(page, 1024, 1024);
-  assert.match(overview.info, /Обзор/);
-  assert.match(overview.info, /-20…500 м/);
-  assert.ok(overview.enabled && overview.sea === 0);
+  const whole = await overview(page);
+  assert.match(whole.info, /Обзор/);
+  assert.match(whole.info, /-20…500 м/);
+  assert.ok(whole.enabled && whole.sea === 0);
   await page.click('#v3Native');
   await ready(page);
   await grid(page, 1024, 1024, 512, 512);
@@ -149,9 +207,8 @@ async function geometry(page) {
   await page.click('#v3Overview');
   await ready(page);
   await fixture(page, 4096);
-  const large = await grid(page, 1024, 1024);
+  const large = await overview(page);
   assert.equal(large.textureWidth, 4096);
-  assert.ok(large.reduced);
   await selectWindow(page, 0, 0, 65, 68);
   await grid(page, 65, 68);
   await selectWindow(page, 3072, 3072, 8192, 1024);
@@ -166,7 +223,7 @@ async function geometry(page) {
   await grid(page, 144, 196, 2000, 1940);
   await page.click('#v3Overview');
   await ready(page);
-  await grid(page, 1024, 1024);
+  await overview(page);
 }
 
 async function checkOrbit(page) {

@@ -9,13 +9,38 @@ function updateGridInfo3D() {
   let mode = G < N ? 'Обзор' : 'Вся сетка';
   if (selection) mode = `Исходные точки X ${x}–${x + cols - 1}, Y ${y}–${y + rows - 1}`;
   const range = `${width} × ${width}, высоты ${Math.round(minH)}…${Math.round(maxH)} м, сетка ${N}×${N}.`;
-  const details = `Шаг ${spacing} м, вертикальный масштаб ${vExag()}×.`;
-  $('v3Info').textContent = `${tr(range)} ${tr(mode)} (${cols}×${rows}). ${tr(details)}`;
+  if (CHUNKS.root) {
+    // `mode` tells maps whose every sample does not fit into one picture
+    const near = `Вблизи шаг ${fmtSpacing(SURF.mOut)}, как в экспорте высокого разрешения.`;
+    const parts = [range, `${mode}.`, near, `Вертикальный масштаб ${vExag()}×.`];
+    if (refineShown3D < 100) parts.push(`Уточняю рельеф: ${refineShown3D} %.`);
+    $('v3Info').textContent = parts.map(tr).join(' ');
+  } else {
+    const details = `Шаг ${spacing} м, вертикальный масштаб ${vExag()}×.`;
+    $('v3Info').textContent = `${tr(range)} ${tr(mode)} (${cols}×${rows}). ${tr(details)}`;
+  }
   $('v3Window').hidden = N <= MAX_GRID_3D;
   $('v3NativeHelp').hidden = N <= MAX_GRID_3D;
   $('v3Overview').disabled = !selection;
   $('v3TextureLimit').hidden = N <= T3.renderer.capabilities.maxTextureSize || !!selection;
 }
+
+let refineShown3D = 100; // percent in the text
+
+/** Progress in steps of ten, so that the text does not flicker. */
+function updateRefineInfo3D(isDone) {
+  const percent = isDone ? 100 : Math.min(90, Math.floor(refineProgress() * 10) * 10);
+  if (percent === refineShown3D) return;
+  refineShown3D = percent;
+  updateGridInfo3D();
+}
+
+/** The export dialog chose another grid or another relief: 3D shows it too. */
+function followExportGrid3D() {
+  if (view === '3d' && CHUNKS.root && $('load3d').hidden) build3D(true);
+}
+for (const id of ['exTile', 'exTiles', 'exDet', 'exEro'])
+  $(id).addEventListener('change', followExportGrid3D);
 
 // Listen after Settings has applied the document scale.
 $('setVscale').addEventListener('change', () => {

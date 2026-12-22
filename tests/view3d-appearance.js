@@ -195,7 +195,7 @@ async function mapPixels(page, ready, style) {
   await ready(page);
   const sample = await page.evaluate(() => {
     const {T3} = window.probe();
-    const mat = T3.terrain.material;
+    const mat = T3.terrainMaterial;
     const canvas = document.createElement('canvas');
     const rendered = T3.renderer.domElement;
     canvas.width = rendered.width;
@@ -246,7 +246,7 @@ async function colours(page, ready) {
     const {T3, makeNaturalCanvas} = window.probe();
     const pixel = (canvas) => Array.from(canvas.getContext('2d').getImageData(70, 112, 1, 1).data);
     window.__kartograf.orbit({r: 38, tx: 0, tz: 0, theta: 0, phi: 0.45});
-    return [pixel(T3.terrain.material.map.image), pixel(makeNaturalCanvas(true, true))];
+    return [pixel(T3.terrainMaterial.map.image), pixel(makeNaturalCanvas(true, true))];
   });
   assert.deepEqual(colours[0], colours[1]);
   assert.ok(colours[0][1] > 3 * colours[0][0]);

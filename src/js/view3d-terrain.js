@@ -1,4 +1,4 @@
-/* ================= 3D terrain sampling and geometry ================= */
+/* ================= 3D terrain: the block of the map and its raw mesh ================= */
 const MAX_GRID_3D = 1024;
 
 // The full elevation array stays authoritative even when the overview misses a peak.
@@ -99,8 +99,79 @@ function terrainGeometry3D(THREE) {
   return geometry;
 }
 
+/** An inspection window shows the samples of the map one to one, as a single mesh. */
+function addRawTerrain3D(THREE, textures) {
+  const geometry = terrainGeometry3D(THREE),
+    terrain = new THREE.Mesh(geometry, terrainMaterial3D(THREE, textures));
+  terrain.castShadow = true;
+  terrain.receiveShadow = v3.look === 'natural';
+  T3.terrain = terrain;
+  T3.terrainGeo = geometry;
+  T3.terrainMaterial = terrain.material;
+  T3.group.add(terrain);
+  addTerrainBase3D(THREE);
+}
+
+/** The whole map is shown by chunks, see view3d-chunks.js. */
+function addChunkTerrain3D(THREE, textures) {
+  built.low = built.minH;
+  built.high = built.maxH;
+  T3.terrainGeo = null;
+  T3.terrainMaterial = terrainMaterial3D(THREE, textures);
+  bindChunkMaterial(T3.terrainMaterial);
+  CHUNKS.materialIn = 0;
+  T3.terrain = openChunks3D();
+  addBottomPlate3D(THREE, CHUNKS.bottom);
+}
+
+/**
+ * Brings the shown chunks in line with an edited map without starting again.
+ * @returns {boolean} false when there are none for the open document
+ */
+function refreshChunks3D() {
+  if (!CHUNKS.root || built?.doc !== active || !surfaceAlive()) return false;
+  if (exportLattice().G !== SURF.G) return false;
+  const surface = SURF,
+    change = editSurface3D();
+  if (!change || SURF !== surface) return false;
+  const {THREE} = T3;
+  Object.assign(built, terrainGrid3D(null), {low: built.low, high: built.high});
+  if (change.area) Object.assign(built, {low: built.minH, high: built.maxH});
+  CHUNKS.materialIn = 2; // while the first tiles are already being made again
+  patchChunks(change.area);
+  applyLook3D();
+  replaceWater3D(THREE);
+  placePois3D();
+  drawCaves3D();
+  syncWindow3D();
+  $('v3Water').disabled = !T3.water && !T3.lakeMeshes.length;
+  const {relief} = CHUNKS;
+  applyOrbit();
+  CHUNKS.relief = relief; // the camera has not moved
+  return true;
+}
+
+function swapChunkMaterial3D(THREE) {
+  const old = T3.terrainMaterial;
+  T3.terrainMaterial = terrainMaterial3D(THREE, null);
+  bindChunkMaterial(T3.terrainMaterial);
+  // the openings of the tunnels
+  Object.assign(T3.terrainMaterial, {alphaMap: old.alphaMap, alphaTest: old.alphaTest});
+  old.alphaMap = null;
+  for (const {mesh} of CHUNKS.built) {
+    mesh.material = T3.terrainMaterial;
+    mesh.receiveShadow = v3.look === 'natural';
+  }
+  disposeMaterial3D(old);
+  need3D = true;
+}
+
 function refresh3DHeights() {
-  if (!T3?.terrainGeo || !built || !stroke?.is3D) return;
+  if (!built || !stroke?.is3D) return;
+  if (CHUNKS.root) {
+    strokeChunks(stroke.bb);
+    return;
+  }
   const {G, x, y, cols, rows, baseH, upm} = built;
   if (G !== N) built.hg = heightGrid(G);
   const position = T3.terrainGeo.attributes.position;
@@ -115,7 +186,7 @@ function refresh3DHeights() {
 }
 
 function addTerrainBase3D(THREE) {
-  const {cols, rows, low, baseH, upm, left, right, north, south} = built;
+  const {cols, rows, low, baseH, upm} = built;
   const bottom = (low - baseH) * upm - 12;
   const edge = [];
   for (let x = 0; x < cols; x++) edge.push(x);
@@ -142,13 +213,19 @@ function addTerrainBase3D(THREE) {
     new THREE.MeshStandardMaterial({color: '#6a5646', roughness: 1, side: THREE.DoubleSide}),
   );
   skirt.receiveShadow = true;
+  T3.group.add(skirt);
+  addBottomPlate3D(THREE, bottom);
+}
+
+function addBottomPlate3D(THREE, bottom) {
+  const {left, right, north, south} = built;
   const plate = new THREE.Mesh(
     new THREE.PlaneGeometry(right - left, south - north),
     new THREE.MeshStandardMaterial({color: '#4e4035', roughness: 1}),
   );
   plate.rotation.x = Math.PI / 2;
   plate.position.set((left + right) / 2, bottom, (north + south) / 2);
-  T3.group.add(skirt, plate);
+  T3.group.add(plate);
 }
 
 // Clip only overlays. Clipping the already bounded skirt cuts holes at grazing angles.

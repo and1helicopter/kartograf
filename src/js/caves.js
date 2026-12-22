@@ -134,11 +134,11 @@ $('view3d').addEventListener('pointerup', (e) => {
     selectStation(...hit.object.userData.station);
     return;
   }
-  const ground = rc.intersectObject(T3.terrain)[0];
+  const ground = terrainHit3D(e.clientX, e.clientY);
   if (!ground) return;
   const p = {
-    x: pageCoord(ground.point.x + 500),
-    y: pageCoord(ground.point.z + 500),
+    x: pageCoord((ground[0] / N) * 1000),
+    y: pageCoord((ground[1] / N) * 1000),
     depth: caveDepth,
   };
   const list = active.caves;
@@ -237,7 +237,7 @@ $('xray').onchange = () => {
 };
 
 function updateOpenings(T, through) {
-  const terrain = T3.terrain.material;
+  const terrain = T3.terrainMaterial;
   terrain.alphaMap?.dispose();
   terrain.alphaMap = null;
   if (!through && hasPortals()) {
@@ -271,11 +271,16 @@ function stationGuide(T, overlay, q, depth) {
   overlay(ring, 7);
 }
 
+// A portal stands on the displayed ground; stations inside the rock keep the height they are exported
+// with.
+const stationHeight3D = (p) =>
+  p.depth === 0 ? surfaceAt((p.x * N) / 1000, (p.y * N) / 1000) : caveHeight(p);
+
 function drawRoutes({T, edit, through, overlay, baseH, upm}) {
   active.caves.forEach((c, i) => {
     const selected = edit && i === caveIndex;
     const pts = c.points.map(
-      (p) => new T.Vector3(p.x - 500, (caveHeight(p) - baseH) * upm, p.y - 500),
+      (p) => new T.Vector3(p.x - 500, (stationHeight3D(p) - baseH) * upm, p.y - 500),
     );
     const radius = c.radius * upm;
     const color = selected ? 0xffac41 : 0x67dfeb;

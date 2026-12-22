@@ -10,8 +10,7 @@ function rayAxis3D(origin, direction, start, end) {
   return {enter: Math.min(a, b), exit: Math.max(a, b)};
 }
 
-function cellTraversal3D(origin, direction, start, enter, count) {
-  const delta = built.step;
+function cellTraversal3D(origin, direction, enter, {start, delta, count}) {
   const index = clamp(Math.floor((origin + direction * enter - start) / delta), 0, count - 2);
   const sign = Math.sign(direction);
   const boundary = start + (index + (sign > 0 ? 1 : 0)) * delta;
@@ -19,31 +18,75 @@ function cellTraversal3D(origin, direction, start, enter, count) {
   return {index, sign, next, interval: delta / Math.abs(direction)};
 }
 
-/** @param {THREE.Ray} ray In terrain coordinates before vertical exaggeration. */
-function intersectGrid3D(ray) {
-  const {left, right, north, south, cols, rows} = built;
-  const {origin, direction} = ray;
+// The raw mesh of an inspection window and a chunk are both a patch: a grid of heights with its
+// place in the world.
+function rawPatch3D() {
+  const {left, right, north, south, cols, rows, step} = built,
+    position = T3.terrainGeo.attributes.position;
+  return {
+    left,
+    right,
+    north,
+    south,
+    cols,
+    rows,
+    stepX: step,
+    stepZ: step,
+    yAt: (i, j) => position.getY(j * cols + i),
+  };
+}
+
+function chunkPatch3D(chunk) {
+  const {x, y, step, grid} = chunk;
+  const unit = 1000 / (SURF.G - 1),
+    {baseH, upm} = built;
+  const left = x * unit - 500,
+    north = y * unit - 500;
+  return {
+    left,
+    north,
+    right: chunkRight(chunk) * unit - 500,
+    south: chunkBottom(chunk) * unit - 500,
+    cols: CHUNK_SIDE,
+    rows: CHUNK_SIDE,
+    stepX: step * unit,
+    stepZ: step * unit,
+    yAt: (i, j) => (grid[(j + 1) * CHUNK_GRID + i + 1] - baseH) * upm,
+  };
+}
+
+// where a ray passes over a patch: distances along it, null when it misses
+function crossPatch3D({origin, direction}, {left, right, north, south}) {
   const horizontal = rayAxis3D(origin.x, direction.x, left, right);
   const vertical = rayAxis3D(origin.z, direction.z, north, south);
   if (!horizontal || !vertical) return null;
   const enter = Math.max(0, horizontal.enter, vertical.enter);
   const exit = Math.min(horizontal.exit, vertical.exit);
-  if (enter > exit) return null;
-  const x = cellTraversal3D(origin.x, direction.x, left, enter, cols);
-  const y = cellTraversal3D(origin.z, direction.z, north, enter, rows);
+  return enter > exit ? null : {enter, exit};
+}
+
+/** @param {THREE.Ray} ray In terrain coordinates before vertical exaggeration. */
+function intersectPatch3D(ray, patch, {enter, exit}) {
+  const {left, north, cols, rows, stepX, stepZ, yAt} = patch;
+  const {origin, direction} = ray;
+  const x = cellTraversal3D(origin.x, direction.x, enter, {
+    start: left,
+    delta: stepX,
+    count: cols,
+  });
+  const y = cellTraversal3D(origin.z, direction.z, enter, {
+    start: north,
+    delta: stepZ,
+    count: rows,
+  });
   const {Vector3} = T3.THREE;
-  const a = new Vector3(),
-    b = new Vector3(),
-    c = new Vector3(),
-    d = new Vector3(),
+  const corner = (i, j) => new Vector3(left + i * stepX, yAt(i, j), north + j * stepZ),
     hit = new Vector3();
-  const position = T3.terrainGeo.attributes.position;
   while (x.index >= 0 && x.index < cols - 1 && y.index >= 0 && y.index < rows - 1) {
-    const i = y.index * cols + x.index;
-    a.fromBufferAttribute(position, i);
-    b.fromBufferAttribute(position, i + 1);
-    c.fromBufferAttribute(position, i + cols);
-    d.fromBufferAttribute(position, i + cols + 1);
+    const a = corner(x.index, y.index),
+      b = corner(x.index + 1, y.index),
+      c = corner(x.index, y.index + 1),
+      d = corner(x.index + 1, y.index + 1);
     if (ray.intersectTriangle(a, c, b, true, hit) || ray.intersectTriangle(b, c, d, true, hit))
       return hit;
     const axis = x.next < y.next ? x : y;
@@ -54,19 +97,34 @@ function intersectGrid3D(ray) {
   return null;
 }
 
+/** The nearest point where a ray meets the displayed ground, null when it misses. */
+function intersectSurface3D(ray) {
+  const patches = CHUNKS.root ? [...CHUNKS.shown].map(chunkPatch3D) : [rawPatch3D()];
+  const crossed = patches
+    .map((patch) => ({patch, span: crossPatch3D(ray, patch)}))
+    .filter(({span}) => span)
+    .sort((a, b) => a.span.enter - b.span.enter);
+  for (const {patch, span} of crossed) {
+    const hit = intersectPatch3D(ray, patch, span);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+/** @returns {[number, number]|null} map pixels under a point of the screen */
 function terrainHit3D(clientX, clientY) {
   if (!T3?.terrain || !built || !$('load3d').hidden) return null;
-  const {renderer, camera, THREE, terrain} = T3;
+  const {renderer, camera, THREE, group} = T3;
   const bounds = renderer.domElement.getBoundingClientRect();
   const ndc = {
     x: (2 * (clientX - bounds.left)) / bounds.width - 1,
     y: 1 - (2 * (clientY - bounds.top)) / bounds.height,
   };
   camera.updateMatrixWorld();
-  terrain.updateWorldMatrix(true, false);
+  group.updateWorldMatrix(true, false);
   const caster = new THREE.Raycaster();
   caster.setFromCamera(ndc, camera);
-  const hit = intersectGrid3D(caster.ray.applyMatrix4(terrain.matrixWorld.clone().invert()));
+  const hit = intersectSurface3D(caster.ray.applyMatrix4(group.matrixWorld.clone().invert()));
   if (!hit) return null;
   const coordinate = (value) => clamp((value / 1000 + 0.5) * N, 0, N - 1e-6);
   return [coordinate(hit.x), coordinate(hit.z)];
@@ -88,7 +146,7 @@ function hoverTerrain3D(event) {
     pendingHover3D = null;
     if (!pointer || space !== 'scene' || orbit.ptrs.size) return;
     const hit = terrainHit3D(pointer.clientX, pointer.clientY);
-    if (hit) updateReadout(...hit);
+    if (hit) updateReadout(...hit, {height: surfaceAt(...hit), slope: surfaceSlope(...hit)});
     else clearHover3D();
   });
 }

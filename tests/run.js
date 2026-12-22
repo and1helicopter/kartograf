@@ -38,9 +38,15 @@ const QUICK = [
   'vegetation',
   'view3d-edit',
   'view3d-quality',
+  'relief3d',
+  'relief3d-range',
+  'relief3d-store',
+  'relief3d-view',
+  'relief3d-edit',
+  'relief3d-dialog',
   'targets',
 ];
-const LONG = ['export-hires', 'hires-zoom', 'style-export'];
+const LONG = ['relief3d-export', 'export-hires', 'hires-zoom', 'style-export'];
 const TIMEOUT = 15 * 60 * 1000;
 
 const args = process.argv.slice(2),

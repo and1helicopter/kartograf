@@ -107,6 +107,7 @@
       <div id="atlasCanvas" hidden></div>
       <canvas id="view" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
       <canvas id="view3d" hidden aria-label="Трёхмерный вид карты"></canvas>
+      <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
       <div class="load3d" id="load3d" hidden>Строю 3D…</div>
 <div class="banner" id="banner" hidden>
         <div class="bannerbody">
@@ -280,6 +281,10 @@
       <div class="row wrap"><label class="check"><input type="checkbox" id="exImporter" checked> Положить в архив импортёр для Unity</label><button class="btn small" id="exImpGet" title="Сохранить только пакет импортёра: Kartograf_Unity_Importer.unitypackage. В Unity его ставят один раз">Скачать импортёр Unity</button></div>
       <p class="hint" id="exStyle"></p>
       <label class="check"><input type="checkbox" id="exHi"> Вся карта в высоком разрешении: бесшовные тайлы для стриминга, с детализацией и эрозией</label>
+      <div id="exRelief" hidden>
+        <p class="hint" id="exReliefText"></p>
+        <button class="btn small" id="exReliefOn">Включить высокое разрешение</button>
+      </div>
       <div id="exHiBox" class="hibox" hidden>
         <p class="hint" id="exHiInfo"></p>
         <details class="more"><summary>Настроить тайлы</summary><div class="morebody">
@@ -459,6 +464,14 @@
 @include js/25-doc-panel.js
 @include js/26-view3d.js
 @include js/view3d-terrain.js
+@include js/view3d-surface.js
+@include js/view3d-chunk-mesh.js
+@include js/view3d-chunks.js
+@include js/view3d-stitch.js
+@include js/view3d-chunk-edit.js
+@include js/view3d-refine.js
+@include js/view3d-budget.js
+@include js/view3d-scale.js
 @include js/view3d-picking.js
 @include js/view3d-textures.js
 @include js/view3d-objects.js
@@ -468,6 +481,10 @@
 @include js/29-export.js
 @include js/29a-export-targets.js
 @include js/30-ground-textures.js
+@include js/amp-rock.js
+@include js/amp-tile.js
+@include js/amp-pool.js
+@include js/amp-field.js
 @include js/31-downloads.js
 @include js/32-dialogs.js
 @include js/33-settings.js
