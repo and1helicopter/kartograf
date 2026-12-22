@@ -1294,3 +1294,13 @@ ACES — киношная	ACES — filmic
 Как проверить рельеф	Inspecting the terrain
 Наведите курсор на землю, чтобы узнать высоту и уклон. Для верных пропорций выберите в настройках масштаб 1×. Покраска «Как на карте» сохраняет цвета обычной карты.	Hover over the terrain for elevation and slope. Use 1× in Settings for true proportions. “As on the map” preserves the normal map colours.
 На крупной карте сдвиньте нужное место в центр и нажмите «Детально здесь». Каждая вершина участка покажет исходную высоту. «Весь мир» вернёт обзор.	On large maps, pan to centre an area and choose “Inspect here”. Each vertex shows its original elevation. Choose “Whole map” to return to the overview.
+Вблизи шаг {0}, как в экспорте высокого разрешения.	Up close the spacing is {0}, as in the high-resolution export.
+Вертикальный масштаб {0}×.	Vertical scale {0}×.
+Уточняю рельеф: {0} %.	Refining the terrain: {0}%.
+Обзор.	Overview.
+Вся сетка.	Whole grid.
+3D показывает рельеф {0} на точку.	3D shows the terrain at {0} per point.
+Этот экспорт — {0} на точку, сглаженный.	This export has {0} per point and is smoothed.
+Регионы в этом архиве — до {0} на точку, сглаженные.	The regions in this archive have up to {0} per point and are smoothed.
+Включить высокое разрешение	Turn on high resolution
+{0} км	{0} km

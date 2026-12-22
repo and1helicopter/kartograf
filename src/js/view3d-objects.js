@@ -233,21 +233,25 @@ function placePois3D() {
   disposeGroup(T3.poiGroup);
   disposeGroup(T3.structGroup);
   T3.poiGroup.visible = v3.labels;
-  const {baseH, upm} = built;
-  const tm = showStruct ? townMeshes(THREE) : null;
-  if (tm) T3.structGroup.add(tm);
+  const {upm} = built;
+  T3.towns = showStruct ? towns.map((town) => ({town, mesh: null, stamp: null})) : [];
+  T3.anchors = [];
+  let isMoving = true;
+  while (isMoving) isMoving = settleTown3D();
   for (const p of pois) {
     if (!showStruct && isStructPoi(p)) continue;
-    const h = meshHeight(built.hg, built.G, p.x, p.y);
     const x = (p.x / N - 0.5) * 1000,
       z = (p.y / N - 0.5) * 1000,
-      y = (Math.max(h, 0) - baseH) * upm * vExag();
+      y = anchorHeight(p);
+    const anchor = {p, y, objects: []};
+    T3.anchors.push(anchor);
     let labelY = y + 16,
       pinned = true;
     if (STRUCT.has(p.type)) {
       const o = ringMesh(THREE, p, upm);
       o.g.position.set(x, y - o.lowest - o.sink, z);
       T3.structGroup.add(o.g);
+      anchor.objects.push(o.g);
       labelY = y + o.height - o.sink + 6;
       pinned = false;
     } else if (p.type === 'skyisle') {
@@ -255,21 +259,115 @@ function placePois3D() {
       const yy = y + (p.alt || 300) * upm * vExag();
       o.g.position.set(x, yy, z);
       T3.structGroup.add(o.g);
+      anchor.objects.push(o.g);
       labelY = yy + o.height + 4;
       pinned = false;
     } else if (p.type === 'oasis') {
       const o = oasisMesh(THREE, p, upm);
       o.g.position.set(x, y, z);
       T3.structGroup.add(o.g);
+      anchor.objects.push(o.g);
     }
     if (built.window && (x < built.left || x > built.right || z < built.north || z > built.south))
       continue;
-    addPoiLabel3D(p, {x, y, z, labelY, pinned});
+    anchor.objects.push(...addPoiLabel3D(p, {x, y, z, labelY, pinned}));
   }
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
   need3D = true;
 }
+const anchorHeight = (p) => (Math.max(surfaceAt(p.x, p.y), 0) - built.baseH) * built.upm * vExag();
+
+// Which shapes of the ground lie under a box of map pixels: changes when one of them does.
+function groundStamp(x0, y0, x1, y1) {
+  if (!CHUNKS.root) return 'raw';
+  const scale = (SURF.G - 1) / N,
+    serials = [];
+  for (const chunk of CHUNKS.shown) {
+    if (chunk.x > x1 * scale || chunkRight(chunk) < x0 * scale) continue;
+    if (chunk.y > y1 * scale || chunkBottom(chunk) < y0 * scale) continue;
+    serials.push(chunk.serial);
+  }
+  return serials.join();
+}
+
+function townBox({buildings, streets, walls}) {
+  const pts = [...buildings, ...streets, ...walls].flatMap((part) => part.pts);
+  const xs = pts.map((p) => p[0]),
+    ys = pts.map((p) => p[1]);
+  const least = (list) => list.reduce((a, b) => Math.min(a, b), Infinity),
+    most = (list) => list.reduce((a, b) => Math.max(a, b), -Infinity);
+  return [least(xs), least(ys), most(xs), most(ys)];
+}
+
+/** Sets one town on the ground that has changed under it. Returns whether there was one. */
+function settleTown3D() {
+  const {THREE, structGroup} = T3;
+  for (const item of T3.towns) {
+    item.box ||= townBox(item.town);
+    const stamp = groundStamp(...item.box);
+    if (stamp === item.stamp) continue;
+    item.stamp = stamp;
+    if (item.mesh) {
+      structGroup.remove(item.mesh);
+      item.mesh.geometry.dispose();
+      item.mesh.material.dispose();
+    }
+    const [x0, y0, x1, y1] = item.box;
+    // the finest ground under the town, which may lie on several chunks
+    const step = Math.min(
+      ...[x0, (x0 + x1) / 2, x1].flatMap((x) =>
+        [y0, (y0 + y1) / 2, y1].map((y) => surfaceStep(x, y)),
+      ),
+    );
+    item.mesh = townMeshes(THREE, {
+      at: surfaceAt,
+      baseH: built.baseH,
+      upm: built.upm,
+      width: 1000,
+      vertical: vExag(),
+      list: [item.town],
+      step,
+    });
+    if (item.mesh) {
+      structGroup.add(item.mesh);
+      clipOverlay3D(item.mesh);
+    }
+    need3D = true;
+    return true;
+  }
+  return false;
+}
+
+/** Puts everything that stands on the ground on its new shape. Returns whether all of it does. */
+function settleObjects3D() {
+  if (T3.groundSerial === CHUNKS.serial) return true;
+  if (settleTown3D()) return false; // one town per frame
+  for (const anchor of T3.anchors) {
+    const y = anchorHeight(anchor.p);
+    if (y === anchor.y) continue;
+    for (const object of anchor.objects) object.position.y += y - anchor.y;
+    anchor.y = y;
+  }
+  settleFalls3D();
+  if (hasPortals()) drawCaves3D();
+  T3.groundSerial = CHUNKS.serial;
+  need3D = true;
+  return true;
+}
+
+function settleFalls3D() {
+  if (!T3.falls) return;
+  const falling = rivers.filter((river) => river.falls?.length),
+    stamp = falling.map((river) => groundStamp(...riverBox(river).flat())).join(';');
+  if (T3.falls.stamp === stamp) return;
+  T3.falls.stamp = stamp;
+  T3.falls.mesh.geometry.dispose();
+  T3.falls.mesh.geometry =
+    waterGeometry(T3.THREE, fallsGround(), falling) || new T3.THREE.BufferGeometry();
+}
+
+/** @returns {THREE.Object3D[]} what was added */
 function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
   const {THREE} = T3;
   let pin = null;
@@ -325,4 +423,5 @@ function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
   sprite.renderOrder = 10;
   sprite.userData = {tier: POI_TIER[p.type] || 3, pin};
   T3.poiGroup.add(sprite);
+  return pin ? [pin, sprite] : [sprite];
 }

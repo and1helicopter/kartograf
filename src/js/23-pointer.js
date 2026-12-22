@@ -149,14 +149,17 @@ function zoomAt(sx, sy, f) {
   updateZoomHud();
 }
 function centerZoom(f){ const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); }
-function updateReadout(mx, my){
+/** @param {{height: number, slope: number}} [shown] ground of the 3D view, finer than the map */
+function updateReadout(mx, my, shown){
   const x = Math.floor(mx), y = Math.floor(my);
   if (x < 0 || y < 0 || x >= N || y >= N) { ['roXY','roH','roS','roB','roC','roR'].forEach(id => $(id).textContent = '—'); return; }
   const i = y * N + x; const mpp = mppNow();
   $('roXY').textContent = `${fmtLen(x * mpp)} · ${fmtLen(y * mpp)}`;
-  $('roH').textContent = `${elev[i].toFixed(Math.abs(elev[i]) < 100 ? 1 : 0)} м`;
+  const h = shown ? shown.height : elev[i];
+  $('roH').textContent = `${h.toFixed(Math.abs(h) < 100 ? 1 : 0)} м`;
   const hl = elev[y * N + Math.max(0, x - 1)], hr = elev[y * N + Math.min(N - 1, x + 1)], hu = elev[Math.max(0, y - 1) * N + x], hd = elev[Math.min(N - 1, y + 1) * N + x];
-  const s = Math.atan(Math.hypot((hr - hl) / (2 * mpp), (hd - hu) / (2 * mpp))) * 180 / Math.PI;
+  let s = Math.atan(Math.hypot((hr - hl) / (2 * mpp), (hd - hu) / (2 * mpp))) * 180 / Math.PI;
+  if (shown) s = shown.slope;
   $('roS').textContent = `${s.toFixed(0)}°${s > 35 ? ' · скала' : ''}`;
   $('roB').textContent = elev[i] < 0 || (lakeLvl&&lakeLvl[i]>elev[i]) ? 'вода' : BIOMES[resolvedBiome(i)].name + (biome[i] ? '' : ' (авто)');
   const c = climateAt(i); $('roC').textContent = `${c[0].toFixed(1)}° · ${Math.round(c[2])} мм`;

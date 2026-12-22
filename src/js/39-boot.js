@@ -125,7 +125,7 @@ window.__kartograf = {
   lakeCover: (k) => lakeCover(lakes[k]),
   lakeList: () => lakes.map((l) => ({name: l.name, level: l.level, depth: l.depth})),
   project3D: (x, y) => {
-    const h = meshHeight(built.hg, built.G, x, y);
+    const h = surfaceAt(x, y);
     const v = new T3.THREE.Vector3(
       (x / N - 0.5) * 1000,
       (h - built.baseH) * built.upm * T3.group.scale.y,
@@ -168,7 +168,29 @@ window.__kartograf = {
     return t;
   },
   amp: () => ({ok: ampInit(), workers: AMP.workers.length, rate: AMP_RATE}),
-  dp: () => ({img: !!DP.img, cur: !!DP.img && DP.ver === editVer, view: DP.view, rect: DP.rect}),
+  dp: () => ({
+    img: !!DP.img,
+    cur: !!DP.img && DP.ver === editVer,
+    view: DP.view,
+    rect: DP.rect,
+    first: !!DP.first && dpIsCurrent(DP.first),
+  }),
+  terrainInfo: () => terrainInfo(),
+  surfaceAt: (x, y) => surfaceAt(x, y),
+  whenRefined: () => whenRefined(),
+  frameStats: () => frameStats(),
+  relief: {
+    info: () => ampFieldInfo(),
+    lattice: () => exportLattice(),
+    prepare: (mOut) => ampFieldPrepare(mOut, {priority: 1}).then(() => ampFieldInfo()),
+    heights: (vertices) => ampLatticeHeights(vertices),
+    window: (w) => dpHeights(w).then((heights) => Array.from(heights)),
+    // the page without workers, as in a sandboxed frame
+    blockWorkers: () => {
+      ampInit();
+      ampBroken();
+    },
+  },
   upscale: () => upscaleGrid(),
   elevAt: (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)],
   brush: () => brush,
@@ -225,7 +247,7 @@ window.__kartograf = {
   focusPoi: (k, r, theta, phi) => {
     const p = pois[k];
     if (!p || !built) return;
-    const h = meshHeight(built.hg, built.G, p.x, p.y);
+    const h = surfaceAt(p.x, p.y);
     const {baseH, upm} = built;
     let y = (Math.max(h, 0) - baseH) * upm;
     if (p.type === 'skyisle') y += (p.alt || 300) * upm;

@@ -358,10 +358,10 @@ function cropTerrainShader3D(material, THREE) {
 // Transfer ownership to the next terrain before disposeGroup releases the old
 // material. A cropped or reduced raster belongs only to its original footprint.
 function takeTerrainTextures3D() {
-  const previous = T3.terrain?.material;
+  const previous = T3.terrainMaterial;
   if (!previous?.map || built?.doc !== active || N > T3.renderer.capabilities.maxTextureSize)
     return null;
-  if (previous.map.image.width !== N || !!previous.normalMap !== (v3.look === 'natural'))
+  if (previous.map.image.width !== N || previous.isMeshBasicMaterial === (v3.look === 'natural'))
     return null;
   const textures = {map: previous.map, normalMap: previous.normalMap};
   previous.map = null;
@@ -377,12 +377,13 @@ function terrainMaterial3D(THREE, textures) {
   map.encoding = THREE.sRGBEncoding;
   let material;
   if (natural) {
-    material = new THREE.MeshStandardMaterial({
-      map,
-      roughness: 0.95,
-      normalMap: textures?.normalMap ?? terrainTexture3D(THREE, makeNormalCanvas()),
-      normalMapType: THREE.ObjectSpaceNormalMap,
-    });
+    material = new THREE.MeshStandardMaterial({map, roughness: 0.95});
+    if (!built.window) textures?.normalMap?.dispose();
+    // chunks bring normals of their finer relief; the raw mesh takes those of the full map
+    if (built.window) {
+      material.normalMap = textures?.normalMap ?? terrainTexture3D(THREE, makeNormalCanvas());
+      material.normalMapType = THREE.ObjectSpaceNormalMap;
+    }
     addDetailLayer(material, THREE, built);
   } else {
     material = new THREE.MeshBasicMaterial({map, fog: false, toneMapped: false});

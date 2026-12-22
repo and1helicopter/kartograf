@@ -13,9 +13,32 @@ function meshHeight(hg, G, x, y) {
     : hg[i + G + 1] * (a + b - 1) + hg[i + 1] * (1 - b) + hg[i + G] * (1 - a);
 }
 
+/**
+ * What water and buildings stand on: a square grid of heights.
+ * `at` gives the height under map pixels, `line` the position of a point in metres (origin at the
+ * map centre) among the grid lines: columns, rows and the diagonals of the cells.
+ */
+function gridGround(hg, G) {
+  const grid = (G - 1) / (mppNow() * N);
+  const at = (x, y) => meshHeight(hg, G, x, y);
+  return {
+    at,
+    course: at, // decides where the river falls and how fast it flows
+    part: 'all',
+    G,
+    grid,
+    line: (axis, x, z) =>
+      axis === 2 ? (x + z) * grid + G - 1 : (axis ? z : x) * grid + (G - 1) / 2,
+  };
+}
+
 // World-space water ribbons. At a fall the outer sheet leaves the lip, then
 // accelerates downwards until it reaches the toe. Pale strips mark aerated water.
-function waterGeometry(THREE, hg, G) {
+// The ground's `part` is 'all', 'falls' or 'ribbon': a chunk of the 3D map carries the ribbon over
+// it, cut at its border, and the falls are one mesh for all.
+function waterGeometry(THREE, ground, list = rivers) {
+  const {at, course, part, grid} = ground,
+    isRibbon = part === 'ribbon';
   const pos = [],
     colors = [],
     flow = [],
@@ -33,14 +56,17 @@ function waterGeometry(THREE, hg, G) {
   }
   // Split a strip where it crosses a mesh edge. A single straight quad between
   // samples would disappear under a convex bank or the crest of a triangle.
-  const grid = (G - 1) / (mpp * N);
+  const maxDepth = isRibbon ? 60 : 18;
   function drape(poly, depth = 0) {
-    for (let axis = 0; axis < 3 && depth < 18; axis++) {
-      const values = poly.map((p) =>
-        axis === 2 ? (p[0] + p[2]) * grid + G - 1 : (axis ? p[2] : p[0]) * grid + (G - 1) / 2,
-      );
-      const cut = Math.floor(Math.min(...values) + 1e-7) + 1;
-      if (Math.max(...values) <= cut + 1e-7) continue;
+    for (let axis = 0; axis < 3 && depth < maxDepth; axis++) {
+      const values = poly.map((p) => ground.line(axis, p[0], p[2])),
+        least = Math.min(...values),
+        most = Math.max(...values);
+      if (isRibbon && axis < 2 && (most <= 0 || least >= CHUNK_QUADS)) return;
+      let cut = Math.floor(least + 1e-7) + 1;
+      if (most <= cut + 1e-7) continue;
+      // halves first when a strip crosses many lines
+      if (isRibbon && most - least > 8) cut = Math.round((least + most) / 2);
       const lo = [],
         hi = [];
       for (let i = 0; i < poly.length; i++) {
@@ -66,12 +92,12 @@ function waterGeometry(THREE, hg, G) {
       if (Math.abs((b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0])) < 1e-7) continue;
       for (const [x, , z, u, v] of [a, b, c]) {
         flow.push(u, v);
-        pos.push(x, meshHeight(hg, G, x / mpp + N / 2, z / mpp + N / 2) + 0.28, z);
+        pos.push(x, at(x / mpp + N / 2, z / mpp + N / 2) + 0.28, z);
         colors.push(water.r, water.g, water.b);
       }
     }
   }
-  for (const r of rivers) {
+  for (const r of list) {
     const falls = new Set(cascades(r).map((f) => f.index)),
       pts = r.pts;
     let prev = null,
@@ -94,11 +120,20 @@ function waterGeometry(THREE, hg, G) {
       }
       const ox = ((-dy / l) * r.width) / 2,
         oy = ((dx / l) * r.width) / 2;
-      const h0 = meshHeight(hg, G, ...a),
-        h1 = meshHeight(hg, G, ...b);
-      const fall = falls.has(i) && h0 > h1;
-      const along = Math.hypot(l * mpp, h1 - h0) / Math.max(4, r.width * 2);
-      const steps = Math.min(512, Math.max(fall ? 10 : 1, Math.ceil(((l * G) / N) * 2)));
+      const c0 = course(...a),
+        c1 = course(...b);
+      const fall = falls.has(i) && c0 > c1;
+      const along = Math.hypot(l * mpp, c1 - c0) / Math.max(4, r.width * 2);
+      if (part === (fall ? 'ribbon' : 'falls') || ground.isOutside?.(a, b, r.width / mpp)) {
+        prev = null;
+        distance += along;
+        continue;
+      }
+      const h0 = fall ? at(...a) : c0,
+        h1 = fall ? at(...b) : c1;
+      const steps = isRibbon
+        ? Math.ceil((l * ground.G) / N / 16)
+        : Math.min(512, Math.max(fall ? 10 : 1, Math.ceil(((l * ground.G) / N) * 2)));
       for (let k = 0; k <= steps; k++) {
         const f = k / steps,
           x = a[0] + f * dx,
@@ -107,11 +142,11 @@ function waterGeometry(THREE, hg, G) {
           prev = null;
           continue;
         }
-        const ground = meshHeight(hg, G, x, y);
-        const h = (fall ? Math.max(ground, lerp(h0, h1, f * f)) : ground) + 0.28;
+        const bed = isRibbon ? course(x, y) : at(x, y);
+        const h = (fall ? Math.max(bed, lerp(h0, h1, f * f)) : bed) + 0.28;
         const edge = (sg) => [
           (x - N / 2) * mpp + sg * ox,
-          Math.max(h, meshHeight(hg, G, x + (sg * ox) / mpp, y + (sg * oy) / mpp) + 0.2),
+          isRibbon ? h : Math.max(h, at(x + (sg * ox) / mpp, y + (sg * oy) / mpp) + 0.2),
           (y - N / 2) * mpp + sg * oy,
           (sg + 1) * 0.5,
           distance + f * along,
@@ -151,7 +186,7 @@ function waterGeometry(THREE, hg, G) {
               );
             }
           } else if (k) {
-            if (r.width * grid <= 8) drape([prev[0], next[0], next[1], prev[1]]);
+            if (isRibbon || r.width * grid <= 8) drape([prev[0], next[0], next[1], prev[1]]);
             else quad(prev[0], next[0], next[1], prev[1], water);
           } else {
             const center = [(x - N / 2) * mpp, h, (y - N / 2) * mpp, 0.5, distance];
@@ -159,8 +194,10 @@ function waterGeometry(THREE, hg, G) {
               if (
                 Math.fround(prev[side][0]) !== Math.fround(next[side][0]) ||
                 Math.fround(prev[side][2]) !== Math.fround(next[side][2])
-              )
-                quad(center, prev[side], next[side], center, water);
+              ) {
+                if (isRibbon) drape([center, prev[side], next[side]]);
+                else quad(center, prev[side], next[side], center, water);
+              }
           }
         }
         prev = next;
@@ -179,7 +216,7 @@ function waterGeometry(THREE, hg, G) {
           const upstream = Math.min(0, (Math.cos(a) * dx + Math.sin(a) * dy) / l);
           const u = (Math.cos(a) - (0.82 * upstream * dx) / l) * rad,
             v = (Math.sin(a) - (0.82 * upstream * dy) / l) * rad;
-          const h = meshHeight(hg, G, b[0] + u / mpp, b[1] + v / mpp);
+          const h = at(b[0] + u / mpp, b[1] + v / mpp);
           const wave = texHash(k, Math.round(t * rings), i);
           const rise = Math.min(1.3, size * 0.12) * (1 - t) * wave;
           return [
@@ -238,23 +275,110 @@ function riverTexture(THREE) {
   texture.needsUpdate = true;
   return texture;
 }
-function addRiverMesh(THREE, hg, G, upm, baseH) {
-  const geo = waterGeometry(THREE, hg, G);
-  if (!geo) return;
-  const m = new THREE.Mesh(
-    geo,
-    new THREE.MeshBasicMaterial({
-      map: riverTexture(THREE),
-      vertexColors: true,
-      side: THREE.DoubleSide,
-    }),
-  );
-  m.scale.setScalar(upm);
-  m.position.y = -baseH * upm;
-  m.visible = v3.water;
-  T3.group.add(m);
-  T3.lakeMeshes.push(m);
+const riverMaterial3D = (THREE) =>
+  new THREE.MeshBasicMaterial({
+    map: riverTexture(THREE),
+    vertexColors: true,
+    side: THREE.DoubleSide,
+  });
+
+/** Rivers over the raw mesh of an inspection window, or the falls and the material of the chunks. */
+function addRivers3D(THREE) {
+  const {hg, G, upm, baseH} = built;
+  T3.falls = null;
+  T3.riverMaterial = null;
+  if (!rivers.length) return;
+  const material = riverMaterial3D(THREE);
+  let mesh;
+  if (CHUNKS.root) {
+    T3.riverMaterial = material;
+    // the ribbon follows its ground closely: far away it must not sink into it
+    Object.assign(material, {polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2});
+    mesh = new THREE.Mesh(new THREE.BufferGeometry(), material);
+    T3.falls = {mesh, stamp: ''};
+    T3.groundSerial = -1; // the next frame builds them
+    for (const node of CHUNKS.built) meshChunkRivers(node);
+  } else {
+    const geometry = waterGeometry(THREE, gridGround(hg, G));
+    if (!geometry) return;
+    mesh = new THREE.Mesh(geometry, material);
+  }
+  mesh.scale.setScalar(upm);
+  mesh.position.y = -baseH * upm;
+  mesh.visible = v3.water;
+  T3.group.add(mesh);
+  T3.lakeMeshes.push(mesh);
 }
+
+/** The ribbon of water over one chunk. */
+function meshChunkRivers(node) {
+  const {THREE, riverMaterial} = T3;
+  for (const old of node.mesh.children.filter((child) => child.userData.isRiver)) {
+    node.mesh.remove(old);
+    old.geometry.dispose();
+  }
+  if (!riverMaterial) return;
+  const ground = chunkGround(node),
+    list = rivers.filter((river) => !ground.isOutside(...riverBox(river), river.width / mppNow()));
+  const geometry = list.length ? waterGeometry(THREE, ground, list) : null;
+  if (!geometry) return;
+  const {upm, baseH} = built,
+    mesh = new THREE.Mesh(geometry, riverMaterial);
+  mesh.scale.setScalar(upm);
+  mesh.position.set(-node.mesh.position.x, -baseH * upm, -node.mesh.position.z);
+  mesh.userData.isRiver = true;
+  mesh.visible = v3.water;
+  node.mesh.add(mesh);
+}
+
+const riverBoxes = new WeakMap(); // points of a river → its two corners
+
+function riverBox({pts}) {
+  if (!riverBoxes.has(pts)) {
+    const xs = pts.map((p) => p[0]),
+      ys = pts.map((p) => p[1]);
+    riverBoxes.set(pts, [
+      [Math.min(...xs), Math.min(...ys)],
+      [Math.max(...xs), Math.max(...ys)],
+    ]);
+  }
+  return riverBoxes.get(pts);
+}
+
+// see gridGround
+function chunkGround(node) {
+  const last = SURF.G - 1,
+    perMetre = last / (N * mppNow()),
+    {x, y, step} = node;
+  const left = (x / last) * N,
+    top = (y / last) * N,
+    right = left + (step * CHUNK_QUADS * N) / last,
+    bottom = top + (step * CHUNK_QUADS * N) / last;
+  const column = (px) => (px * perMetre + last / 2 - x) / step,
+    row = (pz) => (pz * perMetre + last / 2 - y) / step;
+  return {
+    at: (px, py) => chunkHeight(node, (px / N) * last, (py / N) * last),
+    course: (px, py) => meshHeight(built.hg, built.G, px, py),
+    part: 'ribbon',
+    G: last / step,
+    grid: perMetre / step,
+    line: (axis, px, pz) => (axis === 2 ? column(px) + row(pz) : axis ? row(pz) : column(px)),
+    isOutside: (a, b, margin) =>
+      Math.max(a[0], b[0]) < left - margin ||
+      Math.min(a[0], b[0]) > right + margin ||
+      Math.max(a[1], b[1]) < top - margin ||
+      Math.min(a[1], b[1]) > bottom + margin,
+  };
+}
+
+const fallsGround = () => ({
+  at: surfaceAt,
+  course: (px, py) => meshHeight(built.hg, built.G, px, py),
+  part: 'falls',
+  G: built.G,
+  grid: 1, // falls are not draped
+  line: () => 0,
+});
 
 // Append merged, unindexed geometry after cave nodes. Metres, Y up, origin at map centre.
 function prepareSurfaceMeshes(parts, hg, G) {
@@ -293,7 +417,8 @@ function prepareSurfaceMeshes(parts, hg, G) {
     objects.push({name, first, box: geo.boundingBox});
     geo.dispose();
   }
-  collect('rivers', waterGeometry(T, hg, G));
+  const ground = gridGround(hg, G);
+  collect('rivers', waterGeometry(T, ground));
   if (lakes.length) {
     const pos = [],
       colors = [],
@@ -317,7 +442,13 @@ function prepareSurfaceMeshes(parts, hg, G) {
     }
   }
   if (towns.length) {
-    const town = townMeshes(T, {baseH: 0, upm: 1, hg, G, width: meta.km * 1000, vertical: 1});
+    const town = townMeshes(T, {
+      at: ground.at,
+      baseH: 0,
+      upm: 1,
+      width: meta.km * 1000,
+      vertical: 1,
+    });
     if (town) {
       collect('settlements', town.geometry);
       town.material.dispose();

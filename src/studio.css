@@ -654,6 +654,29 @@ footer svg {
   z-index: 1;
   touch-action: none;
 }
+.scale3d {
+  position: absolute;
+  right: 22px;
+  bottom: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  pointer-events: none;
+  color: #fff4da;
+  font: 500 13px var(--font-num);
+  text-shadow: 0 1px 3px #000c;
+}
+.scale3d[hidden] {
+  display: none;
+}
+.scale3d i {
+  box-sizing: border-box;
+  height: 7px;
+  border: 2px solid currentColor;
+  border-top: 0;
+  filter: drop-shadow(0 1px 2px #000a);
+}
 .app .banner,
 .app .busy,
 .app .load3d {

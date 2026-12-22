@@ -16,8 +16,10 @@ const orbit = {
   mode: null,
   pinch: 0,
 };
+const orbitTarget3D = {x: 0, y: 0, z: 0}; // world point the camera looks at
 const minOrbit = () => Math.min(10, 20 / meta.km, built?.window ? built.step : Infinity);
 const R_MAX = 6000;
+const FIRST_PICTURE_MS = 500; // for the chunks of the first picture; the rest follows frame by frame
 function enter3D() {
   $('view').hidden = true;
   $('view3d').hidden = false;
@@ -35,6 +37,8 @@ function enter3D() {
 function exit3D() {
   clearHover3D();
   clearTimeout(pending3D);
+  closeChunks3D();
+  $('scale3d').hidden = true;
   $('view').hidden = false;
   $('view3d').hidden = true;
   $('load3d').hidden = true;
@@ -48,7 +52,7 @@ function init3D(THREE) {
   if (T3) return;
   const canvas = $('view3d');
   const renderer = new THREE.WebGLRenderer({canvas, antialias: true, preserveDrawingBuffer: true});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  startBudget3D(renderer);
   renderer.outputEncoding = THREE.sRGBEncoding;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -86,6 +90,7 @@ function init3D(THREE) {
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
     camera.aspect = Math.max(1, r.width) / Math.max(1, r.height);
     camera.updateProjectionMatrix();
+    CHUNKS.needsVisit = true;
     need3D = true;
   };
   new ResizeObserver(resize).observe($('stage'));
@@ -97,8 +102,10 @@ function init3D(THREE) {
 function renderView3D() {
   const TIER_DIST = [0, Infinity, 420, 200];
   (function tick() {
+    if (view === '3d' && T3) stepSurface3D();
     if (view === '3d' && need3D && T3) {
       need3D = false;
+      measureFrame3D(performance.now());
       if (T3.poiGroup.visible) {
         const cp = T3.camera.position;
         for (const o of T3.poiGroup.children) {
@@ -116,7 +123,7 @@ function renderView3D() {
 // A world unit is one thousandth of the current map. Frame the shadow camera
 // around the visible neighbourhood so individual roofs can cast a shadow.
 function closeViewHeight(x, z) {
-  const {hg, G, baseH, upm} = built;
+  const {baseH, upm} = built;
   const px = (x / 1000 + 0.5) * N,
     py = (z / 1000 + 0.5) * N;
   const i = clamp(Math.floor(py), 0, N - 1) * N + clamp(Math.floor(px), 0, N - 1);
@@ -125,7 +132,7 @@ function closeViewHeight(x, z) {
     (Math.max(
       v3.water ? 0 : -Infinity,
       Number.isFinite(lake) && v3.water ? lake : -Infinity,
-      meshHeight(hg, G, px, py),
+      surfaceAt(px, py),
     ) -
       baseH) *
     upm *
@@ -136,7 +143,8 @@ function orbitNear3D() {
   const limit = orbit.r * 0.04;
   if (!built || limit <= 0.8) return Math.min(0.8, limit);
   const {camera, THREE} = T3;
-  const {left, right, north, south, maxH, baseH, upm} = built;
+  const {left, right, north, south, baseH, upm} = built;
+  const maxH = CHUNKS.root ? built.maxH + AMP_RISE * mppNow() : built.maxH;
   // The orbit looks down. Project the nearest upper corner of the terrain bounds
   // onto the view axis so even a grazing view keeps the foreground in frame.
   const {x, y, z} = camera.getWorldDirection(new THREE.Vector3());
@@ -167,6 +175,7 @@ function applyOrbit() {
       closeViewHeight(camera.position.x, camera.position.z) + r * 0.03,
     );
   camera.lookAt(tx, ty, tz);
+  Object.assign(orbitTarget3D, {x: tx, y: ty, z: tz});
   camera.near = orbitNear3D();
   camera.updateProjectionMatrix();
   const extent = Math.min(720, Math.max(r, 70 / meta.km));
@@ -186,7 +195,11 @@ function applyOrbit() {
   });
   dir.shadow.normalBias = 0.6 * scale;
   dir.shadow.camera.updateProjectionMatrix();
+  CHUNKS.needsVisit = true;
+  CHUNKS.relief = 6;
+  CHUNKS.hasMoved = true;
   need3D = true;
+  updateScale3D();
 }
 function resetOrbit(top) {
   if (!T3 || !built) return;
@@ -209,18 +222,17 @@ function resetOrbit(top) {
 function heightGrid(G) {
   return resampleHeights(G);
 }
+function disposeMaterial3D(material) {
+  for (const texture of [material.map, material.alphaMap, material.normalMap]) texture?.dispose();
+  material.dispose();
+}
 function disposeGroup(g) {
   while (g.children.length) {
     const o = g.children.pop();
     o.traverse &&
       o.traverse((c) => {
         if (c.geometry) c.geometry.dispose();
-        if (c.material) {
-          if (c.material.map) c.material.map.dispose();
-          if (c.material.alphaMap) c.material.alphaMap.dispose();
-          if (c.material.normalMap) c.material.normalMap.dispose();
-          c.material.dispose();
-        }
+        if (c.material) disposeMaterial3D(c.material);
       });
   }
 }
@@ -248,8 +260,16 @@ function applyLook3D() {
     T3.hemi.groundColor.set(0x4a4036);
   }
 }
+/** Sea, lakes and rivers after an edit of the map. */
+function replaceWater3D(THREE) {
+  const old = new THREE.Group();
+  for (const mesh of [T3.water, ...T3.lakeMeshes]) if (mesh) old.add(mesh);
+  T3.water = null;
+  disposeGroup(old);
+  addWater3D(THREE);
+}
 function addWater3D(THREE) {
-  const {minH, low, hg, G, baseH, upm, left, right, north, south} = built;
+  const {minH, low, baseH, upm, left, right, north, south} = built;
   if ((built.window ? low : minH) < 0) {
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(right - left, south - north),
@@ -291,7 +311,7 @@ function addWater3D(THREE) {
     T3.group.add(lm);
     T3.lakeMeshes.push(lm);
   }
-  addRiverMesh(THREE, hg, G, upm, baseH);
+  addRivers3D(THREE);
   for (const mesh of T3.lakeMeshes) clipOverlay3D(mesh);
 }
 /** @param {{x:number,y:number,cols:number,rows:number}|null} selection Rectangle of native samples. */
@@ -302,39 +322,46 @@ function build3D(
 ) {
   if (!T3) return;
   clearHover3D();
+  if (keepView && !selection && refreshChunks3D()) return;
   const {THREE} = T3;
+  closeChunks3D();
   const textures = changeArea ? takeTerrainTextures3D() : null;
   disposeGroup(T3.group);
   disposeGroup(T3.poiGroup);
+  if (T3.terrainMaterial) disposeMaterial3D(T3.terrainMaterial);
   T3.water = null;
   if (space !== 'scene' || N <= MAX_GRID_3D || (keepView && built?.doc !== active))
     selection = null;
   built = terrainGrid3D(selection);
   built.doc = active;
-  const {G, hg, baseH, upm} = built;
   clipTerrain3D(THREE);
-  const geo = terrainGeometry3D(THREE);
   applyLook3D();
-  const terrain = new THREE.Mesh(geo, terrainMaterial3D(THREE, textures));
-  terrain.castShadow = true;
-  terrain.receiveShadow = v3.look === 'natural';
-  T3.terrain = terrain;
-  T3.terrainGeo = geo;
-  T3.group.add(terrain);
-  addTerrainBase3D(THREE);
+  if (built.window) addRawTerrain3D(THREE, textures);
+  else addChunkTerrain3D(THREE, textures);
   addWater3D(THREE);
   T3.group.scale.y = vExag();
+  if (CHUNKS.root) {
+    aimView3D(keepView);
+    fillChunks(FIRST_PICTURE_MS);
+  }
   placePois3D();
   drawCaves3D();
   syncWindow3D();
   $('v3Water').disabled = !T3.water && !T3.lakeMeshes.length;
+  if (built.window) aimView3D(keepView);
+  else applyOrbit();
+}
+
+/** Keeps the camera or puts it where the view was asked for. */
+function aimView3D(keepView) {
+  const {baseH, upm} = built;
   if (keepView) applyOrbit();
   else if (space === 'scene' && focusScene) {
     const {x, y, span} = focusScene;
     focusScene = null;
     orbit.tx = (x / N - 0.5) * 1000;
     orbit.tz = (y / N - 0.5) * 1000;
-    orbit.ty = (meshHeight(hg, G, x, y) - baseH) * upm;
+    orbit.ty = (surfaceAt(x, y) - baseH) * upm;
     orbit.r = clamp((span * 1550) / N / Math.min(1, T3.camera.aspect), minOrbit(), R_MAX);
     orbit.theta = focusDirection ?? 0.42;
     orbit.phi = focusDirection == null ? 0.8 : 1.06;
@@ -360,6 +387,7 @@ $('v3Water').onchange = (e) => {
   }
   if (T3) {
     (T3.lakeMeshes || []).forEach((m) => (m.visible = v3.water));
+    showChunkRivers(v3.water);
     applyOrbit();
   }
 };
