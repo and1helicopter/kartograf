@@ -1,11 +1,10 @@
 /* ================= 3D settlement geometry for scenes and GLB ================= */
 /**
  * Buildings, streets and walls of towns as one merged mesh: prisms standing on the lowest ground under their footprint.
- * @param {{at: function, baseH: number, upm: number, width: number, vertical: number, list?: object[], step?: number}} place
- *   at: height of the ground under map pixels; step: map pixels between its samples, when walls have to reach
- *   down to every hollow between their corners and streets have to follow the ground
+ * @param {{at: function, baseH: number, upm: number, width: number, vertical: number, list?: object[]}} place
+ *   at: height of the ground under map pixels
  */
-function townMeshes(THREE, {at, baseH, upm, width, vertical, list = towns, step = 0}) {
+function townMeshes(THREE, {at, baseH, upm, width, vertical, list = towns}) {
   const pos = [],
     col = [],
     cl = new THREE.Color();
@@ -20,9 +19,6 @@ function townMeshes(THREE, {at, baseH, upm, width, vertical, list = towns, step 
       const a = pts[k],
         b = pts[(k + 1) % pts.length];
       area += a[0] * b[1] - b[0] * a[1];
-      const spans = step ? Math.min(64, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / step)) : 0;
-      for (let s = 1; s < spans; s++)
-        base = Math.min(base, gy(lerp(a[0], b[0], s / spans), lerp(a[1], b[1], s / spans)));
     }
     const pitched = pts.length === 4 && ['gable', 'hip', 'thatch-round', 'dome'].includes(roof);
     const rise = pitched ? Math.min(3.4, height * 0.34) * upm : 0;
@@ -116,19 +112,11 @@ function townMeshes(THREE, {at, baseH, upm, width, vertical, list = towns, step 
               y = p[1] + (extend * dy + side * dx) * f;
             return [X(x), gy(x, y) + 0.12 * upm, X(y)];
           };
-          const pieces = step ? clamp(Math.ceil((2 * len) / step), 4, 64) : 1;
-          let [p, q] = [corner(a, -1, -1), corner(a, 1, -1)];
-          for (let piece = 1; piece <= pieces; piece++) {
-            const isLast = piece === pieces,
-              t = piece / pieces;
-            const end = isLast ? b : [lerp(a[0], b[0], t), lerp(a[1], b[1], t)],
-              r = corner(end, 1, isLast ? 1 : 0),
-              s = corner(end, -1, isLast ? 1 : 0);
-            for (const v of [p, q, r, p, r, s]) {
-              pos.push(...v);
-              col.push(cl.r, cl.g, cl.b);
-            }
-            [p, q] = [s, r];
+          const [p, q] = [corner(a, -1, -1), corner(a, 1, -1)],
+            [r, s] = [corner(b, 1, 1), corner(b, -1, 1)];
+          for (const v of [p, q, r, p, r, s]) {
+            pos.push(...v);
+            col.push(cl.r, cl.g, cl.b);
           }
         }
       }

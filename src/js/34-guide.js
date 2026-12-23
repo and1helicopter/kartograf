@@ -139,7 +139,9 @@
 <li>Выбранный режим запоминается: после 3D кнопка «2D-карта» возвращает к нему, и он же открывается при следующем запуске. В эскизе доступен только режим «Обычный».</li>
 <li><b>Горизонтали</b> с шагом от 5 до 500 м и подписями; <b>Детально</b> — при сильном приближении показывает мелкий рельеф и эрозию, как в экспорте тайлами.</li>
 <li><b>Ровные места</b> — зелёным уклон до 6° (сёла, поля, города), жёлтым 6–12° (строить на террасах).</li>
-</ul>`,
+</ul>
+<p><b>Спуститься на карту.</b> Кнопка в панели 3D-вида. Нажмите её и щёлкните по земле: вы окажетесь там в полный рост, глаза на высоте 1,7 м, все расстояния настоящие. Второе нажатие или <kbd>Enter</kbd> спускает в центр вида. Перед вами стоит человек ростом 1,8 м, по нему удобно судить о размерах. Внизу слева видны скорость, высота над морем, место, расстояние до точки под прицелом и время, за которое вы пересечёте карту. В туннель можно войти через портал, внутри зажигается фонарь. Дома и стены вас останавливают, по мосту можно пройти, и под ним тоже; деревья не мешают. Щелчок по морю начинает полёт над водой.</p>
+<p><b>Что растёт и стоит на земле.</b> В 3D-виде вблизи видны деревья, кусты и трава. Их вид и густота берутся из биомов и зон растительности карты, рост настоящий: деревья от 4 до 35 м. На воде, дорогах, улицах, у домов, у порталов и на скалах ничего не растёт. На одном и том же месте всегда стоят одни и те же деревья. У домов есть цоколь до самой земли, городские стены идут по склону ступенями, дороги и улицы лежат на рельефе, мосты соединяют берега. Растения и материалы видны только здесь: в экспорт и в 3D-модель они не попадают. Если компьютер не успевает, сначала редеет растительность, рельеф рядом с вами остаётся подробным.</p>`,
     ],
     [
       'styles',
@@ -206,6 +208,13 @@
 <tr><td>Пробел + мышь</td><td>Сдвиг карты</td><td><kbd>F1</kbd></td><td>Этот гайд</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Приблизить, отдалить</td><td><kbd>0</kbd></td><td>Вписать карту в экран</td></tr>
 <tr><td>Два пальца на сенсорном экране</td><td>Масштаб и сдвиг</td><td></td><td></td></tr>
+</table>
+<h4>Пешком и в полёте</h4>
+<table class="keys">
+<tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Идти или лететь</td><td>Мышь</td><td>Осмотреться</td></tr>
+<tr><td><kbd>Shift</kbd></td><td>Бегом, в полёте — быстрее</td><td>Колёсико</td><td>Скорость</td></tr>
+<tr><td><kbd>F</kbd></td><td>Взлететь или пойти пешком</td><td>Пробел</td><td>Прыжок, в полёте — выше</td></tr>
+<tr><td><kbd>C</kbd></td><td>В полёте — ниже</td><td><kbd>Esc</kbd></td><td>Вернуться к виду сверху</td></tr>
 </table>
 <p class="tip">В эскизе свои клавиши: L суша, W вода, G хребет, V долина, K ущелье, M метка, R река, D дорога, E ластик.</p>
 <p class="tip">Клавиши работают на любой раскладке, в том числе на русской: переключать язык ввода не нужно.</p>`,
@@ -361,7 +370,9 @@
 <li>The chosen mode is remembered: after 3D the «2D map» button brings it back, and it opens again on the next start. In a sketch only the «Normal» mode is available.</li>
 <li><b>Contours</b> with an interval from 5 to 500 m and labels; <b>Detailed</b> — when zoomed in close, shows the fine relief and erosion as in the tiled export.</li>
 <li><b>Flat ground</b> — green for slopes up to 6° (villages, fields, towns), yellow for 6–12° (build on terraces).</li>
-</ul>`,
+</ul>
+<p><b>Go down to the map.</b> A button in the panel of the 3D view. Press it and click on the ground: you stand there at full height, your eyes 1.7 m above the ground, all distances are true. A second press or <kbd>Enter</kbd> takes you to the middle of the view. A person 1.8 m tall stands in front of you to judge the size by. At the bottom left are the speed, the height above the sea, the place, the distance to the point under the crosshair and the time it takes to cross the map. You can walk into a tunnel through its portal; a lamp lights up inside. Houses and walls stop you, bridges carry you, and you can pass under them; trees are not in the way. A click on the sea starts a flight above the water.</p>
+<p><b>What grows and stands on the ground.</b> Close up the 3D view shows trees, bushes and grass. Their kind and density come from the biomes and vegetation zones of the map, their size is true: trees are 4 to 35 m tall. Nothing grows in water, on roads and streets, beside houses, at portals and on rock faces. The same place always has the same trees. Houses have a plinth down to the ground, town walls climb a slope in steps, roads and streets lie on the relief, bridges join both banks. Plants and materials are seen only here: they do not go into the export or the 3D model. If the computer cannot keep up, the vegetation thins out first and the relief near you stays detailed.</p>`,
     ],
     [
       'styles',
@@ -428,6 +439,13 @@
 <tr><td>Space + mouse</td><td>Pan the map</td><td><kbd>F1</kbd></td><td>This guide</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Zoom in, zoom out</td><td><kbd>0</kbd></td><td>Fit the map to the screen</td></tr>
 <tr><td>Two fingers on a touch screen</td><td>Zoom and pan</td><td></td><td></td></tr>
+</table>
+<h4>On foot and in flight</h4>
+<table class="keys">
+<tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Walk or fly</td><td>Mouse</td><td>Look around</td></tr>
+<tr><td><kbd>Shift</kbd></td><td>Run, fly faster</td><td>Wheel</td><td>Speed</td></tr>
+<tr><td><kbd>F</kbd></td><td>Take off or go on foot</td><td>Space</td><td>Jump, higher in flight</td></tr>
+<tr><td><kbd>C</kbd></td><td>Lower in flight</td><td><kbd>Esc</kbd></td><td>Back to the view from above</td></tr>
 </table>
 <p class="tip">The sketch has keys of its own: L land, W water, G ridge, V valley, K gorge, M marker, R river, D road, E eraser.</p>
 <p class="tip">The keys work on any keyboard layout, Russian included: there is no need to switch the input language.</p>`,
@@ -897,7 +915,7 @@ $('exGo').onclick = async () => {
   } catch (e) {
     $('exProgress').textContent = exportCancel
       ? 'Сборка остановлена.'
-      : 'Ошибка экспорта: ' + ((e && e.message) || e);
+      : `Ошибка экспорта: ${e?.message || e}`;
   } finally {
     locked.forEach((id) => {
       $(id).disabled = false;

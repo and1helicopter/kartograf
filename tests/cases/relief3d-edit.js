@@ -7,7 +7,7 @@ const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
 const dir = process.argv[2];
 
 const NAMES = `CHUNKS,SURF,built,orbit,applyOrbit,surfaceAt,chunkAt,terrainHit3D,undo,
-  setTool`;
+  setTool,editSurface3D,FIELD`;
 const NEAR_PRIORITY = 4; // of the first jobs that belong to the 3D view
 
 const lookAtSummit = async (r) => {
@@ -133,6 +133,57 @@ async function leaveWhileLoading([how, firstPriority]) {
   };
 }
 
+// AC-6: jobs of the 3D view that start after it was left, for several moments of its loading. A part
+// that waits for its parents has no job yet when the queue is emptied.
+async function countAfterLeaving([moments, firstPriority]) {
+  const {AMP, ampFieldReset} = window.probe(),
+    pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+    tasks = () =>
+      [...AMP.queue, ...AMP.busy].filter((task) => task && task.job.priority >= firstPriority);
+  const started = [];
+  for (const moment of moments) {
+    ampFieldReset();
+    document.querySelector('#v3d').click();
+    while (!tasks().length) await pause(2);
+    await pause(moment);
+    document.querySelector('#v2d').click();
+    const known = new Set(tasks()),
+      late = new Set(),
+      end = performance.now() + 1500;
+    while (performance.now() < end) {
+      for (const task of tasks()) if (!known.has(task)) late.add(task);
+      await pause(3);
+    }
+    started.push(late.size);
+  }
+  return started;
+}
+
+// 40 edits before the tiles of the first one are there: the list of changes stays short and the
+// ground still follows the map
+async function editManyTimes() {
+  const {elev, N, editSurface3D, SURF, FIELD, markDirty} = window.probe();
+  const first = elev.slice();
+  for (let k = 0; k < 40; k++) {
+    for (let y = 0; y < 20; y++) elev.fill(100 + k, (k * 3 + y) * N + 50, (k * 3 + y) * N + 90);
+    markDirty(0, 0, N, N);
+    editSurface3D();
+  }
+  const {edits} = SURF,
+    change = new Float32Array(N * N);
+  for (const {area} of edits)
+    for (let y = 0; area && y < area.h; y++)
+      for (let x = 0; x < area.w; x++)
+        change[(area.y0 + y) * N + area.x0 + x] += area.delta[y * area.w + x];
+  let worst = 0;
+  for (let i = 0; i < N * N; i++) worst = Math.max(worst, Math.abs(first[i] + change[i] - elev[i]));
+  const isLatest = edits.at(-1).version === FIELD.version;
+  elev.set(first);
+  markDirty(0, 0, N, N);
+  editSurface3D();
+  return {kept: edits.length, worst, isLatest};
+}
+
 // a stopped export empties its own jobs; the 3D view still gets all tiles it waits for
 async function stopExportIn3D() {
   const {AMP, ampFieldReset} = window.probe();
@@ -194,6 +245,10 @@ runCase(
     assert.ok(edit.farMoved <= 0.01, 'an edit moved the ground elsewhere');
     assert.ok(edit.isMapBack && edit.undone.worst <= 0.01, `undo leaves ${edit.undone.worst} m`);
 
+    report.many = await page.evaluate(editManyTimes);
+    assert.ok(report.many.kept <= 12 && report.many.isLatest, 'the list of edits grows');
+    assert.ok(report.many.worst < 0.01, 'merged edits lose a change');
+
     report.stopped = await page.evaluate(stopExportIn3D);
     assert.deepEqual(report.stopped, {
       left: 0,
@@ -207,6 +262,8 @@ runCase(
     report.leave = await page.evaluate(leaveWhileLoading, ['leave', NEAR_PRIORITY]);
     assert.ok(report.leave.loading > 0, 'nothing was loading');
     assert.equal(report.leave.left, 0, 'the closed 3D view still waits for tiles');
+    report.late = await page.evaluate(countAfterLeaving, [[0, 150, 500, 1200], NEAR_PRIORITY]);
+    assert.deepEqual(report.late, [0, 0, 0, 0], 'the closed 3D view starts new jobs');
     report.change = await page.evaluate(leaveWhileLoading, ['switch', NEAR_PRIORITY]);
     assert.equal(report.change.isOldSurface, false, 'the ground of the old map is shown');
 

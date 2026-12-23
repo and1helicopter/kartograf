@@ -77,7 +77,50 @@ function editSurface3D() {
   const isKnown =
     SURF.edits.at(-1)?.version === FIELD.version || SURF.baseVersion === FIELD.version;
   if (area || !isKnown) SURF.edits.push({version: FIELD.version, area});
+  mergeEdits3D();
   return {area};
+}
+
+const EDITS_KEPT = 12; // changes of the map kept apart; each may be as large as the map
+
+// Edits that no part distinguishes become one, and those that all parts have seen go: while the
+// user keeps on editing, the list would grow without end.
+function mergeEdits3D() {
+  const versions = new Set();
+  for (const layer of SURF.layers)
+    for (const tile of layer?.tiles.values() || [])
+      for (const part of tile.parts) if (isPartUsable(part)) versions.add(part.version);
+  const older = (version) => [...versions].filter((v) => v < version).length,
+    merged = [];
+  let count = 0;
+  for (const edit of SURF.edits) {
+    const seen = older(edit.version);
+    if (!seen) continue;
+    if (merged.length && seen === count)
+      merged.push({version: edit.version, area: addAreas(merged.pop().area, edit.area)});
+    else merged.push(edit);
+    count = seen;
+  }
+  // parts from before the first kept edit are not used any more: coarser ones step in
+  while (merged.length > EDITS_KEPT) SURF.baseVersion = merged.shift().version;
+  SURF.edits = merged;
+  if (!merged.length) SURF.baseVersion = FIELD.version;
+}
+
+/** The sum of two changes of the map, see mapChange3D(). */
+function addAreas(a, b) {
+  if (!a || !b) return a || b;
+  const x0 = Math.min(a.x0, b.x0),
+    y0 = Math.min(a.y0, b.y0),
+    w = Math.max(a.x0 + a.w, b.x0 + b.w) - x0,
+    h = Math.max(a.y0 + a.h, b.y0 + b.h) - y0,
+    delta = new Float32Array(w * h);
+  for (const area of [a, b])
+    for (let y = 0; y < area.h; y++) {
+      const row = (area.y0 - y0 + y) * w + area.x0 - x0;
+      for (let x = 0; x < area.w; x++) delta[row + x] += area.delta[y * area.w + x];
+    }
+  return {x0, y0, w, h, delta};
 }
 
 /** All tiles in use follow the present map: older parts are looked at again before they are used. */

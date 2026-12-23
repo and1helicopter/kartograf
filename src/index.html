@@ -68,6 +68,8 @@
       <section class="card" id="workspacePanel" hidden></section>
       <div class="panel3d" id="panel3d" hidden>
         <h2>3D-вид</h2>
+        <button class="btn primary" id="v3Walk">Спуститься на карту</button>
+        <p class="hint" id="v3WalkHint">Пройти по карте пешком или пролететь над ней, в настоящих метрах.</p>
         <label class="check"><input type="checkbox" id="v3Edit"> Править рельеф в 3D (кисти левой кнопкой)</label>
         <div class="row"><label for="v3Look">Покраска</label><select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option></select></div>
         <label class="check"><input type="checkbox" id="v3Water" checked> Море, реки и озёра</label>
@@ -108,6 +110,19 @@
       <canvas id="view" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
       <canvas id="view3d" hidden aria-label="Трёхмерный вид карты"></canvas>
       <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
+      <p class="walkask" id="walkAsk" hidden>Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.</p>
+      <div class="walk" id="walkHud" hidden>
+        <i class="walkaim" aria-hidden="true"></i>
+        <p class="walkkeys" id="walkKeys"></p>
+        <dl class="walkdata">
+          <div><dt id="walkMode"></dt><dd id="walkSpeed"></dd></div>
+          <div><dt>Высота над морем</dt><dd id="walkHeight"></dd></div>
+          <div><dt>Место, км</dt><dd id="walkPlace"></dd></div>
+          <div><dt>До точки под прицелом</dt><dd id="walkAim"></dd></div>
+          <div><dt>Пересечь карту</dt><dd id="walkCross"></dd></div>
+        </dl>
+        <p class="walknote" id="walkStretch" hidden></p>
+      </div>
       <div class="load3d" id="load3d" hidden>Строю 3D…</div>
 <div class="banner" id="banner" hidden>
         <div class="bannerbody">
@@ -424,6 +439,7 @@
   <button class="btn primary" id="finishCave"></button>
   <button class="btn danger" id="dropCave">Удалить маршрут</button></div>
   <p class="hint">Туннели видны сквозь поверхность. Тонкие линии показаны увеличенными. В файле сохраняется точный радиус.</p>
+  <button class="btn" id="caveWalk">Спуститься на карту</button>
   <div class="grid2">
   <button class="btn" id="caveTop">Сверху</button>
   <button class="btn" id="caveReset">Сбросить вид</button></div>
@@ -474,8 +490,27 @@
 @include js/view3d-scale.js
 @include js/view3d-picking.js
 @include js/view3d-textures.js
+@include js/view3d-light.js
+@include js/view3d-relief-map.js
+@include js/view3d-ground-textures.js
+@include js/view3d-ground.js
+@include js/view3d-water.js
+@include js/plant-shapes.js
+@include js/plant-places.js
+@include js/plant-material.js
+@include js/view3d-plants.js
+@include js/view3d-grass.js
 @include js/view3d-objects.js
 @include js/view3d-towns.js
+@include js/view3d-skins.js
+@include js/view3d-houses.js
+@include js/view3d-roads.js
+@include js/walk.js
+@include js/walk-solids.js
+@include js/walk-view.js
+@include js/walk-figure.js
+@include js/walk-hud.js
+@include js/walk-input.js
 @include js/27-glb-export.js
 @include js/28-encoders.js
 @include js/29-export.js
@@ -497,8 +532,12 @@
 @include js/38-picture-worlds.js
 @include js/atlas.js
 @include js/atlas-paper.js
+@include js/cave-shape.js
 @include js/cave-export.js
 @include js/cave-profile.js
+@include js/cave-view.js
+@include js/cave-material.js
+@include js/cave-xray.js
 @include js/caves.js
 @include js/review.js
 @include js/materials.js

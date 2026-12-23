@@ -4,7 +4,8 @@
 const CHUNK_QUADS = 64;
 const CHUNK_SIDE = CHUNK_QUADS + 1;
 const CHUNK_GRID = CHUNK_QUADS + 3;
-const CHUNK_VERTICES = CHUNK_SIDE * CHUNK_SIDE + 4 * CHUNK_SIDE;
+const CHUNK_CURTAIN = CHUNK_SIDE * CHUNK_SIDE; // first vertex of the skirt
+const CHUNK_VERTICES = CHUNK_CURTAIN + 4 * CHUNK_SIDE;
 const CHUNK_TRIANGLES = 2 * CHUNK_QUADS * CHUNK_QUADS + 8 * CHUNK_QUADS;
 const CHUNK_BLEND = 0.4; // seconds that a new shape takes to replace the old one
 
@@ -53,7 +54,8 @@ function chunkArrays(node) {
     position = new Float32Array(CHUNK_VERTICES * 3),
     normal = new Int16Array(CHUNK_VERTICES * 4);
   const last = SURF.G - 1,
-    spacing = SURF.mOut;
+    spacing = SURF.mOut,
+    isFine = node.source > SURF.levels && chunkSpacing(node) < 0.8 * sourceSpacing(SURF.levels);
   for (let j = 0; j < CHUNK_SIDE; j++) {
     // a chunk on the border may reach beyond the map: there it is folded onto the edge
     const z = (Math.min(node.y + j * node.step, last) - node.y) * unit,
@@ -72,6 +74,7 @@ function chunkArrays(node) {
       normal[k * 4] = nx * scale;
       normal[k * 4 + 1] = scale;
       normal[k * 4 + 2] = nz * scale;
+      normal[k * 4 + 3] = isFine ? 32767 : 0;
     }
   }
   return {position, normal};
@@ -100,7 +103,7 @@ function hangSkirt(node, {position, normal}) {
       // no skirt at the edge of the map, where the wall of the block is
       position[k * 3 + 1] = position[i * 3 + 1] - (isRim[s] ? 0 : drop);
       position[k * 3 + 2] = position[i * 3 + 2];
-      normal.copyWithin(k * 4, i * 4, i * 4 + 3);
+      normal.copyWithin(k * 4, i * 4, i * 4 + 4);
       k++;
     }
 }
@@ -117,28 +120,33 @@ function chunkGeometry() {
   return geometry;
 }
 
+// New shapes go into new buffers. Writing over one that the graphics card still draws from makes it
+// wait, up to half a second at a time.
+function renewChunkGeometry(mesh) {
+  const old = mesh.geometry;
+  mesh.geometry = chunkGeometry();
+  mesh.geometry.attributes.morph.array.set(old.attributes.morph.array);
+  old.setIndex(null); // shared by all chunks
+  old.dispose();
+}
+
 /** Puts the heights of a chunk into its mesh, which is made when it is not there yet. */
 function meshChunk(node) {
   const {THREE} = T3;
   if (!node.mesh) {
     node.mesh = new THREE.Mesh(chunkGeometry(), T3.terrainMaterial);
     node.mesh.castShadow = true;
+    node.mesh.customDepthMaterial = boreShadow3D(THREE);
     node.mesh.receiveShadow = v3.look === 'natural';
     node.mesh.position.copy(chunkOrigin(node));
     node.mesh.visible = false;
     CHUNKS.group.add(node.mesh);
-  }
+  } else renewChunkGeometry(node.mesh);
   const {geometry} = node.mesh,
     arrays = chunkArrays(node);
   hangSkirt(node, arrays);
   // a mesh has its own arrays only until they are on the graphics card
   const upload = (name, array, size, normalized) => {
-    const attribute = geometry.attributes[name];
-    if (attribute) {
-      attribute.array = array;
-      attribute.needsUpdate = true;
-      return;
-    }
     const created = new THREE.BufferAttribute(array, size, normalized);
     created.onUpload(function () {
       this.array = null;
@@ -147,6 +155,9 @@ function meshChunk(node) {
   };
   upload('position', arrays.position, 3, false);
   upload('normal', arrays.normal, 4, true);
+  // the same buffer under a second name: its fourth number says that the mesh is finer than the
+  // normals of the whole map
+  geometry.setAttribute('fine', geometry.attributes.normal);
   const {lo, hi} = node,
     unit = 1000 / (SURF.G - 1),
     size = new THREE.Vector3(node.step, 0, node.step).multiplyScalar(CHUNK_QUADS * unit);
@@ -198,8 +209,8 @@ function addChunkWalls(node, position) {
  * @param {(gx: number, gy: number) => number} before old height at a point of the lattice
  */
 function blendChunk(node, before) {
-  const attribute = node.mesh.geometry.attributes.morph,
-    morph = attribute.array,
+  // a new buffer, for the reason given at renewChunkGeometry()
+  const {array: morph} = node.mesh.geometry.attributes.morph,
     {upm} = built;
   for (let j = 0; j < CHUNK_SIDE; j++)
     for (let i = 0; i < CHUNK_SIDE; i++) {
@@ -211,7 +222,7 @@ function blendChunk(node, before) {
   let k = CHUNK_SIDE * CHUNK_SIDE;
   for (const side of chunkIndex().sides)
     for (const i of side) morph.copyWithin(2 * k++, 2 * i, 2 * i + 2);
-  attribute.needsUpdate = true;
+  node.mesh.geometry.setAttribute('morph', new T3.THREE.BufferAttribute(morph, 2));
   CHUNKS.blendEnd = node.blendEnd = chunkClock.value + CHUNK_BLEND;
 }
 
@@ -262,8 +273,9 @@ function bindChunkMaterial(material) {
            float chunkAge = (uChunkClock - morph.y) / ${CHUNK_BLEND.toFixed(1)};
            transformed.y += morph.x * (1.0 - smoothstep(0.0, 1.0, chunkAge));`,
         );
+    cutBores(shader, CHUNK_CURTAIN);
   };
-  material.customProgramCacheKey = () => previous.toString() + '-chunk';
+  material.customProgramCacheKey = () => previous.toString() + '-chunk' + boreVariant();
 }
 
 function showChunkRivers(isVisible) {

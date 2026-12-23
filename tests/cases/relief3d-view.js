@@ -6,7 +6,7 @@ const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
 const dir = process.argv[2];
 
 const NAMES = `T3,CHUNKS,SURF,built,orbit,applyOrbit,surfaceAt,chunkHeight,chunkRight,chunkBottom,
-  pois,towns,orbitTarget3D,terrainHit3D`;
+  pois,towns,rayDistance,rayInMetres,terrainHit3D`;
 const SUMMIT = [244, 207];
 const PORT = 'Миравель';
 
@@ -64,8 +64,7 @@ async function compareWithExport(name) {
 // AC-8 and AC-14 for one place of the camera
 async function inspectStep([place, r, theta]) {
   await window.lookAt(place, r, 1.1, theta);
-  const {T3, CHUNKS, SURF, built, chunkHeight, chunkRight, chunkBottom, orbitTarget3D} =
-      window.probe(),
+  const {T3, CHUNKS, SURF, built, chunkHeight, chunkRight, chunkBottom} = window.probe(),
     THREE = window.THREE,
     {camera, renderer} = T3,
     canvas = renderer.domElement;
@@ -114,7 +113,10 @@ async function inspectStep([place, r, theta]) {
     }
   const text = document.querySelector('#scale3dText').textContent,
     metres = parseFloat(text) * (text.includes('км') ? 1000 : 1);
-  const start = new THREE.Vector3().copy(orbitTarget3D),
+  // the bar measures at the surface in the middle of the picture
+  const forward = new THREE.Vector3(0, 0, -1).applyQuaternion(camera.quaternion),
+    distance = window.probe().rayDistance(window.probe().rayInMetres(0, 0));
+  const start = camera.position.clone().addScaledVector(forward, distance * built.upm),
     right = new THREE.Vector3(1, 0, 0).applyQuaternion(camera.quaternion),
     end = start.clone().addScaledVector(right, metres * built.upm);
   const width = (Math.abs(end.project(camera).x - start.project(camera).x) * canvas.width) / 2;
@@ -160,7 +162,11 @@ async function measureObjects() {
     if (!mesh) continue;
     const position = mesh.geometry.attributes.position;
     for (let k = 0; k < position.count; k++)
-      corners.push([mapAt(position.getX(k)), mapAt(position.getZ(k)), metres(position.getY(k))]);
+      corners.push([
+        mapAt(position.getX(k) + mesh.position.x),
+        mapAt(position.getZ(k) + mesh.position.z),
+        metres(position.getY(k)),
+      ]);
   }
   const lowest = new Map(),
     keyOf = (x, y) => `${x.toFixed(2)}:${y.toFixed(2)}`;

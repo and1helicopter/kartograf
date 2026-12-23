@@ -14,6 +14,7 @@ function strokeChunks([x0, y0, x1, y1]) {
   const inside = (v) => clamp(Math.round(v), 0, N - 1);
   const area = mapChange3D({x0: inside(x0), y0: inside(y0), x1: inside(x1), y1: inside(y1)});
   if (!area) return;
+  forgetNormals3D(area);
   for (const node of CHUNKS.shown) {
     if (!chunkMeets(node, area)) continue;
     node.calm ||= node.grid;
@@ -31,6 +32,7 @@ function reshapeChunk(node) {
 
 /** After an edit all built chunks take the change over; tiles that are made again replace it later. */
 function patchChunks(area) {
+  if (area) forgetNormals3D(area);
   for (const node of CHUNKS.built) {
     const wasStroked = !!node.calm;
     if (wasStroked) {

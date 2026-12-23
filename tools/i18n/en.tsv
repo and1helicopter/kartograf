@@ -227,6 +227,10 @@ Terrain Diffusion работает крупными ячейками по 7.7 к
 км	km
 м	m
 Новый мир	New world
+{0} с	{0} s
+{0} мин {1} с	{0} min {1} s
+{0} ч {1} мин	{0} h {1} min
+{0} м/с · {1} км/ч	{0} m/s · {1} km/h
 {0} м · {1}°	{0} m · {1}°
 → {0} м	→ {0} m
 · ступень {0} м	· step {0} m
@@ -737,7 +741,8 @@ Terrain Diffusion работает крупными ячейками по 7.7 к
 Строгость: нужно 5 положительных чисел через запятую.	Strictness: 5 positive numbers separated by commas are needed.
 Готово: {0} файлов, {1}.	Done: {0} files, {1}.
 Сборка остановлена.	Build stopped.
-Ошибка экспорта:	Export error:
+Ошибка экспорта: {0}	Export error: {0}
+карта изменилась, пока собиралась 3D-модель. Повторите экспорт.	the map changed while the 3D model was being built. Please export again.
 Останавливаю…	Stopping…
 Открыть проект Картографа или город из Magna Urbis (JSON)	Open a Kartograf project or a town from Magna Urbis (JSON)
 — карта города {0} не совпала с этой, поставил в центр в натуральную величину	— the town map {0} did not match this one, placed it in the centre at full scale
@@ -1304,3 +1309,26 @@ ACES — киношная	ACES — filmic
 Регионы в этом архиве — до {0} на точку, сглаженные.	The regions in this archive have up to {0} per point and are smoothed.
 Включить высокое разрешение	Turn on high resolution
 {0} км	{0} km
+Видеокарта перезапускается…	The graphics card is restarting…
+Спуститься на карту	Go down to the map
+Спуститься в центр вида	Go down to the middle of the view
+Пройти по карте пешком или пролететь над ней, в настоящих метрах.	Walk over the map or fly above it, in true metres.
+Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.	Click on the ground where you want to stand. Enter: middle of the view, Esc: cancel.
+Высота над морем	Height above sea
+Место, км	Position, km
+До точки под прицелом	To the crosshair point
+Пересечь карту	To cross the map
+Полёт	Flight
+Бег	Run
+Шаг	Walk
+небо	sky
+WASD — идти, Shift — бегом, пробел — прыжок	WASD to walk, Shift to run, Space to jump
+WASD — лететь, Shift — быстрее, пробел и C — выше и ниже	WASD to fly, Shift for speed, Space and C to go up and down
+F — идти пешком	F to walk
+F — взлететь	F to fly
+мышь — осмотреться	mouse to look around
+мышь с кнопкой — осмотреться	drag to look around
+колёсико — скорость	wheel for speed
+Esc — вернуться	Esc to go back
+Esc — вернуться к виду сверху	Esc takes you back to the view from above
+Высоты растянуты в {0} раза	Heights are stretched ×{0}

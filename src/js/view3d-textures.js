@@ -56,7 +56,12 @@ const NAT_RGB = [
   [112, 146, 66],
 ];
 const FOREST = new Set([3, 4, 5, 10, 11]);
-function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false) {
+/** @param {boolean} isCoverOnly without rock, scree and shading: the 3D ground adds them itself */
+function makeNaturalCanvas(
+  includeStructures = showStruct,
+  paintChannels = false,
+  isCoverOnly = false,
+) {
   const rockColor = hex(STYLE.palette.rock);
   const img = new ImageData(N, N),
     d = img.data,
@@ -66,6 +71,8 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
     b2 = boxBlur(elev, N, Math.max(2, Math.round(45 / cs)));
   const fine = clamp(cs / 9, 0.02, 1),
     crown = 1 - smooth((cs - 6) / 10); // texture scales in pixels; crowns only on detailed maps
+  // grain of one map pixel is only right where a pixel is small
+  const mottle = isCoverOnly ? 1 - smooth((cs - 6) / 20) : 1;
   bioSync();
   let BL = null,
     by0 = -1;
@@ -114,11 +121,12 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
         r *= 1 + v2 * 0.1;
         g *= 1 + v2 * 0.05;
         b *= 1 - v2 * 0.04;
-        const tex = lerp(
+        const shadeOf = lerp(
           0.86 + 0.24 * (v1 * 0.5 + 0.5),
           0.62 + 0.55 * (v1 * 0.5 + 0.5) * crown + (1 - crown) * 0.28,
           fr,
         );
+        const tex = lerp(0.97, shadeOf, mottle);
         r *= tex;
         g *= tex;
         b *= tex;
@@ -128,8 +136,8 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
           b *= 0.82;
         } // wet sand at the waterline
         // bare soil and scree on steep ground, rock on the steepest, with strata following the contours
-        const scree = smooth((slope - 25) / 12) * 0.5,
-          rock = smooth((slope - 36) / 12);
+        const scree = isCoverOnly ? 0 : smooth((slope - 25) / 12) * 0.5,
+          rock = isCoverOnly ? 0 : smooth((slope - 36) / 12);
         if (scree > 0) {
           r = lerp(r, 128, scree);
           g = lerp(g, 112, scree);
@@ -144,10 +152,13 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
         // gullies a bit darker and lusher, crests lighter: makes the erosion pattern read from afar
         const cav = clamp((b1[i] - h) / (cs * 1.2), -1, 1),
           ao = clamp((h - b2[i]) / 28, -1, 1);
-        const k = (1 - 0.13 * Math.max(0, cav) + 0.07 * Math.max(0, -cav)) * (1 + 0.09 * ao);
-        r *= k * (cav > 0 ? 0.96 : 1);
+        const k = isCoverOnly
+          ? 1
+          : (1 - 0.13 * Math.max(0, cav) + 0.07 * Math.max(0, -cav)) * (1 + 0.09 * ao);
+        const isHollow = cav > 0 && !isCoverOnly;
+        r *= k * (isHollow ? 0.96 : 1);
         g *= k;
-        b *= k * (cav > 0 ? 0.94 : 1);
+        b *= k * (isHollow ? 0.94 : 1);
       }
       const o = i * 4;
       d[o] = r;
@@ -204,6 +215,8 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
   }
   for (const rd of includeStructures ? roads : []) {
     path(rd.pts);
+    // a road much narrower than a map pixel may only hint at itself
+    g2.globalAlpha = isCoverOnly ? clamp((2 * rd.width) / cs, 0.35, 1) : 1;
     g2.strokeStyle = 'rgba(126,108,82,.75)';
     g2.lineWidth = px(rd.width + 2);
     g2.stroke();
@@ -211,6 +224,7 @@ function makeNaturalCanvas(includeStructures = showStruct, paintChannels = false
     g2.lineWidth = px(rd.width);
     g2.stroke();
   }
+  g2.globalAlpha = 1;
   for (const t of includeStructures ? towns : [])
     for (const st of t.streets.filter((s) => s.width >= cs)) {
       path(st.pts);
@@ -373,13 +387,21 @@ function takeTerrainTextures3D() {
 function terrainMaterial3D(THREE, textures) {
   const natural = v3.look === 'natural';
   const map =
-    textures?.map ?? terrainTexture3D(THREE, natural ? makeNaturalCanvas() : makeTextureCanvas());
+    textures?.map ??
+    terrainTexture3D(
+      THREE,
+      natural ? makeNaturalCanvas(showStruct, false, hasNaturalGround3D()) : makeTextureCanvas(),
+    );
   map.encoding = THREE.sRGBEncoding;
   let material;
   if (natural) {
     material = new THREE.MeshStandardMaterial({map, roughness: 0.95});
     if (!built.window) textures?.normalMap?.dispose();
     // chunks bring normals of their finer relief; the raw mesh takes those of the full map
+    if (hasNaturalGround3D()) {
+      addNaturalGround3D(material, THREE);
+      return material;
+    }
     if (built.window) {
       material.normalMap = textures?.normalMap ?? terrainTexture3D(THREE, makeNormalCanvas());
       material.normalMapType = THREE.ObjectSpaceNormalMap;

@@ -677,6 +677,96 @@ footer svg {
   border-top: 0;
   filter: drop-shadow(0 1px 2px #000a);
 }
+.walkask,
+.walk {
+  position: absolute;
+  color: #fff4da;
+  pointer-events: none;
+  z-index: 5;
+}
+.walkask[hidden],
+.walk[hidden] {
+  display: none;
+}
+.walkask {
+  left: 50%;
+  top: 18px;
+  max-width: calc(100% - 36px);
+  margin: 0;
+  padding: 9px 16px;
+  transform: translateX(-50%);
+  border-radius: 8px;
+  background: #101820d9;
+  font-size: 14px;
+}
+.walk {
+  inset: 0;
+  font: 500 13px var(--font-num);
+  text-shadow: 0 1px 3px #000c;
+}
+.walkaim {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fff4dae6;
+  box-shadow: 0 0 3px 1px #000a;
+}
+.walkdata {
+  position: absolute;
+  left: 18px;
+  bottom: 18px;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 11px 15px;
+  border-radius: 8px;
+  background: #101820a8;
+}
+.walkdata div {
+  display: flex;
+  justify-content: space-between;
+  gap: 22px;
+}
+.walkdata dt {
+  color: #d8cfb9;
+}
+.walkdata dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.walkkeys,
+.walknote {
+  position: absolute;
+  margin: 0;
+  padding: 7px 14px;
+  border-radius: 8px;
+  background: #101820a8;
+}
+.walkkeys {
+  left: 50%;
+  top: 14px;
+  width: max-content;
+  max-width: calc(100% - 36px);
+  transform: translateX(-50%);
+  text-align: center;
+}
+.walknote {
+  right: 18px;
+  bottom: 18px;
+}
+.app .stage.aiming #view3d {
+  cursor: crosshair !important;
+}
+.app .stage.walking #view3d {
+  cursor: move !important;
+}
+.app .stage.walking .actionsMap {
+  display: none;
+}
 .app .banner,
 .app .busy,
 .app .load3d {

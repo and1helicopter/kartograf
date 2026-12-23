@@ -5,9 +5,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
-// WebGL without a graphics card
+// WebGL without a graphics card. With KARTOGRAF_GPU=1 the cases draw on the card of the machine: the
+// natural look is many times faster there.
 const SOFTWARE_GL = {
-  args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
+  args: process.env.KARTOGRAF_GPU
+    ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
+    : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
 };
 
 /** @param {string} names further names of the page's scope that window.probe() gives out */
@@ -15,6 +18,11 @@ async function openPage(browser, dir, errors, names = '') {
   const page = await browser.newPage({locale: 'ru-RU', viewport: {width: 1400, height: 880}});
   page.setDefaultTimeout(400000);
   page.on('pageerror', (err) => errors.push(err.message));
+  // three.js reports a shader that does not compile only here
+  page.on('console', (message) => {
+    if (message.type() === 'error' && /THREE|WebGL|shader/i.test(message.text()))
+      errors.push(`console: ${message.text().slice(0, 400)}`);
+  });
   const file = path.join(dir, 'test.html');
   const html = fs.readFileSync(file, 'utf8').replace(
     'window.__kartograf = {',

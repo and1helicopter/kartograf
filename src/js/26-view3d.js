@@ -35,9 +35,13 @@ function enter3D() {
   }
 }
 function exit3D() {
+  leaveWalk();
   clearHover3D();
   clearTimeout(pending3D);
   closeChunks3D();
+  closeReliefMap3D();
+  closeBores3D();
+  closePlants3D();
   $('scale3d').hidden = true;
   $('view').hidden = false;
   $('view3d').hidden = true;
@@ -83,8 +87,21 @@ function init3D(THREE) {
   const poiGroup = new THREE.Group();
   scene.add(poiGroup);
   const structGroup = new THREE.Group();
-  scene.add(structGroup);
-  T3 = {THREE, renderer, scene, camera, group, poiGroup, structGroup, dir, hemi, water: null};
+  const townGroup = new THREE.Group();
+  scene.add(structGroup, townGroup);
+  T3 = {
+    THREE,
+    renderer,
+    scene,
+    camera,
+    group,
+    poiGroup,
+    structGroup,
+    townGroup,
+    dir,
+    hemi,
+    water: null,
+  };
   const resize = () => {
     const r = $('stage').getBoundingClientRect();
     renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
@@ -96,13 +113,41 @@ function init3D(THREE) {
   new ResizeObserver(resize).observe($('stage'));
   resize();
   bindView3D(canvas);
+  watchContext3D(canvas);
   renderView3D();
+}
+
+// The graphics card may drop everything it holds. What was drawn on it has to be drawn again.
+function watchContext3D(canvas) {
+  canvas.addEventListener('webglcontextlost', () => {
+    if (view !== '3d') return;
+    $('load3d').hidden = false;
+    $('load3d').textContent = 'Видеокарта перезапускается…';
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    groundTiles = groundPrograms = plantModels = null;
+    if (T3.sky) T3.scene.remove(T3.sky);
+    T3.sky = null;
+    closeChunks3D();
+    closeReliefMap3D();
+    closeBores3D();
+    closePlants3D();
+    boreUniforms.uBores.value = null;
+    if (view === '3d') scheduleView3D({keepView: true});
+  });
 }
 
 function renderView3D() {
   const TIER_DIST = [0, Infinity, 420, 200];
   (function tick() {
-    if (view === '3d' && T3) stepSurface3D();
+    if (view === '3d' && T3) {
+      const started = performance.now();
+      stepSurface3D();
+      stepReliefMap3D(performance.now() - started);
+      stepWalk3D(started);
+      stepPlants3D(started);
+      if (hasMovingWater3D()) need3D = true;
+    }
     if (view === '3d' && need3D && T3) {
       need3D = false;
       measureFrame3D(performance.now());
@@ -110,13 +155,15 @@ function renderView3D() {
         const cp = T3.camera.position;
         for (const o of T3.poiGroup.children) {
           if (!o.isSprite || !o.userData.tier) continue;
-          const v = orbit.r > 110 && cp.distanceTo(o.position) < TIER_DIST[o.userData.tier];
+          const v =
+            !WALK.isOn && orbit.r > 110 && cp.distanceTo(o.position) < TIER_DIST[o.userData.tier];
           o.visible = v;
           if (o.userData.pin) o.userData.pin.visible = v;
         }
       }
-      T3.renderer.render(T3.scene, T3.camera);
-    }
+      if (WALK.isOn) renderWalk3D();
+      else T3.renderer.render(T3.scene, T3.camera);
+    } else restFrame3D();
     requestAnimationFrame(tick);
   })();
 }
@@ -157,10 +204,43 @@ function orbitNear3D() {
   return Math.min(limit, Math.max(0.8, clearance * 0.5));
 }
 
+/** Aims the sun at a place: the shadow map covers `extent` around it. */
+function aimSun3D({x, y, z}, extent) {
+  const {dir} = T3,
+    scale = extent / 720;
+  dir.target.position.set(x, y, z);
+  if (v3.look === 'natural') dir.position.set(...SUN_3D);
+  else dir.position.set(-650, 900, -450);
+  dir.position.multiplyScalar(scale).add(dir.target.position);
+  Object.assign(dir.shadow.camera, {
+    left: -extent,
+    right: extent,
+    top: extent,
+    bottom: -extent,
+    near: 10 * scale,
+    far: 4000 * scale,
+  });
+  dir.shadow.bias = WALK.isOn ? -0.00008 : -0.0004; // feet must touch their shadow
+  dir.shadow.normalBias = 0.6 * scale;
+  dir.shadow.camera.updateProjectionMatrix();
+}
+
+/** The picture is to follow a camera that has moved. */
+function cameraMoved3D() {
+  CHUNKS.needsVisit = true;
+  CHUNKS.relief = 6;
+  CHUNKS.hasMoved = true;
+  need3D = true;
+}
+
 function applyOrbit() {
   if (!T3) return;
+  if (WALK.isOn) {
+    lookFromWalk3D();
+    return;
+  }
   const {r, theta, phi, tx, tz} = orbit;
-  const {camera, dir} = T3;
+  const {camera} = T3;
   const track = space === 'scene' && built && r < 110 ? smooth((110 - r) / 75) : 0;
   let ty = orbit.ty * vExag();
   if (track) ty = lerp(ty, closeViewHeight(tx, tz), track);
@@ -178,31 +258,17 @@ function applyOrbit() {
   Object.assign(orbitTarget3D, {x: tx, y: ty, z: tz});
   camera.near = orbitNear3D();
   camera.updateProjectionMatrix();
-  const extent = Math.min(720, Math.max(r, 70 / meta.km));
-  const scale = extent / 720;
-  const aim = extent < 720;
-  dir.target.position.set(aim ? tx : 0, aim ? ty : 0, aim ? tz : 0);
-  if (v3.look === 'natural') dir.position.set(-760, 520, -540);
-  else dir.position.set(-650, 900, -450);
-  dir.position.multiplyScalar(scale).add(dir.target.position);
-  Object.assign(dir.shadow.camera, {
-    left: -extent,
-    right: extent,
-    top: extent,
-    bottom: -extent,
-    near: 10 * scale,
-    far: 4000 * scale,
-  });
-  dir.shadow.normalBias = 0.6 * scale;
-  dir.shadow.camera.updateProjectionMatrix();
-  CHUNKS.needsVisit = true;
-  CHUNKS.relief = 6;
-  CHUNKS.hasMoved = true;
-  need3D = true;
+  lookFromHere3D();
+  // far shadows of the relief come from its shade map, see view3d-light.js
+  const widest = hasNaturalGround3D() ? 40 : 720;
+  const extent = Math.min(widest, Math.max(r, 70 / meta.km));
+  aimSun3D(extent < 720 ? {x: tx, y: ty, z: tz} : {x: 0, y: 0, z: 0}, extent);
+  cameraMoved3D();
   updateScale3D();
 }
 function resetOrbit(top) {
   if (!T3 || !built) return;
+  endWalk();
   const {low, high, baseH, upm, left, right, north, south} = built;
   orbit.tx = (left + right) / 2;
   orbit.tz = (north + south) / 2;
@@ -244,13 +310,16 @@ function applyLook3D() {
   R.toneMappingExposure = nat ? 1.05 : 1;
   const sky = new THREE.Color('#18232e');
   T3.scene.background = sky;
+  AIR.uMetres.value = meta.km;
+  if (hasRichLook3D()) addSky3D(THREE);
+  if (T3.sky) T3.sky.visible = hasRichLook3D();
   if (nat) {
-    T3.dir.position.set(-760, 520, -540);
-    T3.dir.intensity = 1.8;
-    T3.dir.color.set(0xffefd8);
-    T3.hemi.intensity = 0.75;
-    T3.hemi.color.set(0xd6e6f2);
-    T3.hemi.groundColor.set(0x5a4c3c);
+    T3.dir.position.set(...SUN_3D);
+    T3.dir.intensity = 3.1;
+    T3.dir.color.set(0xffe6c4);
+    T3.hemi.intensity = 1.35;
+    T3.hemi.color.set(0xbccfe6);
+    T3.hemi.groundColor.set(0x6a5a48);
   } else {
     T3.dir.position.set(-650, 900, -450);
     T3.dir.intensity = 1.05;
@@ -260,15 +329,26 @@ function applyLook3D() {
     T3.hemi.groundColor.set(0x4a4036);
   }
 }
+/** Frees something after the next picture: a program must not lose its last user before the new one. */
+function disposeSoon3D(dispose) {
+  requestAnimationFrame(() => requestAnimationFrame(dispose));
+}
+
 /** Sea, lakes and rivers after an edit of the map. */
 function replaceWater3D(THREE) {
   const old = new THREE.Group();
-  for (const mesh of [T3.water, ...T3.lakeMeshes]) if (mesh) old.add(mesh);
-  T3.water = null;
-  disposeGroup(old);
+  for (const mesh of [T3.water, T3.ocean, ...T3.lakeMeshes]) if (mesh) old.add(mesh);
+  T3.water = T3.ocean = null;
+  disposeSoon3D(() => disposeGroup(old));
   addWater3D(THREE);
 }
 function addWater3D(THREE) {
+  if (hasRichLook3D()) addNaturalWater3D(THREE);
+  else addFlatWater3D(THREE);
+  addRivers3D(THREE);
+  for (const mesh of T3.lakeMeshes) clipOverlay3D(mesh);
+}
+function addFlatWater3D(THREE) {
   const {minH, low, baseH, upm, left, right, north, south} = built;
   if ((built.window ? low : minH) < 0) {
     const water = new THREE.Mesh(
@@ -311,8 +391,6 @@ function addWater3D(THREE) {
     T3.group.add(lm);
     T3.lakeMeshes.push(lm);
   }
-  addRivers3D(THREE);
-  for (const mesh of T3.lakeMeshes) clipOverlay3D(mesh);
 }
 /** @param {{x:number,y:number,cols:number,rows:number}|null} selection Rectangle of native samples. */
 function build3D(
@@ -321,15 +399,17 @@ function build3D(
   changeArea = false,
 ) {
   if (!T3) return;
+  if (!keepView || selection || built?.doc !== active) endWalk();
   clearHover3D();
   if (keepView && !selection && refreshChunks3D()) return;
   const {THREE} = T3;
   closeChunks3D();
+  closeBores3D();
   const textures = changeArea ? takeTerrainTextures3D() : null;
   disposeGroup(T3.group);
   disposeGroup(T3.poiGroup);
   if (T3.terrainMaterial) disposeMaterial3D(T3.terrainMaterial);
-  T3.water = null;
+  T3.water = T3.ocean = null;
   if (space !== 'scene' || N <= MAX_GRID_3D || (keepView && built?.doc !== active))
     selection = null;
   built = terrainGrid3D(selection);
@@ -386,6 +466,8 @@ $('v3Water').onchange = (e) => {
     need3D = true;
   }
   if (T3) {
+    groundSwitches.uHasWater.value = +v3.water;
+    if (T3.ocean) T3.ocean.visible = v3.water;
     (T3.lakeMeshes || []).forEach((m) => (m.visible = v3.water));
     showChunkRivers(v3.water);
     applyOrbit();
@@ -394,7 +476,7 @@ $('v3Water').onchange = (e) => {
 $('v3Labels').onchange = (e) => {
   v3.labels = e.target.checked;
   if (T3) {
-    T3.poiGroup.visible = v3.labels;
+    T3.poiGroup.visible = v3.labels && !WALK.isOn;
     need3D = true;
   }
 };

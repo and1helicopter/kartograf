@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // Browser tests: builds the page, opens it in headless Chromium (Playwright) and runs scenarios from tests/cases/.
 //
-//   node tests/run.js                 → the quick set (about 3–5 minutes)
+//   node tests/run.js                 → the quick set (about an hour without a graphics card)
 //   node tests/run.js --all           → also the long exports (high-resolution tiles, styled worlds)
 //   node tests/run.js peak style      → only these cases
+//   node tests/run.js tunnels3d:glb   → one part of a case that is too long for one run
 //
 // Every case prints a JSON report with an "errors" list (exceptions on the page). A case passes when it exits
 // normally and every "errors" list is empty. Reports go to tests/out/<case>.log, screenshots and exported
@@ -38,6 +39,12 @@ const QUICK = [
   'vegetation',
   'view3d-edit',
   'view3d-quality',
+  'view3d-natural',
+  'tunnels3d',
+  'glb-edit',
+  'walk3d',
+  'realism3d',
+  'solids3d',
   'relief3d',
   'relief3d-range',
   'relief3d-store',
@@ -46,15 +53,18 @@ const QUICK = [
   'relief3d-dialog',
   'targets',
 ];
+// Cases whose parts run one by one, each with its own time limit; the names are those of the case itself.
+const SPLIT = {tunnels3d: ['glb', 'shapes', 'narrow', 'wide', 'changed']};
 const LONG = ['relief3d-export', 'export-hires', 'hires-zoom', 'style-export'];
 const TIMEOUT = 15 * 60 * 1000;
 
 const args = process.argv.slice(2),
   names = args.filter((a) => !a.startsWith('--'));
-const list = names.length ? names : args.includes('--all') ? QUICK.concat(LONG) : QUICK;
+const chosen = names.length ? names : args.includes('--all') ? QUICK.concat(LONG) : QUICK;
+const list = chosen.flatMap((n) => SPLIT[n]?.map((part) => `${n}:${part}`) || [n]);
 for (const n of list)
-  if (!fs.existsSync(path.join(CASES, n + '.js'))) {
-    console.error(`no test case tests/cases/${n}.js`);
+  if (!fs.existsSync(path.join(CASES, n.split(':')[0] + '.js'))) {
+    console.error(`no test case tests/cases/${n.split(':')[0]}.js`);
     process.exit(2);
   }
 
@@ -89,7 +99,9 @@ fs.writeFileSync(path.join(OUT, 'test.html'), res.standalone);
 function runCase(name) {
   return new Promise((resolve) => {
     const t0 = Date.now(),
-      p = spawn(process.execPath, [path.join(CASES, name + '.js'), OUT, three], {cwd: OUT});
+      [file, part] = name.split(':'),
+      // a part takes the place of the path of three.js, which such cases do not use
+      p = spawn(process.execPath, [path.join(CASES, file + '.js'), OUT, part || three], {cwd: OUT});
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));
@@ -99,7 +111,7 @@ function runCase(name) {
     }, TIMEOUT);
     p.on('close', (code) => {
       clearTimeout(timer);
-      fs.writeFileSync(path.join(OUT, name + '.log'), out);
+      fs.writeFileSync(path.join(OUT, name.replace(':', '-') + '.log'), out);
       const lists = [...out.matchAll(/"errors"\s*:\s*\[([\s\S]*?)\]/g)].map((m) => m[1].trim());
       const bad = lists.filter(Boolean);
       const ok = code === 0 && lists.length > 0 && !bad.length;
@@ -124,7 +136,7 @@ function runCase(name) {
     const r = await runCase(n);
     results.push(r);
     console.log(
-      `${r.ok ? 'PASS' : 'FAIL'}  ${n.padEnd(14)} ${(r.ms / 1000).toFixed(1).padStart(6)} s${r.ok ? '' : '   ' + r.why}`,
+      `${r.ok ? 'PASS' : 'FAIL'}  ${n.padEnd(17)} ${(r.ms / 1000).toFixed(1).padStart(6)} s${r.ok ? '' : '   ' + r.why}`,
     );
   }
   const failed = results.filter((r) => !r.ok);

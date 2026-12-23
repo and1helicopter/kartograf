@@ -3,8 +3,10 @@
 // are samples of the export; a larger one takes every w-th lattice point. The chunks on the screen
 // always cover the map exactly once: a chunk gives way to its children only when all of them are
 // built, and children to their parent the same way.
-const CHUNKS_KEPT = 320; // built chunks, about 125 KB of graphics memory each
-const CHUNKS_SHOWN = 190; // on the screen at once; a view that needs more gets coarser ones
+const CHUNKS_KEPT = 380; // built chunks, about 125 KB of graphics memory each
+const CHUNKS_SHOWN = 240; // on the screen at once; a view that needs more gets coarser ones
+const CHUNKS_SEEN = 155; // of them inside the view: 1.35 M triangles, the shadow pass adds some
+const CHUNKS_SHOWN_SOFTWARE = 110; // the same without a graphics card, where triangles cost most
 const CHUNK_ERROR_PX = 1.5; // deviation from the finer shape that calls for a finer chunk
 const CHUNK_STEP_PX = 2.2; // quad size that calls for a finer chunk where the ground is not even
 const CHUNK_EVEN = 0.02; // deviation per spacing below which ground counts as even
@@ -16,7 +18,7 @@ const CHUNK_SLICE_MS = 6; // of building per frame
 const CHUNKS = {
   root: null, // null while the raw mesh of an inspection window is shown
   group: null,
-  index: null,
+  index: null, // shared by all chunks for the life of the renderer
   wallMaterial: null,
   bottom: 0,
   built: new Set(), // nodes with heights and a mesh, the latest used last
@@ -235,6 +237,7 @@ function chunkView() {
     pixels: height / (2 * Math.tan((camera.fov * Math.PI) / 360)), // per unit at distance 1
     scaleY: built.upm * vExag(),
     unit: 1000 / (SURF.G - 1),
+    around: WALK.isOn ? WALK_AROUND_M / meta.km : 0, // a walker turns quickly
     coarser: detailStep3D().error,
     box: new THREE.Box3(),
   };
@@ -247,7 +250,7 @@ function pixelsPerMetre(view, x, y, w, h, lo, hi) {
   box.min.set(x * unit - 500, (lo - baseH) * scaleY, y * unit - 500);
   box.max.set((x + w) * unit - 500, (hi - baseH) * scaleY, (y + h) * unit - 500);
   const distance = Math.max(1e-3, box.distanceToPoint(view.eye)),
-    seen = view.frustum.intersectsBox(box) ? 1 : CHUNK_UNSEEN;
+    seen = view.frustum.intersectsBox(box) || distance < view.around ? 1 : CHUNK_UNSEEN;
   return (view.pixels * upm) / (distance * seen * view.coarser);
 }
 
@@ -318,13 +321,21 @@ function visitChunks() {
   visitChunk(view, CHUNKS.root);
   CHUNKS.queue.sort((a, b) => a.score - b.score); // taken from the end
   CHUNKS.needsVisit = false;
-  strainChunks();
+  strainChunks(countSeen(view));
+  CHUNKS.seesWater = seesWater3D(view);
 }
 
-// Keeps the number of chunks within its limit. It is raised again only after the camera has moved,
+function countSeen({frustum}) {
+  let count = 0;
+  for (const {mesh} of CHUNKS.shown) if (frustum.intersectsObject(mesh)) count++;
+  return count;
+}
+
+// Keeps the number of chunks within its limits. It is raised again only after the camera has moved,
 // a limited number of times, or the picture would never come to rest.
-function strainChunks() {
-  const share = CHUNKS.shown.size / CHUNKS_SHOWN;
+function strainChunks(seen) {
+  const limit = BUDGET.isSoftware ? CHUNKS_SHOWN_SOFTWARE : CHUNKS_SHOWN,
+    share = Math.max(CHUNKS.shown.size / limit, seen / CHUNKS_SEEN);
   // an edit and its undo should not change which chunks are shown elsewhere
   if (SURF.edits.length && share < 1.3) return;
   if (share > 1) {
@@ -391,7 +402,6 @@ function dropChunks() {
     root: null,
     last: null,
     group: null,
-    index: null,
     wallMaterial: null,
     queue: [],
   });

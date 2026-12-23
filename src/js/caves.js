@@ -64,32 +64,28 @@ function drawCavePlan() {
 function drawCaves3D() {
   if (!T3 || !built) return;
   const {THREE: T, scene} = T3;
-  T3.poiGroup.visible = space !== 'caves' && v3.labels;
+  T3.poiGroup.visible = space !== 'caves' && v3.labels && !WALK.isOn;
   if (!T3.caverns) {
     T3.caverns = new T.Group();
     scene.add(T3.caverns);
   }
   const group = T3.caverns;
+  // tubes are kept from one time to the next
+  for (const child of [...group.children])
+    if (child.userData.isTunnel || child.userData.isKept) {
+      group.remove(child);
+      if (child.userData.isKept) child.material.dispose();
+    }
   disposeGroup(group);
   need3D = true;
-  const edit = space === 'caves';
-  const through = edit || xray;
-  updateOpenings(T, through);
+  digBores(group);
   group.scale.y = vExag();
-  const {upm, baseH} = built;
-  const overlay = (mesh, order) => {
-    if (!through) {
-      mesh.material.side = T.BackSide;
-      group.add(mesh);
-      return;
-    }
-    mesh.renderOrder = order;
-    mesh.material.depthTest = false;
-    mesh.material.depthWrite = false;
-    mesh.material.transparent = true;
-    group.add(mesh);
-  };
-  drawRoutes({T, edit, through, overlay, baseH, upm});
+  const isEditing = space === 'caves';
+  if ((isEditing || xray) && !WALK.isOn)
+    active.caves.forEach((c, i) => {
+      addXray3D(group, BORES.solids.get(boreKey(c)), isEditing && i === caveIndex);
+      if (isEditing) c.points.forEach((_, j) => addStation3D(group, c, i, j));
+    });
   clipOverlay3D(group);
 }
 function commitCave() {
@@ -107,7 +103,12 @@ function selectStation(i, j) {
 }
 $('view3d').addEventListener('pointerdown', (e) => {
   caveClick =
-    space === 'caves' && e.button === 0 && !e.shiftKey && orbit.ptrs.size === 0
+    !WALK.isAiming &&
+    !WALK.isOn &&
+    space === 'caves' &&
+    e.button === 0 &&
+    !e.shiftKey &&
+    orbit.ptrs.size === 0
       ? [e.clientX, e.clientY]
       : null;
 });
@@ -176,6 +177,7 @@ function renderCavePanel() {
     p = c?.points[station];
   if (!p) endCaveEdit();
   $('workspacePanel').replaceChildren($('cavesPanel').content.cloneNode(true));
+  $('caveWalk').onclick = askForWalk;
   $('caveTop').onclick = () => resetOrbit(true);
   $('caveReset').onclick = () => resetOrbit(false);
   $('caveTitle').hidden = $('stationBox').hidden = !p;
@@ -211,108 +213,15 @@ function renderCavePanel() {
   });
 }
 
-function hasPortals() {
-  return active.caves.some((c) => c.points.some((p) => p.depth === 0));
-}
-// Openings are visual alpha cutouts. The editable height field stays intact.
-function portalMask(g, size) {
-  g.fillStyle = '#000';
-  for (const c of active.caves)
-    for (const p of c.points) {
-      if (p.depth !== 0) continue;
-      g.beginPath();
-      g.arc(
-        (p.x * size) / 1000,
-        (p.y * size) / 1000,
-        Math.max(0.8, (c.radius * size) / (meta.km * 1000)),
-        0,
-        Math.PI * 2,
-      );
-      g.fill();
-    }
-}
 $('xray').onchange = () => {
   xray = $('xray').checked;
   drawCaves3D();
 };
 
-function updateOpenings(T, through) {
-  const terrain = T3.terrainMaterial;
-  terrain.alphaMap?.dispose();
-  terrain.alphaMap = null;
-  if (!through && hasPortals()) {
-    const mask = document.createElement('canvas');
-    mask.width = mask.height = 2048;
-    const g = mask.getContext('2d');
-    g.fillStyle = '#fff';
-    g.fillRect(0, 0, 2048, 2048);
-    portalMask(g, 2048);
-    terrain.alphaMap = new T.CanvasTexture(mask);
-  }
-  terrain.alphaTest = terrain.alphaMap ? 0.4 : 0;
-  terrain.needsUpdate = true;
-}
-
-function stationGuide(T, overlay, q, depth) {
-  const top = q.clone();
-  top.y += depth;
-  const guide = new T.Line(
-    new T.BufferGeometry().setFromPoints([top, q]),
-    new T.LineDashedMaterial({color: 0xffffff, dashSize: 2, gapSize: 1}),
-  );
-  guide.computeLineDistances();
-  overlay(guide, 7);
-  const ring = new T.Mesh(
-    new T.RingGeometry(5, 6.5, 24),
-    new T.MeshBasicMaterial({color: 0xffebbd, side: T.DoubleSide}),
-  );
-  ring.rotation.x = -Math.PI / 2;
-  ring.position.copy(top);
-  overlay(ring, 7);
-}
-
 // A portal stands on the displayed ground; stations inside the rock keep the height they are exported
 // with.
 const stationHeight3D = (p) =>
   p.depth === 0 ? surfaceAt((p.x * N) / 1000, (p.y * N) / 1000) : caveHeight(p);
-
-function drawRoutes({T, edit, through, overlay, baseH, upm}) {
-  active.caves.forEach((c, i) => {
-    const selected = edit && i === caveIndex;
-    const pts = c.points.map(
-      (p) => new T.Vector3(p.x - 500, (stationHeight3D(p) - baseH) * upm, p.y - 500),
-    );
-    const radius = c.radius * upm;
-    const color = selected ? 0xffac41 : 0x67dfeb;
-    const material = () =>
-      through
-        ? new T.MeshPhongMaterial({color, emissive: selected ? 0x6a2805 : 0x0a353a})
-        : new T.MeshStandardMaterial({color: 0x40352b});
-    const pipeRadius = through ? Math.max(radius, edit ? 2.4 : 1.1) : radius;
-    pts.forEach((q, j) => {
-      const p = c.points[j],
-        prev = pts[j - 1];
-      if (prev && prev.distanceTo(q) > 0.001) {
-        const dir = q.clone().sub(prev);
-        const tube = new T.Mesh(
-          new T.CylinderGeometry(pipeRadius, pipeRadius, dir.length(), 16),
-          material(),
-        );
-        tube.position.lerpVectors(prev, q, 0.5);
-        tube.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), dir.normalize());
-        overlay(tube, 6);
-      }
-      if (edit) stationGuide(T, overlay, q, p.depth * upm);
-      const sphere = new T.Mesh(
-        new T.SphereGeometry(through ? Math.max(radius, edit ? 6 : 3) : radius, 18, 12),
-        selected && j === station ? new T.MeshBasicMaterial({color: 0xfff4db}) : material(),
-      );
-      sphere.position.copy(q);
-      sphere.userData.station = [i, j];
-      overlay(sphere, 8);
-    });
-  });
-}
 
 function bindStation(list, c, p) {
   if (p) {

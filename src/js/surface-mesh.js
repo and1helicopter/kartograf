@@ -276,11 +276,13 @@ function riverTexture(THREE) {
   return texture;
 }
 const riverMaterial3D = (THREE) =>
-  new THREE.MeshBasicMaterial({
-    map: riverTexture(THREE),
-    vertexColors: true,
-    side: THREE.DoubleSide,
-  });
+  hasRichLook3D()
+    ? waterMaterial3D(THREE, {isRiver: true, map: riverTexture(THREE)})
+    : new THREE.MeshBasicMaterial({
+        map: riverTexture(THREE),
+        vertexColors: true,
+        side: THREE.DoubleSide,
+      });
 
 /** Rivers over the raw mesh of an inspection window, or the falls and the material of the chunks. */
 function addRivers3D(THREE) {

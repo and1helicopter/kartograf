@@ -511,11 +511,36 @@ function ampRiverChannel(H, job) {
   }
 }
 
+/**
+ * Lowest ground beside land that stays land: from its border into a cell of the coast it falls to the
+ * waterline at a share of the cell that changes from place to place, so the border does not show.
+ * @param {number} along share of a map cell from the border
+ * @param {number} reach where the waterline lies at the latest, a share of a cell
+ */
+function ampShoreFloor(along, reach) {
+  const past = along - reach;
+  return past < 0 ? Math.min(0.5, -8 * past) : -8 * past - 200 * past * past;
+}
+
+/** Share of a cell from the place (fx, fy) in it to the nearest neighbour of this side. */
+function ampAwayFrom(sides, w, at, side, fx, fy) {
+  let best = 1;
+  for (let j = -1; j <= 1; j++)
+    for (let i = -1; i <= 1; i++) {
+      if (sides[at + j * w + i] !== side) continue;
+      const dx = i < 0 ? fx : i > 0 ? 1 - fx : 0,
+        dy = j < 0 ? fy : j > 0 ? 1 - fy : 0;
+      best = Math.min(best, Math.hypot(dx, dy));
+    }
+  return best;
+}
+
 // The coast may move within the map cells it runs through: a cell of the map with nothing but land
 // around it stays land and one with nothing but water around it stays water, at every level.
-function ampKeepCoast(H, {n, ox, oy, mOut, gOff, map}) {
+function ampKeepCoast(H, {n, ox, oy, mOut, gOff, map, seed}) {
   const {data, x0, y0, w, h, m} = map,
-    sides = new Int8Array(w * h);
+    noise = ampNoise(seed + 77),
+    sides = new Int8Array(w * h).fill(2); // 1 land, -1 water, 0 coast
   for (let y = 1; y < h - 1; y++)
     for (let x = 1; x < w - 1; x++) {
       let land = 0;
@@ -524,14 +549,29 @@ function ampKeepCoast(H, {n, ox, oy, mOut, gOff, map}) {
       sides[y * w + x] = land === 9 ? 1 : land === 0 ? -1 : 0;
     }
   // a vertex on the border of two cells belongs to the second one, whatever the rounding
-  const cell = (fine) => Math.floor(((fine + gOff) * mOut) / m + 1e-6);
+  const place = (fine) => ((fine + gOff) * mOut) / m + 1e-6;
   for (let y = 0; y < n; y++) {
-    const row = clamp(cell(oy + y) - y0, 0, h - 1) * w;
+    const Y = place(oy + y),
+      row = clamp(Math.floor(Y) - y0, 0, h - 1) * w;
     for (let x = 0; x < n; x++) {
-      const i = y * n + x,
-        side = sides[row + clamp(cell(ox + x) - x0, 0, w - 1)];
-      if (side > 0) H[i] = Math.max(H[i], 0.5);
-      else if (side < 0) H[i] = Math.min(H[i], -0.5);
+      const X = place(ox + x),
+        i = y * n + x,
+        at = row + clamp(Math.floor(X) - x0, 0, w - 1),
+        side = sides[at];
+      if (side === 1) H[i] = Math.max(H[i], 0.5);
+      else if (side === -1) H[i] = Math.min(H[i], -0.5);
+      if (side || Math.abs(H[i]) > 60) continue;
+      const fx = X - Math.floor(X),
+        fy = Y - Math.floor(Y),
+        reach = clamp(
+          0.25 + 0.3 * noise(X * 1.9, Y * 1.9) + 0.12 * noise(X * 6.1, Y * 6.1),
+          0.07,
+          0.45,
+        );
+      const toLand = ampAwayFrom(sides, w, at, 1, fx, fy),
+        toWater = ampAwayFrom(sides, w, at, -1, fx, fy);
+      if (toLand < 0.5 && toLand <= toWater) H[i] = Math.max(H[i], ampShoreFloor(toLand, reach));
+      else if (toWater < 0.5) H[i] = Math.min(H[i], -ampShoreFloor(toWater, reach));
     }
   }
 }
@@ -584,6 +624,8 @@ const AMP_TILE_PARTS = [
   ampLimit,
   ampWithinExtremes,
   ampKeepLevel,
+  ampShoreFloor,
+  ampAwayFrom,
   ampKeepCoast,
   ampNearestStroke,
   ampKeepStrokes,

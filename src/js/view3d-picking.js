@@ -137,7 +137,7 @@ function clearHover3D() {
 }
 
 function hoverTerrain3D(event) {
-  if (space !== 'scene' || event.buttons || orbit.ptrs.size) return;
+  if (WALK.isOn || space !== 'scene' || event.buttons || orbit.ptrs.size) return;
   const queued = !!pendingHover3D;
   pendingHover3D = event;
   if (queued) return;
@@ -196,6 +196,7 @@ function bindView3D(canvas) {
   canvas.addEventListener('pointermove', hoverTerrain3D);
   canvas.addEventListener('pointerleave', clearHover3D);
   canvas.addEventListener('pointerdown', (e) => {
+    if (WALK.isOn) return;
     clearHover3D();
     canvas.setPointerCapture(e.pointerId);
     orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
@@ -207,6 +208,7 @@ function bindView3D(canvas) {
     if (
       space !== 'caves' &&
       v3.edit &&
+      !WALK.isAiming &&
       e.button === 0 &&
       !e.shiftKey &&
       !e.altKey &&
@@ -228,6 +230,7 @@ function bindView3D(canvas) {
     'wheel',
     (e) => {
       e.preventDefault();
+      if (WALK.isOn) return;
       orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.0012), minOrbit(), R_MAX);
       applyOrbit();
     },
