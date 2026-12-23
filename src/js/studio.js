@@ -207,6 +207,7 @@ function switchSpace(next) {
   }
   if (draft) finishDraft();
   $('banner').hidden = true;
+  leaveWalk();
   if (space === 'atlas') closeAtlas();
   if (space === 'caves') endCaveEdit();
   if (inSketch()) {
@@ -261,6 +262,7 @@ $('wetOn').onchange =
       needsDraw = true;
     };
 function resetStudio() {
+  leaveWalk();
   closeAtlas();
   endCaveEdit();
   savedMode = null;

@@ -230,14 +230,17 @@ function oasisMesh(THREE, p, upm) {
 function placePois3D() {
   if (!T3 || !built) return;
   const THREE = T3.THREE;
+  plantsChanged3D();
+  T3.plainGrounds = (T3.plainGrounds || 0) + 1;
   disposeGroup(T3.poiGroup);
   disposeGroup(T3.structGroup);
   T3.poiGroup.visible = v3.labels;
   const {upm} = built;
-  T3.towns = showStruct ? towns.map((town) => ({town, mesh: null, stamp: null})) : [];
   T3.anchors = [];
-  let isMoving = true;
-  while (isMoving) isMoving = settleTown3D();
+  cutRoads3D();
+  cutTowns3D();
+  // chunks bring the blocks one after the other; without them nothing else would
+  settleTowns3D(CHUNKS.root ? TOWN_SLICE_MS : Infinity);
   for (const p of pois) {
     if (!showStruct && isStructPoi(p)) continue;
     const x = (p.x / N - 0.5) * 1000,
@@ -274,6 +277,7 @@ function placePois3D() {
   }
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
+  hazeObjects3D(T3.structGroup);
   need3D = true;
 }
 const anchorHeight = (p) => (Math.max(surfaceAt(p.x, p.y), 0) - built.baseH) * built.upm * vExag();
@@ -291,58 +295,89 @@ function groundStamp(x0, y0, x1, y1) {
   return serials.join();
 }
 
-function townBox({buildings, streets, walls}) {
-  const pts = [...buildings, ...streets, ...walls].flatMap((part) => part.pts);
-  const xs = pts.map((p) => p[0]),
-    ys = pts.map((p) => p[1]);
-  const least = (list) => list.reduce((a, b) => Math.min(a, b), Infinity),
-    most = (list) => list.reduce((a, b) => Math.max(a, b), -Infinity);
-  return [least(xs), least(ys), most(xs), most(ys)];
+const DETAILED_HOUSES = 1800; // more of them stay without windows and doors
+const TOWN_SLICE_MS = 5; // of building per frame
+
+/** What all buildings and roads depend on besides the ground and themselves. */
+const builtKey = () =>
+  [
+    hasRichLook3D(),
+    // colours are part of the mesh, and a style that is being edited keeps its name
+    JSON.stringify([STYLE.id === 'natural', STYLE.palette.road, STYLE.buildings]),
+    meta.km,
+    N,
+    built.upm,
+    !!built.window,
+    CHUNKS.root ? '' : T3.plainGrounds, // the plain ground does not tell when it changes
+    groundTiles?.wave.uuid, // other ones after a reset of the graphics card
+  ].join();
+
+/** The stretch and the base of heights: with them everything built has to move. */
+const standStamp = () => ` ${vExag()} ${built.baseH}`;
+
+/** Cuts the towns into blocks. Those of unchanged towns stay as they are. */
+function cutTowns3D() {
+  const common = builtKey(),
+    kept = new Map((T3.towns || []).map((item) => [item.key, []]));
+  for (const item of T3.towns || []) kept.get(item.key).push(item);
+  T3.towns = [];
+  if (showStruct)
+    for (const town of towns) {
+      const {x, y, buildings, streets, walls} = town,
+        key = common + JSON.stringify([x, y, buildings, streets, walls]),
+        blocks = kept.get(key) || townBlocks(town).map((block) => ({...block, key, mesh: null}));
+      kept.delete(key);
+      T3.towns.push(...blocks);
+    }
+  for (const blocks of kept.values()) for (const block of blocks) dropBlock(block);
 }
 
-/** Sets one town on the ground that has changed under it. Returns whether there was one. */
-function settleTown3D() {
-  const {THREE, structGroup} = T3;
-  for (const item of T3.towns) {
-    item.box ||= townBox(item.town);
-    const stamp = groundStamp(...item.box);
-    if (stamp === item.stamp) continue;
-    item.stamp = stamp;
-    if (item.mesh) {
-      structGroup.remove(item.mesh);
-      item.mesh.geometry.dispose();
-      item.mesh.material.dispose();
-    }
-    const [x0, y0, x1, y1] = item.box;
-    // the finest ground under the town, which may lie on several chunks
-    const step = Math.min(
-      ...[x0, (x0 + x1) / 2, x1].flatMap((x) =>
-        [y0, (y0 + y1) / 2, y1].map((y) => surfaceStep(x, y)),
-      ),
-    );
-    item.mesh = townMeshes(THREE, {
-      at: surfaceAt,
-      baseH: built.baseH,
-      upm: built.upm,
-      width: 1000,
-      vertical: vExag(),
-      list: [item.town],
-      step,
-    });
-    if (item.mesh) {
-      structGroup.add(item.mesh);
-      clipOverlay3D(item.mesh);
+function dropBlock(block) {
+  if (!block.mesh) return;
+  T3.townGroup.remove(block.mesh);
+  block.mesh.geometry.dispose();
+  block.mesh = null;
+}
+
+/**
+ * Sets blocks of towns on the ground that has changed under them, the nearest first.
+ * @returns {boolean} whether all of them stand on it
+ */
+function settleTowns3D(slice) {
+  const until = performance.now() + slice,
+    hasDetails = towns.reduce((sum, town) => sum + town.buildings.length, 0) <= DETAILED_HOUSES,
+    stand = standStamp();
+  const {x, z} = T3.camera.position,
+    [px, py] = [x, z].map((v) => (v / 1000 + 0.5) * N),
+    // the block that the camera is in comes before all others: somebody may stand on its bridge
+    away = ({box: [x0, y0, x1, y1]}) =>
+      Math.hypot(Math.max(x0 - px, 0, px - x1), Math.max(y0 - py, 0, py - y1));
+  const moved = T3.towns.filter((block) => {
+    block.wants = groundStamp(...block.box) + stand;
+    return block.wants !== block.stamp;
+  });
+  moved.sort((a, b) => away(a) - away(b));
+  for (const block of moved) {
+    const mesh = blockMesh3D(block, hasDetails);
+    dropBlock(block); // not before the new one is there
+    Object.assign(block, {mesh, stamp: block.wants});
+    if (mesh) {
+      T3.townGroup.add(mesh);
+      clipOverlay3D(mesh);
+      hazeObjects3D(mesh);
     }
     need3D = true;
-    return true;
+    if (performance.now() > until) return block === moved.at(-1);
   }
-  return false;
+  return true;
 }
 
 /** Puts everything that stands on the ground on its new shape. Returns whether all of it does. */
 function settleObjects3D() {
+  if (isXrayStale()) drawCaves3D();
+  settleRoad3D();
   if (T3.groundSerial === CHUNKS.serial) return true;
-  if (settleTown3D()) return false; // one town per frame
+  if (!settleTowns3D(TOWN_SLICE_MS) || !settleBores3D()) return false; // one tunnel per frame
   for (const anchor of T3.anchors) {
     const y = anchorHeight(anchor.p);
     if (y === anchor.y) continue;
@@ -350,8 +385,8 @@ function settleObjects3D() {
     anchor.y = y;
   }
   settleFalls3D();
-  if (hasPortals()) drawCaves3D();
   T3.groundSerial = CHUNKS.serial;
+  updateScale3D();
   need3D = true;
   return true;
 }

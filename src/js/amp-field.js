@@ -21,12 +21,15 @@ const FIELD = {
   doc: null,
   epoch: 0, // grows when everything is thrown away
   version: 0, // grows when the map may have changed
+  changes: 0, // grows when a part of a tile gets other heights
   mapVersion: '',
   guides: null, // see ampJob
   rasters: null,
   rasterKey: null,
   levels: [], // level k at index k-1
   lattice: null, // the export grid
+  stops: [], // {priority, at}: work of this priority number and higher asked for before `at` is given up
+  requests: 0, // grows with every request and stop
   raws: new Map(), // unblended tiles: tile entry → see ampRawTile, the latest used last
 };
 
@@ -77,8 +80,8 @@ function ampFieldSync() {
   FIELD.guides = {...FIELD.rasters, ...AMPSET, strokes: ampStrokes()};
   FIELD.mapVersion = mapVersion;
   FIELD.version++;
-  // tiles that somebody still waits for are asked again by ampFieldTile
-  ampFieldCancel();
+  // tiles that somebody still waits for are asked again by ampFieldPart
+  ampCancel((job) => job.fromField);
 }
 
 /** Forgets all tiles and drops the waiting jobs of the store. */
@@ -91,12 +94,25 @@ function ampFieldReset() {
   FIELD.rasterKey = null;
   FIELD.mapVersion = '';
   FIELD.doc = null;
-  ampFieldCancel();
+  ampCancel((job) => job.fromField);
 }
 
-/** Drops waiting jobs of the store with this priority number or a higher one; finished tiles stay. */
-function ampFieldCancel(priority = 0) {
+/**
+ * Gives up what was asked for with this priority number or a higher one, unless somebody in more of
+ * a hurry waits for it too. Running jobs finish, finished tiles stay.
+ */
+function ampFieldCancel(priority) {
+  // parts that still wait for their parents or for their turn look here before they queue a job
+  FIELD.stops = FIELD.stops.filter((stop) => stop.priority < priority);
+  FIELD.stops.push({priority, at: ++FIELD.requests});
   ampCancel((job) => job.fromField && job.priority >= priority);
+}
+
+const ampIsStopped = (priority, asked) =>
+  FIELD.stops.some((stop) => stop.priority <= priority && stop.at > asked);
+
+function ampCheckAsked(priority, asked) {
+  if (ampIsStopped(priority, asked)) throw new Error('cancelled');
 }
 
 function ampLayer({G, mOut, gOff, parent, data}) {
@@ -323,11 +339,11 @@ function ampHurry(raw, priority) {
 }
 
 // the part of the parent that an unblended tile reads
-async function ampParentReady(layer, i, j, priority) {
+async function ampParentReady(layer, i, j, {priority, cancelled}) {
   if (!layer.parent) return;
   const {mOut, gOff, parent} = layer;
   const area = {ox: ampTileOrigin(i), oy: ampTileOrigin(j), n: AMP_SIDE, mOut, gOff};
-  await ampFieldArea(parent, ampWindowRect(area, parent.mOut), {priority});
+  await ampFieldArea(parent, ampWindowRect(area, parent.mOut), {priority, cancelled});
 }
 
 // writes one part of a core out of the unblended tiles it is made of
@@ -402,14 +418,20 @@ async function ampTurn() {
   }
 }
 
-async function ampMakePart(layer, i, j, part, priority) {
+// state.priority may fall while the part is being made: somebody in more of a hurry has joined.
+async function ampMakePart(layer, i, j, part) {
   const version = FIELD.version,
     sources = ampPartSources(layer, i, j, part),
-    state = ampTileEntry(layer, j * layer.count + i).parts[part];
-  await Promise.all(sources.map(([x, y]) => ampParentReady(layer, x, y, priority)));
+    state = ampTileEntry(layer, j * layer.count + i).parts[part],
+    asked = ++FIELD.requests;
+  const cancelled = () => ampIsStopped(state.priority, asked);
+  await Promise.all(
+    sources.map(([x, y]) => ampParentReady(layer, x, y, {priority: state.priority, cancelled})),
+  );
   // the map changed while the parent was made: the caller starts again
   const isOver = () => {
     ampCheckAlive(layer);
+    ampCheckAsked(state.priority, asked);
     return version !== FIELD.version;
   };
   const hashes = [];
@@ -424,7 +446,7 @@ async function ampMakePart(layer, i, j, part, priority) {
     for (const [x, y] of sources) {
       await ampTurn();
       if (isOver()) return;
-      const raw = ampRawTile(layer, x, y, priority);
+      const raw = ampRawTile(layer, x, y, state.priority);
       raw.catch(() => {}); // reported below, unless an earlier one fails first
       waiting.push(raw);
     }
@@ -432,6 +454,7 @@ async function ampMakePart(layer, i, j, part, priority) {
     ampCheckAlive(layer);
     ampBlendPart(layer, i, j, part, sources, raws);
     state.hash = hash;
+    FIELD.changes++;
   }
   state.version = version;
 }
@@ -439,17 +462,21 @@ async function ampMakePart(layer, i, j, part, priority) {
 // Makes one part of a core valid for the present map.
 async function ampFieldPart(layer, i, j, part, {priority, cancelled}) {
   ampCheckAlive(layer);
-  const state = ampTileEntry(layer, j * layer.count + i).parts[part];
+  const state = ampTileEntry(layer, j * layer.count + i).parts[part],
+    asked = ++FIELD.requests;
   while (state.version !== FIELD.version) {
+    ampCheckAsked(priority, asked);
+    if (cancelled?.()) throw new Error('cancelled');
+    const isOwn = !state.task || priority >= state.priority;
     if (state.task) {
       for (const [x, y] of ampPartSources(layer, i, j, part))
         ampHurry(FIELD.raws.get(ampTileEntry(layer, y * layer.count + x)), priority);
+      state.priority = Math.min(state.priority, priority);
     } else {
       state.priority = priority;
-      state.task = ampMakePart(layer, i, j, part, priority).finally(() => (state.task = null));
+      state.task = ampMakePart(layer, i, j, part).finally(() => (state.task = null));
     }
-    const isOwn = priority >= state.priority,
-      version = FIELD.version;
+    const {version} = FIELD;
     try {
       await state.task;
     } catch (e) {

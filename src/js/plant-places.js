@@ -1,0 +1,256 @@
+/* ================= Plants in 3D: where they stand ================= */
+// The map is divided into square plots. What grows in a plot depends only on its number and on the
+// map, so a tree is the same one whenever somebody comes back. Metres from the middle of the map.
+const PLOT_M = 256;
+const TREE_CELL_M = 5; // one candidate per cell: 400 a hectare; denser woods get more per cell
+const SHRUB_CELL_M = 8;
+const SHRUBS_PER_HA = 420; // where the value of the map is 1
+const PLANT_NUMBERS = 8; // east, up, south (from the corner of the plot), turn, size, kind, rank, tint
+const TREE_LINE_TILT = [31, 43]; // degrees between which the ground gets too steep for trees
+const TREE_MIN_M = 4.2;
+
+/** Two well mixed numbers 0..1 for a cell. */
+function cellDice(x, y, salt) {
+  let h = Math.imul(x | 0, 374761393) ^ Math.imul(y | 0, 668265263) ^ Math.imul(salt, 2147483647);
+  h = Math.imul(h ^ (h >>> 15), 2246822519);
+  h = Math.imul(h ^ (h >>> 13), 3266489917);
+  h ^= h >>> 16;
+  const other = Math.imul(h ^ (h >>> 11), 1597334677);
+  return [(h >>> 0) / 4294967296, ((other ^ (other >>> 14)) >>> 0) / 4294967296];
+}
+
+/** Soft patches 0..1 with a mean of a half, `size` metres wide. */
+function patchiness(x, z, size, salt) {
+  const u = x / size,
+    v = z / size,
+    i = Math.floor(u),
+    j = Math.floor(v),
+    a = smooth(u - i),
+    b = smooth(v - j);
+  const at = (di, dj) => cellDice(i + di, j + dj, salt)[0];
+  return lerp(lerp(at(0, 0), at(1, 0), a), lerp(at(0, 1), at(1, 1), a), b);
+}
+
+const toMapPx = (metres) => (metres / (meta.km * 1000) + 0.5) * N;
+const fromMapPx = (px) => (px / N - 0.5) * meta.km * 1000;
+
+/** What the map wants to grow at a place: its zone, or the biome with a frayed border. */
+function vegetationAt(x, z) {
+  const px = toMapPx(x),
+    py = toMapPx(z);
+  if (vegZones.length) {
+    const k = hitVeg(px, py);
+    if (k >= 0) return {sMin: 0.75, sMax: 1.15, ...vegZones[k]};
+  }
+  const fray = Math.min(1.1, 60 / mppNow());
+  const i = clamp(Math.floor(px + (patchiness(x, z, 37, 5) - 0.5) * 2 * fray), 0, N - 1),
+    j = clamp(Math.floor(py + (patchiness(x, z, 41, 6) - 0.5) * 2 * fray), 0, N - 1);
+  const at = j * N + i;
+  return vegOfBiomeNumber(resolvedBiome(at));
+}
+
+const vegCache = new Map(); // biome number → its vegetation, emptied with the plots
+function vegOfBiomeNumber(number) {
+  if (!vegCache.has(number)) vegCache.set(number, vegOfBiome(BIOMES[number]?.id));
+  return vegCache.get(number);
+}
+
+/* ---------- where nothing grows ---------- */
+
+// Lines with a half width and closed outlines, all in metres, sorted into plots
+const BUILT_UP = {plots: new Map()};
+const plotKey = (i, j) => `${i},${j}`;
+
+function noteObstacle(points, reach, obstacle) {
+  const xs = points.map((p) => p[0]),
+    zs = points.map((p) => p[1]);
+  const range = (list) => [
+    Math.floor((Math.min(...list) - reach) / PLOT_M),
+    Math.floor((Math.max(...list) + reach) / PLOT_M),
+  ];
+  const [i0, i1] = range(xs),
+    [j0, j1] = range(zs);
+  for (let j = j0; j <= j1; j++)
+    for (let i = i0; i <= i1; i++) {
+      const key = plotKey(i, j);
+      if (!BUILT_UP.plots.has(key)) BUILT_UP.plots.set(key, []);
+      BUILT_UP.plots.get(key).push(obstacle);
+    }
+}
+
+const TREE_ROOM = {road: 3.5, street: 2.5, river: 5, wall: 9, house: 5}; // metres kept clear
+const CLEARING_M = 45; // around houses the wood thins out
+
+/** Collects what keeps plants away, once per state of the map. */
+function gatherObstacles() {
+  BUILT_UP.plots = new Map();
+  const metres = (pts) => pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]);
+  const addLine = (pts, half, room, isTown) => {
+    const line = metres(pts);
+    for (let k = 1; k < line.length; k++) {
+      const ends = [line[k - 1], line[k]];
+      noteObstacle(ends, half + CLEARING_M, {ends, half, room, isTown});
+    }
+  };
+  for (const river of rivers) addLine(river.course || river.pts, river.width / 2, TREE_ROOM.river);
+  for (const road of roads) addLine(road.pts, road.width / 2, TREE_ROOM.road);
+  for (const town of towns) {
+    for (const street of town.streets)
+      addLine(street.pts, street.width / 2, TREE_ROOM.street, true);
+    for (const wall of town.walls)
+      addLine(wall.closed ? [...wall.pts, wall.pts[0]] : wall.pts, 2, TREE_ROOM.wall, true);
+    for (const {pts} of town.buildings) {
+      const outline = metres(pts);
+      noteObstacle(outline, CLEARING_M, {outline, half: 0, room: TREE_ROOM.house, isTown: true});
+    }
+  }
+  if (showStruct)
+    for (const {pts} of plots) {
+      const outline = metres(pts);
+      noteObstacle(outline, 2, {outline, half: 0, room: 1.5});
+    }
+}
+
+function segmentDistance([x0, z0], [x1, z1], x, z) {
+  const dx = x1 - x0,
+    dz = z1 - z0,
+    t = clamp(((x - x0) * dx + (z - z0) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+  return Math.hypot(x0 + dx * t - x, z0 + dz * t - z);
+}
+
+/** Metres from an obstacle, negative on it. */
+function obstacleDistance({ends, outline, half}, x, z) {
+  if (ends) return segmentDistance(ends[0], ends[1], x, z) - half;
+  let near = Infinity;
+  for (let k = 0; k < outline.length; k++)
+    near = Math.min(near, segmentDistance(outline[k], outline[(k + 1) % outline.length], x, z));
+  return pointInPoly(x, z, outline) ? -near : near;
+}
+
+/** Share of plants that find room between buildings and lines: 0 on them, 1 in the open. */
+function roomFor(obstacles, x, z, isShrub) {
+  let share = 1;
+  for (const obstacle of obstacles) {
+    const away = obstacleDistance(obstacle, x, z),
+      need = obstacle.room * (isShrub ? 0.4 : 1);
+    if (away < need) return 0;
+    if (obstacle.isTown && away < CLEARING_M)
+      share = Math.min(share, 0.05 + 0.95 * smooth((away - need) / (CLEARING_M - need)));
+  }
+  return share;
+}
+
+/** Tilt of the displayed ground in degrees, over about the size of a crown. */
+function groundTilt(x, z, height) {
+  const reach = 4,
+    px = reach / mppNow(),
+    mx = toMapPx(x),
+    my = toMapPx(z);
+  const east = surfaceAt(mx + px, my) - height,
+    south = surfaceAt(mx, my + px) - height;
+  return (Math.atan(Math.hypot(east, south) / reach) * 180) / Math.PI;
+}
+
+/** Whether a tunnel opens at a place. */
+function isAtPortal(bores, x, height, z) {
+  for (const bore of bores) {
+    const at = boreAt(bore, x, height, z);
+    if (at && at.edge < 1.7) return true;
+  }
+  return false;
+}
+
+function isUnderWater(mx, my, height) {
+  if (height < 1.2) return true;
+  const level = lakeLvl?.[Math.floor(my) * N + Math.floor(mx)];
+  return level > height - 0.6;
+}
+
+function chooseSpecies(share, dice) {
+  const total = share[0] + share[1] + share[2] + share[3];
+  let rest = dice * total;
+  for (let k = 0; k < 3; k++) {
+    rest -= share[k];
+    if (rest < 0) return k;
+  }
+  return 3;
+}
+
+const BEACH_M = 3.2; // sand and spray: nothing grows this low
+const CLUMPS_MOST = 1.45; // times the mean density where plants stand closest
+const SHRUB_SALT = 100;
+
+/** Trees per cell that the thickest wood of the map needs. */
+function treeLayers() {
+  const numbers = BIOMES.map((biome) => vegOfBiome(biome.id).perHa),
+    most = Math.max(...numbers, ...vegZones.map((zone) => zone.perHa));
+  return clamp(Math.ceil((most * CLUMPS_MOST * TREE_CELL_M ** 2) / 1e4), 1, 4);
+}
+
+/**
+ * One candidate for a plant.
+ * @param {{x: number, z: number, column: number, row: number, layer: number, isShrub: boolean}} spot
+ * @param {{most: number, obstacles: object[], bores: object[]}} plot see growPlot
+ * @returns {number[]|null} east, height of the ground, south, turn, size, kind, rank, tint
+ */
+function growPlant({x, z, column, row, layer, isShrub}, {most, obstacles, bores}) {
+  const salt = layer * 10 + (isShrub ? SHRUB_SALT : 0),
+    [rank, luck] = cellDice(column, row, salt + 1);
+  if (rank >= most || Math.max(Math.abs(x), Math.abs(z)) >= meta.km * 500) return null;
+  const veg = vegetationAt(x, z),
+    perHa = isShrub ? veg.bush * SHRUBS_PER_HA : veg.perHa,
+    side = isShrub ? SHRUB_CELL_M : TREE_CELL_M;
+  const clumps = 2 - CLUMPS_MOST + 2 * (CLUMPS_MOST - 1) * patchiness(x, z, isShrub ? 19 : 33, 9);
+  if (luck >= ((perHa * side * side) / 1e4) * clumps - layer) return null;
+  const mx = toMapPx(x),
+    my = toMapPx(z),
+    height = surfaceAt(mx, my);
+  if (isUnderWater(mx, my, height) || height < BEACH_M) return null;
+  const [sizeDice, footing] = cellDice(column, row, salt + 2),
+    [turn, tint] = cellDice(column, row, salt + 3),
+    [speciesDice, shapeDice] = cellDice(column, row, salt + 4);
+  const [flat, steep] = TREE_LINE_TILT;
+  if (flat + (steep - flat) * footing < groundTilt(x, z, height)) return null;
+  if (cellDice(column, row, salt + 5)[0] >= roomFor(obstacles, x, z, isShrub)) return null;
+  if (isAtPortal(bores, x, height, z)) return null;
+  const species = isShrub ? SHRUB_KIND : chooseSpecies(veg.share, speciesDice);
+  const size = isShrub
+    ? 0.6 + 0.9 * sizeDice
+    : Math.max(lerp(veg.sMin, veg.sMax, sizeDice), TREE_MIN_M / PLANT_KINDS[species].height);
+  const kind = species * PLANT_VARIANTS + Math.floor(shapeDice * PLANT_VARIANTS);
+  return [x, height, z, turn * Math.PI * 2, size, kind, rank, tint];
+}
+
+/**
+ * The plants of one plot, PLANT_NUMBERS each, with places counted from its corner.
+ * @param {{i: number, j: number, most: number}} plot most: only plants of a rank below this
+ * @param {number[]} out they are added here
+ * @returns {Generator} pauses after every row, for work in slices
+ */
+function* growPlot({i, j, most}, out) {
+  const x0 = i * PLOT_M,
+    z0 = j * PLOT_M;
+  const around = {
+    most,
+    obstacles: BUILT_UP.plots.get(plotKey(i, j)) || [],
+    bores: nearBores(x0 + PLOT_M / 2, z0 + PLOT_M / 2, PLOT_M * 0.75),
+  };
+  for (const isShrub of [false, true]) {
+    const side = isShrub ? SHRUB_CELL_M : TREE_CELL_M,
+      layers = isShrub ? 1 : treeLayers();
+    // the cells belong to the whole map, so that none is cut at the border of a plot
+    for (let row = Math.ceil(z0 / side); row * side < z0 + PLOT_M; row++) {
+      for (let column = Math.ceil(x0 / side); column * side < x0 + PLOT_M; column++)
+        for (let layer = 0; layer < layers; layer++) {
+          const [a, b] = cellDice(column, row, layer * 10 + (isShrub ? SHRUB_SALT : 0));
+          const spot = {x: (column + a) * side, z: (row + b) * side, column, row, layer, isShrub};
+          const plant = growPlant(spot, around);
+          if (!plant) continue;
+          plant[0] -= x0;
+          plant[2] -= z0;
+          out.push(...plant);
+        }
+      yield;
+    }
+  }
+}

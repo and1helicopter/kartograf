@@ -99,10 +99,21 @@ function terrainGeometry3D(THREE) {
   return geometry;
 }
 
+function bindRawMaterial(material) {
+  const {onBeforeCompile: previous, customProgramCacheKey: key} = material;
+  material.onBeforeCompile = (shader, renderer) => {
+    previous.call(material, shader, renderer);
+    cutBores(shader);
+  };
+  material.customProgramCacheKey = () =>
+    previous.toString() + key.call(material) + '-raw' + boreVariant();
+}
+
 /** An inspection window shows the samples of the map one to one, as a single mesh. */
 function addRawTerrain3D(THREE, textures) {
   const geometry = terrainGeometry3D(THREE),
     terrain = new THREE.Mesh(geometry, terrainMaterial3D(THREE, textures));
+  bindRawMaterial(terrain.material);
   terrain.castShadow = true;
   terrain.receiveShadow = v3.look === 'natural';
   T3.terrain = terrain;
@@ -121,6 +132,7 @@ function addChunkTerrain3D(THREE, textures) {
   bindChunkMaterial(T3.terrainMaterial);
   CHUNKS.materialIn = 0;
   T3.terrain = openChunks3D();
+  openReliefMap3D(THREE);
   addBottomPlate3D(THREE, CHUNKS.bottom);
 }
 
@@ -153,16 +165,15 @@ function refreshChunks3D() {
 
 function swapChunkMaterial3D(THREE) {
   const old = T3.terrainMaterial;
+  if (RELIEF.surface !== SURF) openReliefMap3D(THREE);
   T3.terrainMaterial = terrainMaterial3D(THREE, null);
   bindChunkMaterial(T3.terrainMaterial);
-  // the openings of the tunnels
-  Object.assign(T3.terrainMaterial, {alphaMap: old.alphaMap, alphaTest: old.alphaTest});
-  old.alphaMap = null;
   for (const {mesh} of CHUNKS.built) {
     mesh.material = T3.terrainMaterial;
+    mesh.customDepthMaterial = boreShadow3D(THREE);
     mesh.receiveShadow = v3.look === 'natural';
   }
-  disposeMaterial3D(old);
+  disposeSoon3D(() => disposeMaterial3D(old));
   need3D = true;
 }
 

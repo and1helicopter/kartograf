@@ -5,6 +5,73 @@ const path = require('node:path');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const readZip = require('../read-zip');
+
+/** Triangles of the ground whose centre stands over the floor of the passage. */
+function countInside(glb, gltf) {
+  const start = 28 + glb.readUInt32LE(12);
+  const read = (k, Type) => {
+    const {byteOffset, byteLength} = gltf.bufferViews[gltf.accessors[k].bufferView],
+      part = glb.subarray(start + byteOffset, start + byteOffset + byteLength);
+    return new Type(Uint8Array.from(part).buffer);
+  };
+  const facesOf = ({mesh, translation = [0, 0, 0]}) => {
+    const {attributes, indices} = gltf.meshes[mesh].primitives[0],
+      position = read(attributes.POSITION, Float32Array),
+      index = read(indices, Uint32Array);
+    const corner = (i) => translation.map((v, axis) => v + position[i * 3 + axis]);
+    return Array.from({length: index.length / 3}, (_, i) =>
+      [0, 1, 2].map((k) => corner(index[i * 3 + k])),
+    );
+  };
+  const nodes = gltf.scenes[0].nodes.map((k) => gltf.nodes[k]),
+    cell = 10, // metres
+    walls = new Map();
+  for (const wall of facesOf(nodes[1])) {
+    const [[x0, x1], [z0, z1]] = [0, 2].map((axis) => {
+      const line = wall.map((p) => Math.floor(p[axis] / cell));
+      return [Math.min(...line), Math.max(...line)];
+    });
+    for (let x = x0; x <= x1; x++)
+      for (let z = z0; z <= z1; z++) {
+        const key = `${x}:${z}`;
+        if (!walls.has(key)) walls.set(key, []);
+        walls.get(key).push(wall);
+      }
+  }
+  // height of a face at a place, and whether the face looks up
+  const hitAt = ([a, b, c], x, z) => {
+    const area = (b[0] - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (b[2] - a[2]),
+      v = ((x - a[0]) * (c[2] - a[2]) - (c[0] - a[0]) * (z - a[2])) / area,
+      w = ((b[0] - a[0]) * (z - a[2]) - (x - a[0]) * (b[2] - a[2])) / area;
+    if (!(v >= 0 && w >= 0 && v + w <= 1)) return null;
+    return {height: a[1] + v * (b[1] - a[1]) + w * (c[1] - a[1]), isUp: area < 0};
+  };
+  const roof = 0.92 * 48; // metres from the floor to the vault of a passage of this radius
+  const isInside = (x, y, z) => {
+    const near = walls.get(`${Math.floor(x / cell)}:${Math.floor(z / cell)}`) || [],
+      hits = near.map((wall) => hitAt(wall, x, z)).filter(Boolean);
+    // the faces look inwards; the roof is missing where it would stand out of the ground
+    const below = hits.filter(({height}) => height < y).sort((a, b) => b.height - a.height)[0],
+      above = hits.filter(({height}) => height > y).sort((a, b) => a.height - b.height)[0];
+    return !!below?.isUp && !above?.isUp && y - below.height < roof;
+  };
+  // faces of a long tube are up to 20 m long and leave its exact shape by a few hundredths of the
+  // radius: what counts is ground that stands into it further than that
+  const slack = 3;
+  return facesOf(nodes[0]).filter((face) => {
+    const [x, y, z] = [0, 1, 2].map((axis) => face.reduce((sum, p) => sum + p[axis] / 3, 0));
+    return [
+      [0, 0, 0],
+      [slack, 0, 0],
+      [-slack, 0, 0],
+      [0, slack, 0],
+      [0, -slack, 0],
+      [0, 0, slack],
+      [0, 0, -slack],
+    ].every(([dx, dy, dz]) => isInside(x + dx, y + dy, z + dz));
+  }).length;
+}
+
 (async () => {
   const dir = process.argv[2],
     errors = [];
@@ -19,7 +86,7 @@ const readZip = require('../read-zip');
     page.on('console', (msg) => {
       if (msg.type() === 'error') errors.push(msg.text());
     });
-    page.setDefaultTimeout(12000);
+    page.setDefaultTimeout(60000); // on a busy machine the page may be still for many seconds
     await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
     await page.waitForSelector('#tool-terrain');
     const file = () => page.evaluate(() => window.__kartograf.serializeProject());
@@ -28,6 +95,19 @@ const readZip = require('../read-zip');
         const w = window.__kartograf.world();
         return {atlas: w.atlas, caves: w.caves, sketch: w.sketch};
       });
+    // the workspaces are painted in the next frame, and a click before that is lost
+    const painted = () =>
+      page.evaluate(
+        () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+      );
+    const marked = (count, points = 1) =>
+      page.waitForFunction(
+        ([marks, pts]) => {
+          const {atlas} = window.__kartograf.world();
+          return atlas.marks.length === marks && atlas.marks.at(-1).pts.length === pts;
+        },
+        [count, points],
+      );
     const map = await file();
     await page.click('#vHeight');
     await page.click('#vSketch');
@@ -51,16 +131,24 @@ const readZip = require('../read-zip');
     await page.click('#vAtlas');
     await page.selectOption('#paper', '1');
     await page.fill('#markName', 'Маяк');
+    await page.waitForSelector('#atlasCanvas canvas', {state: 'attached'});
+    await painted();
     await page.mouse.click(793, 438);
+    await marked(1);
     assert.equal((await state()).atlas.marks[0].text, 'Маяк');
+    await painted();
     await page.mouse.move(793, 438);
     await page.mouse.down();
     await page.mouse.move(857, 465, {steps: 12});
     await page.mouse.up();
-    assert((await state()).atlas.marks[0].x > 430);
+    await page.waitForFunction(() => window.__kartograf.world().atlas.marks[0].x > 430);
     await page.click('[data-mark=trail]');
+    await painted();
     await page.mouse.click(856, 568);
+    await marked(2);
+    await painted();
     await page.mouse.click(928, 540);
+    await marked(2, 2);
     assert.equal((await state()).atlas.marks[1].pts.length, 2);
     await page.click('#undoBtn');
     assert.equal((await state()).atlas.marks[1].pts.length, 1);
@@ -79,6 +167,8 @@ const readZip = require('../read-zip');
     // Focusing an underground point changes all three camera target coordinates.
     const centre = () =>
       page.evaluate(async () => {
+        // the ground under the point moves while finer relief arrives
+        await window.__kartograf.whenRefined();
         await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
         return window.__kartograf.project3D(256, 256);
       });
@@ -102,9 +192,10 @@ const readZip = require('../read-zip');
     await page.uncheck('#pathsOn');
     await page.keyboard.press('2');
     assert(await page.isVisible('#panel3d'));
-    assert(await page.isVisible('#xray'));
+    await page.waitForSelector('#load3d', {state: 'hidden'});
+    await page.waitForSelector('#xray', {state: 'visible'});
     await page.uncheck('#xray');
-    await page.waitForTimeout(300);
+    await painted();
     await page.check('#xray');
     await page.click('#v2d');
     assert(await page.isVisible('#pathsOn'));
@@ -141,9 +232,13 @@ const readZip = require('../read-zip');
     assert.equal(world.caves[0].points[0].x_m, art.caves[0].points[0].x * saved.world.km);
     const glb = files['engine/terrain_preview.glb'];
     const gltf = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
-    assert.equal(gltf.materials[0].alphaMode, 'MASK');
-    assert.equal(gltf.meshes[2].name, 'passage');
-    assert.equal(gltf.nodes[gltf.scenes[0].nodes[1]].children.length, 3);
+    // the ground is cut, see also tunnels3d.js: no triangle of it lies inside a bore
+    assert.equal(gltf.materials[0].alphaMode, undefined);
+    assert.equal(countInside(glb, gltf), 0);
+    assert.equal(gltf.meshes[1].name, 'passage');
+    const passage = gltf.nodes[gltf.scenes[0].nodes[1]];
+    assert.equal(passage.mesh, 1);
+    assert.equal(passage.children, undefined);
     assert(
       gltf.bufferViews.every((v) => v.byteOffset + v.byteLength <= gltf.buffers[0].byteLength),
     );

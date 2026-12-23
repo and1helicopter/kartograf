@@ -178,6 +178,7 @@ window.__kartograf = {
   terrainInfo: () => terrainInfo(),
   surfaceAt: (x, y) => surfaceAt(x, y),
   whenRefined: () => whenRefined(),
+  plants: () => plantsInfo(),
   frameStats: () => frameStats(),
   relief: {
     info: () => ampFieldInfo(),
@@ -323,6 +324,7 @@ window.__kartograf = {
     build3D();
   },
   viewState: () => ({view, mode2d}),
+  walk: () => walkInfo(),
   envelope: () => {
     const n = N,
       S = meta.km * 1000,

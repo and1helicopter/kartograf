@@ -8,7 +8,7 @@ const REFINE_REST = 6;
 const REFINE_LANES = 16; // tiles asked for at once around the camera
 const REFINE_AHEAD = 2.5; // a source is fetched when quads of this many of its steps would do
 const EDIT_REACH = 4; // map pixels around an edit that its new relief comes first for
-const REFINE_WANTED = 48; // export tiles around the camera; the store keeps twice as many
+const REFINE_WANTED = 48; // export tiles around the camera; the store keeps AMP_CORES_KEPT
 
 const REFINE = {
   wholeVersion: -1, // of the map that the whole levels are ready for
@@ -160,12 +160,12 @@ async function loadNearTile(surface, want) {
   }
 }
 
-// Part by part, so that at most half of the workers are busy with what nobody looks at.
+// Part by part, so that no long row of jobs stands in the way of what somebody looks at.
 async function loadRest(surface) {
   REFINE.isRestRunning = true;
   const version = FIELD.version,
     layer = surface.layers[surface.levels],
-    lanes = Math.max(1, Math.floor(AMP.workers.length / 4));
+    lanes = Math.max(1, Math.floor(AMP.workers.length / 2));
   const isStopped = () =>
     SURF !== surface || version !== FIELD.version || REFINE.near.size > 0 || !!stroke;
   let next = 0;
