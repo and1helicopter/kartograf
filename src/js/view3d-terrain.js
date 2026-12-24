@@ -103,6 +103,7 @@ function bindRawMaterial(material) {
   const {onBeforeCompile: previous, customProgramCacheKey: key} = material;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
+    paintGrid3D(shader);
     cutBores(shader);
   };
   material.customProgramCacheKey = () =>
@@ -193,6 +194,7 @@ function refresh3DHeights() {
   }
   position.needsUpdate = true;
   T3.terrainGeo.boundingSphere = null;
+  settleGridLabels3D();
   need3D = true;
 }
 

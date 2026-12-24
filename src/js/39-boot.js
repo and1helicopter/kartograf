@@ -325,6 +325,7 @@ window.__kartograf = {
   },
   viewState: () => ({view, mode2d}),
   walk: () => walkInfo(),
+  grid: () => mapGridInfo(),
   envelope: () => {
     const n = N,
       S = meta.km * 1000,

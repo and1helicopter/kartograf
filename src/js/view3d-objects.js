@@ -385,6 +385,7 @@ function settleObjects3D() {
     anchor.y = y;
   }
   settleFalls3D();
+  settleGridLabels3D();
   T3.groundSerial = CHUNKS.serial;
   updateScale3D();
   need3D = true;

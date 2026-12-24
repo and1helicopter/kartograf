@@ -97,7 +97,7 @@ function needBores() {
   boreUniforms.uBoreFrame.value ||= new T3.THREE.Vector2();
   if (!boreUniforms.uBores.value) fillBoreTexture();
   T3.terrainMaterial.needsUpdate = true;
-  for (const mesh of [T3.water, ...(T3.lakeMeshes || [])])
+  for (const mesh of [T3.water, ...(T3.lakeMeshes || []), ...GRID3D.waters])
     if (mesh?.material.isShaderMaterial) {
       keepBoresDry(mesh.material);
       mesh.material.needsUpdate = true;

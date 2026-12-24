@@ -273,6 +273,7 @@ function bindChunkMaterial(material) {
            float chunkAge = (uChunkClock - morph.y) / ${CHUNK_BLEND.toFixed(1)};
            transformed.y += morph.x * (1.0 - smoothstep(0.0, 1.0, chunkAge));`,
         );
+    paintGrid3D(shader, CHUNK_CURTAIN);
     cutBores(shader, CHUNK_CURTAIN);
   };
   material.customProgramCacheKey = () => previous.toString() + '-chunk' + boreVariant();

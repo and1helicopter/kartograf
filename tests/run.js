@@ -43,6 +43,7 @@ const QUICK = [
   'tunnels3d',
   'glb-edit',
   'walk3d',
+  'grid',
   'realism3d',
   'solids3d',
   'relief3d',
@@ -54,7 +55,10 @@ const QUICK = [
   'targets',
 ];
 // Cases whose parts run one by one, each with its own time limit; the names are those of the case itself.
-const SPLIT = {tunnels3d: ['glb', 'shapes', 'narrow', 'wide', 'changed']};
+const SPLIT = {
+  tunnels3d: ['glb', 'shapes', 'narrow', 'wide', 'changed'],
+  grid: ['map', 'view', 'walk'],
+};
 const LONG = ['relief3d-export', 'export-hires', 'hires-zoom', 'style-export'];
 const TIMEOUT = 15 * 60 * 1000;
 
