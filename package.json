@@ -1,6 +1,6 @@
 {
   "name": "kartograf",
-  "version": "19.0.0",
+  "version": "0.0.0",
   "private": true,
   "description": "Kartograf — offline world editor for terrain, sketches, illustrated maps, caves and game engine exports",
   "scripts": {

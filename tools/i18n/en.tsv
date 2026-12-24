@@ -1332,3 +1332,21 @@ F — взлететь	F to fly
 Esc — вернуться	Esc to go back
 Esc — вернуться к виду сверху	Esc takes you back to the view from above
 Высоты растянуты в {0} раза	Heights are stretched ×{0}
+Координатная сетка	Coordinate grid
+Оси и линии координат на земле и воде (Shift+G). Формат — в настройках	Axes and coordinate lines on the ground and the water (Shift+G). The format is in the settings
+Оси и линии координат поверх карты (Shift+G). Формат — в настройках	Axes and coordinate lines over the map (Shift+G). The format is in the settings
+Включается в слоях карты, в панели 3D-вида или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.	Turn it on in the map layers, in the panel of the 3D view or with Shift+G. The red axis is x, to the east, the green one is y, the blue one in 3D is the height. The export always counts from the north-west corner, x to the east and y to the south.
+Показывать	Show
+Оси и сетку	Axes and grid
+Только сетку	Grid only
+Только оси	Axes only
+Шаг, м	Step, m
+Авто	Auto
+Расстояние между главными линиями. Пустое поле — шаг подбирается по масштабу	Distance between major lines. An empty field lets the step follow the zoom
+Метры и километры	Metres and kilometres
+В метрах	In metres
+В километрах	In kilometres
+Без подписей	No labels
+Начало координат	Origin
+Центр карты	Centre of the map
+Северо-западный угол	North-west corner

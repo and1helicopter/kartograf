@@ -18,6 +18,7 @@ window.addEventListener('keydown', (e) => {
   if (document.querySelector('.modal:not([hidden])')) { if (e.key === 'Escape') closeModals(); return; }
   if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&!draft&&space!=='caves'&&space!=='atlas')return;
   if(!cmd&&!e.altKey&&!e.shiftKey&&/^[1-5]$/.test(key)){switchSpace(Object.keys(spaces)[+key-1]);return;}
+  if (mapGridKey(e)) return;
   if(layerKey(e,key,cmd))return;
   if (view === '3d' && !v3.edit && !cmd) return; // in 3D editing the tool keys work, the map keys wait
   if (!cmd && !e.altKey && view !== '3d') {

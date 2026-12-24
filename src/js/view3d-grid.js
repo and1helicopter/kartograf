@@ -1,0 +1,470 @@
+/* ================= Coordinate grid in 3D: lines on the ground and the water, height axis, labels ================= */
+// The shader of the ground paints the lines, so they lie on the relief exactly, follow every change
+// of it and cannot fight with it for depth. Positions are counted from a major crossing near the
+// view: a coordinate of a map 5000 km wide has too few digits in the numbers of a graphics card.
+const GRID_LABELS_ASIDE = 5; // to each side of the crossing in the middle of the view
+const GRID_LABEL_PX = 14; // height of the letters
+const GRID_LABEL_SCALE = 3; // pixels of the picture of a label per pixel of the screen
+const GRID_HEIGHT_PX = 70; // the labels of the height axis are at least so far apart
+const GRID_HEIGHT_LABELS = 8;
+const GRID_POLE_PARTS = 48;
+
+/** Shared by the ground and the overlay of the water. Lengths are world units unless noted. */
+const gridUniforms = {
+  uGridShown: {value: [0, 0]}, // lines, axes
+  uGridEye: {value: [0, 0, 0]}, // camera from the crossing that positions are counted from
+  uGridCells: {value: [1, 0]}, // major cells per unit; minor parts of a cell, 0 without them
+  uGridAxes: {value: [0, 0]}, // the origin from the same crossing
+  uGridDots: {value: [1, 0, 0]}, // dots of the negative halves per unit, their phases at the crossing
+  uGridNorth: {value: -1}, // direction in which y grows along z
+  uGridRatio: {value: 1}, // device pixels per CSS pixel
+  uGridViewport: {value: null}, // of the picture that is being drawn, device pixels
+  uGridSea: {value: 0}, // 1 while the sea is shown: its surface has the lines, not the bed
+};
+
+const GRID_VERTEX = 'varying vec3 vGrid;\nuniform vec3 uGridEye;\n';
+// from the position in the view, which is worked out with all digits
+const GRID_PLACE = 'vGrid = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz + uGridEye;';
+
+const GRID_GLSL = `
+uniform vec2 uGridShown, uGridCells, uGridAxes;
+uniform vec3 uGridDots;
+uniform float uGridNorth, uGridRatio, uGridSea;
+// how much of a pixel lines of a width cover; places and sizes of a pixel in CSS pixels
+vec2 gridCover(vec2 away, float width) {
+  return clamp((0.5 * width - away) * uGridRatio + 0.5, 0.0, 1.0);
+}
+vec2 gridLines(vec2 at, vec2 pixel, float width) {
+  return gridCover(abs(fract(at - 0.5) - 0.5) / pixel, width);
+}
+// the negative half of an axis; far away the dots melt into a paler line
+float gridDots(float along, float pixel) {
+  float wave = abs(fract(along) - 0.5) / pixel;
+  float dot = clamp((0.2 / pixel - wave) * uGridRatio + 0.5, 0.0, 1.0);
+  return mix(dot, 0.4, smoothstep(0.15, 0.4, pixel));
+}
+vec4 gridOver(vec4 under, vec3 colour, float cover) {
+  float whole = cover + under.a * (1.0 - cover);
+  return vec4(mix(under.rgb, colour, cover / max(whole, 1e-4)), whole);
+}
+// colour of the grid at a place and its opacity
+vec4 gridInk(vec2 place) {
+  vec2 dx = dFdx(place), dy = dFdy(place);
+  vec2 pixel = max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))) * uGridRatio, 1e-9);
+  vec4 ink = vec4(1.0, 1.0, 1.0, 0.0);
+  if (uGridShown.x > 0.5) {
+    vec2 at = place * uGridCells.x, size = pixel * uGridCells.x;
+    vec2 lines = gridLines(at, size, 1.2) * (1.0 - smoothstep(0.07, 0.2, size)) * 0.55;
+    if (uGridCells.y > 0.5) {
+      vec2 fine = size * uGridCells.y;
+      vec2 minor = gridLines(at * uGridCells.y, fine, 1.0) * (1.0 - smoothstep(0.06, 0.16, fine));
+      lines = max(lines, minor * 0.22);
+    }
+    ink.a = max(lines.x, lines.y);
+  }
+  if (uGridShown.y > 0.5) {
+    vec2 away = place - uGridAxes;
+    // the axis of x lies where z is that of the origin, and the other way round
+    vec2 axes = gridCover(abs(away.yx) / pixel.yx, 2.4);
+    vec2 dots = place * uGridDots.x + uGridDots.yz;
+    if (away.x < 0.0) axes.x *= gridDots(dots.x, pixel.x * uGridDots.x);
+    if (away.y * uGridNorth < 0.0) axes.y *= gridDots(dots.y, pixel.y * uGridDots.x);
+    ink = gridOver(ink, vec3(0.898, 0.224, 0.169), axes.x);
+    ink = gridOver(ink, vec3(0.184, 0.682, 0.247), axes.y);
+  }
+  return ink;
+}
+`;
+
+/** Paints the grid on a material of the ground. @param {number} [curtainFrom] first vertex of the skirts */
+function paintGrid3D(shader, curtainFrom = 1e9) {
+  Object.assign(shader.uniforms, gridUniforms);
+  shader.vertexShader =
+    `${GRID_VERTEX}varying float vGridSkirt;\n` +
+    shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+       ${GRID_PLACE}
+       vGridSkirt = 0.0;
+       #if __VERSION__ >= 300
+         vGridSkirt = step(${curtainFrom}.0, float(gl_VertexID));
+       #endif`,
+    );
+  // the natural ground knows the water over it, also that of lakes
+  const isUnderWater = shader.fragmentShader.includes('paintGround(')
+    ? 'waterDepth > 0.0'
+    : 'uGridSea > 0.5 && vGrid.y < 0.0';
+  shader.fragmentShader =
+    `${GRID_GLSL}varying vec3 vGrid;\nvarying float vGridSkirt;\n` +
+    shader.fragmentShader.replace(
+      '#include <encodings_fragment>',
+      `#include <encodings_fragment>
+       if (uGridShown.x + uGridShown.y > 0.5) {
+         vec4 ink = gridInk(vGrid.xz);
+         if (vGridSkirt > 0.0 || (${isUnderWater})) ink.a = 0.0;
+         gl_FragColor.rgb = mix(gl_FragColor.rgb, ink.rgb, ink.a);
+       }`,
+    );
+}
+
+/* ---------- water ---------- */
+
+/**
+ * The sea is two triangles as wide as the map: a place interpolated over them has too few digits next
+ * to the camera. The water is flat, so each pixel finds its place where its ray meets that level.
+ */
+function gridWaterMaterial(THREE) {
+  const material = new THREE.ShaderMaterial({
+    uniforms: {...gridUniforms, uStretch: AIR.uStretch},
+    vertexShader: `
+#include <common>
+#include <clipping_planes_pars_vertex>
+void main() {
+  #include <begin_vertex>
+  #include <project_vertex>
+  #include <clipping_planes_vertex>
+}`,
+    fragmentShader: `
+#include <common>
+#include <clipping_planes_pars_fragment>
+${GRID_GLSL}
+uniform mat4 modelMatrix, projectionMatrix;
+uniform vec3 uGridEye;
+uniform vec4 uGridViewport;
+void main() {
+  #include <clipping_planes_fragment>
+  vec2 at = (gl_FragCoord.xy - uGridViewport.xy) / uGridViewport.zw * 2.0 - 1.0;
+  vec4 seen = vec4(at.x / projectionMatrix[0][0], at.y / projectionMatrix[1][1], -1.0, 0.0);
+  vec3 ray = (seen * viewMatrix).xyz;
+  float away = (modelMatrix[3].y - cameraPosition.y) / ray.y;
+  gl_FragColor = gridInk(uGridEye.xz + ray.xz * away);
+  if (!(away > 0.0)) gl_FragColor.a = 0.0; // the edge of a triangle at the horizon
+}`,
+    transparent: true,
+    depthWrite: false,
+    clipping: true,
+    extensions: {derivatives: true},
+  });
+  keepBoresDry(material);
+  return material;
+}
+
+const readGridViewport = (renderer) =>
+  renderer.getCurrentViewport(gridUniforms.uGridViewport.value);
+
+/** Lays the grid on the sea and the lakes that have just been made; it shares their shapes. */
+function addWaterGrid3D(THREE) {
+  gridUniforms.uGridViewport.value ||= new THREE.Vector4();
+  GRID3D.waters = [T3.water, ...T3.lakeMeshes].filter(Boolean).map((water) => {
+    const mesh = new THREE.Mesh(water.geometry, gridWaterMaterial(THREE));
+    mesh.renderOrder = 1; // over the water itself
+    mesh.visible = mapGrid.on;
+    mesh.onBeforeRender = readGridViewport;
+    water.add(mesh);
+    return mesh;
+  });
+}
+
+/* ---------- height axis and labels ---------- */
+
+const GRID3D = {
+  group: null, // of the height axis and the labels
+  pole: null,
+  waters: [], // overlays of the sea and the lakes
+  labels: [], // {sprite, key, text, axis, value, east, south} in use; heights have no east
+  spare: [], // sprites without a label
+};
+
+function openGrid3D(THREE) {
+  if (GRID3D.group) return;
+  GRID3D.group = new THREE.Group();
+  T3.scene.add(GRID3D.group);
+  // a ribbon that always faces the camera with the same width on the screen
+  const geometry = new THREE.PlaneGeometry(2, 1, 1, GRID_POLE_PARTS);
+  geometry.translate(0, 0.5, 0);
+  const material = new THREE.ShaderMaterial({
+    uniforms: {
+      uFoot: {value: [0, 0, 0]},
+      uHeight: {value: 1},
+      uHalfWidth: {value: 0}, // at a distance of 1
+    },
+    vertexShader: `
+uniform vec3 uFoot;
+uniform float uHeight, uHalfWidth;
+void main() {
+  vec4 place = viewMatrix * vec4(uFoot + vec3(0.0, position.y * uHeight, 0.0), 1.0);
+  vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+  place.xyz += normalize(cross(up, place.xyz)) * position.x * uHalfWidth * abs(place.z);
+  gl_Position = projectionMatrix * place;
+}`,
+    fragmentShader: 'void main() {\n  gl_FragColor = vec4(0.22, 0.45, 0.95, 1.0);\n}',
+    side: THREE.DoubleSide,
+  });
+  GRID3D.pole = new THREE.Mesh(geometry, material);
+  GRID3D.pole.frustumCulled = false;
+  GRID3D.group.add(GRID3D.pole);
+}
+
+/** Size of a CSS pixel at a distance of 1. */
+function gridPixel3D() {
+  const {camera, renderer} = T3,
+    height = renderer.domElement.height / renderer.getPixelRatio();
+  return (2 * Math.tan((camera.fov * Math.PI) / 360)) / height;
+}
+
+/** Metres per CSS pixel at the place that the view is about. */
+function gridScale3D() {
+  if (!T3 || !built) return 1;
+  if (!WALK.isOn) return gridPixel3D() * orbit.r * meta.km;
+  const above = WALK.y + WALK.eye - toShown(groundAtM(WALK.x, WALK.z));
+  return gridPixel3D() * Math.max(10, 1.5 * above);
+}
+
+/** Follows the camera and the settings. Does nothing but hide the grid while it is off. */
+function updateGrid3D() {
+  const {on, show} = mapGrid;
+  gridUniforms.uGridShown.value = [+(on && show !== 'axes'), +(on && show !== 'grid')];
+  for (const water of GRID3D.waters) water.visible = on;
+  if (GRID3D.group) GRID3D.group.visible = on;
+  if (!on) return;
+  openGrid3D(T3.THREE);
+  const {camera, renderer} = T3,
+    steps = mapGridSteps(gridScale3D()),
+    unit = meta.km, // metres in a world unit
+    origin = mapGridOrigin() / unit - 500,
+    major = steps.major / unit;
+  const focus = WALK.isOn ? camera.position : orbitTarget3D,
+    crossing = [focus.x, focus.z].map((v) => origin + Math.round((v - origin) / major) * major);
+  const {x, y, z} = camera.position,
+    dots = (10 * unit) / steps.auto,
+    phase = (v) => ((v - origin) * dots) % 1;
+  gridUniforms.uGridEye.value = [x - crossing[0], y, z - crossing[1]];
+  gridUniforms.uGridCells.value = [1 / major, steps.minor ? steps.parts : 0];
+  gridUniforms.uGridAxes.value = crossing.map((v) => origin - v);
+  gridUniforms.uGridDots.value = [dots, ...crossing.map(phase)];
+  gridUniforms.uGridNorth.value = mapGridNorth();
+  gridUniforms.uGridRatio.value = renderer.getPixelRatio();
+  gridUniforms.uGridSea.value = +!!T3.water?.visible; // finer ground may dip below the zero of a dry map
+  const pole = show === 'grid' ? null : standGridPole(origin);
+  labelGrid3D({origin, major, focus, pole});
+}
+
+/** After a change of the state or of the canvas, when the camera stands still. */
+function refreshGrid3D() {
+  if (view !== '3d' || !T3 || !built) return;
+  updateGrid3D();
+  need3D = true;
+}
+
+const isInGridArea = (x, z) =>
+  x >= built.left - 1e-6 &&
+  x <= built.right + 1e-6 &&
+  z >= built.north - 1e-6 &&
+  z <= built.south + 1e-6;
+
+/** The blue axis from 0 m to above the highest ground. @returns {{x: number, top: number}|null} */
+function standGridPole(origin) {
+  const {pole} = GRID3D,
+    {uniforms} = pole.material;
+  pole.visible = isInGridArea(origin, origin);
+  if (!pole.visible) return null;
+  const highest = Math.max(0, built.maxH) + AMP_RISE * mppNow(),
+    top = highest + 30 * meta.km; // 3 % of the side of the map
+  const foot = toShown(0) * built.upm;
+  uniforms.uFoot.value = [origin, foot, origin];
+  uniforms.uHeight.value = toShown(top) * built.upm - foot;
+  uniforms.uHalfWidth.value = 1.2 * gridPixel3D();
+  return {x: origin, top};
+}
+
+/** Labels that belong to the view: on two major lines, and on the height axis. */
+function labelGrid3D({origin, major, focus, pole}) {
+  const wanted = mapGrid.labels === 'none' ? [] : groundLabels3D({origin, major, focus});
+  if (pole && mapGrid.labels !== 'none') wanted.push(...heightLabels3D(pole));
+  const old = new Map(GRID3D.labels.map((label) => [label.key, label]));
+  GRID3D.labels = wanted.map((label) => {
+    label.key = `${label.axis} ${label.text}`;
+    label.sprite = old.get(label.key)?.sprite;
+    old.delete(label.key);
+    return label;
+  });
+  for (const {sprite} of old.values()) {
+    sprite.visible = false;
+    GRID3D.spare.push(sprite);
+  }
+  const size = (GRID_LABEL_PX / 0.7) * gridPixel3D(); // the letters fill 0.7 of the picture
+  for (const label of GRID3D.labels) {
+    label.sprite ??= writeGridSprite(label);
+    const {sprite} = label;
+    sprite.visible = true;
+    sprite.scale.set(size * sprite.userData.aspect, size, 1);
+  }
+  settleGridLabels3D();
+}
+
+/** Coordinates at the major lines around the crossing nearest to the middle of the view. */
+function groundLabels3D({origin, major, focus}) {
+  const {left, right, north, south} = built,
+    metres = major * meta.km,
+    isOnAxes = mapGrid.show === 'axes'; // there is no other line to stand on
+  const rows = [
+    [left, right, focus.x],
+    [north, south, focus.z],
+  ].map(([from, to, at]) => {
+    // on foot a wide map has millions of lines: only the few around the view are listed
+    const [first, last] = gridRange(from - origin, to - origin, major);
+    if (last < first) return {line: null, marks: []};
+    const nearest = clamp(Math.round((at - origin) / major), first, last),
+      hasAxis = first <= 0 && last >= 0;
+    const marks = [];
+    for (let k = nearest - GRID_LABELS_ASIDE; k <= nearest + GRID_LABELS_ASIDE; k++)
+      if (k >= first && k <= last) marks.push(k);
+    return {line: isOnAxes ? (hasAxis ? 0 : null) : nearest, marks};
+  });
+  const [columns, lines] = rows;
+  if (columns.line === null || lines.line === null) return [];
+  const label = (axis, value, column, line) => ({
+    axis,
+    value,
+    text: tr(gridLabel(value)),
+    east: origin + column * major,
+    south: origin + line * major,
+  });
+  const found = [
+    ...columns.marks.filter(Boolean).map((k) => label('x', k * metres, k, lines.line)),
+    ...lines.marks
+      .filter(Boolean)
+      .map((k) => label('y', k * metres * mapGridNorth(), columns.line, k)),
+  ];
+  // zero is written once, where the axes cross
+  const isOriginNear = columns.marks.includes(0) && lines.marks.includes(0);
+  if (isOriginNear) found.push(label('origin', 0, 0, 0));
+  return found;
+}
+
+/** Altitudes at round heights of the blue axis. */
+function heightLabels3D({x, top}) {
+  const {position} = T3.camera,
+    height = toShown(top) * built.upm,
+    away = position.distanceTo({x, y: clamp(position.y, 0, height), z: x});
+  const metres = (gridPixel3D() * away * meta.km) / vExag(); // of altitude per pixel
+  const wanted = gridLengthAbove(Math.max(GRID_HEIGHT_PX * metres, top / GRID_HEIGHT_LABELS)),
+    step = Math.min(wanted, roundLength(top)); // one label at least
+  return gridMarks(step, top, step).map((k) => ({
+    axis: 'z',
+    value: k * step,
+    text: tr(gridLabel(k * step)),
+    east: null,
+    south: null,
+  }));
+}
+
+/** Puts the labels on the ground, or the water over it, as it is now. */
+function settleGridLabels3D() {
+  if (!mapGrid.on || !built) return;
+  const origin = mapGridOrigin() / meta.km - 500;
+  for (const {sprite, axis, value, east, south} of GRID3D.labels) {
+    if (axis === 'z') {
+      sprite.position.set(origin, toShown(value) * built.upm, origin);
+      continue;
+    }
+    const x = east * meta.km,
+      z = south * meta.km,
+      ground = groundAtM(x, z);
+    sprite.position.set(east, toShown(Math.max(ground, waterAtM(x, z, ground))) * built.upm, south);
+  }
+  thinOutGridLabels3D();
+}
+
+/** Of labels that would cover each other only the nearest is shown: from a low angle they pile up. */
+function thinOutGridLabels3D() {
+  const {THREE, camera} = T3,
+    height = GRID_LABEL_PX / 0.7,
+    pixel = gridPixel3D(),
+    shown = [];
+  camera.updateMatrixWorld();
+  const away = ({sprite}) => sprite.position.distanceTo(camera.position);
+  for (const {sprite} of [...GRID3D.labels].sort((a, b) => away(a) - away(b))) {
+    const at = new THREE.Vector3().copy(sprite.position).applyMatrix4(camera.matrixWorldInverse);
+    sprite.visible = at.z < 0;
+    if (!sprite.visible) continue;
+    const width = height * sprite.userData.aspect,
+      left = at.x / -at.z / pixel - sprite.center.x * width,
+      low = at.y / -at.z / pixel - sprite.center.y * height;
+    sprite.visible = !shown.some(
+      (other) =>
+        left < other.left + other.width &&
+        left + width > other.left &&
+        Math.abs(low - other.low) < GRID_LABEL_PX,
+    );
+    if (sprite.visible) shown.push({left, low, width});
+  }
+}
+
+/** Where a label is relative to its place: beside the line that it names. */
+const GRID_LABEL_CENTRES = {
+  x: [-0.06, -0.3],
+  y: [1.06, -0.3],
+  z: [-0.1, 0.5],
+  origin: [1.3, -0.3],
+};
+const GRID_LABEL_COLOURS = {
+  x: GRID_INK.xText,
+  y: GRID_INK.yText,
+  z: GRID_INK.zText,
+  origin: '#ffffff',
+};
+
+/** Paints a text into a sprite that is not in use, or into a new one. */
+function writeGridSprite({text, axis}) {
+  const {THREE} = T3,
+    sprite = GRID3D.spare.pop() || newGridSprite(THREE);
+  const {map} = sprite.material,
+    canvas = map.image,
+    g = canvas.getContext('2d'),
+    height = Math.round((GRID_LABEL_PX / 0.7) * GRID_LABEL_SCALE);
+  const font = `600 ${GRID_LABEL_PX * GRID_LABEL_SCALE}px "Barlow Condensed", "Arial Narrow", sans-serif`;
+  g.font = font;
+  canvas.width = Math.ceil(g.measureText(text).width) + 4 * GRID_LABEL_SCALE;
+  canvas.height = height;
+  g.font = font; // a canvas forgets it with its size
+  g.textBaseline = 'middle';
+  g.lineJoin = 'round';
+  g.lineWidth = 3.5 * GRID_LABEL_SCALE;
+  g.strokeStyle = 'rgba(12,24,32,.8)';
+  g.strokeText(text, 2 * GRID_LABEL_SCALE, height / 2);
+  g.fillStyle = GRID_LABEL_COLOURS[axis];
+  g.fillText(text, 2 * GRID_LABEL_SCALE, height / 2);
+  map.needsUpdate = true;
+  sprite.userData.aspect = canvas.width / height;
+  sprite.center.set(...GRID_LABEL_CENTRES[axis]);
+  return sprite;
+}
+
+function newGridSprite(THREE) {
+  const map = new THREE.CanvasTexture(document.createElement('canvas'));
+  map.encoding = THREE.sRGBEncoding;
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map,
+      depthWrite: false,
+      transparent: true,
+      toneMapped: false,
+      sizeAttenuation: false,
+    }),
+  );
+  sprite.renderOrder = 9; // under the names of places
+  GRID3D.group.add(sprite);
+  return sprite;
+}
+
+/** The labels as they stand, for scripts and tests. */
+const gridLabels3D = () =>
+  mapGrid.on
+    ? GRID3D.labels.map(({axis, value, text, sprite}) => ({
+        axis,
+        value,
+        text,
+        place: sprite.position.toArray(),
+      }))
+    : [];

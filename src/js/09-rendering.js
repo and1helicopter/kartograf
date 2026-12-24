@@ -218,6 +218,7 @@ function draw(){
   if(sketch&&$('skOverlay').checked)drawSketch(true);
   if($('pathsOn').checked)drawCavePlan();
   if($('overlayOn').checked)drawAtlasOverlay();
+  drawMapGrid(r);
   if (hover && tool === 'peak') {
     const P = peakHover(), [sx, sy] = toScreen(hover[0], hover[1]), rad = P.R / P.mpp * cam.zoom;
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);

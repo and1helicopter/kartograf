@@ -6,8 +6,8 @@ const WALKING = {
   hudAt: 0,
   frame: 0, // drawn so far
   pose: '',
-  figure: null,
-  groundSerial: -1, // of the ground that the figure was put on
+  ruler: null, // the pole: {mesh, x, z, floor, …}
+  groundSerial: -1, // of the ground that the pole was put on
   isManual: false, // a test moves the time
   canLock: null, // whether the browser gives the pointer away, null: not known yet
   isLocked: false,
@@ -47,7 +47,7 @@ function startWalk(x, y, height) {
   T3.camera.fov = WALK_FOV;
   clearHover3D();
   drawCaves3D(); // without marks and lines through the ground
-  if (!WALK.isFlying) placeFigure();
+  if (!WALK.isFlying) placeRuler();
   updateScale3D(); // hides the bar
   showWalking(true);
   document.activeElement?.blur?.();
@@ -69,7 +69,7 @@ function endWalk() {
   WALKING.drag = null;
   WALKING.isLocked = false;
   if (document.pointerLockElement) document.exitPointerLock();
-  dropFigure();
+  dropRuler();
   showWalking(false);
   boreLamp.value.w = 0;
   const {camera} = T3;
@@ -247,7 +247,7 @@ function walkKeyDown(event) {
   if (event.key === 'Escape') leaveWalk();
   else if (event.code === 'KeyF') {
     if (!event.repeat) switchFlight();
-  } else {
+  } else if (!mapGridKey(event)) {
     WALK.keys.add(event.code);
     WALKING.facing = null;
     WALK.isHovering = false;

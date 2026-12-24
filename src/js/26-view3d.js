@@ -109,6 +109,7 @@ function init3D(THREE) {
     camera.updateProjectionMatrix();
     CHUNKS.needsVisit = true;
     need3D = true;
+    refreshGrid3D(); // its steps and labels are measured in pixels
   };
   new ResizeObserver(resize).observe($('stage'));
   resize();
@@ -345,6 +346,7 @@ function replaceWater3D(THREE) {
 function addWater3D(THREE) {
   if (hasRichLook3D()) addNaturalWater3D(THREE);
   else addFlatWater3D(THREE);
+  addWaterGrid3D(THREE); // the rivers that follow cover the grid
   addRivers3D(THREE);
   for (const mesh of T3.lakeMeshes) clipOverlay3D(mesh);
 }

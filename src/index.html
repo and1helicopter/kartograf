@@ -74,6 +74,7 @@
         <div class="row"><label for="v3Look">Покраска</label><select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option></select></div>
         <label class="check"><input type="checkbox" id="v3Water" checked> Море, реки и озёра</label>
         <label class="check"><input type="checkbox" id="v3Labels" checked> Подписи объектов</label>
+        <label class="check" title="Оси и линии координат на земле и воде (Shift+G). Формат — в настройках"><input type="checkbox" id="v3Grid"> Координатная сетка</label>
         <label class="check" id="xrayRow" hidden><input type="checkbox" id="xray" checked> Туннели сквозь рельеф</label>
         <div class="row wrap"><button class="btn small" id="v3Reset">Сбросить вид</button><button class="btn small" id="v3Top">Сверху</button></div>
         <p class="hint" id="v3Info"></p>
@@ -155,6 +156,7 @@
         <label class="check" id="skOverlayRow"><input type="checkbox" id="skOverlay"> Эскиз</label>
         <label class="check" id="overlayRow"><input type="checkbox" id="overlayOn"> Схема</label>
         <label class="check" id="pathsRow"><input type="checkbox" id="pathsOn" checked> Пещеры и туннели</label>
+        <label class="check" title="Оси и линии координат поверх карты (Shift+G). Формат — в настройках"><input type="checkbox" id="gridOn"> Координатная сетка</label>
         <div class="mo-row">
         <label class="check" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
         <select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select>
@@ -376,6 +378,16 @@
       <p class="hint">По умолчанию 1.0: высоты в истинном масштабе, 1 м по высоте = 1 м по горизонтали. Меняет только 3D-вид; экспорт всегда в метрах.</p>
       <div class="row"><label for="setVscale">Масштаб по вертикали</label><input type="number" id="setVscale" min="0.1" max="10" step="0.1" value="1"></div>
     </fieldset>
+    <fieldset class="fieldset">
+      <legend>Координатная сетка</legend>
+      <p class="hint">Включается в слоях карты, в панели 3D-вида или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.</p>
+      <div class="grid2">
+        <div class="field"><label for="gridShow">Показывать</label><select id="gridShow"><option value="both">Оси и сетку</option><option value="grid">Только сетку</option><option value="axes">Только оси</option></select></div>
+        <div class="field"><label for="gridStep">Шаг, м</label><input type="number" id="gridStep" min="1" max="1000000" step="any" placeholder="Авто" title="Расстояние между главными линиями. Пустое поле — шаг подбирается по масштабу"></div>
+        <div class="field"><label for="gridLabels">Подписи</label><select id="gridLabels"><option value="auto">Метры и километры</option><option value="m">В метрах</option><option value="km">В километрах</option><option value="none">Без подписей</option></select></div>
+        <div class="field"><label for="gridOrigin">Начало координат</label><select id="gridOrigin"><option value="centre">Центр карты</option><option value="corner">Северо-западный угол</option></select></div>
+      </div>
+    </fieldset>
     <div class="actions"><button class="btn" data-close>Закрыть</button></div>
   </div>
 </div>
@@ -462,6 +474,7 @@
 @include js/07-colors.js
 @include js/08-map-styles.js
 @include js/09-rendering.js
+@include js/grid.js
 @include js/10-structures-view.js
 @include js/11-undo.js
 @include js/12-brushes.js
@@ -495,6 +508,7 @@
 @include js/view3d-ground-textures.js
 @include js/view3d-ground.js
 @include js/view3d-water.js
+@include js/view3d-grid.js
 @include js/plant-shapes.js
 @include js/plant-places.js
 @include js/plant-material.js
@@ -508,7 +522,7 @@
 @include js/walk.js
 @include js/walk-solids.js
 @include js/walk-view.js
-@include js/walk-figure.js
+@include js/walk-ruler.js
 @include js/walk-hud.js
 @include js/walk-input.js
 @include js/27-glb-export.js

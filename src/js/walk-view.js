@@ -93,7 +93,7 @@ function landOnShore() {
   const ground = groundAtM(WALK.x, WALK.z);
   if (waterAtM(WALK.x, WALK.z, ground) > ground) return;
   placeWalker(WALK.x, WALK.z);
-  placeFigure();
+  placeRuler();
 }
 
 /** The slope beside the start may show only when the ground gets finer. */
@@ -101,7 +101,7 @@ function keepViewOpen() {
   if (WALKING.facing === null) return;
   const {yaw} = WALK;
   faceOpenGround(WALKING.facing);
-  if (yaw !== WALK.yaw && WALKING.figure) placeFigure();
+  if (yaw !== WALK.yaw && WALKING.ruler) placeRuler();
 }
 
 /** One frame of the walk. */
@@ -124,7 +124,7 @@ function stepWalk3D(now) {
     WALKING.groundSerial = CHUNKS.serial;
     landOnShore();
     keepViewOpen();
-    standFigure();
+    standRuler();
   }
   updateWalkHud(now);
 }

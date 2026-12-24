@@ -114,7 +114,7 @@ function uiCards(){
   $('setMode').value = uiMode;
 }
 $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
-function openSettings(){ uiCards(); $('setLang').value = lang(); $('setVscale').value = (active && active.vscale) || 1; styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
+function openSettings(){ uiCards(); syncMapGrid(); $('setLang').value = lang(); $('setVscale').value = (active && active.vscale) || 1; styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
 $('setBtn').onclick = openSettings;
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
 $('setVscale').onchange = (e) => { if (!active) return; const before = vExag(); active.vscale = clamp(+e.target.value || 1, 0.1, 10); stretchWalk(vExag() / before); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };

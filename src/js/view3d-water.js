@@ -242,7 +242,10 @@ function lookFromHere3D() {
   const {camera, renderer} = T3,
     height = renderer.domElement.height;
   AIR.uStretch.value = vExag();
-  if (built) placeOctaves();
+  if (built) {
+    placeOctaves();
+    updateGrid3D();
+  }
   groundSwitches.uFootprint.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / height;
 }
 

@@ -1,6 +1,6 @@
 // Walk mode: going down to the map and back, speeds in true metres at any size of the map, keys that
 // do not reach the editor, a frame without pointer lock, a way through a tunnel, the numbers of the
-// HUD and the person beside the walker. Time is simulated where it matters.
+// HUD and the measuring pole before the walker. Time is simulated where it matters.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -152,7 +152,7 @@ async function checkEnds(page) {
         !window.__kartograf.walk().isOn &&
         document.querySelector('#walkHud').hidden &&
         !document.querySelector('#stage').matches('.walking, .aiming') &&
-        !window.probe().WALKING.figure &&
+        !window.probe().WALKING.ruler &&
         window.probe().T3.camera.fov === 42,
     );
   await start();
@@ -337,18 +337,18 @@ async function checkKeys(page, report) {
   await page.evaluate(() => Object.assign(window.probe().WALK, {walkSpeed: 5}));
 }
 
-/** The person has the right size in the picture, and the HUD tells the truth. */
+/** The pole has the right size in the picture, and the HUD tells the truth. */
 function readHud() {
   const {T3, WALKING, WALK, built, meta, surfaceAt, N, rayInMetres} = window.probe(),
     {THREE, camera} = T3,
-    {mesh} = WALKING.figure,
+    {mesh} = WALKING.ruler,
     info = window.__kartograf.walk();
   mesh.updateMatrixWorld();
   camera.updateMatrixWorld();
   const box = new THREE.Box3().setFromObject(mesh),
     height = (box.max.y - box.min.y) / built.upm;
   const foot = mesh.position.clone(),
-    head = foot.clone().setY(foot.y + 1.8 * built.upm);
+    head = foot.clone().setY(foot.y + 3 * built.upm);
   const top = new THREE.Vector3(mesh.position.x, box.max.y, mesh.position.z);
   const seen = top.project(camera).y - foot.clone().project(camera).y,
     wanted = head.project(camera).y - mesh.position.clone().project(camera).y;
@@ -371,7 +371,7 @@ function readHud() {
     altitude: info.altitude - surfaceAt(info.x, info.y),
     position: [info.east - (info.x / N) * meta.km, info.south - (info.y / N) * meta.km],
     crossing: info.crossing - (meta.km * 1000) / info.speed,
-    ahead: Math.hypot(WALKING.figure.x - WALK.x, WALKING.figure.z - WALK.z),
+    ahead: Math.hypot(WALKING.ruler.x - WALK.x, WALKING.ruler.z - WALK.z),
     text,
   };
 }
@@ -702,9 +702,9 @@ async function checkHud(page, report) {
   await page.waitForTimeout(400);
   report.hud = await page.evaluate(readHud);
   const {height, seen, aim, marched, altitude, position, crossing, ahead} = report.hud;
-  near(height, 1.8, 0.054, 'height of the person');
-  near(seen, 1, 0.03, 'height of the person in the picture');
-  near(ahead, 5, 0.1, 'distance to the person');
+  near(height, 3, 0.02, 'height of the pole');
+  near(seen, 1, 0.03, 'height of the pole in the picture');
+  near(ahead, 5, 0.1, 'distance to the pole');
   near(aim / marched, 1, 0.02, 'distance under the crosshair');
   near(altitude, 0, 1, 'altitude');
   near(position[0], 0, 0.01, 'east');

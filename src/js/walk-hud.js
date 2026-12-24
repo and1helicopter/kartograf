@@ -34,13 +34,24 @@ function walkValues() {
   };
 }
 
+/** Kilometres, counted from the origin of the coordinate grid while it is shown. */
+function walkPlaceText({east, south}) {
+  if (!mapGrid.on) return `${walkNumber(east, 2)} · ${walkNumber(south, 2)}`;
+  const {x, y} = mapGridPoint(east * 1000, south * 1000);
+  const signed = (km) => {
+    const text = walkNumber(Math.abs(km), 2);
+    return km < 0 && /[1-9]/.test(text) ? `−${text}` : text;
+  };
+  return `${signed(x / 1000)} · ${signed(y / 1000)}`;
+}
+
 const WALK_KEYS = 'WASD — идти, Shift — бегом, пробел — прыжок';
 const FLY_KEYS = 'WASD — лететь, Shift — быстрее, пробел и C — выше и ниже';
 
 function updateWalkHud(now) {
   if (now < WALKING.hudAt) return;
   WALKING.hudAt = now + HUD_PAUSE_MS;
-  const {speed, altitude, east, south, aim, crossing} = walkValues(),
+  const {speed, altitude, aim, crossing, ...place} = walkValues(),
     {isFlying} = WALK;
   const write = (id, text) => {
     const shown = tr(text);
@@ -50,7 +61,7 @@ function updateWalkHud(now) {
   const digits = speed < 10 && !Number.isInteger(speed) ? 1 : 0;
   write('walkSpeed', `${walkNumber(speed, digits)} м/с · ${Math.round(speed * 3.6)} км/ч`);
   write('walkHeight', `${Math.round(altitude)} м`);
-  write('walkPlace', `${walkNumber(east, 2)} · ${walkNumber(south, 2)}`);
+  write('walkPlace', walkPlaceText(place));
   write('walkAim', fmtDistance(aim));
   write('walkCross', fmtCrossing(crossing));
   write(
