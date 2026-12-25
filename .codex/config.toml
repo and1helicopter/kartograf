@@ -1,0 +1,20 @@
+# Code search for Codex: a language server behind MCP. Setup: `npm install -g cclsp@0.7 typescript@5 typescript-language-server@6`.
+# Only the tools that read are enabled; the renaming ones change files.
+[mcp_servers.lsp]
+command = "cclsp"
+env = { CCLSP_CONFIG_PATH = ".codex/cclsp.json" }
+startup_timeout_sec = 30
+# They only read, so they run without a question; workers have nobody to answer it.
+default_tools_approval_mode = "approve"
+enabled_tools = [
+  "find_definition",
+  "find_references",
+  "find_workspace_symbols",
+  "find_implementation",
+  "get_hover",
+  "get_diagnostics",
+  "prepare_call_hierarchy",
+  "get_incoming_calls",
+  "get_outgoing_calls",
+  "restart_server",
+]

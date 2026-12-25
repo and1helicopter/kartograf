@@ -218,6 +218,8 @@ const RULES = {
   '.editorconfig': {},
   '.prettier*': {},
   'eslint.config.js': {},
+  'jsconfig.json': {},
+  '.codex/**': {},
   'start-kartograf.bat': {},
   'tools/dev.js': {},
   'tools/pack-unity.js': {},
