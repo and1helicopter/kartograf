@@ -1,4 +1,4 @@
-// ESLint for Kartograf. src/js/*.js are not modules: the build concatenates them into one
+// ESLint for Kartograf. src/js/**/*.js are not modules: the build concatenates them into one
 // function scope, so names defined in one file are used in others. Rules that need the whole
 // scope (no-undef, unused top-level names) are therefore off; everything else is per file.
 const js = require('@eslint/js');

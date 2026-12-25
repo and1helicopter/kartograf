@@ -728,7 +728,7 @@ const fmtTime = (s) =>
     : s < 5400
       ? Math.round(s / 60) + ' мин'
       : (s / 3600).toFixed(1) + ' ч';
-// eslint-disable-next-line prefer-const -- assigned in 30-ground-textures.js, which shares this scope
+// eslint-disable-next-line prefer-const -- assigned in ground-textures.js, which shares this scope
 let AMP_RATE = 1.6e6; // fine cells per second per worker, measured on the last run
 /** Tile counts per side that the hi-res export offers for the open map, with their metres per point. */
 function exportTileChoices(tileRes) {

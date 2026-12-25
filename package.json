@@ -8,6 +8,7 @@
     "dev": "node tools/dev.js",
     "i18n": "node tools/build.js --missing",
     "test": "node tests/run.js",
+    "test:changed": "node tests/run.js --changed",
     "test:all": "node tests/run.js --all",
     "unity": "node tools/pack-unity.js",
     "unity:check": "node tools/check-unity.js",
