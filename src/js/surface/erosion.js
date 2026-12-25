@@ -27,10 +27,21 @@ async function erodeAll(progressEl){
 }
 
 let shapeGN = null, shapeGNseed = -1;
+// One dab of the erosion brush: rain and scree inside its circle.
+function erodeDab(cx, cy) {
+  const r = brush.size / 2;
+  const box = [Math.floor(cx - r), Math.floor(cy - r), Math.ceil(cx + r), Math.ceil(cy + r)];
+  const isInside = (i, x, y) => Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= r;
+  // dabs at one place add up, and a narrow fade would grow into a cut edge
+  const feather = Math.max(1, Math.round(r / 2));
+  keepInFootprint({box, isInside, feather}, () => {
+    erodeDroplets(Math.round(r * r * 0.9 * ero.strength), {cx, cy, r});
+    if (ero.talus) thermalPass(1, box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2);
+  });
+}
 function dab(cx, cy, sign, k = 1){
   if (tool === 'erode') {
-    const r = brush.size / 2; erodeDroplets(Math.round(r * r * 0.9 * ero.strength), {cx, cy, r});
-    if (ero.talus) thermalPass(1, Math.floor(cx - r - 2), Math.floor(cy - r - 2), Math.ceil(cx + r + 2), Math.ceil(cy + r + 2));
+    erodeDab(cx, cy);
     return;
   }
   const r = brush.size / 2; const r2 = r * r;

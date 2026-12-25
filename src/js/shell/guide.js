@@ -71,7 +71,7 @@
 <li><b>Эрозия</b> (W) — капли дождя прорезают овраги и откладывают осадок; «Размыть всю карту» и «Прорезать речные долины» работают по всей карте.</li>
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
-<li><b>После мазка</b> — блок в панели каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
+<li><b>После мазка</b> — блок в панели каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
 <li><b>В 3D</b> кисти работают при включённой галочке «Править рельеф в 3D»; с <kbd>Ctrl</kbd> кисть опускает вместо того, чтобы поднимать.</li>
 </ul>`,
     ],
@@ -305,7 +305,7 @@
 <li><b>Erosion</b> (W) — raindrops cut gullies and drop sediment; «Erode the whole map» and «Carve river valleys» work on the whole map.</li>
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
-<li><b>After the stroke</b> — a block in the panel of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
+<li><b>After the stroke</b> — a block in the panel of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
 <li><b>In 3D</b> the brushes work when «Edit the relief in 3D» is ticked; with <kbd>Ctrl</kbd> the brush lowers instead of raising.</li>
 </ul>`,
     ],

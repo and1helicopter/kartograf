@@ -166,6 +166,7 @@ function start3DStroke(e) {
     sign: e.ctrlKey ? -1 : 1,
     bb: [Infinity, Infinity, -Infinity, -Infinity],
     is3D: true,
+    undoEntry: undoStack.at(-1),
   };
   orbit.mode = null;
   paint3D(e);

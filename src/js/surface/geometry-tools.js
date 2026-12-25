@@ -62,11 +62,14 @@ function finishDraft(){
   } else if (kind === 'cliff' && pts.length >= 2) {
     pushUndo(); const cl = {pts: thinPts(smoothPath(pts), 1), height: brush.cliffH, slope: brush.cliffSlope, reach: brush.cliffReach, jag: brush.cliffJag, side: brush.cliffSide, mode: brush.cliffMode, ledges: brush.cliffLedges};
     const bb = applyCliff(cl); cliffs.push(cl);
-    if (bb && ero.auto && !isManual()) naturalize(...bb, ero.autoStr * 0.6); scheduleSave();
+    if (bb && ero.auto && !isManual())
+      keepInLastEdit(bb, () => naturalize(...bb, ero.autoStr * 0.6));
+    scheduleSave();
   } else if (kind === 'canyon' && pts.length >= 2) {
     pushUndo(); const cn = drawnCanyon(pts);
     const bb = applyCanyon(cn);
-    if (bb && ero.auto && !isManual()) naturalize(...bb, ero.autoStr * 0.7);
+    if (bb && ero.auto && !isManual())
+      keepInLastEdit(bb, () => naturalize(...bb, ero.autoStr * 0.7));
     if (cn.course) canyons.push({course: thinPts(cn.course, 1.5), floor: cn.floor, top: cn.top, depth: cn.depth});
     if (brush.canyonRiver && cn.course) { const w = Math.max(2, Math.round(brush.canyonFloor * 0.3)); rivers.push({pts: thinPts(chaikin(cn.course, 1), 1.2), width: w, kind: w < 12 ? 'stream' : 'mountain'}); }
     scheduleSave();
