@@ -27,7 +27,17 @@ cv.addEventListener('pointerdown', (e) => {
   if (inSketch()) { if (e.button === 0) skDown(e, mx, my); return; }
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
   if (tool === 'peak') { if (e.button === 0 && mx >= 0 && my >= 0 && mx < N && my < N) { placePeak(mx, my); peakHoverPlan = null; } return; }
-  if (BRUSH_TOOLS.includes(tool)) { pushUndo(); const sign = (e.button === 2 || e.altKey || e.ctrlKey) ? -1 : 1; stroke = {last: [mx, my], cur: [mx, my], sign, bb: [Infinity, Infinity, -Infinity, -Infinity], tool};
+  if (BRUSH_TOOLS.includes(tool)) {
+    pushUndo();
+    const sign = e.button === 2 || e.altKey || e.ctrlKey ? -1 : 1;
+    stroke = {
+      last: [mx, my],
+      cur: [mx, my],
+      sign,
+      bb: [Infinity, Infinity, -Infinity, -Infinity],
+      tool,
+      undoEntry: undoStack.at(-1),
+    };
     dab(mx, my, sign);
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
     if (tool !== 'biome') stroke.timer = setInterval(() => { if (!stroke || stroke.tool !== tool) return; dab(stroke.cur[0], stroke.cur[1], stroke.sign, tool === 'erode' ? 0.5 : 0.35); }, 60);
@@ -110,24 +120,43 @@ cv.addEventListener('pointermove', (e) => {
   if (draft && draft.dragging && (e.buttons & 1)) { const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 9) draft.pts.push([mx, my]); return; }
   if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
 });
-function endPointer(){
+function endStroke() {
+  const {timer, bb, undoEntry} = stroke;
+  stroke = null;
+  if (timer) clearInterval(timer);
+  // Ctrl+Z works while the button is held; then the last undo entry belongs to an earlier edit, and a touch-up would
+  // take that edit for the stroke
+  const isLastEdit = undoStack.at(-1) === undoEntry;
+  const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
+  if (isLastEdit && hasTouchUp && bb[2] >= bb[0]) touchUpStroke(bb);
+  scheduleSave();
+}
+function endPointer() {
   if (skStroke || skDrag) skUp();
-  if (panning) { panning = null; cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair'; }
-  if (stroke) { const s0 = stroke; stroke = null; if (s0.timer) clearInterval(s0.timer);
-    if (ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool) && s0.bb[2] >= s0.bb[0]) {
-      // a new hill or range: its rivers cut valleys and spurs into it, then rain does the fine work
-      const grown = (tool === 'raise' || tool === 'terrain') && brush.natural !== false && undoStack.length ? growReliefLocal(...s0.bb, undoStack[undoStack.length - 1].elev) : null;
-      if (grown) naturalize(...grown, ero.autoStr * 0.5); else naturalize(...s0.bb);
-    }
-    scheduleSave(); }
+  if (panning) {
+    panning = null;
+    cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
+  }
+  if (stroke) endStroke();
   if (draft) draft.dragging = false;
-  if (poiDrag) { if (poiDrag.moved) scheduleSave(); poiDrag = null; }
+  if (poiDrag) {
+    if (poiDrag.moved) scheduleSave();
+    poiDrag = null;
+  }
   if (regionDrag) {
-    const d = regionDrag; regionDrag = null; needsDraw = true;
+    const d = regionDrag;
+    regionDrag = null;
+    needsDraw = true;
     const moved = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * cam.zoom > 6;
-    if (!moved) { if (d.hit >= 0) activate(docs.regions[d.hit]); return; }
+    if (!moved) {
+      if (d.hit >= 0) activate(docs.regions[d.hit]);
+      return;
+    }
     const q = squareRect(d.a, d.b);
-    if (q.size * mppNow() < 100) { toast('Слишком маленький участок — нужно хотя бы 100 м'); return; }
+    if (q.size * mppNow() < 100) {
+      toast('Слишком маленький участок — нужно хотя бы 100 м');
+      return;
+    }
     openRegionDialog(q);
   }
 }

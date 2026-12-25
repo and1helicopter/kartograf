@@ -20,6 +20,7 @@ const QUICK = [
   'rivers',
   'peak',
   'brush-high',
+  'local-edits',
   'style',
   'ui',
   'save',
@@ -82,7 +83,7 @@ const AREAS = {
   },
   surface: {
     folder: 'src/js/surface',
-    cases: ['tools', 'brush-high', 'peak', 'manual', 'view3d-edit'],
+    cases: ['tools', 'brush-high', 'local-edits', 'peak', 'manual', 'view3d-edit'],
   },
   water: {
     folder: 'src/js/water',

@@ -31,11 +31,9 @@ function peakPlan(cx, cy){
   }
   return {form, H, base, Hr: H - base, R, gam, steep, mpp, faces: clamp(b0.peakFaces | 0, 3, 6), rot: b0.peakRot * Math.PI / 180, twin: b0.peakTwin, rough: clamp(b0.peakRough, 0, 1)};
 }
-function placePeak(cx, cy){
-  const P = peakPlan(cx, cy), g = peakNoise();
-  if (P.Hr < 150) { toast(`Вершина ${P.H} м почти не выше рельефа вокруг (≈ ${Math.round(P.base)} м): поднимите высоту`); return null; }
-  pushUndo();
-  const rnd = seeded(Math.round(cx * 131 + cy * 71) + meta.seed), mpp = P.mpp;
+// The form of a peak on its own: (metres east, metres south of the centre) → height above the base.
+function peakShape(P, rnd) {
+  const g = peakNoise();
   // the faces of a horn or a pyramid: directions a little uneven, and slopes too (no two faces of a real horn match)
   const sR = P.form === 'twin' ? Math.max(P.R * 0.3, P.R - P.twin / 2) : P.R;
   const mkFaces = () => { const F = []; for (let k = 0; k < P.faces; k++) { const a = P.rot + k * 2 * Math.PI / P.faces + (rnd() - 0.5) * 0.4; F.push({nx: Math.sin(a), ny: -Math.cos(a), s: (P.Hr / sR) * (0.86 + 0.28 * rnd()), sh: rnd() < 0.5}); } return F; };
@@ -78,78 +76,185 @@ function placePeak(cx, cy){
     const F1 = mkFaces(), F2 = mkFaces(), ax = Math.sin(P.rot + Math.PI / 2), ay = -Math.cos(P.rot + Math.PI / 2), d = P.twin / 2;
     shape = (px, py) => Math.max(horn(F1, px - ax * d, py - ay * d, P.Hr), horn(F2, px + ax * d, py + ay * d, P.Hr - 25));
   } else { const F = mkFaces(); shape = (px, py) => horn(F, px, py, P.Hr); }
-  // raise the ground to the peak with a soft maximum, so the foot blends into whatever is there
-  const Rp = P.R / mpp + 2, x0 = Math.max(0, Math.floor(cx - Rp)), x1 = Math.min(N - 1, Math.ceil(cx + Rp)), y0 = Math.max(0, Math.floor(cy - Rp)), y1 = Math.min(N - 1, Math.ceil(cy + Rp));
-  const kS = Math.max(15, P.Hr * 0.012); let top = -1e9;
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const px = (x + 0.5 - cx) * mpp, py = (y + 0.5 - cy) * mpp, z = shape(px, py); if (z <= 0) continue;
-    // near the foot the peak only adds its own rise, so the valleys around it keep their floors
-    const i = y * N + x, a = elev[i], t = P.base + z, d = a - t, m = clamp(z / (0.3 * P.Hr), 0, 1), m3 = m * m * (3 - 2 * m);
-    const up = (a + t + Math.sqrt(d * d + kS * kS)) / 2 - kS / 2 * Math.exp(-Math.abs(d) / kS);
-    elev[i] = Math.max(a, lerp(a + z * 0.35, up, m3));
-    if (elev[i] > top) top = elev[i];
+  return shape;
+}
+// Raises the ground to the peak with a soft maximum, so the foot blends into whatever is there. Ground that is already
+// as high as the peak stays untouched. Returns the highest point under the peak.
+function raisePeak({cx, cy, box: [x0, y0, x1, y1]}, P, shape) {
+  const {mpp, Hr, R, base} = P;
+  const FOOT = 0.2; // share of the radius where the peak fades to zero, so that it ends at the drawn circle
+  const blend = Math.max(15, Hr * 0.012);
+  let top = -1e9;
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const px = (x + 0.5 - cx) * mpp;
+      const py = (y + 0.5 - cy) * mpp;
+      const z = shape(px, py) * smooth((R - Math.hypot(px, py)) / (FOOT * R));
+      if (z <= 0) continue;
+      const i = y * N + x;
+      const ground = elev[i];
+      const target = base + z;
+      if (target > ground) {
+        // near the foot the peak only adds its own rise, so the valleys around it keep their floors; the rise starts
+        // from zero where the old ground reaches the surface of the peak
+        const gap = target - ground;
+        const rise = z * 0.35 * smooth(gap / (0.5 * z + blend));
+        const softMax =
+          (ground + target + Math.hypot(gap, blend)) / 2 - (blend / 2) * Math.exp(-gap / blend);
+        elev[i] = Math.max(ground, lerp(ground + rise, softMax, smooth(z / (0.3 * Hr))));
+      }
+      top = Math.max(top, elev[i]);
+    }
+  return top;
+}
+// Snow and ice above the snow line, rock where it is too steep for snow to stay; only on ground the peak has raised.
+function icePeak([x0, y0, x1, y1], mpp, before) {
+  const glacier = BIOMES.findIndex((b) => b.id === 'glacier');
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const ground = new Float32Array(w * h);
+  for (let y = 0; y < h; y++) {
+    const row = (y0 + y) * N + x0;
+    ground.set(elev.subarray(row, row + w), y * w);
   }
+  // ice lies where the ground is gentle at the scale of a glacier, not on every flat pixel of a face
+  const wide = boxBlurWH(ground, w, h, Math.max(1, Math.round(250 / mpp)));
+  const isIce = new Uint8Array(w * h);
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const j = y * w + x;
+      if (ground[j] < brush.peakSnow) continue;
+      const slopeX = (wide[j + 1] - wide[j - 1]) / (2 * mpp);
+      const slopeY = (wide[j + w] - wide[j - w]) / (2 * mpp);
+      if (Math.hypot(slopeX, slopeY) < 0.75) isIce[j] = 1;
+    }
+  for (let y = 1; y < h - 1; y++)
+    for (let x = 1; x < w - 1; x++) {
+      const i = (y0 + y) * N + x0 + x;
+      if (elev[i] === before[i]) continue;
+      let near = 0;
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) near += isIce[(y + dy) * w + x + dx];
+      if (near >= 5) biome[i] = glacier;
+    }
+}
+function placePeak(cx, cy) {
+  const P = peakPlan(cx, cy);
+  if (P.Hr < 150) {
+    toast(
+      `Вершина ${P.H} м почти не выше рельефа вокруг (≈ ${Math.round(P.base)} м): поднимите высоту`,
+    );
+    return null;
+  }
+  pushUndo();
+  const {mpp} = P;
+  const reach = P.R / mpp + 2;
+  const box = [
+    Math.max(0, Math.floor(cx - reach)),
+    Math.max(0, Math.floor(cy - reach)),
+    Math.min(N - 1, Math.ceil(cx + reach)),
+    Math.min(N - 1, Math.ceil(cy + reach)),
+  ];
+  const [x0, y0, x1, y1] = box;
+  const shape = peakShape(P, seeded(Math.round(cx * 131 + cy * 71) + meta.seed));
+  const top = raisePeak({cx, cy, box}, P, shape);
   // rain on the new slopes (no talus pass: the faces should stay steep)
-  const w = x1 - x0 + 1, h = y1 - y0 + 1;
-  erodeCore(elev, N, mpp, Math.round(w * h * 0.12), {x0, y0, w, h}, seeded(Math.round(cx * 7 + cy * 13)), {depth: 0.25, life: 30});
-  // snow and ice above the snow line, rock where it is too steep for snow to stay
-  if (brush.peakGlacier) {
-    // ice lies where the ground is gentle at the scale of a glacier, not on every flat pixel of a face
-    const gi = BIOMES.findIndex(b => b.id === 'glacier'), snow = brush.peakSnow, W = x1 - x0 + 1, Hh = y1 - y0 + 1, sub = new Float32Array(W * Hh);
-    for (let y = 0; y < Hh; y++) sub.set(elev.subarray((y0 + y) * N + x0, (y0 + y) * N + x0 + W), y * W);
-    const bl = boxBlurWH(sub, W, Hh, Math.max(1, Math.round(250 / mpp))), ice = new Uint8Array(W * Hh);
-    for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) { const j = y * W + x; if (sub[j] < snow) continue;
-      const s = Math.hypot((bl[j + 1] - bl[j - 1]) / (2 * mpp), (bl[j + W] - bl[j - W]) / (2 * mpp)); if (s < 0.75) ice[j] = 1; }
-    for (let y = 1; y < Hh - 1; y++) for (let x = 1; x < W - 1; x++) { const j = y * W + x; let c = 0; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) c += ice[j + dy * W + dx];
-      if (c >= 5) biome[(y0 + y) * N + x0 + x] = gi; }
-  }
-  markDirty(x0, y0, x1 + 1, y1 + 1); scheduleSave();
-  toast(`Вершина ${Math.round(top)} м: подножие ${fmtLen(P.R * 2)} на высоте ≈ ${Math.round(P.base)} м. Отменить — Ctrl+Z`);
-  return {top, base: P.base, R: P.R, box: [x0, y0, x1, y1]};
+  const area = {x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1};
+  const rnd = seeded(Math.round(cx * 7 + cy * 13));
+  keepInLastEdit(box, () =>
+    erodeCore(elev, N, mpp, Math.round(area.w * area.h * 0.12), area, rnd, {depth: 0.25, life: 30}),
+  );
+  if (brush.peakGlacier) icePeak(box, mpp, undoStack.at(-1).elev);
+  markDirty(x0, y0, x1 + 1, y1 + 1);
+  scheduleSave();
+  toast(
+    `Вершина ${Math.round(top)} м: подножие ${fmtLen(P.R * 2)} на высоте ≈ ${Math.round(P.base)} м. Отменить — Ctrl+Z`,
+  );
+  return {top, base: P.base, R: P.R, box};
 }
 let peakHoverPlan = null;
 function peakHover(){ const k = Math.round(hover[0]) + ',' + Math.round(hover[1]) + ',' + brush.peakH + brush.peakForm + brush.peakSteep + brush.peakWidth + brush.peakTwin;
   if (!peakHoverPlan || peakHoverPlan.k !== k) peakHoverPlan = Object.assign(peakPlan(hover[0], hover[1]), {k}); return peakHoverPlan; }
-/* After a hill or range is raised by hand: the same river-grown relief as the sketch model, solved on the edited patch
-   (its border stays as it was and serves as the outlet), blended in only where the stroke changed the ground. */
-function growReliefLocal(bx0, by0, bx1, by1, before){
+// Height of a square grid between its samples.
+function sampleSquare(grid, side, x, y) {
+  x = clamp(x, 0, side - 1.001);
+  y = clamp(y, 0, side - 1.001);
+  const xi = x | 0;
+  const yi = y | 0;
+  const i = yi * side + xi;
+  const north = lerp(grid[i], grid[i + 1], x - xi);
+  const south = lerp(grid[i + side], grid[i + side + 1], x - xi);
+  return lerp(north, south, y - yi);
+}
+/* After a hill or range is raised by hand: the same river-grown relief as the sketch model, solved on a square around the
+   stroke (its border stays as it was and serves as the outlet), blended in only where the stroke changed the ground.
+   No foothills are added: a high range from a narrow brush stands steep. Returns whether the relief was solved. */
+function growReliefLocal(bx0, by0, bx1, by1, before) {
   const mpp = mppNow();
-  // a high range cannot stand on a narrow base: around what the stroke raised, foothills spread out at ~23°, so the
-  // massif is wide enough for its summits (Elbrus, Ushba and the Matterhorn all stand on such ground)
-  let rise = 0, top = -1e9; const gnd = [];
-  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const i = y * N + x, d = elev[i] - before[i]; if (d > rise) rise = d; if (elev[i] > top) top = elev[i]; if (((x + y) & 7) === 0) gnd.push(before[i]); }
-  gnd.sort((p, q) => p - q); const ground = Math.max(0, gnd.length ? gnd[gnd.length >> 1] : 0), SL = 0.42;
-  const skirt = top > 1500 && rise > 300 ? Math.min(N / 2, (top - ground) / (SL * mpp)) * 0.85 : 0;
-  const S0 = Math.max(bx1 - bx0 + 1, by1 - by0 + 1) + 2 * skirt, pad = Math.max(6, Math.round(S0 * 0.2)), S = Math.min(N, Math.round(S0 + 2 * pad));
-  if (S < 24) return null;
-  const X0 = clamp(Math.round((bx0 + bx1) / 2 - S / 2), 0, N - S), Y0 = clamp(Math.round((by0 + by1) / 2 - S / 2), 0, N - S);
-  let dmax = 0; for (let y = Y0; y < Y0 + S; y++) for (let x = X0; x < X0 + S; x++) { const i = y * N + x; dmax = Math.max(dmax, Math.abs(elev[i] - before[i])); }
-  if (dmax < 30) return null;
-  const P = S > 200 ? 256 : 128, k = S / P, Ht = new Float32Array(P * P);
-  const bil = (A, w, x, y) => { x = clamp(x, 0, w - 1.001); y = clamp(y, 0, w - 1.001); const xi = x | 0, yi = y | 0, fx = x - xi, fy = y - yi, i = yi * w + xi; return (A[i] * (1 - fx) + A[i + 1] * fx) * (1 - fy) + (A[i + w] * (1 - fx) + A[i + w + 1] * fx) * fy; };
-  const patch = new Float32Array(S * S); for (let y = 0; y < S; y++) patch.set(elev.subarray((Y0 + y) * N + X0, (Y0 + y) * N + X0 + S), y * S);
-  // the supporting cone: the raised ground spread outward (chamfer passes), only over land
-  const Tin = patch.slice();
-  if (skirt > 0) {
-    const C = new Float32Array(S * S).fill(-1e9), d1 = SL * mpp, d2 = d1 * Math.SQRT2;
-    for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (Y0 + y) * N + X0 + x; if (elev[i] - before[i] > 30) C[y * S + x] = elev[i]; }
-    for (let pass = 0; pass < 2; pass++) {
-      for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const j = y * S + x; let v = C[j];
-        if (x > 0) v = Math.max(v, C[j - 1] - d1); if (y > 0) { v = Math.max(v, C[j - S] - d1); if (x > 0) v = Math.max(v, C[j - S - 1] - d2); if (x < S - 1) v = Math.max(v, C[j - S + 1] - d2); } C[j] = v; }
-      for (let y = S - 1; y >= 0; y--) for (let x = S - 1; x >= 0; x--) { const j = y * S + x; let v = C[j];
-        if (x < S - 1) v = Math.max(v, C[j + 1] - d1); if (y < S - 1) { v = Math.max(v, C[j + S] - d1); if (x < S - 1) v = Math.max(v, C[j + S + 1] - d2); if (x > 0) v = Math.max(v, C[j + S - 1] - d2); } C[j] = v; }
+  let rise = 0;
+  let largestChange = 0;
+  for (let y = by0; y <= by1; y++)
+    for (let x = bx0; x <= bx1; x++) {
+      const change = elev[y * N + x] - before[y * N + x];
+      rise = Math.max(rise, change);
+      largestChange = Math.max(largestChange, Math.abs(change));
     }
-    for (let j = 0; j < S * S; j++) if (patch[j] > 0 && C[j] > Tin[j]) Tin[j] = C[j];
+  const w = bx1 - bx0 + 1;
+  const h = by1 - by0 + 1;
+  const longSide = Math.max(w, h);
+  const pad = Math.max(6, Math.round(longSide * 0.2));
+  const S = Math.min(N, longSide + 2 * pad);
+  if (S < 24 || largestChange < 30) return false;
+  const X0 = clamp(Math.round((bx0 + bx1) / 2 - S / 2), 0, N - S);
+  const Y0 = clamp(Math.round((by0 + by1) / 2 - S / 2), 0, N - S);
+  const patch = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) {
+    const row = (Y0 + y) * N + X0;
+    patch.set(elev.subarray(row, row + S), y * S);
   }
-  for (let y = 0; y < P; y++) for (let x = 0; x < P; x++) Ht[y * P + x] = bil(Tin, S, (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5);
-  const it = evolveRelief(Ht, P, S * mpp / P, {seed: meta.seed, noCone: true, fixedEdge: true, tgtK: 1.05, kW: 18, res: P, rb: 32}); let r; while (!(r = it.next()).done); const Hn = r.value;
-  const wgt = new Float32Array(S * S);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (Y0 + y) * N + X0 + x, e = Math.min(x, y, S - 1 - x, S - 1 - y), j = y * S + x;
-    wgt[j] = smooth(Math.max(Math.abs(elev[i] - before[i]), Tin[j] - patch[j]) / 60) * smooth(e / pad); }
-  const ws = boxBlurWH(wgt, S, S, 2);
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const i = (Y0 + y) * N + X0 + x, j = y * S + x, w = ws[j]; if (w <= 0.001 || elev[i] <= 0) continue;
-    const hn = Math.min(bil(Hn, P, (x + 0.5) / k - 0.5, (y + 0.5) / k - 0.5), Tin[j] + 40); elev[i] += (hn - elev[i]) * w; }
-  markDirty(X0, Y0, X0 + S, Y0 + S); return [X0, Y0, X0 + S - 1, Y0 + S - 1];
+
+  const P = S > 200 ? 256 : 128;
+  const k = S / P;
+  const target = new Float32Array(P * P);
+  for (let y = 0; y < P; y++)
+    for (let x = 0; x < P; x++)
+      target[y * P + x] = sampleSquare(patch, S, (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5);
+  // The solver limits slopes and would flatten a high range on a narrow base. So the rivers are solved as if the ground
+  // were wide enough for the range to rise at about 23 degrees, and the heights survive.
+  const SUPPORTED_SLOPE = 0.42;
+  const halfWidth = Math.min(w, h) / 2;
+  const stretch = Math.max(1, rise / (SUPPORTED_SLOPE * mpp * halfWidth));
+  const solver = evolveRelief(target, P, k * mpp * stretch, {
+    seed: meta.seed,
+    noCone: true,
+    fixedEdge: true,
+    tgtK: 1.05,
+    kW: 18,
+    res: P,
+    rb: 32,
+  });
+  let step = solver.next();
+  while (!step.done) step = solver.next();
+  const relief = step.value;
+
+  const weight = new Float32Array(S * S);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const i = (Y0 + y) * N + X0 + x;
+      const toBorder = Math.min(x, y, S - 1 - x, S - 1 - y);
+      weight[y * S + x] = smooth(Math.abs(elev[i] - before[i]) / 60) * smooth(toBorder / pad);
+    }
+  const softWeight = boxBlurWH(weight, S, S, 2);
+  for (let y = 0; y < S; y++)
+    for (let x = 0; x < S; x++) {
+      const i = (Y0 + y) * N + X0 + x;
+      const j = y * S + x;
+      if (softWeight[j] <= 0.001 || elev[i] <= 0) continue;
+      const solved = sampleSquare(relief, P, (x + 0.5) / k - 0.5, (y + 0.5) / k - 0.5);
+      elev[i] = lerp(elev[i], Math.min(solved, patch[j] + 40), softWeight[j]);
+    }
+  markDirty(X0, Y0, X0 + S, Y0 + S);
+  return true;
 }
 // «Доводка»: rain over the patch that was just edited — gullies, scree at the foot of new slopes, softer seams
 function naturalize(x0, y0, x1, y1, strength = ero.autoStr){
