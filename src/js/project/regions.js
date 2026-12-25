@@ -1,5 +1,5 @@
 /* ================= Regions ================= */
-// eslint-disable-next-line prefer-const -- assigned in 23-pointer.js, which shares this scope
+// eslint-disable-next-line prefer-const -- assigned in pointer.js, which shares this scope
 let regionDrag = null,
   pendingRect = null;
 function squareRect(a, b) {

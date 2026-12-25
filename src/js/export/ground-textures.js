@@ -1441,7 +1441,7 @@ const DP = {
 const DP_FIRST = 2;
 const DP_FINISHED = 3;
 const SHADE_SLICE = 25; // ms of colouring before the page may answer input
-// eslint-disable-next-line prefer-const -- assigned in 09-rendering.js, which shares this scope
+// eslint-disable-next-line prefer-const -- assigned in rendering.js, which shares this scope
 let editVer = 0;
 function dpWanted() {
   if (CT.detail === false || inSketch() || !['map', 'relief', 'height'].includes(view) || genBusy)
