@@ -22,7 +22,14 @@ cv.addEventListener('pointerdown', (e) => {
     else { if (!pinch) abortTouchAction(); const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; return; }
     if (pinch) return;
   }
-  if (e.button === 1 || spaceDown || tool === 'hand') { panning = {sx, sy, cx: cam.x, cy: cam.y}; cv.style.cursor = 'grabbing'; return; }
+  const isPanOnly = e.button === 1 || spaceDown || tool === 'hand';
+  if (isPanOnly || tool === 'select') {
+    // «Выбор» decides on release: a press that has not moved selects, a drag moves the map
+    const pick = !isPanOnly && e.button === 0 ? [mx, my] : null;
+    panning = {sx, sy, cx: cam.x, cy: cam.y, pick};
+    if (!pick) cv.style.cursor = 'grabbing';
+    return;
+  }
   if (eroding) { toast(genBusy ? 'Подождите, карта строится' : 'Подождите, идёт эрозия'); return; }
   if (inSketch()) { if (e.button === 0) skDown(e, mx, my); return; }
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
@@ -113,7 +120,16 @@ cv.addEventListener('pointermove', (e) => {
     if (pinch) return; // one finger is still down after a pinch: it does not draw
   }
   hover = [mx, my]; needsDraw = true; updateReadout(mx, my);
-  if (panning) { cam.x = panning.cx + sx - panning.sx; cam.y = panning.cy + sy - panning.sy; camMoved = true; return; }
+  if (panning) {
+    if (panning.pick && Math.hypot(sx - panning.sx, sy - panning.sy) <= CLICK_SLOP) return;
+    panning.pick = null;
+    cv.style.cursor = 'grabbing';
+    cam.x = panning.cx + sx - panning.sx;
+    cam.y = panning.cy + sy - panning.sy;
+    camMoved = true;
+    return;
+  }
+  if (tool === 'select') cv.style.cursor = toolCursor(hover);
   if (inSketch()) { skMove(e, mx, my); return; }
   if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
   if (regionDrag) { regionDrag.b = [clamp(mx, 0, N), clamp(my, 0, N)]; return; }
@@ -121,21 +137,26 @@ cv.addEventListener('pointermove', (e) => {
   if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
 });
 function endStroke() {
-  const {timer, bb, undoEntry} = stroke;
+  const done = stroke;
+  const {timer, bb, undoEntry} = done;
   stroke = null;
   if (timer) clearInterval(timer);
   // Ctrl+Z works while the button is held; then the last undo entry belongs to an earlier edit, and a touch-up would
   // take that edit for the stroke
   const isLastEdit = undoStack.at(-1) === undoEntry;
   const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
-  if (isLastEdit && hasTouchUp && bb[2] >= bb[0]) touchUpStroke(bb);
+  const isOnMap = bb[2] >= bb[0];
+  if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
+  if (isLastEdit && isOnMap) showStrokeNote(done);
   scheduleSave();
 }
 function endPointer() {
   if (skStroke || skDrag) skUp();
   if (panning) {
+    const {pick} = panning;
     panning = null;
-    cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
+    if (pick) selectAt(...pick);
+    cv.style.cursor = toolCursor(hover);
   }
   if (stroke) endStroke();
   if (draft) draft.dragging = false;
@@ -161,7 +182,10 @@ function endPointer() {
   }
 }
 cv.addEventListener('pointerup', endPointer);
-cv.addEventListener('pointercancel', endPointer);
+cv.addEventListener('pointercancel', () => {
+  if (panning) panning.pick = null; // a press the system took away is not a click
+  endPointer();
+});
 cv.addEventListener('pointerup', liftTouch);
 cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
@@ -179,10 +203,14 @@ function zoomAt(sx, sy, f) {
 }
 function centerZoom(f){ const r = cv.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, f); }
 let lastReadout = [-1, -1]; // what the footer shows, to write it again when the way of counting changes
+let readoutVersion = -1; // `editVer` of the ground it was read from
+/** The ground has changed under a pointer that stands still: after a stroke, its touch-up or an undo. */
+const isReadoutStale = () => readoutVersion !== editVer;
 const refreshReadout = () => updateReadout(...lastReadout);
 /** @param {{height: number, slope: number}} [shown] ground of the 3D view, finer than the map */
 function updateReadout(mx, my, shown){
   lastReadout = [mx, my, shown];
+  readoutVersion = editVer;
   const x = Math.floor(mx), y = Math.floor(my);
   if (x < 0 || y < 0 || x >= N || y >= N) { ['roXY','roH','roS','roB','roC','roR'].forEach(id => $(id).textContent = '—'); return; }
   const i = y * N + x; const mpp = mppNow();

@@ -485,7 +485,7 @@ function applyPlot(pl){
   }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
-function hitPoi(mx, my){ const tol = 10 / cam.zoom; for (let k = pois.length - 1; k >= 0; k--) { const p = pois[k]; if (!poiInTab(p) || (!showStruct && isStructPoi(p))) continue; if (Math.hypot(p.x - mx, p.y - my) <= tol) return k; } return -1; }
+function hitPoi(mx, my, isAnyTab = false){ const tol = 10 / cam.zoom; for (let k = pois.length - 1; k >= 0; k--) { const p = pois[k]; if ((!isAnyTab && !poiInTab(p)) || (!showStruct && isStructPoi(p))) continue; if (Math.hypot(p.x - mx, p.y - my) <= tol) return k; } return -1; }
 function hitTown(mx, my){ for (let k = towns.length - 1; k >= 0; k--) for (const b of towns[k].buildings) if (pointInPoly(mx, my, b.pts)) return k; return -1; }
 function hitLine(list, mx, my){ const tol = 7 / cam.zoom; for (let k = list.length - 1; k >= 0; k--) { const p = list[k].pts; for (let j = 0; j < p.length - 1; j++) if (distToSeg(mx, my, p[j][0], p[j][1], p[j+1][0], p[j+1][1]) <= tol) return k; } return -1; }
 function hitPlot(mx, my){ for (let k = plots.length - 1; k >= 0; k--) if (pointInPoly(mx, my, plots[k].pts)) return k; return -1; }

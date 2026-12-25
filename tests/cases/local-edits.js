@@ -409,6 +409,8 @@ async function checkUndoInStroke(page, {view, toScreen}, report, errors) {
       [history === 'empty', HORN],
     );
     await page.waitForFunction(() => document.querySelector('#load3d').hidden);
+    // a newly opened map never starts armed: editing in 3D has to be switched on again
+    if (view === '3D') await page.check('#v3Edit');
     await page.waitForTimeout(500);
     await selectBrush(page, stroke);
     const steps = await page.evaluate(() => window.__kartograf.undoN());

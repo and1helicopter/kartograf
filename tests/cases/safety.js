@@ -28,7 +28,7 @@ const { chromium } = require('playwright');
   const h0 = await K(() => window.__kartograf.elevAt(256, 256)); const [sx, sy] = await scr(256, 256);
   await page.mouse.move(sx, sy); await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(2600);
   const h1 = await K(() => window.__kartograf.elevAt(256, 256));
-  s = await info(); check('markSaved', s.mark === 'Сохранено' && s.state === 'saved' && s.dirty === true, s);
+  s = await info(); check('markSaved', s.mark === 'Сохранено в браузере' && s.state === 'saved' && s.dirty === true, s);
   await ruKey('я', 'KeyZ', {ctrlKey: true}); await page.waitForTimeout(300);
   const h2 = await K(() => window.__kartograf.elevAt(256, 256));
   check('ruUndo', Math.abs(h1 - h0) > 1 && Math.abs(h2 - h0) < 0.01, [h0, h1, h2]);
@@ -91,7 +91,7 @@ const { chromium } = require('playwright');
 
   // the autosave survives a reload, mark included
   await page.waitForTimeout(1800); await page.reload(); await page.waitForTimeout(1800);
-  s = await info(); check('reload', s.name === 'Первая' && s.mark === 'Сохранено' && s.dirty === true, s);
+  s = await info(); check('reload', s.name === 'Первая' && s.mark === 'Сохранено в браузере' && s.dirty === true, s);
 
   // opening a file: a wrong one changes nothing, a good one asks first
   await page.setInputFiles('#openFile', {name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"something-else"}')}); await page.waitForTimeout(400);
@@ -104,11 +104,11 @@ const { chromium } = require('playwright');
   // the browser refuses to store the map: the mark and a message say so
   await K(() => { IDBObjectStore.prototype.put = function(){ throw new DOMException('no space', 'QuotaExceededError'); }; });
   await page.fill('#mapName', 'Третья'); await page.waitForTimeout(1800);
-  s = await info(); check('saveFailed', s.state === 'failed' && s.mark === 'Не сохранено' && /Не удалось сохранить карту/.test(s.toast), s);
+  s = await info(); check('saveFailed', s.state === 'failed' && s.mark === 'Не сохранено в браузере' && /Не удалось сохранить карту/.test(s.toast), s);
   await K(() => { document.getElementById('toast').textContent = ''; }); await page.fill('#mapName', 'Третья!'); await page.waitForTimeout(1800);
-  s = await info(); check('saveFailedOnce', s.state === 'failed' && s.mark === 'Не сохранено' && s.toast === '', s);
+  s = await info(); check('saveFailedOnce', s.state === 'failed' && s.mark === 'Не сохранено в браузере' && s.toast === '', s);
   await K(() => window.__kartograf.setLang('en')); await page.waitForTimeout(300);
-  s = await info(); check('markEn', s.mark === 'Not saved', s.mark);
+  s = await info(); check('markEn', s.mark === 'Not saved in the browser', s.mark);
   await page.locator('.strip').screenshot({path: `${dir}/safety_strip_failed_en.png`});
 
   console.log(JSON.stringify(Object.assign(out, {errors}), null, 1));

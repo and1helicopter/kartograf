@@ -27,6 +27,15 @@ async function erodeAll(progressEl){
 }
 
 let shapeGN = null, shapeGNseed = -1;
+/** Widens the box of changed cells of the current stroke. */
+function growStrokeBox(x0, y0, x1, y1) {
+  if (!stroke?.bb) return;
+  const b = stroke.bb;
+  b[0] = Math.min(b[0], x0);
+  b[1] = Math.min(b[1], y0);
+  b[2] = Math.max(b[2], x1);
+  b[3] = Math.max(b[3], y1);
+}
 // One dab of the erosion brush: rain and scree inside its circle.
 function erodeDab(cx, cy) {
   const r = brush.size / 2;
@@ -38,6 +47,8 @@ function erodeDab(cx, cy) {
     erodeDroplets(Math.round(r * r * 0.9 * ero.strength), {cx, cy, r});
     if (ero.talus) thermalPass(1, box[0] - 2, box[1] - 2, box[2] + 2, box[3] + 2);
   });
+  const isOnMap = box[2] >= 0 && box[3] >= 0 && box[0] < N && box[1] < N;
+  if (isOnMap) growStrokeBox(...box.map((v) => clamp(v, 0, N - 1)));
 }
 function dab(cx, cy, sign, k = 1){
   if (tool === 'erode') {
@@ -82,6 +93,6 @@ function dab(cx, cy, sign, k = 1){
       case 'biome': if (t > 0.08) biome[i] = brush.biome; break;
     }
   }
-  if (stroke && stroke.bb) { const b = stroke.bb; b[0] = Math.min(b[0], x0); b[1] = Math.min(b[1], y0); b[2] = Math.max(b[2], x1); b[3] = Math.max(b[3], y1); }
+  growStrokeBox(x0, y0, x1, y1);
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }

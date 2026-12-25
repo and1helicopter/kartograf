@@ -29,7 +29,7 @@ const { chromium } = require('playwright');
 
   // the rail: groups, names, and it fits without scrolling
   const rail = await K(() => { const r = document.getElementById('rail'); return {caps: [...r.querySelectorAll('.railcap')].map(e => e.textContent), names: [...r.querySelectorAll('.tool .n')].map(e => e.textContent), fits: r.scrollHeight <= r.clientHeight + 1, tips: [...r.querySelectorAll('.tool')].every(b => b.title.length > 15)}; });
-  check('rail', rail.caps.join('|') === 'Рельеф' && rail.names.length === 12 && rail.names[0] === 'Местность' && rail.fits && rail.tips, rail);
+  check('rail', rail.caps.join('|') === 'Рельеф' && rail.names.join('|') === 'Местность|Высота|Сгладить|Выровнять|Вершина|Хребет|Ещё' && rail.fits && rail.tips, rail);
 
   // a tool panel: one line on what the tool does, fine settings folded, and the fold remembers its state
   await page.keyboard.press('k'); await page.waitForTimeout(150);

@@ -31,7 +31,7 @@ const brush = {lakeDepth: 6, lakeBank: 30, lakeFlood: false, vegPerHa: 120, vegS
   flatH:200, flatMode:'both', flatHard:0.5,
   canyonDepth:150, canyonTop:500, canyonFloor:60, canyonSteps:2, canyonJag:0.35, canyonRiver:true,
   plotType:0, flatten:true, plotMargin:12, plotWall:false};
-let tool = 'terrain';
+let tool = 'select';
 let view = 'map';
 
 function buildFields(){

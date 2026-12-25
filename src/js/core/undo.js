@@ -86,6 +86,7 @@ function redo() {
 }
 function updUndo() {
   const sk = inSketch();
+  if (noteEntry && undoStack.at(-1) !== noteEntry) hideStrokeNote();
   $('undoBtn').disabled = sk ? !skUndoStack.length : !undoStack.length;
   $('redoBtn').disabled = sk ? !skRedoStack.length : !redoStack.length;
 }

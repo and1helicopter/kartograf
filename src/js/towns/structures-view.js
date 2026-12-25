@@ -57,7 +57,7 @@ function addProposals(filter){
     else pois.push(it);
   }
   const set = new Set(take); proposals = proposals.filter(pr => !set.has(pr));
-  if (!showStruct) { showStruct = true; $('showStruct').checked = true; try { localStorage.setItem('kartograf-struct', '1'); } catch {} }
+  if (!showStruct) setShowStruct(true);
   propHover = null; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave();
   if (view === '3d' && T3) build3D(true);
   return take.length;
@@ -90,7 +90,19 @@ function drawProposals(){
   ctx.restore();
 }
 $('showStruct').checked = showStruct;
-$('showStruct').onchange = (e) => { showStruct = e.target.checked; try { localStorage.setItem('kartograf-struct', showStruct ? '1' : '0'); } catch {} if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1; needsDraw = true; renderToolBody(); if (view === '3d' && T3) build3D(true); };
+function setShowStruct(isShown) {
+  showStruct = isShown;
+  $('showStruct').checked = isShown;
+  $('hiddenNote').hidden = isShown;
+  try {
+    localStorage.setItem('kartograf-struct', isShown ? '1' : '0');
+  } catch {
+    // storage is optional: the choice then lasts until the page closes
+  }
+}
+$('hiddenNote').hidden = showStruct;
+$('hiddenNote').onclick = () => $('showStruct').click();
+$('showStruct').onchange = (e) => { setShowStruct(e.target.checked); if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1; needsDraw = true; renderToolBody(); if (view === '3d' && T3) build3D(true); };
 $('showProps').onchange = (e) => { showProps = e.target.checked; needsDraw = true; renderToolBody(); };
 $('propAll').onclick = () => { const k = addProposals(() => true); toast(`На карте: ${k} ${plural(k, 'структура', 'структуры', 'структур')}`); };
 $('propDrop').onclick = () => { if (!proposals.length) return; pushUndo(); proposals = []; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave(); toast('Предложения убраны. Вернуть — Ctrl+Z'); };
@@ -134,5 +146,13 @@ function drawRegions(){
   }
   ctx.restore();
 }
-function loop(){ if (needsDraw && view !== '3d' && !genBusy) { needsDraw = false; resizeCanvas(); draw(); } requestAnimationFrame(loop); }
+function loop() {
+  if (needsDraw && view !== '3d' && !genBusy) {
+    needsDraw = false;
+    if (isReadoutStale()) refreshReadout();
+    resizeCanvas();
+    draw();
+  }
+  requestAnimationFrame(loop);
+}
 

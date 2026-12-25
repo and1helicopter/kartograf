@@ -59,7 +59,8 @@ const TOOLS = [
   {id:'sk_road', name:'Дорога', key:'D', group:'sk3', tab:'sketch', desc:'Проводите дорогу между местами.'},
   {id:'sk_erase', name:'Ластик', key:'E', group:'sk4', tab:'sketch', desc:'Щелчок стирает метку, линию или контур суши под курсором.'},
   {id:'region', name:'Регион', key:'M', group:'nav', worldOnly:true, desc:'Выделяете квадрат на карте мира — открывается его отдельная детальная карта.'},
-  {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', desc:'Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.'},
+  {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и открывает его настройки, перетаскивание двигает карту. Рельеф не меняется.'},
+  {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', desc:'Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.'},
 ];
 Object.assign(ICONS, {
   sk_land: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 15c-1-3 1-7 5-8 3-.7 4 1 6 .3s5 .7 5 4-2 6-6 6.5-8-.3-10-2.8z"/><path d="M8 12c2-1 3 1 5 0" stroke-dasharray="2 2"/></svg>',
@@ -78,6 +79,7 @@ ICONS.flatten = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 ICONS.canyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6h6l1 4h1l1 5h2l1-5h1l1-4h6"/><path d="M11 15c0 2 1 3 1 5" stroke-width="1.4"/><path d="M2 20h20"/></svg>';
 ICONS.erode = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z"/><path d="M3 20c3-2 5 1 9-1s6 1 9-1"/></svg>';
 const LINE_TOOLS = ['river','road','cliff','canyon','plot','zone','lake','veg'];
+ICONS.select = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3l14 8-6 2-3 6z"/></svg>';
 ICONS.veg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l4 6h-2.5l3 4h-3l3 4H7.5l3-4h-3l3-4H8z"/><path d="M12 17v4"/></svg>';
 ICONS.lake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13c2.5-3 4.5 1 7-1.2s4.5 2 9-1.2"/><path d="M4 17.5c2.5-2.6 4.5.8 7-1s4.5 1.6 9-1"/><path d="M5 8.5c1-3.5 5-5 9-3.5 3 1.2 4 3.5 3 6" stroke-dasharray="2 2"/></svg>';
 ICONS.rock = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 19l5-8 2 2 4-7 3 5 4 8z"/></svg>';
@@ -85,30 +87,32 @@ ICONS.ridge = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke
 ICONS.zone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 6.5l6-3 6 3 6-3v14l-6 3-6-3-6 3z" stroke-dasharray="3 2.2"/><path d="M9 3.5v14M15 6.5v14"/></svg>';
 // two tabs: «Природа» (relief, water, biomes, zones, natural places) and «Структуры» (plots, roads, settlements, megastructures)
 let tab = 'nature';
-const lastTool = {nature: 'terrain', struct: 'poi', sketch: 'sk_land'};
-const inTab = (t, tb) => tb === 'sketch' ? (t.tab === 'sketch' || t.id === 'hand') : (t.tab !== 'sketch' && (!t.tab || t.tab === tb));
+const lastTool = {sketch: 'sk_land'};
+const inTab = (t, tb) => tb === 'sketch' ? t.tab === 'sketch' : !t.tab || t.tab === tb;
 function availTools(){ return TOOLS.filter(t => !(t.worldOnly && isRegion()) && inTab(t, tab)); }
 const tabPoiTypes = () => POI_TYPES.filter(t => tab === 'nature' ? NATURE_POI.has(t.id) : !NATURE_POI.has(t.id));
 const poiInTab = (p) => tab === 'nature' ? !isStructPoi(p) : isStructPoi(p);
-function setTab(tb, keepTool){
+function setTab(tb){
   if (tb === tab) return;
   if (draft) finishDraft();
   tab = tb; $('tabNature').setAttribute('aria-selected', String(tb === 'nature')); $('tabStruct').setAttribute('aria-selected', String(tb === 'struct'));
   if (selectedPoi >= 0 && pois[selectedPoi] && !poiInTab(pois[selectedPoi])) selectedPoi = -1;
-  if (!keepTool && !availTools().some(t => t.id === tool)) tool = lastTool[tb];
-  if (!availTools().some(t => t.id === tool)) tool = availTools()[0].id;
+  if (!availTools().some((t) => t.id === tool)) tool = 'select';
   renderRail(); renderToolBody(); renderProps(); needsDraw = true;
-  cv.style.cursor = tool === 'hand' ? 'grab' : (tool === 'poi' || tool === 'erase') ? 'pointer' : 'crosshair';
+  cv.style.cursor = toolCursor();
 }
 function setTool(id){
   if (draft && id !== tool) finishDraft();
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space==='scene'&&v3.edit&&!BRUSH_TOOLS.includes(id))return;
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
-  if (!inTab(t, tab)) { tool = id; setTab(t.tab, true); }
-  tool = id; if (t.tab) lastTool[t.tab] = id; else if (id === 'poi') lastTool[tab] = id;
+  if (!inTab(t, tab)) { tool = id; setTab(t.tab); }
+  tool = id;
+  isBrushFrom3D = false;
+  if (t.tab === 'sketch') lastTool.sketch = id;
   renderRail(); renderToolBody();
-  cv.style.cursor = id === 'hand' ? 'grab' : (id === 'poi' || id === 'erase') ? 'pointer' : 'crosshair'; needsDraw = true;
+  cv.style.cursor = toolCursor();
+  needsDraw = true;
 }
 // what the less obvious sliders do — shown when the pointer rests on the row
 const SLIDER_TIPS = {bSize: 'Диаметр кисти. Клавиши [ и ] меняют его с клавиатуры', bStr: 'Насколько сильно кисть меняет рельеф за один проход', fHard: 'Насколько резко площадка обрывается по краю кисти',
@@ -123,13 +127,16 @@ function sliderRow(label, id, min, max, step, value, fmt, on){
 }
 function renderToolBody(){
   $('hudManual').hidden = !isManual() || inSketch();
+  $('panelActions').hidden = true;
+  syncToolBadge();
   if (tab === 'sketch' && sketch) { renderSketchBody(); return; }
-  const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = t.name;
+  const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = tool === 'select' ? selectionTitle() : t.name;
   const body = $('toolBody'); const parts = [], binds = []; const add = (r) => { parts.push(r.html); binds.push(r.bind); };
   const mpp = mppNow(); const sizeFmt = (v) => fmtLen(v * mpp);
   // settings that are rarely touched sit in a folded block; it remembers whether it was open
   const fold = (key, title, st) => parts.push(`<details class="more" data-more="${key}" ${moreOpen[key] ? 'open' : ''}><summary>${title}${st ? ` <span class="st">${st}</span>` : ''}</summary><div class="morebody">`), unfold = () => parts.push('</div></details>');
-  if (t.desc) parts.push(`<p class="what">${t.desc}</p>`);
+  const hasSelection = tool === 'select' && (selectedTown() || pois[selectedPoi]);
+  if (t.desc && !hasSelection) parts.push(`<p class="what">${t.desc}</p>`);
   // what is already drawn with this tool: resting the pointer on a row marks the object on the map, ✕ removes it
   // (the relief it changed stays; Ctrl+Z brings it back)
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -235,6 +242,8 @@ function renderToolBody(){
   if (AUTO_ERO_TOOLS.includes(tool)) {
     // what happens to the relief when the button is released: one block shared by every relief tool
     const man = isManual();
+    if (tool === 'terrain' && ero.auto && !man)
+      parts.push('<p class="hint note">После мазка дождь и осыпи дорабатывают склон, поэтому высота точки может отличаться от выбранной.</p>');
     fold('after', 'После мазка', man ? 'ручной режим' : ero.auto ? 'авто-эрозия' : 'ничего');
     parts.push(`<label class="check"><input type="checkbox" id="aE" ${ero.auto ? 'checked' : ''} ${man ? 'disabled' : ''}> Авто-эрозия: дождь проходит по правке</label>`);
     add(sliderRow('Сила авто-эрозии', 'aES', 0.1, 1.5, 0.05, ero.autoStr, v => Math.round(v * 100) + '%', v => ero.autoStr = v));
@@ -253,6 +262,7 @@ function renderToolBody(){
   }
   if(tool==='materials') materialPanel(parts,binds,add,esc);
   if (tool === 'town') townPanel(parts,binds,add,esc);
+  if (tool === 'select') selectionPanel(parts, binds, add, esc);
   if (tool === 'plot') {
     if(plots.length) {
       parts.push('<button class="btn" id="townFromPlot">Застроить последний участок</button>');
@@ -380,44 +390,8 @@ function renderToolBody(){
     const cur = curPoiType();
     parts.push('<div class="swatches two" role="group" aria-label="Тип объекта">' + tabPoiTypes().map((p) =>
       `<button class="sw" data-poi="${p.id}" aria-pressed="${p.id === cur}"><canvas width="18" height="18" data-glyph="${p.id}" aria-hidden="true"></canvas><span>${p.name}</span></button>`).join('') + '</div>');
-    if (selectedPoi >= 0 && pois[selectedPoi]) {
-      const p = pois[selectedPoi];
-      parts.push(`<div class="field"><label for="poiName">Название</label><input id="poiName" value="${p.name.replace(/"/g, '&quot;')}" maxlength="60"></div>
-        <div class="field"><label for="poiType">Тип</label><select id="poiType">${tabPoiTypes().map(t => `<option value="${t.id}" ${t.id === p.type ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>
-`);
-      if (townMarker(p)) {
-        parts.push('<button class="btn" id="townFromPoi">План поселения</button>');
-        binds.push(
-          () =>
-            ($('townFromPoi').onclick = () => {
-              setTool('town');
-              townClick(p.x, p.y);
-            }),
-        );
-      }
-      const pd = POI_DEFAULTS[p.type]; let armed = true;
-      const changed = () => { if (armed) { pushUndo(); armed = false; } needsDraw = true; scheduleSave(); if (view === '3d' && T3) placePois3D(); };
-      const deg = (v) => v + '°';
-      if (pd) {
-        if ('d' in pd) add(sliderRow(p.type === 'skyisle' ? 'Диаметр' : STRUCT.has(p.type) ? 'Диаметр' : 'Размер', 'pD', 20, 3000, 10, p.d ?? pd.d, v => fmtLen(v), v => { p.d = v; changed(); }));
-        if ('t' in pd) add(sliderRow('Толщина', 'pT', 4, 200, 1, p.t ?? pd.t, v => v + ' м', v => { p.t = v; changed(); }));
-        if ('az' in pd) add(sliderRow('Направление', 'pAz', 0, 179, 1, p.az ?? pd.az, deg, v => { p.az = v; changed(); }));
-        if ('tilt' in pd) add(sliderRow('Наклон', 'pTi', -40, 40, 1, p.tilt ?? pd.tilt, deg, v => { p.tilt = v; changed(); }));
-        if ('arc' in pd) add(sliderRow('Целая дуга', 'pAr', 30, 360, 5, p.arc ?? pd.arc, deg, v => { p.arc = v; changed(); }));
-        if ('bury' in pd) add(sliderRow('В земле', 'pBu', 0, 45, 1, p.bury ?? pd.bury, v => v + '%', v => { p.bury = v; changed(); }));
-        if ('alt' in pd) add(sliderRow('Над землёй', 'pAl', 20, 2000, 10, p.alt ?? pd.alt, v => fmtLen(v), v => { p.alt = v; changed(); }));
-        if ('top' in pd) parts.push(`<div class="field"><label for="pTop">Наверху</label><select id="pTop">${ISLE_TOPS.map(t => `<option value="${t.id}" ${t.id === (p.top || pd.top) ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>`);
-        if ('fall' in pd) parts.push(`<label class="check"><input type="checkbox" id="pFall" ${(p.fall ?? pd.fall) ? 'checked' : ''}> Водопад с края</label>`);
-        binds.push(() => { if ($('pTop')) $('pTop').onchange = (e) => { p.top = e.target.value; changed(); }; if ($('pFall')) $('pFall').onchange = (e) => { p.fall = e.target.checked; changed(); }; });
-        parts.push(`<p class="hint">${STRUCT.has(p.type) ? 'Направление — куда смотрит плоскость кольца (0° — с севера на юг). «Целая дуга» — сколько от кольца уцелело, «В земле» — насколько оно ушло в грунт. В 3D кольцо видно сразу.' : p.type === 'skyisle' ? 'Остров рисуется на карте тенью нужного размера, в 3D — висит на заданной высоте над рельефом.' : 'Размер — площадь, которую займёт объект: в движке под неё отводится место.'}</p>`);
-      }
-      parts.push(`<button class="btn danger" id="poiDel">Удалить объект</button>`);
-      binds.push(() => {
-        $('poiName').oninput = (e) => { p.name = e.target.value; needsDraw = true; scheduleSave(); };
-        $('poiType').onchange = (e) => { pushUndo(); p.type = e.target.value; for (const [k, v] of Object.entries(POI_DEFAULTS[p.type] || {})) if (p[k] === undefined) p[k] = v; renderToolBody(); needsDraw = true; scheduleSave(); };
-        $('poiDel').onclick = () => { pushUndo(); pois.splice(selectedPoi, 1); selectedPoi = -1; renderToolBody(); needsDraw = true; scheduleSave(); };
-      });
-    } else parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — во вкладке «Структуры».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
+    if (selectedPoi >= 0 && pois[selectedPoi]) poiSettings(parts, binds, add, esc);
+    else parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — во вкладке «Структуры».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
     binds.push(() => {
       body.querySelectorAll('[data-poi]').forEach(b => b.onclick = () => { brush.poiT[tab] = b.dataset.poi; renderToolBody(); });
       body.querySelectorAll('canvas[data-glyph]').forEach(c => { const g = c.getContext('2d'); poiGlyph(g, c.dataset.glyph, 9, 9, 5.5); g.lineWidth = 1.4; g.strokeStyle = cssVar('--ink'); g.fillStyle = cssVar('--ink'); if (!NOFILL.has(c.dataset.glyph)) g.fill(); g.stroke(); });

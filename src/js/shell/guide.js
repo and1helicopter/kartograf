@@ -8,7 +8,7 @@
 <p>Картограф — редактор игровых карт: рисуете рельеф, реки, биомы и постройки, а получаете готовый мир для движка — карту высот, маски, описание объектов и импорт в Unity, по которому можно пройти из края в край.</p>
 <ol>
 <li><b>Начните карту.</b> «Новая карта» → выберите основу: материк, архипелаг, эскиз от руки, свою картинку или готовый пример. Укажите ширину мира в километрах.</li>
-<li><b>Посмотрите на экран.</b> Слева выберите раздел, затем инструмент и его настройки. Справа переключайте слои карты. Наведите на инструмент — подсказка скажет, что он делает.</li>
+<li><b>Посмотрите на экран.</b> Слева выберите раздел, затем инструмент и его настройки. Справа переключайте слои карты. Наведите на инструмент — подсказка скажет, что он делает. Карта открывается с инструментом «Выбор»: щелчки ничего не меняют, пока вы сами не возьмёте кисть.</li>
 <li><b>Лепите рельеф</b> во вкладке «Рельеф»: «Местность» (B) задаёт тип местности, «Поднять / опустить» (R) — горы и низины, «Эрозия» (W) — овраги и долины.</li>
 <li><b>Проведите реки</b> (V) от гор к морю, добавьте притоки и дельты.</li>
 <li><b>Раскрасьте биомы</b> (G) и отметьте зоны (Z).</li>
@@ -16,7 +16,7 @@
 <li><b>Экспорт</b> → «Собрать .zip» → в Unity: Tools → Картограф → выбрать архив.</li>
 <li><b>Стиль игры</b> — по желанию: ⚙ «Настройки» → «Стиль карты» (реализм, рисованный, low-poly, пиксель, аниме 90-х или свой). Его можно сменить в любой момент.</li>
 </ol>
-<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка возле названия карты; файл проекта — «Сохранить проект» или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
+<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка внизу экрана; файл проекта скачивает кнопка с дискетой или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
     ],
     [
       'screen',
@@ -27,7 +27,8 @@
 <li><b>Слева</b> выберите раздел и инструмент. Внизу находятся кнопки панели, справки и настроек. Справа на карте можно выбрать вид и включить дополнительные слои.</li>
 <li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина, у маршрута общий радиус. Enter завершает маршрут.</li>
 <li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу) показывают ход в середине карты. «Остановить» прерывает их, и карта остаётся как была.</li>
-<li><b>Масштаб</b> — колёсико мыши или кнопки +/− справа внизу, ⤢ — вписать карту. <b>Сдвиг</b> — пробел + мышь, средняя кнопка или инструмент «Сдвиг карты» (H).</li>
+<li><b>Масштаб</b> — колёсико мыши или кнопки +/− справа внизу, ⤢ — вписать карту. <b>Сдвиг</b> — пробел + мышь, средняя кнопка или перетаскивание с инструментом «Выбор».</li>
+<li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту открывает его настройки, карта остаётся на месте. Рядом с кнопками отмены видно, какая кисть взята.</li>
 <li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, зоне, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
 <li><b>Списки нарисованного.</b> В настройках реки, дороги, обрыва, каньона, участка, озера и зоны внизу есть список уже нарисованного. Наведите на строку — объект подсветится на карте; ✕ удаляет его. У участков, озёр и зон там же меняется название.</li>
 </ul>`,
@@ -71,7 +72,7 @@
 <li><b>Эрозия</b> (W) — капли дождя прорезают овраги и откладывают осадок; «Размыть всю карту» и «Прорезать речные долины» работают по всей карте.</li>
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
-<li><b>После мазка</b> — блок в панели каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
+<li><b>После мазка</b> — блок в панели каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
 <li><b>В 3D</b> кисти работают при включённой галочке «Править рельеф в 3D»; с <kbd>Ctrl</kbd> кисть опускает вместо того, чтобы поднимать.</li>
 </ul>`,
     ],
@@ -114,7 +115,7 @@
       'struct',
       'Структуры: участки, дороги, объекты',
       `
-<p><b>Поселение (I).</b> Щёлкните по участку, значку города или свободному месту. В списке планов выберите поселение, задайте плотность и направление улиц. «Применить» обновляет план, «Вариант» даёт новую раскладку в той же границе. Осмотрите застройку в 3D и скачайте отдельный PNG. Число жителей оценено по этажам жилых домов.</p>
+<p><b>Поселение (I).</b> Щёлкните по участку, значку города или свободному месту. В списке планов выберите поселение, задайте плотность и направление улиц. «Применить» обновляет план, «Вариант» даёт новую раскладку в той же границе. Кнопки внизу панели показывают город на карте и в 3D и сохраняют план в PNG. Число жителей оценено по этажам жилых домов.</p>
 <ul>
 <li><b>Участок</b> (P) — площадка под квартал, крепость, деревню, поле, карьер. Рельеф под ним выравнивается, вокруг — откос или подпорная стена.</li>
 <li><b>Дорога</b> (D) — линия; полотно может врезаться в склон (выемки и насыпи).</li>
@@ -202,9 +203,9 @@
 <tr><td><kbd>V</kbd></td><td>Река</td><td><kbd>Z</kbd></td><td>Зона</td></tr>
 <tr><td><kbd>P</kbd></td><td>Участок</td><td><kbd>D</kbd></td><td>Дорога</td></tr>
 <tr><td><kbd>O</kbd></td><td>Объект</td><td><kbd>E</kbd></td><td>Удалить</td></tr>
-<tr><td><kbd>M</kbd></td><td>Регион</td><td><kbd>H</kbd></td><td>Сдвиг карты</td></tr>
+<tr><td><kbd>M</kbd></td><td>Регион</td><td><kbd>H</kbd> или <kbd>Esc</kbd></td><td>Выбор</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Отменить</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Повторить</td></tr>
-<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Сохранить проект в файл</td><td><kbd>Delete</kbd></td><td>Удалить выбранный объект</td></tr>
+<tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Скачать проект файлом</td><td><kbd>Delete</kbd></td><td>Удалить выбранный объект</td></tr>
 <tr><td><kbd>Alt</kbd>, <kbd>Ctrl</kbd> или правая кнопка</td><td>Кисть наоборот: опустить вместо поднять (в 3D — <kbd>Ctrl</kbd>)</td><td>Средняя кнопка</td><td>Сдвиг карты</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Закончить линию</td><td><kbd>Esc</kbd></td><td>Отменить черновик, закрыть окно</td></tr>
 <tr><td>Пробел + мышь</td><td>Сдвиг карты</td><td><kbd>F1</kbd></td><td>Этот гайд</td></tr>
@@ -226,9 +227,9 @@
       'Сохранение и настройки',
       `
 <ul>
-<li>Работа сохраняется в браузере автоматически и откроется при следующем запуске. Метка внизу экрана показывает состояние: «Сохраняю…», «Сохранено» или «Не сохранено». При «Не сохранено» браузер не дал записать карту — сохраните проект в файл.</li>
+<li>Работа сохраняется в браузере автоматически и откроется при следующем запуске. Метка внизу экрана показывает состояние: «Сохраняю в браузере…», «Сохранено в браузере» или «Не сохранено в браузере». В последнем случае браузер не дал записать карту — скачайте проект файлом.</li>
 <li>«Новая карта», готовые примеры и «Открыть» заменяют текущую карту вместе с регионами. Если в ней есть правки, которых нет в файле проекта, редактор сначала спросит. Заменённая карта остаётся в браузере: «Новая карта» → «Прошлые карты» (хранится пять последних; открытая карта при этом сама уходит в список).</li>
-<li>«Сохранить проект» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — файл .kartograf.json с миром, всеми регионами и стилем. «Открыть» загружает его обратно — из файла проекта или прямо из архива экспорта.</li>
+<li>«Скачать проект файлом» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — файл .kartograf.json с миром, всеми регионами и стилем. «Открыть» загружает его обратно — из файла проекта или прямо из архива экспорта.</li>
 <li>⚙ <b>Настройки</b>: язык интерфейса (русский или английский), оформление интерфейса (цвета, шрифты и форма кнопок на выбор; светлое, тёмное или как в системе) и стиль карты. Язык и оформление запоминаются в этом браузере.</li>
 </ul>`,
     ],
@@ -242,7 +243,7 @@
 <p>Kartograf is a game map editor: you draw the relief, rivers, biomes and buildings and get a ready world for an engine — a heightmap, masks, an object description and a Unity import you can walk across from edge to edge.</p>
 <ol>
 <li><b>Start a map.</b> «New map» → pick a starting point: continent, archipelago, hand sketch, your own image or a ready example. Set the world width in kilometres.</li>
-<li><b>Look at the screen.</b> Choose a tool and adjust its settings on the left. Switch layers on the right. Rest the pointer on a tool — the tooltip says what it does.</li>
+<li><b>Look at the screen.</b> Choose a tool and adjust its settings on the left. Switch layers on the right. Rest the pointer on a tool — the tooltip says what it does. The map opens with the «Select» tool: clicks change nothing until you pick a brush yourself.</li>
 <li><b>Sculpt the relief</b> in the «Relief» tab: «Terrain» (B) sets the terrain type, «Raise / lower» (R) makes mountains and lowlands, «Erosion» (W) carves gullies and valleys.</li>
 <li><b>Draw rivers</b> (V) from the mountains to the sea, add tributaries and deltas.</li>
 <li><b>Paint biomes</b> (G) and mark zones (Z).</li>
@@ -250,7 +251,7 @@
 <li><b>Export</b> → «Build .zip» → in Unity: Tools → Картограф → pick the archive.</li>
 <li><b>Game style</b> — optional: ⚙ «Settings» → «Map style» (realism, hand-painted, low-poly, pixel, 90s anime or your own). It can be changed at any time.</li>
 </ol>
-<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark beside the map name says so; for a project file use «Save project» or <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
+<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark at the bottom of the screen says so; the disk button or <kbd>Ctrl</kbd>+<kbd>S</kbd> downloads a project file.</p>`,
     ],
     [
       'screen',
@@ -261,7 +262,8 @@
 <li><b>Left panel.</b> Choose a category, then a tool. Panel, help and settings buttons are at the bottom. Use the floating layers panel on the map to choose the base and overlays.</li>
 <li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and a shared radius. Enter finishes the route.</li>
 <li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch) show their progress in the middle of the map. «Stop» breaks them off, and the map stays as it was.</li>
-<li><b>Zoom</b> — the mouse wheel or the +/− buttons at the bottom right, ⤢ fits the map. <b>Pan</b> — Space + mouse, the middle button or the «Pan the map» tool (H).</li>
+<li><b>Zoom</b> — the mouse wheel or the +/− buttons at the bottom right, ⤢ fits the map. <b>Pan</b> — Space + mouse, the middle button or a drag with the «Select» tool.</li>
+<li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to open its settings; the map stays where it is. The armed brush is named beside the undo buttons.</li>
 <li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, zone, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
 <li><b>Lists of what is drawn.</b> The settings of the river, road, cliff, canyon, plot, lake and zone tools end with a list of what is already drawn. Rest the pointer on a row — the object is marked on the map; ✕ deletes it. Plots, lakes and zones are renamed there too.</li>
 </ul>`,
@@ -305,7 +307,7 @@
 <li><b>Erosion</b> (W) — raindrops cut gullies and drop sediment; «Erode the whole map» and «Carve river valleys» work on the whole map.</li>
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
-<li><b>After the stroke</b> — a block in the panel of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
+<li><b>After the stroke</b> — a block in the panel of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
 <li><b>In 3D</b> the brushes work when «Edit the relief in 3D» is ticked; with <kbd>Ctrl</kbd> the brush lowers instead of raising.</li>
 </ul>`,
     ],
@@ -347,7 +349,7 @@
       'struct',
       'Structures: plots, roads, objects',
       `
-<p><b>Settlement (I).</b> Click a plot, town marker or free land. Choose a plan, density and street direction. Apply updates the plan. Variation generates another layout inside the same boundary. Inspect in 3D or save a PNG. Resident counts are estimates based on residential storeys.</p>
+<p><b>Settlement (I).</b> Click a plot, town marker or free land. Choose a plan, density and street direction. Apply updates the plan. Variation generates another layout inside the same boundary. The buttons at the bottom of the panel show the town on the map and in 3D and save the plan as a PNG. Resident counts are estimates based on residential storeys.</p>
 <ul>
 <li><b>Plot</b> (P) — a pad for a quarter, fortress, village, field or quarry. The ground under it is levelled, with an embankment or a retaining wall around it.</li>
 <li><b>Road</b> (D) — a line; the roadbed can cut into the slope (cuts and fills).</li>
@@ -435,7 +437,7 @@
 <tr><td><kbd>V</kbd></td><td>River</td><td><kbd>Z</kbd></td><td>Zone</td></tr>
 <tr><td><kbd>P</kbd></td><td>Plot</td><td><kbd>D</kbd></td><td>Road</td></tr>
 <tr><td><kbd>O</kbd></td><td>Object</td><td><kbd>E</kbd></td><td>Delete</td></tr>
-<tr><td><kbd>M</kbd></td><td>Region</td><td><kbd>H</kbd></td><td>Pan the map</td></tr>
+<tr><td><kbd>M</kbd></td><td>Region</td><td><kbd>H</kbd> or <kbd>Esc</kbd></td><td>Select</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the project to a file</td><td><kbd>Delete</kbd></td><td>Delete the selected object</td></tr>
 <tr><td><kbd>Alt</kbd>, <kbd>Ctrl</kbd> or the right button</td><td>Reverse the brush: lower instead of raise (in 3D — <kbd>Ctrl</kbd>)</td><td>Middle button</td><td>Pan the map</td></tr>
@@ -459,9 +461,9 @@
       'Saving and settings',
       `
 <ul>
-<li>Work is saved in the browser automatically and opens again next time. The mark in the status bar shows the state: «Saving…», «Saved» or «Not saved». «Not saved» means the browser refused to store the map — save the project to a file.</li>
+<li>Work is saved in the browser automatically and opens again next time. The mark in the status bar shows the state: «Saving in the browser…», «Saved in the browser» or «Not saved in the browser». The last one means the browser refused to store the map — download the project as a file.</li>
 <li>«New map», the ready examples and «Open» replace the current map together with its regions. If it has edits that are in no project file, the editor asks first. The replaced map stays in the browser: «New map» → «Earlier maps» (the last five are kept; the open map then goes into the list itself).</li>
-<li>«Save project» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — a .kartograf.json file with the world, all regions and the style. «Open» loads it back — from a project file or straight from an export archive.</li>
+<li>«Download the project as a file» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — a .kartograf.json file with the world, all regions and the style. «Open» loads it back — from a project file or straight from an export archive.</li>
 <li>⚙ <b>Settings</b>: the interface language (Russian or English), the look of the interface (a choice of colours, fonts and button shapes; light, dark or as in the system) and the map style. The language and the look are remembered in this browser.</li>
 </ul>`,
     ],
@@ -707,7 +709,6 @@ $('regCreate').onclick = () => {
     try {
       createRegion(rect, name, size, amp);
       if (doErode) {
-        setTool('erode');
         await erodeAll();
         undoStack.length = 0;
         updUndo();
@@ -982,7 +983,7 @@ async function saveProject() {
   return ok;
 }
 $('saveBtn').onclick = saveProject;
-$('saveBtn').title = 'Сохранить проект в файл (Ctrl+S)';
+$('saveBtn').title = 'Скачать проект файлом (Ctrl+S)';
 $('openBtn').onclick = () => $('openFile').click();
 $('openBtn').title =
   'Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis';

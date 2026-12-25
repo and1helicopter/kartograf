@@ -22,7 +22,7 @@
     <div class="files">
       <button class="plain" id="newBtn" data-icon="plus" title="Новая карта"></button>
       <button class="plain" id="openBtn" data-icon="folder" title="Открыть"></button>
-      <button class="plain" id="saveBtn" data-icon="save" title="Сохранить проект (Ctrl+S)"></button>
+      <button class="plain" id="saveBtn" data-icon="save" title="Скачать проект файлом (Ctrl+S)"></button>
       <button class="btn primary" id="exportBtn" data-icon="export">Экспорт</button>
       <input type="file" id="openFile" accept=".json,.zip,application/json,application/zip" hidden>
     </div>
@@ -63,7 +63,7 @@
         <div class="reglist" id="regList"></div>
         <p class="hint" id="regHint">Регион — детальная карта участка мира (1–2 м на пиксель). Выберите инструмент «Регион» (M) и выделите квадрат на карте.</p>
       </section>
-
+        <div class="panelactions" id="panelActions" hidden></div>
       </div>
       <section class="card" id="workspacePanel" hidden></section>
       <div class="panel3d" id="panel3d" hidden>
@@ -106,7 +106,8 @@
 
     </aside>
     <div class="stage" id="stage">
-      <div class="floating actionsMap"><button class="btn icon" id="undoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="btn icon" id="redoBtn" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button><button class="plain" id="panBtn" data-icon="hand" title="Сдвиг карты (H)"></button></div>
+      <div class="floating actionsMap"><button class="btn icon" id="undoBtn" title="Отменить (Ctrl+Z)" aria-label="Отменить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></button><button class="btn icon" id="redoBtn" title="Повторить (Ctrl+Shift+Z)" aria-label="Повторить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 14l5-5-5-5"/><path d="M20 9H10a6 6 0 000 12h3"/></svg></button><button class="plain" id="selectBtn" data-icon="select" aria-pressed="true" title="Выбор: щелчок ничего не меняет на карте (H или Esc)">Выбор</button><span class="toolbadge" id="toolBadge" title="Esc — вернуться к выбору" hidden></span></div>
+      <div class="floating strokenote" id="strokeNote" role="status" aria-live="polite" hidden><span id="strokeText"></span><button class="btn small" id="strokeUndo">Отменить</button></div>
       <div id="atlasCanvas" hidden></div>
       <canvas id="view" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
       <canvas id="view3d" hidden aria-label="Трёхмерный вид карты"></canvas>
@@ -139,37 +140,42 @@
 
       <div class="mapopts floating" id="mapOpts">
         <button id="layersToggle" data-icon="layers" aria-expanded="true">Слои карты</button>
-        <div class="mo-row">
-          <div class="seg small" id="viewModes" role="group" aria-label="Режим карты">
-            <button id="vMap" aria-pressed="true" title="Обычный вид: цвета местности с тенями рельефа">Обычный</button>
-            <button id="vRelief" aria-pressed="false" title="Только форма земли: тени и склоны без цвета биомов">Рельеф</button>
-            <button id="vHeight" aria-pressed="false" title="Окраска по высоте со шкалой">Высоты</button>
-            <button id="vBiome" aria-pressed="false" title="Только природные зоны: где какой биом">Биомы</button>
+        <button class="linkbtn" id="hiddenNote" title="Показать метки объектов" hidden>Скрыто: метки объектов</button>
+        <div class="layergroup" role="group" aria-labelledby="layersLook">
+          <h3 id="layersLook">Вид</h3>
+          <div class="mo-row">
+            <div class="seg small" id="viewModes" role="group" aria-label="Режим карты">
+              <button id="vMap" aria-pressed="true" title="Обычный вид: цвета местности с тенями рельефа">Обычный</button>
+              <button id="vRelief" aria-pressed="false" title="Только форма земли: тени и склоны без цвета биомов">Рельеф</button>
+              <button id="vHeight" aria-pressed="false" title="Окраска по высоте со шкалой">Высоты</button>
+              <button id="vBiome" aria-pressed="false" title="Только природные зоны: где какой биом">Биомы</button>
+            </div>
           </div>
+          <div class="hleg" id="hLegend" hidden>
+            <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
+            <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
+          </div>
+          <label class="check" title="При сильном приближении показывать рельеф в высоком разрешении: мелкие формы и эрозию, как в экспорте тайлами"><input type="checkbox" id="dpOn"> Детально</label>
         </div>
-
-        <label class="check" id="showStructRow"><input type="checkbox" id="showStruct" checked> Объекты</label>
-        <label class="check"><input type="checkbox" id="townsOn" checked> Застройка</label>
-        <label class="check"><input type="checkbox" id="waterOn" checked> Реки и озёра</label>
-        <label class="check" title="Золотистый — сухо, бирюзовый — влажно"><input type="checkbox" id="wetOn"> Влажность почвы</label>
-        <label class="check"><input type="checkbox" id="namesOn" checked> Названия</label>
-        <label class="check" id="skOverlayRow"><input type="checkbox" id="skOverlay"> Эскиз</label>
-        <label class="check" id="overlayRow"><input type="checkbox" id="overlayOn"> Схема</label>
-        <label class="check" id="pathsRow"><input type="checkbox" id="pathsOn" checked> Пещеры и туннели</label>
-        <label class="check" title="Оси и линии координат поверх карты (Shift+G). Формат — в настройках"><input type="checkbox" id="gridOn"> Координатная сетка</label>
-        <div class="mo-row">
-        <label class="check" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
-        <select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select>
-        <label class="check" title="Подписать высоту каждой пятой линии"><input type="checkbox" id="ctLbl"> Подписи</label>
-        <label class="check" title="При сильном приближении показывать рельеф в высоком разрешении: мелкие формы и эрозию, как в экспорте тайлами"><input type="checkbox" id="dpOn"> Детально</label>
+        <div class="layergroup" role="group" aria-labelledby="layersContent">
+          <h3 id="layersContent">Содержимое</h3>
+          <label class="check" id="showStructRow" title="Города, дороги, участки и постройки"><input type="checkbox" id="showStruct" checked> Метки объектов</label>
+          <label class="check"><input type="checkbox" id="townsOn" checked> Застройка</label>
+          <label class="check"><input type="checkbox" id="waterOn" checked> Реки и озёра</label>
+          <label class="check"><input type="checkbox" id="namesOn" checked> Названия</label>
+          <label class="check" id="skOverlayRow"><input type="checkbox" id="skOverlay"> Эскиз</label>
+          <label class="check" id="overlayRow"><input type="checkbox" id="overlayOn"> Схема</label>
+          <label class="check" id="pathsRow"><input type="checkbox" id="pathsOn" checked> Пещеры и туннели</label>
         </div>
-        <div class="mo-row">
-        <label class="check" title="Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)"><input type="checkbox" id="flatOn"> Ровные места</label>
-        <span class="flatleg" id="flatLeg" hidden><i style="background:#2fbf4a"></i>до 6° <i style="background:#e8c22a"></i>6–12°</span>
-        </div>
-        <div class="hleg" id="hLegend" hidden>
-          <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
-          <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
+        <div class="layergroup" role="group" aria-labelledby="layersCheck">
+          <h3 id="layersCheck">Анализ</h3>
+          <label class="check" title="Золотистый — сухо, бирюзовый — влажно"><input type="checkbox" id="wetOn"> Влажность почвы</label>
+          <label class="check" title="Оси и линии координат поверх карты (Shift+G). Формат — в настройках"><input type="checkbox" id="gridOn"> Координатная сетка</label>
+          <label class="check" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
+          <select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select>
+          <label class="check" title="Подписать высоту каждой пятой линии"><input type="checkbox" id="ctLbl"> Подписи</label>
+          <label class="check" title="Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)"><input type="checkbox" id="flatOn"> Ровные места</label>
+          <span class="flatleg" id="flatLeg" hidden><i style="background:#2fbf4a"></i>до 6° <i style="background:#e8c22a"></i>6–12°</span>
         </div>
       </div>
 
@@ -406,7 +412,7 @@
     <p class="hint" id="askHint">Заменённая карта останется в этом браузере: «Новая карта» → «Прошлые карты».</p>
     <div class="actions">
       <button class="btn" id="askCancel">Отмена</button>
-      <button class="btn" id="askSave">Сохранить проект и заменить</button>
+      <button class="btn" id="askSave">Скачать проект и заменить</button>
       <button class="btn primary" id="askGo">Заменить</button>
     </div>
   </div>
@@ -489,6 +495,9 @@
 @include js/project/regions.js
 @include js/shell/tools-ui.js
 @include js/generate/sketch.js
+@include js/shell/poi-panel.js
+@include js/shell/select-tool.js
+@include js/shell/edit-status.js
 @include js/shell/pointer.js
 @include js/shell/keyboard.js
 @include js/shell/doc-panel.js

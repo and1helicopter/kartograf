@@ -131,13 +131,28 @@ function terrainHit3D(clientX, clientY) {
 }
 
 let pendingHover3D = null;
+let restingHover3D = null; // the last place of the pointer over the view, to read the ground again after an edit
+let hoverVersion3D = -1; // `editVer` of the ground read there
 function clearHover3D() {
   pendingHover3D = null;
   updateReadout(-1, -1);
 }
+/** Reads the changed ground under a pointer that stands still, once the view shows that ground. */
+function refreshHover3D() {
+  if (!restingHover3D || hoverVersion3D === editVer || space !== 'scene') return;
+  if (WALK.isOn || stroke || orbit.ptrs.size || !built || !$('load3d').hidden) return;
+  readTerrain3D(restingHover3D);
+}
+function readTerrain3D({clientX, clientY}) {
+  const hit = terrainHit3D(clientX, clientY);
+  hoverVersion3D = editVer;
+  if (hit) updateReadout(...hit, {height: surfaceAt(...hit), slope: surfaceSlope(...hit)});
+  else clearHover3D();
+}
 
 function hoverTerrain3D(event) {
   if (WALK.isOn || space !== 'scene' || event.buttons || orbit.ptrs.size) return;
+  restingHover3D = {clientX: event.clientX, clientY: event.clientY};
   const queued = !!pendingHover3D;
   pendingHover3D = event;
   if (queued) return;
@@ -145,9 +160,7 @@ function hoverTerrain3D(event) {
     const pointer = pendingHover3D;
     pendingHover3D = null;
     if (!pointer || space !== 'scene' || orbit.ptrs.size) return;
-    const hit = terrainHit3D(pointer.clientX, pointer.clientY);
-    if (hit) updateReadout(...hit, {height: surfaceAt(...hit), slope: surfaceSlope(...hit)});
-    else clearHover3D();
+    readTerrain3D(pointer);
   });
 }
 
@@ -195,7 +208,10 @@ function end3DStroke() {
 function bindView3D(canvas) {
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('pointermove', hoverTerrain3D);
-  canvas.addEventListener('pointerleave', clearHover3D);
+  canvas.addEventListener('pointerleave', () => {
+    restingHover3D = null;
+    clearHover3D();
+  });
   canvas.addEventListener('pointerdown', (e) => {
     if (WALK.isOn) return;
     clearHover3D();

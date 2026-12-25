@@ -238,7 +238,9 @@ function activate(d) {
   resetStudio();
   updUndo();
   selectedPoi = -1;
-  if (isRegion() && tool === 'region') tool = tab === 'struct' ? 'poi' : 'terrain';
+  // a brush chosen by hand goes along between the world and its regions, but never into another map
+  const isWorldTool = TOOLS.find((t) => t.id === tool).worldOnly;
+  if (!from || (isWorldTool && isRegion())) resetTool();
   skCache.land = null;
   skCache.coast = null;
   skCache.plan = null;
@@ -269,6 +271,7 @@ function activate(d) {
   renderToolBody();
   renderProps();
   fit();
+  updateReadout(-1, -1); // the place under the pointer belonged to the other map
   syncMapOpts();
   thumbnails();
   if (view === '3d') build3D();
