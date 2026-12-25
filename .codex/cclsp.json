@@ -1,0 +1,9 @@
+{
+  "servers": [
+    {
+      "extensions": ["js"],
+      "command": ["cmd", "/c", "typescript-language-server", "--stdio"],
+      "rootDir": "."
+    }
+  ]
+}
