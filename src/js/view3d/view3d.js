@@ -36,6 +36,7 @@ function enter3D() {
 }
 function exit3D() {
   leaveWalk();
+  restingHover3D = null;
   clearHover3D();
   clearTimeout(pending3D);
   closeChunks3D();
@@ -149,6 +150,7 @@ function renderView3D() {
       stepPlants3D(started);
       if (hasMovingWater3D()) need3D = true;
     }
+    if (view === '3d' && T3) refreshHover3D();
     if (view === '3d' && need3D && T3) {
       need3D = false;
       measureFrame3D(performance.now());
@@ -451,16 +453,30 @@ function aimView3D(keepView) {
     applyOrbit();
   } else resetOrbit(false);
 }
-$('v3Edit').onchange = (e) => {
-  v3.edit = e.target.checked;
-  if (v3.edit && !BRUSH_TOOLS.includes(tool)) setTool('terrain');
+// Sculpting needs a brush, so 3D arms one by itself. That brush must not stay armed on the map, where nobody chose it.
+let isBrushFrom3D = false;
+function armBrush3D() {
+  if (BRUSH_TOOLS.includes(tool)) return;
+  setTool('terrain');
+  isBrushFrom3D = true;
+}
+function dropBrush3D() {
+  if (isBrushFrom3D && !inSketch()) setTool('select');
+  isBrushFrom3D = false;
+}
+function setEdit3D(isOn) {
+  v3.edit = isOn;
+  $('v3Edit').checked = isOn;
+  if (isOn) armBrush3D();
+  else dropBrush3D();
   syncStudio();
   renderRail();
   $('rail').classList.toggle('off', !v3.edit);
   $('v3Hint').textContent = v3.edit
     ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.'
     : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.';
-};
+}
+$('v3Edit').onchange = (e) => setEdit3D(e.target.checked);
 $('v3Water').onchange = (e) => {
   v3.water = e.target.checked;
   if (T3 && T3.water) {

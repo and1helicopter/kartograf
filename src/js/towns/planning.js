@@ -33,15 +33,25 @@ function frameFeature(pts, scale = 0.8) {
   updateZoomHud();
   needsDraw = true;
 }
-function selectTown(t) {
+/** Opens a settlement in the panel. A click on the map leaves the camera alone; a choice from a list goes there. */
+function selectTown(t, {isFramed = true} = {}) {
   editingTown = t;
   if (t) {
     if (!showStruct) $('showStruct').click();
     $('townsOn').checked = true;
-    frameFeature(t.outline);
+    selectedPoi = pois.findIndex((p) => townMarker(p) && pointInPoly(p.x, p.y, t.outline));
+    if (isFramed) frameFeature(t.outline);
   }
   renderToolBody();
   needsDraw = true;
+}
+
+/** The planned settlement at a place of the map; a small one is caught by its centre. */
+function townAt(x, y) {
+  return towns.find(
+    (t) =>
+      t.outline && (pointInPoly(x, y, t.outline) || Math.hypot(t.x - x, t.y - y) * cam.zoom < 9),
+  );
 }
 
 function townClick(x, y) {
@@ -51,12 +61,9 @@ function townClick(x, y) {
     x = marker.x;
     y = marker.y;
   }
-  const t = towns.find(
-    (t) =>
-      t.outline && (pointInPoly(x, y, t.outline) || Math.hypot(t.x - x, t.y - y) * cam.zoom < 9),
-  );
+  const t = townAt(x, y);
   if (t) {
-    selectTown(t);
+    selectTown(t, {isFramed: false});
     return;
   }
   if (x < 0 || y < 0 || x >= N || y >= N) return;
@@ -107,6 +114,21 @@ function buildTown({x, y, plot, marker, previous, options: changes, variant = fa
   saveActive();
   scheduleSave();
   selectTown(t);
+}
+
+/** The actions of a settlement stay at the bottom of the panel while its fields scroll. */
+function showTownActions(t) {
+  const box = $('panelActions');
+  box.innerHTML = `<b data-noi18n></b>
+    <div class="actiongrid">
+      <button class="btn small" id="townFocus">Показать на карте</button>
+      <button class="btn small" id="townScene">Показать в 3D</button>
+      <button class="btn small span-all" id="townPng">Сохранить план (PNG)</button>
+      <button class="btn primary" id="townApply">Применить</button>
+      <button class="btn" id="townVariant">Вариант</button>
+    </div>`;
+  box.querySelector('b').textContent = t.name;
+  box.hidden = false;
 }
 
 function townPanel(parts, binds, add, esc) {
@@ -168,14 +190,20 @@ function townPanel(parts, binds, add, esc) {
     `<label class="check"><input type="checkbox" id="townWalls" ${o.walls ? 'checked' : ''}> Стены и башни</label>`,
   );
   if (t)
-    parts.push(`<div class="props-actions"><button class="btn primary" id="townApply">Применить</button><button class="btn" id="townVariant">Вариант</button></div>
-    <div class="props-actions"><button class="btn small" id="townFocus">2D</button><button class="btn small" id="townScene">3D</button><button class="btn small" id="townPng">PNG</button></div><div class="props-actions"><button class="btn small" id="townDrop">Убрать застройку</button></div>`);
+    parts.push(
+      '<hr class="sep"><button class="btn danger" id="townDrop">Убрать застройку</button>',
+    );
   else
     parts.push(
       '<p class="hint">Для своей границы обведите площадку инструментом «Участок». Застройка учитывает уклон, дороги и воду.</p>',
     );
   binds.push(() => {
-    if ($('townList')) $('townList').onchange = (e) => selectTown(plans[+e.target.value] || null);
+    if ($('townList'))
+      $('townList').onchange = (e) => {
+        const chosen = plans[+e.target.value] || null;
+        if (!chosen) setTool('town'); // «Создать» needs the tool that builds
+        selectTown(chosen);
+      };
     $('townLayout').value = o.layout;
     $('townLayout').onchange = (e) => {
       o.layout = e.target.value;
@@ -184,6 +212,7 @@ function townPanel(parts, binds, add, esc) {
       o.walls = e.target.checked;
     };
     if (!t) return;
+    showTownActions(t);
     $('townFocus').onclick = () => frameFeature(t.outline);
     $('townPng').onclick = async () => offerFile(slug(t.name) + '.png', await mapPicture(t));
     $('townScene').onclick = () => inspectScene(t.outline);
@@ -220,6 +249,8 @@ function drawTownDraft() {
   ctx.restore();
 }
 
+const isTownMarked = (t) =>
+  ctx.canvas === cv && (tool === 'town' || tool === 'select') && editingTown === t;
 const roofColor = (b) =>
   b.roof === 'gable' ? STYLE.buildings.roofs : ROOF_RGB[b.roof] || '#8f6f58';
 function drawRoof(b) {
@@ -245,7 +276,7 @@ function drawTownBase(t, mpp) {
     if (!pois.some((p) => townMarker(p) && pointInPoly(p.x, p.y, t.outline)))
       drawPoi(
         {...t, type: t.options.layout === 'village' ? 'village' : 'city'},
-        false,
+        isTownMarked(t),
         $('namesOn').checked,
       );
     return false;
@@ -253,7 +284,7 @@ function drawTownBase(t, mpp) {
   townPath(ctx, t.outline, true);
   ctx.fillStyle = 'rgba(219,190,143,.32)';
   ctx.fill();
-  if (ctx.canvas === cv && tool === 'town' && editingTown === t) {
+  if (isTownMarked(t)) {
     ctx.strokeStyle = '#f7c272';
     ctx.lineWidth = 3;
     ctx.stroke();

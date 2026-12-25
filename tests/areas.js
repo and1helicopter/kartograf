@@ -12,6 +12,8 @@
 // The quick set, in the order of running.
 const QUICK = [
   'studio',
+  'select',
+  'panels',
   'planning',
   'views',
   'tools',
@@ -79,11 +81,11 @@ const AREAS = {
   },
   project: {
     folder: 'src/js/project',
-    cases: ['save', 'safety', 'objects', 'height', 'targets'],
+    cases: ['select', 'save', 'safety', 'objects', 'height', 'targets'],
   },
   surface: {
     folder: 'src/js/surface',
-    cases: ['tools', 'brush-high', 'local-edits', 'peak', 'manual', 'view3d-edit'],
+    cases: ['select', 'tools', 'brush-high', 'local-edits', 'peak', 'manual', 'view3d-edit'],
   },
   water: {
     folder: 'src/js/water',
@@ -95,7 +97,7 @@ const AREAS = {
   },
   towns: {
     folder: 'src/js/towns',
-    cases: ['planning', 'tabs', 'solids3d', 'realism3d'],
+    cases: ['select', 'panels', 'planning', 'tabs', 'solids3d', 'realism3d'],
   },
   generate: {
     folder: 'src/js/generate',
@@ -160,7 +162,7 @@ const AREAS = {
   },
   shell: {
     folder: 'src/js/shell',
-    cases: ['ui', 'views', 'simple', 'tabs', 'studio', 'save', 'safety'],
+    cases: ['select', 'panels', 'ui', 'views', 'simple', 'tabs', 'studio', 'save', 'safety'],
   },
 };
 

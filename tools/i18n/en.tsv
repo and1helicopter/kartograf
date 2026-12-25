@@ -1350,3 +1350,34 @@ Esc — вернуться к виду сверху	Esc takes you back to the vi
 Начало координат	Origin
 Центр карты	Centre of the map
 Северо-западный угол	North-west corner
+Скачать проект файлом (Ctrl+S)	Download the project as a file (Ctrl+S)
+Выбор: щелчок ничего не меняет на карте (H или Esc)	Select: a click changes nothing on the map (H or Esc)
+Выбор	Select
+Esc — вернуться к выбору	Esc — back to Select
+Показать метки объектов	Show object markers
+Скрыто: метки объектов	Hidden: object markers
+Содержимое	Content
+Города, дороги, участки и постройки	Towns, roads, plots and buildings
+Метки объектов	Object markers
+Анализ	Analysis
+Скачать проект и заменить	Download project and replace
+Щелчок выбирает поселение или объект и открывает его настройки, перетаскивание двигает карту. Рельеф не меняется.	Click a settlement or an object to select it and open its settings; drag to move the map. The terrain does not change.
+После мазка дождь и осыпи дорабатывают склон, поэтому высота точки может отличаться от выбранной.	After a stroke, rain and scree finish the slope, so the height at a point can differ from the chosen one.
+{0}, {1} м	{0}, {1} m
+Кисть: {0}	Brush: {0}
+Инструмент: {0}	Tool: {0}
+Правка: {0}	Edit: {0}
+Файл скачан:	File downloaded:
+Скачивание отменено	Download cancelled
+Не удалось скачать файл	Could not download the file
+Сохраняю в браузере…	Saving in the browser…
+Сохранено в браузере	Saved in the browser
+Не сохранено в браузере	Not saved in the browser
+Карта сохранена в этом браузере и откроется при следующем запуске. Это не файл: чтобы скачать проект, нажмите Ctrl+S.	The map is saved in this browser and will open again next time. This is not a file: press Ctrl+S to download the project.
+Браузер не дал сохранить карту: нет места или хранение запрещено. Скачайте проект файлом (Ctrl+S).	The browser refused to save the map: no space left or storage is blocked. Download the project as a file (Ctrl+S).
+Не удалось сохранить карту в браузере. Скачайте проект файлом (Ctrl+S), чтобы не потерять работу.	Could not save the map in the browser. Download the project as a file (Ctrl+S) so the work is not lost.
+Показать в 3D	Show in 3D
+Сохранить план (PNG)	Save plan (PNG)
+Ещё	More
+Остальные инструменты рельефа	The other relief tools
+городов	towns

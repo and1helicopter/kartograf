@@ -400,6 +400,7 @@ window.__kartograf = {
       b: r.pts[r.pts.length - 1],
     })),
   zoom: () => cam.zoom,
+  camera: () => ({...cam}),
   undoN: () => undoStack.length,
   setUi: (id, mode) => applyUi(id, mode),
   ui: () => ({theme: uiTheme, mode: uiMode}),

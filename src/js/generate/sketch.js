@@ -45,13 +45,13 @@ function syncSketchUI(){
   $('tabsRow').hidden = sk; $('showStructRow').hidden = sk; $('skSteps').hidden = !sk;
   $('skBack').hidden = !(sketch && !sk && active && active.kind === 'world');
   if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
-  else if (!sk && tab === 'sketch') { tab = 'nature'; tool = lastTool.nature; $('tabNature').setAttribute('aria-selected', 'true'); $('tabStruct').setAttribute('aria-selected', 'false'); }
+  else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; $('tabNature').setAttribute('aria-selected', 'true'); $('tabStruct').setAttribute('aria-selected', 'false'); }
   if(sketch && !sk)sketch.fromMap=true;
   if (sk) $('skSteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.step === sketch.stage ? 'step' : 'false'));
   // The top navigation always provides a way back to the current terrain.
   syncStudio();
   if (typeof syncMapOpts === 'function') syncMapOpts();
-  cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair';
+  cv.style.cursor = toolCursor();
   renderRail(); renderToolBody(); renderProps(); updUndo(); needsDraw = true;
 }
 function setSkStage(st){
@@ -528,7 +528,7 @@ function newSketchWorld(size, km, seed, name){
   const W = newDoc('world'); Object.assign(W, {name, N: size, km, seed, latN: 50, latS: 35});
   W.elev = new Float32Array(size * size).fill(-60); W.biome = new Uint8Array(size * size);
   W.sketch = {stage: 'sketch', land: [], marks: [], lines: [], opt: {rough: 0.5, hMul: 1, seed, foot: 0.55, valleys: 0.6}};
-  skUndoStack = []; skRedoStack = []; skSel = -1; lastTool.sketch = 'sk_land';
+  skUndoStack = []; skRedoStack = []; skSel = -1;
   docs.world = W; docs.regions = []; active = null; activate(W); $('banner').hidden = true; scheduleSave();
   showBanner('Эскиз: рисуйте как на салфетке. «Суша» (L) — обвести материк и острова, «Хребет» (G) — провести горы, «Метка» (M) — отметить лес, пустыню, болото, города, «Река» (R) — реку. Подписи — по желанию. Потом «Дальше: карта точек» и «Построить модель».');
 }

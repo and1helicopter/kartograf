@@ -289,6 +289,18 @@ footer svg {
 .rail .tool:hover {
   border-color: var(--edge);
 }
+.app .rail .more-tools {
+  grid-column: 1/-1;
+  justify-content: center;
+  background: none;
+  color: var(--muted);
+}
+.rail .more-tools .n {
+  flex: none;
+}
+.rail .more-tools[aria-expanded='true'] svg {
+  transform: rotate(180deg);
+}
 .rail .tool[aria-pressed='true'],
 .chips button[aria-pressed='true'] {
   background: var(--tint);
@@ -366,12 +378,38 @@ footer svg {
 #toolBody {
   gap: 13px;
 }
+.panelactions {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: grid;
+  gap: 8px;
+  padding: 12px 18px;
+  border-top: 1px solid var(--line);
+  background: var(--panel);
+}
+.panelactions b {
+  overflow: hidden;
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.actiongrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+.actiongrid .btn {
+  padding-inline: 6px;
+  font-size: 13px;
+  white-space: normal;
+}
 #toolBody .what {
   font-size: 13px;
   color: var(--muted);
 }
 #toolBody:has([data-ter]) > .what,
-#toolBody:has([data-ter]) > .hint:not(.scale),
+#toolBody:has([data-ter]) > .hint:not(.scale, .note),
 #propNote {
   display: none;
 }
@@ -489,7 +527,48 @@ footer svg {
 .floating .btn {
   color: var(--ink);
 }
-#panBtn,
+#selectBtn {
+  width: auto;
+  padding: 0 10px 0 8px;
+  font-size: 13px;
+}
+#selectBtn[aria-pressed='true'] {
+  background: var(--tint);
+}
+.toolbadge {
+  max-width: 230px;
+  overflow: hidden;
+  padding: 0 10px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 34px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.toolbadge.brush {
+  color: var(--accent);
+  font-weight: 600;
+}
+.strokenote {
+  top: 72px;
+  left: 18px;
+  gap: 10px;
+  padding: 5px 5px 5px 12px;
+  color: var(--ink);
+  font-size: 13px;
+}
+.strokenote.low {
+  top: auto;
+  bottom: 18px;
+  left: 100px;
+}
+.app .strokenote .btn {
+  width: auto;
+  height: 28px;
+  padding: 0 10px;
+  color: var(--accent);
+}
 #zFit {
   border-left: 1px solid var(--line);
   border-radius: 0 5px 5px 0;
@@ -553,7 +632,7 @@ footer svg {
   width: 154px;
   padding: 12px;
 }
-#mapOpts.collapsed > :not(#layersToggle) {
+#mapOpts.collapsed > :not(#layersToggle, #hiddenNote) {
   display: none;
 }
 .app .mo-row {
@@ -564,6 +643,23 @@ footer svg {
   align-items: center;
   justify-content: flex-start;
 }
+.layergroup {
+  display: grid;
+  gap: 10px;
+}
+.layergroup + .layergroup {
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.layergroup h3 {
+  margin: 0;
+  color: var(--muted);
+  font: 600 12px var(--font-label);
+}
+#hiddenNote {
+  margin: 0;
+  text-align: left;
+}
 #viewModes {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -572,8 +668,6 @@ footer svg {
   background: none;
   border: none;
   border-radius: 0;
-  padding-bottom: 12px;
-  border-bottom: 1px solid var(--line);
 }
 #viewModes button {
   font-size: 12px;
@@ -962,6 +1056,15 @@ footer svg {
   .app .actionsMap {
     left: 8px;
     top: 8px;
+    max-width: calc(100% - 16px);
+  }
+  #selectBtn {
+    font-size: 0;
+    padding: 0 8px;
+  }
+  .toolbadge {
+    flex: 0 1 auto;
+    min-width: 0;
   }
   .app .zoombox {
     bottom: 8px;

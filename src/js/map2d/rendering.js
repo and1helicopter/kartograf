@@ -174,7 +174,7 @@ function draw(){
   if($('waterOn').checked)for (const l of lakes) drawZone(l.pts, LAKE_TYPE, $('namesOn').checked?l.name:'', false);
   for (const z of vegZones) drawZone(z.pts, VEG_TYPE, z.name, false);
   // structures: hidden with the checkbox, dimmed while the «Природа» tab is open
-  const dim = tab === 'nature' ? 0.55 : 1;
+  const dim = tab === 'nature' && tool !== 'select' ? 0.55 : 1;
   if (showStruct) { ctx.save(); ctx.globalAlpha = dim;
     for (const pl of plots) drawPlot(pl.pts, PLOT_TYPES.find(t => t.id === pl.type) || PLOT_TYPES[0], pl.name, false);
     if($('townsOn').checked)drawTowns();

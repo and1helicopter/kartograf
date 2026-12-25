@@ -39,14 +39,28 @@ window.addEventListener('keydown', (e) => {
   if (cmd && key === 'y') { e.preventDefault(); redo(); return; }
   if (e.key === ' ') { spaceDown = true; cv.style.cursor = 'grab'; e.preventDefault(); return; }
   if (e.key === 'Enter') { finishDraft(); return; }
-  if (e.key === 'Escape') { draft = null; regionDrag = null; needsDraw = true; return; }
+  if (e.key === 'Escape') {
+    const isDrawing = draft || regionDrag;
+    draft = null;
+    regionDrag = null;
+    needsDraw = true;
+    if (isDrawing || stroke) return;
+    if (pickArmed) {
+      pickArmed = false;
+      renderToolBody();
+      return;
+    }
+    if (tool === 'select') clearSelection();
+    else setTool('select');
+    return;
+  }
   const br = cmd || e.altKey ? '' : keyBracket(e);
   if (br === '[') { brush.size = clamp(brush.size - 4, 2, 220); renderToolBody(); needsDraw = true; return; }
   if (br === ']') { brush.size = clamp(brush.size + 4, 2, 220); renderToolBody(); needsDraw = true; return; }
-  if ((e.key === 'Delete' || e.key === 'Backspace') && tool === 'poi' && selectedPoi >= 0) { pushUndo(); pois.splice(selectedPoi, 1); selectedPoi = -1; renderToolBody(); needsDraw = true; scheduleSave(); return; }
+  if ((e.key === 'Delete' || e.key === 'Backspace') && (tool === 'poi' || tool === 'select' && !selectedTown()) && selectedPoi >= 0) { pushUndo(); pois.splice(selectedPoi, 1); selectedPoi = -1; renderToolBody(); needsDraw = true; scheduleSave(); return; }
   if (cmd || e.altKey) return;
   // tools of the other tab switch the tab too, so every shortcut keeps working
   const t = availTools().find(x => x.key.toLowerCase() === key) || TOOLS.find(x => x.tab !== 'sketch' && x.key.toLowerCase() === key); if (t) setTool(t.id);
 });
-window.addEventListener('keyup', (e) => { if (e.key === ' ') { spaceDown = false; cv.style.cursor = tool === 'hand' ? 'grab' : 'crosshair'; } });
+window.addEventListener('keyup', (e) => { if (e.key === ' ') { spaceDown = false; cv.style.cursor = toolCursor(hover); } });
 

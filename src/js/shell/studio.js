@@ -22,6 +22,7 @@ const glyphs = {
   panel: 'M3 4h18v16H3zM9 4v16',
   layers: 'M2 8l10-5 10 5-10 5zM2 12l10 5 10-5M2 16l10 5 10-5',
   globe: 'M22 12a10 10 0 11-20 0 10 10 0 0120 0M2 12h20M12 2q-9 10 0 20 9-10 0-20',
+  select: 'M5 3l14 8-6 2-3 6z',
   hand: 'M6 13V6a1.5 1.5 0 013 0v5-7a1.5 1.5 0 013 0v7-6a1.5 1.5 0 013 0v6-4a1.5 1.5 0 013 0v8q0 7-6 7-4 0-6-4l-4-6q0-3 4 1z',
 };
 function studioIcon(key) {
@@ -41,11 +42,11 @@ const categories = {
     'Рельеф',
     'terrain',
     'raise',
+    'smooth',
+    'flatten',
     'peak',
     'ridge',
     'rock',
-    'flatten',
-    'smooth',
     'rough',
     'erode',
     'terrace',
@@ -55,7 +56,7 @@ const categories = {
   tabWater: ['Вода', 'river', 'lake', 'runoff', 'falls', 'erase'],
   tabCover: ['Биомы', 'biome', 'materials', 'veg', 'zone', 'poi', 'erase'],
   tabStruct: ['Объекты', 'poi', 'town', 'road', 'plot', 'erase'],
-  tabRegions: ['Регионы', 'region', 'hand'],
+  tabRegions: ['Регионы', 'region', 'select'],
   sketch: [
     'Эскиз',
     'sk_land',
@@ -72,7 +73,6 @@ const categories = {
 };
 let category = 'tabNature',
   space = 'map',
-  beforePan = 'terrain',
   savedMode = null;
 const narrowPanel = matchMedia('(max-width: 760px)');
 function panelOpen(open) {
@@ -87,17 +87,40 @@ $('projectBtn').onclick = $('sizeBtn').onclick = () => {
   $('worldKm').focus();
 };
 $('closeProject').onclick = closeModals;
-$('layersToggle').onclick = () => {
-  const collapsed = $('mapOpts').classList.toggle('collapsed');
-  $('layersToggle').setAttribute('aria-expanded', String(!collapsed));
-};
-function compactLayers() {
-  const collapse = window.innerWidth < 1060;
-  $('mapOpts').classList.toggle('collapsed', collapse);
-  $('layersToggle').setAttribute('aria-expanded', String(!collapse));
+
+// Small choices about the panels outlive the page.
+function rememberFlag(key, isOn) {
+  try {
+    localStorage.setItem(key, isOn ? '1' : '0');
+  } catch {
+    // storage is optional: the choice then lasts until the page closes
+  }
 }
-compactLayers();
-matchMedia('(max-width: 1059px)').onchange = compactLayers;
+/** @returns {boolean|null} null when nothing was remembered */
+function rememberedFlag(key) {
+  try {
+    const value = localStorage.getItem(key);
+    return value === null ? null : value === '1';
+  } catch {
+    return null; // storage is optional
+  }
+}
+
+const LAYERS_KEY = 'kartograf.layers';
+const narrowLayers = matchMedia('(max-width: 1059px)');
+function layersOpen(open) {
+  $('mapOpts').classList.toggle('collapsed', !open);
+  $('layersToggle').setAttribute('aria-expanded', String(open));
+}
+$('layersToggle').onclick = () => {
+  const open = $('mapOpts').classList.contains('collapsed');
+  layersOpen(open);
+  rememberFlag(LAYERS_KEY, open);
+};
+layersOpen(rememberedFlag(LAYERS_KEY) ?? !narrowLayers.matches);
+// a window that becomes narrow folds the panel, and a wide one brings the remembered state back
+narrowLayers.onchange = () =>
+  layersOpen(!narrowLayers.matches && (rememberedFlag(LAYERS_KEY) ?? true));
 function revealPanel() {
   const panel = document.querySelector('.inspector');
   panel.scrollTop = 0;
@@ -111,15 +134,41 @@ function revealPanel() {
     easing: 'easeOutQuad',
   });
 }
+// Relief has twelve tools. The frequent ones are always in view, the rest wait under «Ещё».
+const MORE_KEY = 'kartograf.moreTools';
+const RARE_TOOLS = ['rock', 'rough', 'erode', 'terrace', 'cliff', 'canyon'];
+let areRareToolsShown = rememberedFlag(MORE_KEY) ?? false;
+function moreToolsButton() {
+  const b = document.createElement('button');
+  b.className = 'tool more-tools';
+  b.id = 'moreTools';
+  b.title = 'Остальные инструменты рельефа';
+  b.setAttribute('aria-expanded', String(areRareToolsShown));
+  b.innerHTML = `${studioIcon('down')}<span class="n">${areRareToolsShown ? 'Свернуть' : 'Ещё'}</span>`;
+  b.onclick = () => {
+    areRareToolsShown = !areRareToolsShown;
+    rememberFlag(MORE_KEY, areRareToolsShown);
+    renderRail();
+  };
+  return b;
+}
+/** Draws the tools of the open category; the keyboard focus stays on the button it was on. */
 function renderRail() {
+  const focusedId = document.activeElement?.closest('#rail') && document.activeElement.id;
+  fillRail();
+  if (focusedId) $(focusedId)?.focus();
+}
+function fillRail() {
   if (inSketch()) category = 'sketch';
   else if (tab === 'struct') category = 'tabStruct';
   else if (
     category === 'sketch' ||
     category === 'tabStruct' ||
-    (tool !== 'hand' && !categories[category].includes(tool))
+    (tool !== 'select' && !categories[category].includes(tool))
   )
-    category = Object.keys(categories).find((k) => categories[k].includes(tool)) || 'tabNature';
+    category =
+      (tool !== 'select' && Object.keys(categories).find((k) => categories[k].includes(tool))) ||
+      'tabNature';
   const [name, ...ids] = categories[category];
   const rail = $('rail');
   rail.replaceChildren();
@@ -127,9 +176,12 @@ function renderRail() {
   head.className = 'railcap';
   head.textContent = name;
   rail.append(head);
-  for (const id of ids) {
-    const t = availTools().find((item) => item.id === id);
-    if (!t || (view === '3d' && !BRUSH_TOOLS.includes(id))) continue;
+  const isUsable = (id) =>
+    availTools().some((t) => t.id === id) && (view !== '3d' || BRUSH_TOOLS.includes(id));
+  const usable = ids.filter(isUsable);
+  const isFolded = (id) => !areRareToolsShown && RARE_TOOLS.includes(id) && id !== tool;
+  for (const id of usable.filter((item) => !isFolded(item))) {
+    const t = TOOLS.find((item) => item.id === id);
     const b = document.createElement('button');
     b.className = 'tool';
     b.id = 'tool-' + id;
@@ -144,28 +196,22 @@ function renderRail() {
     b.onclick = () => setTool(id);
     rail.append(b);
   }
+  if (usable.some((id) => RARE_TOOLS.includes(id))) rail.append(moreToolsButton());
   for (const b of $('tabsRow').children) b.setAttribute('aria-pressed', String(b.id === category));
   $('regionsCard').hidden = category !== 'tabRegions';
-  $('panBtn').setAttribute('aria-pressed', String(tool === 'hand'));
+  $('selectBtn').setAttribute('aria-pressed', String(tool === 'select'));
 }
 for (const button of $('tabsRow').children) {
   button.onclick = () => {
     category = button.id;
-    setTab(category === 'tabStruct' ? 'struct' : 'nature', true);
+    setTab(category === 'tabStruct' ? 'struct' : 'nature');
     category = button.id;
-    setTool(isRegion() && category === 'tabRegions' ? 'hand' : categories[category][1]);
+    // looking through the tools arms none of them
+    setTool(categories[category].includes(tool) ? tool : 'select');
     panelOpen(true);
     revealPanel();
   };
 }
-$('panBtn').onclick = () => {
-  if (tool === 'hand')
-    setTool(availTools().some((t) => t.id === beforePan) ? beforePan : availTools()[0].id);
-  else {
-    beforePan = tool;
-    setTool('hand');
-  }
-};
 function syncStudio() {
   overlayCanvas = null;
   studio.dataset.space = space;
@@ -180,7 +226,8 @@ function syncStudio() {
   $('tabsRow').hidden = $('toolPane').hidden || inSketch();
   $('panel3d').hidden = space !== 'scene';
   $('mapOpts').hidden = space !== 'map';
-  $('panBtn').hidden = view === '3d' || space === 'atlas';
+  $('selectBtn').hidden = view === '3d' || space !== 'map';
+  syncToolBadge();
   $('overlayRow').hidden = !active?.atlas?.marks.length;
   $('xrayRow').hidden = !active?.caves?.length;
   $('pathsRow').hidden = !active?.caves?.length;
@@ -219,6 +266,7 @@ function switchSpace(next) {
     savedMode = null;
   }
   space = next;
+  dropBrush3D();
   if (next === 'sketch') {
     savedMode = mode2d;
     if (!sketch)
@@ -237,7 +285,7 @@ function switchSpace(next) {
   if (next === 'caves' && view === '3d' && built?.window) build3D();
   setView(target);
   if (view === '3d' && $('load3d').hidden) drawCaves3D();
-  if (next === 'scene' && v3.edit && !BRUSH_TOOLS.includes(tool)) setTool('terrain');
+  if (next === 'scene' && v3.edit) armBrush3D();
   renderRail();
   panelOpen(!narrowPanel.matches || next !== 'map');
   revealPanel();

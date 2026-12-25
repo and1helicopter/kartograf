@@ -3,8 +3,8 @@ let saveTimer = 0;
 // fileDirty: the project has edits that are in no project file yet. saveState drives the mark beside the map name.
 // saveBroken: the last write was refused; the mark stays on «Не сохранено» and the message is shown once, not on every edit.
 let fileDirty = false, saveState = '', saveBroken = false;
-const SAVE_TEXT = {pending: 'Сохраняю…', saved: 'Сохранено', failed: 'Не сохранено'};
-const SAVE_TIP = {pending: 'Карта записывается в память браузера', saved: 'Карта сохранена в этом браузере и откроется при следующем запуске. Файл проекта — кнопка «Сохранить проект» (Ctrl+S).', failed: 'Браузер не дал сохранить карту: нет места или хранение запрещено. Сохраните проект в файл.'};
+const SAVE_TEXT = {pending: 'Сохраняю в браузере…', saved: 'Сохранено в браузере', failed: 'Не сохранено в браузере'};
+const SAVE_TIP = {pending: 'Карта записывается в память браузера', saved: 'Карта сохранена в этом браузере и откроется при следующем запуске. Это не файл: чтобы скачать проект, нажмите Ctrl+S.', failed: 'Браузер не дал сохранить карту: нет места или хранение запрещено. Скачайте проект файлом (Ctrl+S).'};
 function setSaveState(s){
   const el = $('saveState'); saveState = s;
   el.hidden = !s; el.textContent = SAVE_TEXT[s] || ''; el.title = SAVE_TIP[s] || ''; el.classList.toggle('bad', s === 'failed');
@@ -20,7 +20,7 @@ async function autosave(){
   clearTimeout(saveTimer); saveTimer = 0; if (!docs.world) return;
   try { await idbPut('current', projectRecord()); saveBroken = false; if (!saveTimer) setSaveState('saved'); }
   catch {
-    if (!saveBroken) toast('Не удалось сохранить карту в браузере. Нажмите «Сохранить проект», чтобы не потерять работу.');
+    if (!saveBroken) toast('Не удалось сохранить карту в браузере. Скачайте проект файлом (Ctrl+S), чтобы не потерять работу.');
     saveBroken = true; setSaveState('failed');
   }
 }
