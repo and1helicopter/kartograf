@@ -1138,7 +1138,7 @@ ACES — киношная	ACES — filmic
 Топограф	Surveyor
 Бирюза на холодной бумаге	Teal on cool paper
 Графит	Graphite
-Нейтральный серый, синий акцент, чёткие углы	Neutral grey, a blue accent, crisp corners
+Матовый графит, янтарный акцент, чёткие углы	Matte graphite, an amber accent, crisp corners
 Пергамент	Parchment
 Тёплая бумага, сепия, заголовки с засечками	Warm paper, sepia, serif headings
 Свежий	Fresh
@@ -1335,7 +1335,7 @@ Esc — вернуться к виду сверху	Esc takes you back to the vi
 Координатная сетка	Coordinate grid
 Оси и линии координат на земле и воде (Shift+G). Формат — в настройках	Axes and coordinate lines on the ground and the water (Shift+G). The format is in the settings
 Оси и линии координат поверх карты (Shift+G). Формат — в настройках	Axes and coordinate lines over the map (Shift+G). The format is in the settings
-Включается в слоях карты, в панели 3D-вида или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.	Turn it on in the map layers, in the panel of the 3D view or with Shift+G. The red axis is x, to the east, the green one is y, the blue one in 3D is the height. The export always counts from the north-west corner, x to the east and y to the south.
+Включается в «Слоях» или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.	Turn it on in “Layers” or with Shift+G. The red axis is x, to the east, the green one is y, the blue one in 3D is the height. The export always counts from the north-west corner, x to the east and y to the south.
 Показывать	Show
 Оси и сетку	Axes and grid
 Только сетку	Grid only
@@ -1361,7 +1361,7 @@ Esc — вернуться к выбору	Esc — back to Select
 Метки объектов	Object markers
 Анализ	Analysis
 Скачать проект и заменить	Download project and replace
-Щелчок выбирает поселение или объект и открывает его настройки, перетаскивание двигает карту. Рельеф не меняется.	Click a settlement or an object to select it and open its settings; drag to move the map. The terrain does not change.
+Щелчок выбирает поселение или объект и открывает его карточку, перетаскивание двигает карту. Рельеф не меняется.	Click a settlement or an object to select it and open its card; drag to move the map. The terrain does not change.
 После мазка дождь и осыпи дорабатывают склон, поэтому высота точки может отличаться от выбранной.	After a stroke, rain and scree finish the slope, so the height at a point can differ from the chosen one.
 {0}, {1} м	{0}, {1} m
 Кисть: {0}	Brush: {0}
@@ -1381,3 +1381,101 @@ Esc — вернуться к выбору	Esc — back to Select
 Ещё	More
 Остальные инструменты рельефа	The other relief tools
 городов	towns
+Свернуть панель	Fold the panel
+Все настройки	All settings
+Активный инструмент	Active tool
+Вернуться на карту мира	Back to the world map
+Мир и регионы	World and regions
+Последние правки есть только в браузере. Скачайте проект файлом, чтобы перенести его или сохранить копию	The latest edits are only in the browser. Download the project as a file to move it or keep a copy
+нет в файле	not in a file
+Выделить новый регион	Mark out a new region
+Размер, климат и сетка карты	Map size, climate and grid
+Файл карты	Map file
+Отмена правок	Undo and redo
+Посмотреть	Review
+Слои	Layers
+Что видно	What is shown
+Высоты и размеры	Heights and sizes
+Настроить сетку	Set up the grid
+Где строить и сажать	Where to build and plant
+Выбранный объект	Selected object
+Снять выбор (Esc)	Clear the selection (Esc)
+Название объекта	Object name
+Изменить	Edit
+Масштаб	Zoom
+Инструменты и параметры	Tools and parameters
+Режим 3D	3D mode
+Осмотр	View
+Править рельеф кистями прямо в 3D	Edit the terrain with brushes right in 3D
+Лепка	Sculpt
+Пройти по карте пешком или пролететь над ней, в настоящих метрах	Walk over the map or fly above it, in real metres
+Вид сверху	View from above
+Вернуть вид на всю карту	Show the whole map again
+Все инструменты (/)	All tools (/)
+Недавние инструменты	Recent tools
+Завершить линию (Enter)	Finish the line (Enter)
+Завершить	Finish
+Убрать начатую линию (Esc)	Remove the unfinished line (Esc)
+Отменить линию	Cancel line
+Дальше: карта точек	Next: point map
+Знак	Sign
+Щёлкните по рельефу, чтобы начать пещеру	Click the terrain to start a cave
+Остальные настройки	More settings
+Наведите на инструмент, чтобы узнать, что он делает.	Point at a tool to see what it does.
+Закрепить: Studio	Pin: Studio
+Studio: закрепить инструменты и настройки по бокам карты	Studio: pin the tools and settings at the sides of the map
+Закрыть настройки (Esc)	Close the settings (Esc)
+Стиль бумаги, орнамент и названия — в «Виде схемы» справа вверху.	Paper style, ornament and names are in “Diagram view” at the top right.
+Предложений генератора: {0}	Generator proposals: {0}
+Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».	These are natural places: caves, oases, peaks. Cities, stone circles and ruins are in the “Objects” group.
+Щёлкните по реке, озеру, обрыву, зоне или природному месту — они исчезнут	Click a river, lake, cliff, zone or natural place to remove it
+Щёлкните по дороге, участку, зданию или объекту — они исчезнут	Click a road, plot, building or object to remove it
+Протяните квадрат по карте мира — откроется его детальная карта	Drag a square on the world map to open its detailed map
+Стиль и материалы земли — в настройках	Ground style and materials are in the settings
+Щёлкните по истоку реки	Click the source of a river
+Щёлкните по крутому спуску реки	Click a steep drop of a river
+Обведите сушу одним движением	Outline the land in one stroke
+Обведите воду внутри суши	Outline water inside the land
+Проведите дорогу между местами	Draw a road between places
+Щёлкните по метке, линии или контуру	Click a mark, line or outline
+Перетаскивайте лист	Drag the sheet
+Вся сеть рек	Whole river network
+Найти водопады	Find waterfalls
+Образец вершины	Peak sample
+Природные места	Natural places
+Мир · {0}	World · {0}
+Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается внизу.	Left button: terrain brush; with Ctrl the brush works the other way and lowers instead of raising. Alt+mouse rotates, right button or Shift pans, wheel zooms. Choose the brush at the bottom.
+Маршрутов: {0}	Routes: {0}
+Суша и вода	Land and water
+Формы	Landforms
+Метки и правка	Marks and editing
+Природное место	Natural place
+{0}: значение	{0}: value
+Вид схемы	Diagram view
+Жителей	Inhabitants
+Над морем	Above sea
+Переименовать	Rename
+Карта высот {0} × {1}	Height map {0} × {1}
+Тайлы высот: {0} × {1}²	Height tiles: {0} × {1}²
+Скачать файл проекта	Download the project file
+Текущий мир и все его регионы будут заменены. Заменённая карта останется в этом браузере, в «Прошлых картах»: там хранятся пять последних.	The current world and all its regions will be replaced. The replaced map stays in this browser under “Earlier maps”, which keeps the last five.
+Что получится	What you get
+Проверка карты	Map check
+Разделы настроек	Settings sections
+Язык и вид	Language and look
+3D и сетка	3D and grid
+Найти в гайде	Search the guide
+Горячие клавиши	Hotkeys
+Маски биомов, скал, воды и дорог	Masks of biomes, rock, water and roads
+Реки, дороги и объекты в метрах	Rivers, roads and objects in metres
+Стиль «{0}»	Style “{0}”
+Импортёр для Unity	Importer for Unity
+Регионов: {0}	Regions: {0}
+3D-модель рельефа	3D model of the relief
+Набор для Terrain Diffusion	Terrain Diffusion kit
+Рельеф для Magna Urbis	Relief for Magna Urbis
+Файл проекта	Project file
+Размер карты	Map size
+Точка высот	Height point
+Правок ещё нет	No edits yet
+Деревьев на га	Trees per ha

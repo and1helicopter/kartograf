@@ -42,10 +42,10 @@ function skCountText(){
 function syncSketchUI(){
   const sk = inSketch();
   if(sk)space='sketch';else if(space==='sketch')space='map';
-  $('tabsRow').hidden = sk; $('showStructRow').hidden = sk; $('skSteps').hidden = !sk;
+  $('skSteps').hidden = !sk;
   $('skBack').hidden = !(sketch && !sk && active && active.kind === 'world');
   if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
-  else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; $('tabNature').setAttribute('aria-selected', 'true'); $('tabStruct').setAttribute('aria-selected', 'false'); }
+  else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; }
   if(sketch && !sk)sketch.fromMap=true;
   if (sk) $('skSteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.step === sketch.stage ? 'step' : 'false'));
   // The top navigation always provides a way back to the current terrain.
@@ -325,17 +325,15 @@ function drawSketch(overlay=false){
 /* --- inspector --- */
 function renderSketchBody(){
   const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = t ? t.name : 'Эскиз';
-  const body = $('toolBody'), parts = [], binds = []; const add = (r) => { parts.push(r.html); binds.push(r.bind); };
+  const body = $('toolBody'), parts = [], binds = []; const forDock = []; const add = (r) => { if (isDockRow(r.id)) { forDock.push(r); return; } parts.push(r.html); binds.push(r.bind); };
   const kmFmt = (v) => fmtLen(v * N * mppNow());
   const labelRow = (val, ph, on, onFocus) => { parts.push(`<div class="row"><label for="skLabel">Подпись</label><input id="skLabel" type="text" maxlength="40" placeholder="${ph}" value="${(val || '').replace(/"/g, '&quot;')}" class="span-rest"></div>`); binds.push(() => { $('skLabel').oninput = (e) => on(e.target.value); if (onFocus) $('skLabel').onfocus = onFocus; }); };
   if (tool === 'sk_land') parts.push('<p class="hint">Обведите сушу от руки, одним движением, контур замкнётся сам. Острова — отдельными обводками. Берег не нужно рисовать аккуратно: генератор сам сделает его изрезанным.</p>');
   if (tool === 'sk_sea') parts.push('<p class="hint">Обводка вырезает воду из суши: заливы, проливы, внутренние моря. Для небольших озёр удобнее метка «Озеро».</p>');
   if (tool === 'sk_ridge') {
-    parts.push('<div class="swatches three" role="group" aria-label="Высота хребта">' + SK_RIDGE.map(h => `<button class="sw" data-rh="${h.id}" aria-pressed="${h.id === skBrush.ridgeH}"><span>${h.name}</span></button>`).join('') + '</div>');
     add(sliderRow('Ширина', 'skRW', 0.01, 0.2, 0.005, skBrush.ridgeW, kmFmt, v => skBrush.ridgeW = v));
     labelRow(skBrush.label, 'например, Драконий хребет', v => skBrush.label = v);
     parts.push('<p class="hint">Проведите линию хребта. Горы встанут вдоль неё, высокие — со снегом на гребне.</p>');
-    binds.push(() => body.querySelectorAll('[data-rh]').forEach(b => b.onclick = () => { skBrush.ridgeH = b.dataset.rh; renderToolBody(); }));
   }
   if (tool === 'sk_valley' || tool === 'sk_gorge') {
     const v = tool === 'sk_valley';
@@ -348,15 +346,11 @@ function renderSketchBody(){
   }
   if (tool === 'sk_mark') {
     const sel = skSel >= 0 ? sketch.marks[skSel] : null, cur = sel ? sel.kind : skBrush.kind;
-    parts.push('<div class="mono hint" style="margin:0">Области</div><div class="swatches two" role="group" aria-label="Область">' + SK_AREA.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}"><i style="background:${k.col}"></i><span>${k.name}</span></button>`).join('') + '</div>');
-    parts.push('<div class="mono hint" style="margin:0">Места</div><div class="swatches two" role="group" aria-label="Место">' + SK_POINT.map(k => `<button class="sw" data-sk="${k.id}" aria-pressed="${k.id === cur}">${k.id === 'text' ? '<i style="background:none;font:italic 700 13px Georgia,serif;display:grid;place-items:center">Аа</i>' : `<canvas width="18" height="18" data-glyph="${k.id}" aria-hidden="true"></canvas>`}<span>${k.name}</span></button>`).join('') + '</div>');
     labelRow(sel ? sel.label : skBrush.label, skKind(cur).name, v => { if (sel) { sel.label = v; skChanged(true); scheduleSave(); } else skBrush.label = v; }, sel ? () => skPush() : null);
     if (skIsArea(cur)) add(sliderRow('Размер', 'skR', 0.01, 0.35, 0.005, sel ? sel.r / N : skBrush.r, kmFmt, v => { if (sel) { sel.r = +(v * N).toFixed(1); skChanged(true); scheduleSave(); } else skBrush.r = v; }));
     if (sel) parts.push('<div class="props-actions"><button class="btn" id="skDel">Удалить метку</button><button class="btn" id="skDesel">Новая метка</button></div>');
     parts.push(`<p class="hint">${sel ? 'Метка выбрана: тип, подпись и размер меняются здесь, перетаскивание двигает её.' : 'Щелчок ставит метку. Для областей протяните — так задаётся размер.'} Подпись необязательна: без неё на модели останется просто лес или горы, с ней — зона с этим названием.</p>`);
     binds.push(() => {
-      body.querySelectorAll('[data-sk]').forEach(b => b.onclick = () => { const k = b.dataset.sk; if (sel) { skPush(); sel.kind = k; if (skIsArea(k) && !sel.r) sel.r = +(skBrush.r * N).toFixed(1); skChanged(); } else skBrush.kind = k; renderToolBody(); });
-      body.querySelectorAll('canvas[data-glyph]').forEach(c => { const g = c.getContext('2d'); poiGlyph(g, c.dataset.glyph, 9, 9, 5.5); g.lineWidth = 1.4; g.strokeStyle = cssVar('--ink'); g.fillStyle = cssVar('--ink'); if (!NOFILL.has(c.dataset.glyph)) g.fill(); g.stroke(); });
       if (sel) { $('skDel').onclick = () => { skPush(); sketch.marks.splice(skSel, 1); skSel = -1; skChanged(); renderToolBody(); }; $('skDesel').onclick = () => { skSel = -1; renderToolBody(); needsDraw = true; }; }
     });
   }
@@ -369,8 +363,7 @@ function renderSketchBody(){
   if (tool === 'hand') parts.push('<p class="hint">Перетаскивайте лист. Колесо — масштаб.</p>');
   // stage controls
   if (sketch.stage === 'sketch') {
-    parts.push('<hr class="sep"><button class="btn primary w-full" id="skNext">Дальше: карта точек →</button><p class="hint">На карте точек видно, как генератор понял эскиз: цвета областей и все метки точками. Там же всё правится.</p>');
-    binds.push(() => { $('skNext').onclick = () => setSkStage('points'); });
+    parts.push('<p class="hint">На карте точек видно, как генератор понял эскиз: цвета областей и все метки точками. Там же всё правится.</p>');
   } else {
     parts.push('<hr class="sep"><div class="mono hint" style="margin:0">Как читать эскиз</div>');
     add(sliderRow('Изрезанность берега', 'skRough', 0, 1, 0.05, sketch.opt.rough, v => Math.round(v * 100) + '%', v => { sketch.opt.rough = v; skCache.plan = null; needsDraw = true; scheduleSave(); }));
@@ -382,11 +375,10 @@ function renderSketchBody(){
     binds.push(() => { $('skCauc').onclick = () => { Object.assign(sketch.opt, {foot: 0.8, valleys: 0.9, rough: Math.max(sketch.opt.rough, 0.55), hMul: Math.max(sketch.opt.hMul, 1.1)}); skCache.plan = null; needsDraw = true; scheduleSave(); renderToolBody(); toast('Горы шире, днища долин шире, вершины чуть выше'); }; });
     parts.push(`<div class="row"><label for="skSeed">Сид</label><input id="skSeed" type="number" min="1" max="999999" value="${sketch.opt.seed}" class="span-rest"></div>`);
     binds.push(() => { $('skSeed').onchange = (e) => { sketch.opt.seed = clamp(+e.target.value || 1, 1, 999999); skCache.plan = null; needsDraw = true; scheduleSave(); }; });
-    parts.push(`<div class="props-actions"><button class="btn" id="skPrev">← Эскиз</button><button class="btn primary" id="skBuild">Построить модель</button></div><p class="hint">Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около ${N > 512 ? 20 : 8} с. Эскиз сохранится, к нему можно вернуться и пересобрать.</p>`);
-    binds.push(() => { $('skPrev').onclick = () => setSkStage('sketch'); $('skBuild').onclick = () => setSkStage('model'); });
+    parts.push(`<p class="hint">Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около ${N > 512 ? 20 : 8} с. Эскиз сохранится, к нему можно вернуться и пересобрать.</p>`);
   }
   parts.push(`<p class="hint mono" id="skCounts">${skCountText()}</p>`);
-  body.innerHTML = parts.join(''); binds.forEach(f => f());
+  body.innerHTML = parts.join(''); binds.forEach(f => f()); fillDockRows(forDock);
 }
 
 /* --- generation --- */

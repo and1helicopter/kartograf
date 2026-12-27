@@ -3,10 +3,12 @@
 const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
+const ui = require('../ui');
 const fs = require('node:fs');
 
-// Astera on the example map in a 1366×768 window
-const ASTERA = [855, 440];
+// Astera on the example map in a 1366×768 window, and the height of the ground there
+const ASTERA = [676, 402];
+const ASTERA_HEIGHT = 578;
 
 (async () => {
   const dir = process.argv[2];
@@ -44,8 +46,11 @@ const ASTERA = [855, 440];
         camera: JSON.stringify(k.camera()),
         isUndoOff: document.getElementById('undoBtn').disabled,
         height: document.getElementById('roH').textContent,
-        name: document.getElementById('townName')?.value ?? null,
-        badge: text('toolBadge'),
+        name: text('objectCard') && document.getElementById('cardName').value,
+        armed:
+          text('quickTools') &&
+          document.querySelector('#quickTools [aria-pressed="true"] .n')?.textContent,
+        target: text('dockTarget'),
         note: text('strokeText'),
         mark: text('saveState'),
       };
@@ -55,8 +60,7 @@ const ASTERA = [855, 440];
       () => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
     );
   const load = async () => {
-    await page.waitForSelector('#tool-terrain');
-    await page.waitForTimeout(900); // the first fit is repeated when the fonts are ready
+    await ui.whenReady(page);
   };
   const shot = (name) => page.screenshot({path: path.join(dir, `select_${name}.png`)});
   /** A click on land leaves the ground alone, whatever way the map was opened. */
@@ -82,7 +86,11 @@ const ASTERA = [855, 440];
     await page.mouse.move(...ASTERA);
     await frames();
     const fresh = await state();
-    check('fresh', fresh.tool === 'select' && fresh.height === '573 м' && fresh.isUndoOff, fresh);
+    check(
+      'fresh',
+      fresh.tool === 'select' && fresh.height === `${ASTERA_HEIGHT} м` && fresh.isUndoOff,
+      fresh,
+    );
     const picked = await checkSafe('clickOnTown');
     check('townShown', picked.name === 'Астера' && picked.isUndoOff, picked.name);
     await shot('town');
@@ -118,16 +126,26 @@ const ASTERA = [855, 440];
     await page.keyboard.press('Control+z');
     check('deleteUndone', (await objects()) === count && (await state()).undo === 0, null);
 
-    // looking through the categories arms nothing
-    for (const id of ['tabWater', 'tabCover', 'tabStruct', 'tabRegions', 'tabNature']) {
-      await page.click('#' + id);
+    // looking through the tools, the menus, the settings and the layers arms nothing
+    const looks = {
+      launcher: [() => ui.openLauncher(page), () => ui.closeLauncher(page)],
+      layers: [() => ui.openLayers(page), () => ui.closeLayers(page)],
+      places: [() => ui.openPlaces(page), () => page.keyboard.press('Escape')],
+      inspector: [() => ui.openInspector(page), () => ui.closeInspector(page)],
+    };
+    for (const [name, [open, close]] of Object.entries(looks)) {
+      await open();
+      check(`look ${name}`, (await state()).tool === 'select', (await state()).tool);
+      await close();
       const now = await state();
-      check('category ' + id, now.tool === 'select' && now.badge === null, now.tool);
+      check(`closed ${name}`, now.tool === 'select' && !now.armed && now.undo === 0, now);
     }
 
     // a brush stays armed for repeated strokes, one undo step each
-    await page.click('#tool-terrain');
-    check('badge', (await state()).badge === 'Кисть: Равнина, 220 м', (await state()).badge);
+    await ui.pickTool(page, 'terrain');
+    const armed = await state();
+    check('armedName', armed.armed === 'Местность', armed.armed);
+    check('targetName', /^Равнина\s*\+220 м$/.test(armed.target), armed.target);
     const heights = [];
     for (let k = 1; k <= 3; k++) {
       await page.mouse.click(...ASTERA);
@@ -146,7 +164,9 @@ const ASTERA = [855, 440];
       );
     }
     check('strokesEdit', new Set([fresh.height, ...heights]).size > 1, heights);
+    await ui.openInspector(page);
     check('hintOnTouchUp', await page.isVisible('#toolBody .note'), null);
+    await ui.closeInspector(page);
     check('oneNote', (await page.locator('.strokenote:visible').count()) === 1, null);
     check('noteText', (await state()).note === 'Правка: Местность', (await state()).note);
     await shot('stroke');
@@ -159,7 +179,7 @@ const ASTERA = [855, 440];
     const undone = await state();
     check(
       'undoneExactly',
-      undone.hash === fresh.hash && undone.undo === 0 && undone.height === '573 м',
+      undone.hash === fresh.hash && undone.undo === 0 && undone.height === `${ASTERA_HEIGHT} м`,
       undone,
     );
 
@@ -180,7 +200,7 @@ const ASTERA = [855, 440];
     await page.mouse.click(...ASTERA);
     await frames();
     const exact = parseFloat((await state()).height);
-    check('brushMeetsLabel', exact < 573 && exact >= 220, exact);
+    check('brushMeetsLabel', exact < ASTERA_HEIGHT && exact >= 220, exact);
     await page.keyboard.press('Control+z');
 
     // Esc: from a brush to «Выбор»; from a draft only the draft goes
@@ -197,11 +217,11 @@ const ASTERA = [855, 440];
     check('escAgain', (await state()).tool === 'select', null);
 
     // the focus stays on a tool chosen from the keyboard
-    await page.click('#tabNature');
-    await page.focus('#tool-smooth');
+    await page.focus('#quickTools [data-tool="river"]');
     await page.keyboard.press('Enter');
-    const focused = await page.evaluate(() => document.activeElement.id);
-    check('focusKept', focused === 'tool-smooth' && (await state()).tool === 'smooth', focused);
+    const focused = await page.evaluate(() => document.activeElement.dataset.tool);
+    check('focusKept', focused === 'river' && (await state()).tool === 'river', focused);
+    await ui.pickTool(page, 'smooth');
 
     // the browser copy is no file; Ctrl+S gives one that opens again
     await page.mouse.click(...ASTERA);
@@ -261,7 +281,7 @@ const ASTERA = [855, 440];
     // sculpting in 3D arms a brush by itself; back on the map it is gone, a brush chosen by hand is not
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden'});
-    await page.check('#v3Edit');
+    await ui.setSculpting(page, true);
     check('brushIn3D', (await state()).tool === 'terrain', null);
     await page.click('#v2d');
     check('brushOf3DDropped', (await state()).tool === 'select', (await state()).tool);
@@ -277,12 +297,17 @@ const ASTERA = [855, 440];
     await page.evaluate(() => window.__kartograf.whenRefined());
     const height3D = () =>
       page.evaluate(() => parseFloat(document.getElementById('roH').textContent));
-    await page.mouse.move(850, 430);
-    await page.waitForTimeout(300);
+    await page.mouse.move(672, 426);
+    // a frame of 3D may take seconds without a graphics card: the footer is read after it
+    for (let frame = 0; frame < 2; frame++) {
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
+    }
+    await page.waitForFunction(() => /\d/.test(document.getElementById('roH').textContent));
     const flat = await height3D();
     await page.mouse.down();
     await page.waitForTimeout(100);
-    for (let k = 0; k < 12; k++) await page.mouse.move(850 + (k % 2), 430);
+    // it ends on the pixel where it began: the next one may be metres lower
+    for (let k = 0; k < 13; k++) await page.mouse.move(672 + (k % 2), 426);
     await page.mouse.up();
     const isRead = (from, isBack) =>
       page.waitForFunction(

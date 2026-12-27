@@ -19,7 +19,7 @@ function updateGridInfo3D() {
     const details = `Шаг ${spacing} м, вертикальный масштаб ${vExag()}×.`;
     $('v3Info').textContent = `${tr(range)} ${tr(mode)} (${cols}×${rows}). ${tr(details)}`;
   }
-  $('v3Window').hidden = N <= MAX_GRID_3D;
+  $('v3Window').hidden = $('v3Borders').hidden = N <= MAX_GRID_3D;
   $('v3NativeHelp').hidden = N <= MAX_GRID_3D;
   $('v3Overview').disabled = !selection;
   $('v3TextureLimit').hidden = N <= T3.renderer.capabilities.maxTextureSize || !!selection;

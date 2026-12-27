@@ -86,7 +86,7 @@ function ownStyle(){
 /* ---------- the look of the interface: a theme (colours, fonts, corners) and the light or dark mode ----------
    A theme is a set of token values under [data-ui="…"] in styles.css; choosing one only sets that attribute. */
 const UI_THEMES = [
-  {id: 'graphite', name: 'Графит', note: 'Нейтральный серый, синий акцент, чёткие углы'},
+  {id: 'graphite', name: 'Графит', note: 'Матовый графит, янтарный акцент, чёткие углы'},
   {id: 'classic', name: 'Топограф', note: 'Бирюза на холодной бумаге'},
   {id: 'parchment', name: 'Пергамент', note: 'Тёплая бумага, сепия, заголовки с засечками'},
   {id: 'fresh', name: 'Свежий', note: 'Белые панели, зелёный акцент, мягкие формы'},
@@ -114,8 +114,28 @@ function uiCards(){
   $('setMode').value = uiMode;
 }
 $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
-function openSettings(){ uiCards(); syncMapGrid(); $('setLang').value = lang(); $('setVscale').value = (active && active.vscale) || 1; styleCards(); $('stEditor').hidden = true; $('stEdit').textContent = 'Настроить стиль'; openModal('setModal'); }
-$('setBtn').onclick = openSettings;
+const SETTINGS_SECTIONS = ['setLook', 'setStyle', 'setGrid'];
+function showSettingsSection(section){
+  SETTINGS_SECTIONS.forEach(id => $(id).hidden = id !== section);
+  for (const button of $('setNav').children) button.setAttribute('aria-current', String(button.dataset.section === section));
+  $('setModal').querySelector('.dlgbody').scrollTop = 0;
+}
+for (const button of $('setNav').children) button.onclick = () => showSettingsSection(button.dataset.section);
+/** Opens the settings at a section: `setLook`, `setStyle` or `setGrid`. */
+function openSettings(section = 'setLook'){
+  uiCards();
+  syncMapGrid();
+  $('setLang').value = lang();
+  $('setVscale').value = (active && active.vscale) || 1;
+  styleCards();
+  $('stEditor').hidden = true;
+  $('stEdit').textContent = 'Настроить стиль';
+  openModal('setModal', $('setNav').querySelector(`[data-section="${section}"]`));
+  showSettingsSection(section);
+}
+$('setBtn').onclick = () => openSettings();
+// the filled part of a slider is drawn from its value
+document.addEventListener('input', ({target}) => { if (target.type === 'range') target.style.setProperty('--filled', `${(target.value - target.min) / (target.max - target.min) * 100}%`); });
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
 $('setVscale').onchange = (e) => { if (!active) return; const before = vExag(); active.vscale = clamp(+e.target.value || 1, 0.1, 10); stretchWalk(vExag() / before); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
 $('stEdit').onclick = () => { const ed = $('stEditor'); ed.hidden = !ed.hidden; $('stEdit').textContent = ed.hidden ? 'Настроить стиль' : 'Скрыть параметры'; if (!ed.hidden) styleEditor(); };

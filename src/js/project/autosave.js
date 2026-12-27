@@ -8,6 +8,9 @@ const SAVE_TIP = {pending: 'Карта записывается в память 
 function setSaveState(s){
   const el = $('saveState'); saveState = s;
   el.hidden = !s; el.textContent = SAVE_TEXT[s] || ''; el.title = SAVE_TIP[s] || ''; el.classList.toggle('bad', s === 'failed');
+  // edits that are in no downloaded file; the untouched example has none
+  $('fileState').hidden = !s || !fileDirty;
+  if (!$('projectModal').hidden) syncProjectDialog();
 }
 function idbOpen(){ return new Promise((res, rej) => { const r = indexedDB.open('kartograf', 1); r.onupgradeneeded = () => r.result.createObjectStore('maps'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
 // resolves only when the write is committed, so a failed write (no space, storage blocked) is seen

@@ -1,6 +1,7 @@
 // Five workspaces share a world. The 2D base returns after 3D and survives reloads.
 const {chromium} = require('playwright');
 const path = require('path');
+const ui = require('../ui');
 const {pathToFileURL} = require('url');
 
 const MODE_BUTTONS = {map: 'vMap', relief: 'vRelief', height: 'vHeight', biome: 'vBiome'};
@@ -83,10 +84,10 @@ const LOAD_3D_TIMEOUT = 300000;
     return state;
   };
 
-  // every switcher button lies inside #mapOpts and inside the viewport, and its label is not cut
+  // every switcher button lies inside the group on the stage and inside the viewport, and its label is not cut
   const switcherProblems = () =>
     page.evaluate(() => {
-      const panel = document.getElementById('mapOpts').getBoundingClientRect();
+      const panel = document.getElementById('viewModes').getBoundingClientRect();
       const problems = [];
       for (const button of document.querySelectorAll('#viewModes button')) {
         const box = button.getBoundingClientRect();
@@ -134,10 +135,10 @@ const LOAD_3D_TIMEOUT = 300000;
   const checkSwitcher = async () => {
     const switcher = await page.evaluate(() => {
       const group = document.getElementById('viewModes');
-      const panel = document.getElementById('mapOpts');
+      const stage = document.getElementById('stage');
       const buttons = [...group.querySelectorAll('button')];
       return {
-        isFirstRow: panel.querySelector('.mo-row').contains(group),
+        isOnStage: stage.contains(group) && !group.closest('.popover'),
         role: group.getAttribute('role'),
         label: group.getAttribute('aria-label'),
         hasSeg: group.classList.contains('seg'),
@@ -149,7 +150,7 @@ const LOAD_3D_TIMEOUT = 300000;
     });
     out.switcher = switcher;
     const isGroupOk =
-      switcher.isFirstRow &&
+      switcher.isOnStage &&
       switcher.role === 'group' &&
       switcher.label === 'Режим карты' &&
       switcher.hasSeg &&
@@ -185,7 +186,7 @@ const LOAD_3D_TIMEOUT = 300000;
     await page.click('#v3d');
     await wait3d();
     out.in3d = await expectState('AC-5 in 3D', '3d', 'height');
-    check('AC-5 #mapOpts hidden in 3D', !(await page.isVisible('#mapOpts')), null);
+    check('AC-5 switcher hidden in 3D', !(await page.isVisible('#viewModes')), null);
     await page.click('#v2d');
     await page.waitForTimeout(300);
     await expectState('AC-5 back to 2D', 'height', 'height');
@@ -220,12 +221,14 @@ const LOAD_3D_TIMEOUT = 300000;
 
   const takeThemeShots = async () => {
     await page.click('#vHeight');
+    await ui.openLayers(page);
     await page.check('#ctOn');
+    await ui.closeLayers(page);
     for (const theme of UI_THEMES) {
       for (const mode of UI_MODES) {
         await page.evaluate(([id, m]) => window.__kartograf.setUi(id, m), [theme, mode]);
         await page.waitForTimeout(200);
-        await page.locator('#mapOpts').screenshot({path: `${dir}/views_${theme}_${mode}.png`});
+        await page.locator('.viewbar').screenshot({path: `${dir}/views_${theme}_${mode}.png`});
         const problems = await switcherProblems();
         check(`AC-3 switcher fits (${theme}, ${mode})`, problems.length === 0, problems);
       }
@@ -233,8 +236,7 @@ const LOAD_3D_TIMEOUT = 300000;
     await page.evaluate(() => window.__kartograf.setUi('graphite', 'auto'));
     await page.setViewportSize({width: 820, height: 880});
     await page.waitForTimeout(400);
-    await page.click('#layersToggle');
-    await page.locator('#mapOpts').screenshot({path: `${dir}/views_narrow.png`});
+    await page.locator('.viewbar').screenshot({path: `${dir}/views_narrow.png`});
     check('AC-3 switcher fits (820 px)', (await switcherProblems()).length === 0, null);
     await page.setViewportSize({width: 1400, height: 880});
     await page.waitForTimeout(300);
@@ -278,7 +280,7 @@ const LOAD_3D_TIMEOUT = 300000;
     check('AC-10 switcher (en)', english.modes.join() === MODE_LABELS_EN.join(), english);
     check('AC-10 switcher label (en)', english.label === 'Map mode', english);
     check('AC-10 #v2d title (en)', /Normal/.test(english.title2d), english);
-    await page.locator('#mapOpts').screenshot({path: `${dir}/views_en.png`});
+    await page.locator('.viewbar').screenshot({path: `${dir}/views_en.png`});
     const viewsEn = await readGuide('views', 'views_guide_en.png');
     const screenEn = await readGuide('screen');
     const enWords = ['Map', '3D', 'Normal', 'Relief', 'Heights', 'Biomes', 'after 3D', 'sketch'];
@@ -332,7 +334,7 @@ const LOAD_3D_TIMEOUT = 300000;
       sketch.v2dPressed === 'false' &&
       (await page.getAttribute('#vSketch', 'aria-pressed')) === 'true';
     check('AC-8 sketch state', isOk, sketch);
-    check('AC-8 #mapOpts hidden in sketch', !(await page.isVisible('#mapOpts')), null);
+    check('AC-8 switcher hidden in sketch', !(await page.isVisible('#viewModes')), null);
     check(
       'FR-16 sketch keeps the stored mode',
       (await storedMode()) === 'relief',

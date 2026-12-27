@@ -3,6 +3,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
+const ui = require('../ui');
 const dir = process.argv[2];
 
 const notice = (page) =>
@@ -28,11 +29,11 @@ runCase(
 
     report.targets = {};
     for (const target of ['godot', 'unreal', 'generic']) {
-      await page.selectOption('#exTarget', target);
+      await ui.chooseExportTarget(page, target);
       report.targets[target] = await notice(page);
       assert.match(report.targets[target] || '', /8,2 м .* \d+ м на точку/, target);
     }
-    await page.selectOption('#exTarget', 'unity');
+    await ui.chooseExportTarget(page, 'unity');
     assert.equal(await notice(page), null);
 
     // 8×8 tiles instead of 11×11

@@ -3,6 +3,7 @@
 // Parts: map (2D), view (3D from above), walk.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const ui = require('../ui');
 const {chromium} = require('playwright');
 const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
 const dir = process.argv[2];
@@ -25,9 +26,12 @@ async function setField(page, id, value) {
   await page.evaluate(
     ([field, v]) => {
       const element = document.getElementById(field);
-      if (element.type === 'checkbox') element.checked = v;
+      // the labels are a row of radio buttons
+      const choice = element.querySelector(`[type="radio"][value="${v}"]`);
+      if (choice) choice.checked = true;
+      else if (element.type === 'checkbox') element.checked = v;
       else element.value = v;
-      element.dispatchEvent(new Event('change', {bubbles: true}));
+      (choice || element).dispatchEvent(new Event('change', {bubbles: true}));
     },
     [id, value],
   );
@@ -105,6 +109,7 @@ async function checkKeys2D(page) {
   assert.ok(!(await toggles(page, {key: 'g', shiftKey: false})), 'plain G toggles the grid');
   assert.equal(await tool(), 'biome');
   assert.ok(!(await toggles(page, {ctrlKey: true})));
+  await ui.openPlaces(page);
   await page.click('#projectBtn');
   assert.ok(!(await toggles(page, {}, '#worldKm')), 'typing in a field toggles the grid');
   await page.click('#closeProject');

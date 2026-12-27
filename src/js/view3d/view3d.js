@@ -23,8 +23,6 @@ const FIRST_PICTURE_MS = 500; // for the chunks of the first picture; the rest f
 function enter3D() {
   $('view').hidden = true;
   $('view3d').hidden = false;
-  $('rail').classList.toggle('off', !v3.edit);
-  document.querySelector('.zoombox').hidden = true;
   $('hudZoom').hidden = true;
   $('hudHint').textContent = 'Перетаскивание — вращать, колёсико — масштаб';
   try {
@@ -47,8 +45,6 @@ function exit3D() {
   $('view').hidden = false;
   $('view3d').hidden = true;
   $('load3d').hidden = true;
-  $('rail').classList.remove('off');
-  document.querySelector('.zoombox').hidden = false;
   $('hudZoom').hidden = false;
   $('hudHint').textContent = 'Колёсико — масштаб, пробел + мышь — сдвиг';
   needsDraw = true;
@@ -466,17 +462,18 @@ function dropBrush3D() {
 }
 function setEdit3D(isOn) {
   v3.edit = isOn;
-  $('v3Edit').checked = isOn;
+  $('v3Edit').setAttribute('aria-pressed', String(isOn));
+  $('v3View').setAttribute('aria-pressed', String(!isOn));
   if (isOn) armBrush3D();
   else dropBrush3D();
   syncStudio();
   renderRail();
-  $('rail').classList.toggle('off', !v3.edit);
   $('v3Hint').textContent = v3.edit
-    ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается на панели слева.'
+    ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается внизу.'
     : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.';
 }
-$('v3Edit').onchange = (e) => setEdit3D(e.target.checked);
+$('v3Edit').onclick = () => setEdit3D(true);
+$('v3View').onclick = () => setEdit3D(false);
 $('v3Water').onchange = (e) => {
   v3.water = e.target.checked;
   if (T3 && T3.water) {

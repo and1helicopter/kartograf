@@ -19,6 +19,12 @@ window.addEventListener('keydown', (e) => {
   if(e.key==='Enter'&&e.target.tagName==='BUTTON'&&!draft&&space!=='caves'&&space!=='atlas')return;
   if(!cmd&&!e.altKey&&!e.shiftKey&&/^[1-5]$/.test(key)){switchSpace(Object.keys(spaces)[+key-1]);return;}
   if (mapGridKey(e)) return;
+  // the key right of the full stop, whatever the layout types with it
+  if (!cmd && !e.altKey && !e.shiftKey && (e.code === 'Slash' || e.key === '/') && hasTools()) {
+    e.preventDefault();
+    openToolList();
+    return;
+  }
   if(layerKey(e,key,cmd))return;
   if (view === '3d' && !v3.edit && !cmd) return; // in 3D editing the tool keys work, the map keys wait
   if (!cmd && !e.altKey && view !== '3d') {
@@ -33,7 +39,7 @@ window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { skStroke = null; skSel = -1; renderToolBody(); needsDraw = true; return; }
     if ((e.key === 'Delete' || e.key === 'Backspace') && skSel >= 0) { skPush(); sketch.marks.splice(skSel, 1); skSel = -1; skChanged(); renderToolBody(); return; }
     if (cmd || e.altKey) return;
-    const st = availTools().find(x => x.key.toLowerCase() === key); if (st) setTool(st.id); return;
+    const st = availTools().find(x => x.key.toLowerCase() === key); if (st) takeToolByKey(st.id); return;
   }
   if (cmd && key === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
   if (cmd && key === 'y') { e.preventDefault(); redo(); return; }
@@ -60,7 +66,7 @@ window.addEventListener('keydown', (e) => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && (tool === 'poi' || tool === 'select' && !selectedTown()) && selectedPoi >= 0) { pushUndo(); pois.splice(selectedPoi, 1); selectedPoi = -1; renderToolBody(); needsDraw = true; scheduleSave(); return; }
   if (cmd || e.altKey) return;
   // tools of the other tab switch the tab too, so every shortcut keeps working
-  const t = availTools().find(x => x.key.toLowerCase() === key) || TOOLS.find(x => x.tab !== 'sketch' && x.key.toLowerCase() === key); if (t) setTool(t.id);
+  const t = availTools().find(x => x.key.toLowerCase() === key) || TOOLS.find(x => x.tab !== 'sketch' && x.key.toLowerCase() === key); if (t) takeToolByKey(t.id);
 });
 window.addEventListener('keyup', (e) => { if (e.key === ' ') { spaceDown = false; cv.style.cursor = toolCursor(hover); } });
 

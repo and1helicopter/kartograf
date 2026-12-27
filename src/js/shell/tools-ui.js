@@ -20,9 +20,7 @@ const ICONS = {
   region:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="11" height="11" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="4"/><path d="M19 19l3 3"/></svg>',
   hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8c0 4-3 7-6 7s-5-2-7-5l-1-2a1.5 1.5 0 012.5-1.5L8 14"/></svg>',
 };
-// rail groups in rail order; the label heads the group
-const TOOL_GROUPS = {shape: 'Форма', finish: 'Отделка', edge: 'Обрывы и каньоны', water: 'Вода', cover: 'Биомы и зоны', build: 'Постройки', place: 'Объекты', sk1: 'Берег', sk2: 'Горы и метки', sk3: 'Реки и дороги', sk4: 'Правка', nav: 'Карта'};
-// desc: one line on what the tool does — the tooltip in the rail and the first line of the tool panel
+// desc: one line on what the tool does — the tooltip in the launcher and the first line of the inspector
 const TOOLS = [
   {id:'terrain', name:'Местность', key:'B', group:'shape', tab:'nature', desc:'Красит тип местности: кисть плавно приводит высоту к морю, равнине, холмам или горам.'},
   {id:'raise', name:'Поднять / опустить', key:'R', group:'shape', tab:'nature', desc:'Поднимает рельеф под кистью, пока держите кнопку. С Alt или правой кнопкой — опускает.'},
@@ -59,7 +57,7 @@ const TOOLS = [
   {id:'sk_road', name:'Дорога', key:'D', group:'sk3', tab:'sketch', desc:'Проводите дорогу между местами.'},
   {id:'sk_erase', name:'Ластик', key:'E', group:'sk4', tab:'sketch', desc:'Щелчок стирает метку, линию или контур суши под курсором.'},
   {id:'region', name:'Регион', key:'M', group:'nav', worldOnly:true, desc:'Выделяете квадрат на карте мира — открывается его отдельная детальная карта.'},
-  {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и открывает его настройки, перетаскивание двигает карту. Рельеф не меняется.'},
+  {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и открывает его карточку, перетаскивание двигает карту. Рельеф не меняется.'},
   {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', desc:'Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.'},
 ];
 Object.assign(ICONS, {
@@ -95,7 +93,7 @@ const poiInTab = (p) => tab === 'nature' ? !isStructPoi(p) : isStructPoi(p);
 function setTab(tb){
   if (tb === tab) return;
   if (draft) finishDraft();
-  tab = tb; $('tabNature').setAttribute('aria-selected', String(tb === 'nature')); $('tabStruct').setAttribute('aria-selected', String(tb === 'struct'));
+  tab = tb;
   if (selectedPoi >= 0 && pois[selectedPoi] && !poiInTab(pois[selectedPoi])) selectedPoi = -1;
   if (!availTools().some((t) => t.id === tool)) tool = 'select';
   renderRail(); renderToolBody(); renderProps(); needsDraw = true;
@@ -106,10 +104,13 @@ function setTool(id){
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space==='scene'&&v3.edit&&!BRUSH_TOOLS.includes(id))return;
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
+  // the card belongs to what was selected; a drawing tool starts without it
+  const isDrawingTool = id !== tool && id !== 'select' && !inSketch();
   if (!inTab(t, tab)) { tool = id; setTab(t.tab); }
   tool = id;
   isBrushFrom3D = false;
   if (t.tab === 'sketch') lastTool.sketch = id;
+  if (isDrawingTool) clearSelection();
   renderRail(); renderToolBody();
   cv.style.cursor = toolCursor();
   needsDraw = true;
@@ -122,16 +123,15 @@ const SLIDER_TIPS = {bSize: 'Диаметр кисти. Клавиши [ и ] м
   kF: 'Ширина ровной части на дне каньона', kS: 'Сколько скальных ступеней на стенах: 0 — отвесная стена над осыпью', pM: 'Ширина плавного перехода от площадки к окружающему рельефу',
   lkDepth: 'Глубина озера вдали от берега', lkBank: 'Насколько круто земля поднимается от воды: меньше — шире и положе берег', rDa: 'На сколько устьев разделится река у моря или озера', rDl: 'Насколько далеко дельта выдвинется в воду', aES: 'Насколько сильно дождь меняет только что нарисованное'};
 function sliderRow(label, id, min, max, step, value, fmt, on){
-  return {html:`<div class="row"${SLIDER_TIPS[id] ? ` title="${SLIDER_TIPS[id]}"` : ''}><label for="${id}">${label}</label><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><output id="${id}-o">${fmt(value)}</output></div>`,
+  return {id, label, min, max, step, value, fmt, on, tip: SLIDER_TIPS[id],
+    html:`<div class="row"${SLIDER_TIPS[id] ? ` title="${SLIDER_TIPS[id]}"` : ''}><label for="${id}">${label}</label><input type="range" style="--filled:${(value - min) / (max - min) * 100}%" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}"><output id="${id}-o">${fmt(value)}</output></div>`,
     bind(){ const el = $(id), o = $(id + '-o'); el.oninput = () => { const v = +el.value; o.textContent = fmt(v); on(v); }; }};
 }
 function renderToolBody(){
   $('hudManual').hidden = !isManual() || inSketch();
-  $('panelActions').hidden = true;
-  syncToolBadge();
-  if (tab === 'sketch' && sketch) { renderSketchBody(); return; }
+  if (tab === 'sketch' && sketch) { renderSketchBody(); syncInspector(); return; }
   const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = tool === 'select' ? selectionTitle() : t.name;
-  const body = $('toolBody'); const parts = [], binds = []; const add = (r) => { parts.push(r.html); binds.push(r.bind); };
+  const body = $('toolBody'); const parts = [], binds = [], forDock = []; const add = (r) => { if (isDockRow(r.id)) { forDock.push(r); return; } parts.push(r.html); binds.push(r.bind); };
   const mpp = mppNow(); const sizeFmt = (v) => fmtLen(v * mpp);
   // settings that are rarely touched sit in a folded block; it remembers whether it was open
   const fold = (key, title, st) => parts.push(`<details class="more" data-more="${key}" ${moreOpen[key] ? 'open' : ''}><summary>${title}${st ? ` <span class="st">${st}</span>` : ''}</summary><div class="morebody">`), unfold = () => parts.push('</div></details>');
@@ -144,31 +144,23 @@ function renderToolBody(){
     parts.push('<div class="zlist olist">' + arr.map((o, k) => `<div class="row" data-hl="${kind}:${k}"><span class="oname">${label(o, k)}</span><button class="btn small" data-odel="${kind}:${k}" aria-label="Удалить" title="Удалить">✕</button></div>`).join('') + '</div>');
     binds.push(() => body.querySelectorAll(`[data-odel^="${kind}:"]`).forEach(el => el.onclick = () => { pushUndo(); arr.splice(+el.dataset.odel.split(':')[1], 1); hlObj = null; renderToolBody(); needsDraw = true; scheduleSave(); })); };
   if (BRUSH_TOOLS.includes(tool)) {
-    add(sliderRow('Размер', 'bSize', 2, 220, 1, brush.size, sizeFmt, v => { brush.size = v; needsDraw = true; if (tool === 'terrain' && $('terScale')) { clearTimeout(renderToolBody.t); renderToolBody.t = setTimeout(renderToolBody, 250); } }));
+    add(sliderRow('Размер', 'bSize', 2, 220, 1, brush.size, sizeFmt, v => { brush.size = v; needsDraw = true; syncTerrainScale(); }));
     if (tool !== 'biome') add(sliderRow('Сила', 'bStr', 0.05, 1, 0.05, brush.strength, v => Math.round(v * 100) + '%', v => brush.strength = v));
   }
   if (tool === 'terrain') {
-    parts.push('<div class="swatches" role="group" aria-label="Тип местности">' + TERRAIN.map((tr, k) =>
-      `<button class="sw" data-ter="${k}" aria-pressed="${k === brush.terrain}"><i style="background:${terrainSwatch(tr.h)}"></i><span>${tr.name}</span><small>${tr.h > 0 ? '+' : ''}${tr.h} м</small></button>`).join('') + '</div>');
-    parts.push('<p class="hint">Кисть плавно приводит высоту к выбранному типу. Начните с суши и моря, потом добавьте горы.</p>');
     // the scale: how wide a mountain of this height has to be to stand, against the brush and the map pixel
-    const th = TERRAIN[brush.terrain].h;
-    if (th >= 1300) { const need = 2 * th / 0.42, br = brush.size * mpp;
-      parts.push(`<p class="hint scale${br * 2.2 < need ? ' warn' : ''}" id="terScale">Масштаб: гора ${th} м стоит на подножии шириной ≈ ${fmtLen(need)} (склоны около 23°), а кисть сейчас ${fmtLen(br)}. Массив под горой насыплется сам, когда отпустите кнопку. Пиксель карты — ${fmtLen(mpp)}. Отдельную острую вершину точной высоты удобнее ставить инструментом «Вершина» (Y).</p>`); }
-    binds.push(() => body.querySelectorAll('[data-ter]').forEach(b => b.onclick = () => { brush.terrain = +b.dataset.ter; renderToolBody(); }));
+    parts.push('<p class="hint scale" id="terScale" hidden></p>');
+    binds.push(syncTerrainScale);
   }
   if (tool === 'raise' || tool === 'terrain') { parts.push(`<label class="check"><input type="checkbox" id="bNat" ${brush.natural !== false ? 'checked' : ''}> Естественная форма: отроги, седловины, долины</label>`); binds.push(() => $('bNat').onchange = (e) => brush.natural = e.target.checked); }
   if (tool === 'raise') parts.push(`<p class="hint">Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. Правая кнопка (или Alt) опускает. В центре кисти примерно ${Math.max(1, Math.round(brush.strength * 70 * clamp(mpp / 78, 0.03, 4)))} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Авто-эрозия» в блоке «После мазка»). Точную высоту удобнее ставить «Выровнять до высоты» (F).</p>`);
   if (tool === 'flatten') {
-    parts.push(`<div class="row"><label for="fH">Высота</label><input id="fH" type="number" step="1" value="${Math.round(brush.flatH)}" class="w-num-lg"><span>м</span><button class="btn small" id="fPick" aria-pressed="${pickArmed}" title="Щёлкните по карте, чтобы взять высоту точки">Взять с карты</button></div>`);
     parts.push(`<div class="seg" role="group" aria-label="Что делать с рельефом"><button data-fm="both" aria-pressed="${brush.flatMode === 'both'}">Поднять и срезать</button><button data-fm="up" aria-pressed="${brush.flatMode === 'up'}">Только поднять</button><button data-fm="down" aria-pressed="${brush.flatMode === 'down'}">Только срезать</button></div>`);
     fold(tool, 'Тонкая настройка');
     add(sliderRow('Край', 'fHard', 0, 0.95, 0.05, brush.flatHard, v => v < 0.3 ? 'мягкий' : v < 0.7 ? 'средний' : 'резкий', v => brush.flatHard = v));
     unfold();
     parts.push('<p class="hint">Кисть приводит рельеф к заданной высоте: плато, полка на склоне, ровная долина, площадка под город. Оранжевый пунктир на карте — где эта высота проходит сейчас, то есть край будущего плато. Alt+щелчок — взять высоту точки.</p>');
     binds.push(() => {
-      $('fH').oninput = (e) => { const v = parseFloat(e.target.value); if (isFinite(v)) { brush.flatH = clamp(v, -9000, 9000); needsDraw = true; } };
-      $('fPick').onclick = () => { pickArmed = !pickArmed; $('fPick').setAttribute('aria-pressed', String(pickArmed)); if (pickArmed) toast('Щёлкните по карте — возьму высоту этой точки'); };
       body.querySelectorAll('[data-fm]').forEach(b => b.onclick = () => { brush.flatMode = b.dataset.fm; renderToolBody(); });
     });
   }
@@ -192,9 +184,7 @@ function renderToolBody(){
     parts.push(`<p class="hint">Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы. Кромки уступов встают на высоты, кратные ступени (${brush.terraceStep}, ${brush.terraceStep * 2}, ${brush.terraceStep * 3} м…), — оранжевые линии на карте показывают, где они пройдут.${mpp > 15 ? ` Пиксель здесь ${fmtLen(mpp)}: мелкие ступени лучше делать на сетке крупнее или в регионе.` : ''}</p>`);
   }
   if (tool === 'peak') {
-    const form = brush.peakForm, own = () => { brush.peakPreset = ''; const s = $('pkPre'); if (s) s.value = ''; peakHoverPlan = null; needsDraw = true; };
-    parts.push('<div class="field"><label for="pkPre">Образец</label><select id="pkPre">' + Object.entries(PEAK_PRESETS).map(([k, p]) => `<option value="${k}" ${brush.peakPreset === k ? 'selected' : ''}>${p.name} — ${p.h} м</option>`).join('') + `<option value="" ${!brush.peakPreset ? 'selected' : ''}>Своя</option></select></div>`);
-    binds.push(() => { $('pkPre').onchange = () => { const k = $('pkPre').value, p = PEAK_PRESETS[k]; brush.peakPreset = k; if (p) Object.assign(brush, {peakForm: p.form, peakH: p.h, peakSteep: p.steep, peakFaces: p.faces, peakTwin: p.twin, peakRough: p.rough, peakWidth: 0}); peakHoverPlan = null; renderToolBody(); needsDraw = true; }; });
+    const form = brush.peakForm, own = () => { brush.peakPreset = ''; peakHoverPlan = null; needsDraw = true; syncDock(); };
     parts.push('<div class="seg seg2" role="group" aria-label="Форма вершины">' + PEAK_FORMS.map(([id, n]) => `<button data-pf="${id}" aria-pressed="${form === id}">${n}</button>`).join('') + '</div>');
     binds.push(() => body.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { brush.peakForm = b.dataset.pf; if (brush.peakForm === 'twin' && !brush.peakTwin) brush.peakTwin = 900; own(); renderToolBody(); }));
     add(sliderRow('Высота вершины', 'pkH', 500, H_MAX, 10, brush.peakH, v => v + ' м', v => { brush.peakH = v; own(); }));
@@ -215,7 +205,6 @@ function renderToolBody(){
     parts.push(`<div class="seg" role="group" aria-label="Как сделать перепад"><button data-cm="raise" aria-pressed="${brush.cliffMode === 'raise'}">Поднять верх</button><button data-cm="lower" aria-pressed="${brush.cliffMode === 'lower'}">Опустить низ</button></div>`);
     binds.push(() => body.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { brush.cliffMode = b.dataset.cm; renderToolBody(); }));
     add(sliderRow('Перепад', 'cH', 2, 1000, 1, brush.cliffH, v => v + ' м', v => brush.cliffH = v));
-    parts.push(`<div class="seg" role="group" aria-label="Где верх обрыва"><button id="cL" aria-pressed="${brush.cliffSide === 1}">Верх слева</button><button id="cRt" aria-pressed="${brush.cliffSide === -1}">Верх справа</button></div>`);
     fold(tool, 'Тонкая настройка');
     add(sliderRow('Полки', 'cLd', 0, 5, 1, brush.cliffLedges, v => v ? v + '' : 'нет', v => brush.cliffLedges = v));
     add(sliderRow('Склон', 'cS', 0.5, 60, 0.5, brush.cliffSlope, v => v + ' м', v => brush.cliffSlope = v));
@@ -224,7 +213,6 @@ function renderToolBody(){
     unfold();
     parts.push(`<p class="hint">Рисуйте кромку обрыва щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз, в сторону низа. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним — например, сброс к морю. Обрыв строится как настоящий уступ (Бук-Клиффс в Юте, края лавовых плато в Грузии): сверху отвесный бронирующий слой, ниже склон и осыпь у подножия; кромка идёт бухтами и мысами, а в стену врезаются короткие каньоны с цирками — их тем больше, чем выше «Неровность». «Склон» — ширина стены: 1–5 м — скала, 20+ м — крутой откос; «Полки» — сколько твёрдых пластов, они идут ровно по высоте. «Верх» — как далеко тянется изменённая площадка. Пиксель здесь ${fmtLen(mpp)}${mpp > 20 ? ' — стена будет шириной в пиксель; для скал крупным планом поднимите сетку или откройте регион' : ''}.</p>`);
     objList('cliff', cliffs, (cl, k) => `Обрыв ${k + 1} · ${fmtLen(cl.height)}`);
-    binds.push(() => { $('cL').onclick = () => { brush.cliffSide = 1; renderToolBody(); needsDraw = true; }; $('cRt').onclick = () => { brush.cliffSide = -1; renderToolBody(); needsDraw = true; }; });
   }
   if (tool === 'canyon') {
     add(sliderRow('Глубина', 'kD', 5, 2000, 5, brush.canyonDepth, v => v + ' м', v => { brush.canyonDepth = v; brush.cnUser = true; needsDraw = true; }));
@@ -254,11 +242,8 @@ function renderToolBody(){
     binds.push(() => $('manU').onchange = (e) => { if (active) active.manual = e.target.checked; scheduleSave(); renderToolBody(); });
   }
   if (tool === 'biome') {
-    parts.push('<div class="swatches" role="group" aria-label="Биом">' + BIOMES.map((b, k) =>
-      `<button class="sw" data-bio="${k}" aria-pressed="${k === brush.biome}"><i style="background:${b.color}"></i><span>${b.name}</span>${b.T !== undefined ? `<small>${b.T}° · ${b.P} мм</small>` : ''}</button>`).join('') + '</div>');
     add(sliderRow('Переход', 'bBl', 0, 3000, 10, meta.blend, v => v ? fmtLen(v) : 'авто', v => setBlend(v)));
     parts.push(`<p class="hint">Биом задаёт климат для генерации рельефа и маску растительности. «Авто» стирает нарисованный биом. «Переход» — ширина полосы, где один биом перетекает в другой (на карте и в масках для движка); «авто» — около ${fmtLen(clamp(350 / mpp, 2.5, 40) * mpp)}. Резкая граница — меньше пикселя (${fmtLen(mpp)}).</p>`);
-    binds.push(() => body.querySelectorAll('[data-bio]').forEach(b => b.onclick = () => { brush.biome = +b.dataset.bio; renderToolBody(); }));
   }
   if(tool==='materials') materialPanel(parts,binds,add,esc);
   if (tool === 'town') townPanel(parts,binds,add,esc);
@@ -274,8 +259,6 @@ function renderToolBody(){
           }),
       );
     }
-    parts.push('<div class="swatches" role="group" aria-label="Тип участка">' + PLOT_TYPES.map((p, k) =>
-      `<button class="sw" data-plot="${k}" aria-pressed="${k === brush.plotType}"><i style="background:${p.color}"></i><span>${p.name}</span></button>`).join('') + '</div>');
     parts.push(`<label class="check"><input type="checkbox" id="pFlat" ${brush.flatten ? 'checked' : ''}> Выровнять рельеф под участком</label>`);
     parts.push(`<label class="check"><input type="checkbox" id="pWall" ${brush.plotWall ? 'checked' : ''}> Резкий край (подпорная стена)</label>`);
     add(sliderRow('Откос', 'pM', 1, 300, 1, brush.plotMargin, v => v + ' м', v => brush.plotMargin = v));
@@ -284,7 +267,6 @@ function renderToolBody(){
     binds.push(() => {
       body.querySelectorAll('[data-pname]').forEach(el => el.oninput = () => { plots[+el.dataset.pname].name = el.value; needsDraw = true; scheduleSave(); });
       body.querySelectorAll('[data-pdel]').forEach(el => el.onclick = () => { pushUndo(); plots.splice(+el.dataset.pdel, 1); hlObj = null; renderToolBody(); needsDraw = true; scheduleSave(); });
-      body.querySelectorAll('[data-plot]').forEach(b => b.onclick = () => { brush.plotType = +b.dataset.plot; renderToolBody(); });
       $('pFlat').onchange = (e) => brush.flatten = e.target.checked; $('pWall').onchange = (e) => brush.plotWall = e.target.checked;
     });
   }
@@ -348,13 +330,10 @@ function renderToolBody(){
     });
   }
   if (tool === 'zone') {
-    parts.push('<div class="swatches" role="group" aria-label="Тип зоны">' + ZONE_TYPES.map((z, k) =>
-      `<button class="sw" data-zone="${k}" aria-pressed="${k === brush.zoneType}"><i style="background:${z.color}"></i><span>${z.name}</span>${z.biome ? `<small>${BIOMES[z.biome].name}</small>` : ''}</button>`).join('') + '</div>');
     parts.push(`<label class="check"><input type="checkbox" id="zPaint" ${brush.zonePaint ? 'checked' : ''}> Покрасить биом зоны внутри контура</label>`);
     parts.push('<p class="hint">Обведите зону щелчками, как участок; двойной щелчок или Enter замыкает контур. Зоны — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.</p>');
     if (zones.length) parts.push('<div class="zlist">' + zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return `<div class="row" data-hl="zone:${k}"><i class="dot" style="background:${t.color}"></i><input data-zname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название зоны" class="w-grow">${z.outline && !isRegion() ? `<button class="btn small" data-zreg="${k}" title="Открыть этот квадрат как детальный регион">Регион</button>` : ''}<button class="btn small" data-zdel="${k}" aria-label="Удалить зону">✕</button></div>`; }).join('') + '</div>');
     binds.push(() => {
-      body.querySelectorAll('[data-zone]').forEach(b => b.onclick = () => { brush.zoneType = +b.dataset.zone; renderToolBody(); });
       $('zPaint').onchange = (e) => brush.zonePaint = e.target.checked;
       body.querySelectorAll('[data-zname]').forEach(el => el.oninput = () => { zones[+el.dataset.zname].name = el.value; needsDraw = true; scheduleSave(); });
       body.querySelectorAll('[data-zdel]').forEach(el => el.onclick = () => { pushUndo(); zones.splice(+el.dataset.zdel, 1); renderToolBody(); needsDraw = true; scheduleSave(); });
@@ -387,22 +366,37 @@ function renderToolBody(){
     binds.push(() => $('dBed').onchange = (e) => brush.roadBed = e.target.checked);
   }
   if (tool === 'poi') {
-    const cur = curPoiType();
-    parts.push('<div class="swatches two" role="group" aria-label="Тип объекта">' + tabPoiTypes().map((p) =>
-      `<button class="sw" data-poi="${p.id}" aria-pressed="${p.id === cur}"><canvas width="18" height="18" data-glyph="${p.id}" aria-hidden="true"></canvas><span>${p.name}</span></button>`).join('') + '</div>');
     if (selectedPoi >= 0 && pois[selectedPoi]) poiSettings(parts, binds, add, esc);
-    else parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — во вкладке «Структуры».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
-    binds.push(() => {
-      body.querySelectorAll('[data-poi]').forEach(b => b.onclick = () => { brush.poiT[tab] = b.dataset.poi; renderToolBody(); });
-      body.querySelectorAll('canvas[data-glyph]').forEach(c => { const g = c.getContext('2d'); poiGlyph(g, c.dataset.glyph, 9, 9, 5.5); g.lineWidth = 1.4; g.strokeStyle = cssVar('--ink'); g.fillStyle = cssVar('--ink'); if (!NOFILL.has(c.dataset.glyph)) g.fill(); g.stroke(); });
-    });
+    else parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
   }
   if (tool === 'erase') parts.push(`<p class="hint">${tab === 'nature' ? 'Щелчок по реке, обрыву, зоне или природному объекту удаляет его.' : 'Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).'} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.</p>`);
   if (tool === 'region') parts.push('<p class="hint">Протяните квадрат по карте мира — откроется детальная карта этого участка. Щелчок по готовому региону открывает его. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.</p>');
   const nNat = pois.filter(p => !isStructPoi(p)).length;
   parts.push(tab === 'nature' ? `<p class="hint mono">Рек ${rivers.length} · обрывов ${cliffs.length} · зон ${zones.length} · природных мест ${nNat}</p>`
     : `<p class="hint mono">Объектов ${pois.length - nNat} · дорог ${roads.length} · участков ${plots.length}${towns.length ? ` · городов ${towns.length}` : ''}</p>`);
-  body.innerHTML = parts.join(''); binds.forEach(f => f()); tidyToolBody(body);
+  body.innerHTML = parts.join(''); binds.forEach(f => f()); tidyToolBody(body); fillDockRows(forDock); syncInspector();
+}
+/** How wide a mountain of the chosen height has to be to stand, against the brush and the pixel of the map. */
+function syncTerrainScale() {
+  const note = $('terScale');
+  if (!note) return;
+  const {h} = TERRAIN[brush.terrain];
+  const mpp = mppNow(),
+    foot = (2 * h) / 0.42,
+    width = brush.size * mpp;
+  note.hidden = h < 1300;
+  if (note.hidden) return;
+  note.classList.toggle('warn', width * 2.2 < foot);
+  const text = `Масштаб: гора ${h} м стоит на подножии шириной ≈ ${fmtLen(foot)} (склоны около 23°), а кисть сейчас ${fmtLen(width)}. Массив под горой насыплется сам, когда отпустите кнопку. Пиксель карты — ${fmtLen(mpp)}. Отдельную острую вершину точной высоты удобнее ставить инструментом «Вершина» (Y).`;
+  // the node stays while the slider is dragged: only its text changes
+  if (note.firstChild) note.firstChild.data = text;
+  else note.textContent = text;
+}
+/** What follows the tool besides its settings: the dock and the card of the selected object. */
+function syncInspector() {
+  $('regionsCard').hidden = !hasTools() || tool !== 'region';
+  syncDock();
+  syncObjectCard();
 }
 // Folded blocks remember whether they were open; a long explanation folds to three lines with «Подробнее».
 const moreOpen = {}, hintOpen = {};

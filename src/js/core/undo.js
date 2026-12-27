@@ -27,7 +27,10 @@ function snapshot(withStyle = false) {
     }),
   };
 }
+/** The object of the new list that stands for the selected one; none when objects have come or gone. */
+const sameIndex = (index, before, after) => (before.length === after.length ? index : -1);
 function restore(s) {
+  const [oldTowns, oldPois] = [towns, pois];
   elev = s.elev;
   biome = s.biome;
   const v = JSON.parse(s.v);
@@ -48,7 +51,8 @@ function restore(s) {
   vegBiome = v.vegBiome || {};
   if (s.style) applyStyle(s.style);
   saveActive();
-  selectedPoi = -1;
+  selectedPoi = sameIndex(selectedPoi, oldPois, pois);
+  editingTown = towns[sameIndex(oldTowns.indexOf(editingTown), oldTowns, towns)] || null;
   markDirty(0, 0, N, N);
   skCache.land = null;
   skCache.coast = null;

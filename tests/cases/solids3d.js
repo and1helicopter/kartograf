@@ -3,6 +3,7 @@
 // view complains in the console.
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const ui = require('../ui');
 const {chromium} = require('playwright');
 const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
 const dir = process.argv[2];
@@ -355,7 +356,9 @@ async function checkRichLook(browser, report, errors) {
   assert.ok(Math.abs(middle[0] - level) < 0.01 && middle[1] > 0, 'no lake in its middle');
   assert.ok(out[0] < -1e4 && out[1] < 0, 'a lake on dry land');
   await page.evaluate(lookAt, [[330, 330], 14, 0.8]);
+  await ui.openLayers(page);
   await page.uncheck('#v3Water');
+  await ui.closeLayers(page);
   assert.equal(
     await page.evaluate(() => window.probe().groundSwitches.uHasWater.value),
     0,

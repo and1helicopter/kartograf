@@ -27,6 +27,13 @@ const CASES = path.join(__dirname, 'cases'),
   OUT = path.join(__dirname, 'out');
 const TIMEOUT = 15 * 60 * 1000;
 
+// PART (tests/session.js) makes a case skip its other parts. It is for a case file started by hand; left over in the
+// shell it would turn a partial run into a PASS here. Windows ignores the case of the name, so `part` is dropped too.
+const isPartFilter = (name) => name.toUpperCase() === 'PART';
+const CASE_ENV = Object.fromEntries(
+  Object.entries(process.env).filter(([name]) => !isPartFilter(name)),
+);
+
 const FLAGS = ['--all', '--area', '--changed', '--list'];
 
 function fail(...lines) {
@@ -293,6 +300,8 @@ if (problems.length) fail('tests/areas.js and the project do not match:', ...pro
 
 const args = process.argv.slice(2);
 const {list, skipped, reminders} = select(args);
+if (Object.keys(process.env).some(isPartFilter))
+  reminders.push('PART is set in the environment and ignored: every case runs in full');
 const printReminders = () => reminders.forEach((text) => console.log(`NOTE: ${text}`));
 if (!list.length) console.log(skipped.length ? 'only long cases are selected' : 'nothing to run');
 else if (args.includes('--list')) console.log(`${list.length} case(s):\n${list.join('\n')}`);
@@ -333,7 +342,10 @@ function runCase(name) {
     const t0 = Date.now(),
       [file, part] = name.split(':'),
       // a part takes the place of the path of three.js, which such cases do not use
-      p = spawn(process.execPath, [path.join(CASES, file + '.js'), OUT, part || three], {cwd: OUT});
+      p = spawn(process.execPath, [path.join(CASES, file + '.js'), OUT, part || three], {
+        cwd: OUT,
+        env: CASE_ENV,
+      });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.stderr.on('data', (d) => (out += d));

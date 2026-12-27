@@ -79,14 +79,13 @@ const { chromium } = require('playwright');
   // the replaced map comes back, and the two swap places
   await page.click('#newBtn'); await page.waitForTimeout(500);
   const keptNames = () => K(() => [...document.querySelectorAll('#keptList .reg b')].map(e => e.textContent));
-  await K(() => { document.getElementById('prevRow').open = true; });
   check('prevOffered', await page.isVisible('#prevRow') && (await keptNames())[0] === 'Первая', await keptNames());
   await page.locator('#newModal .dialog').screenshot({path: `${dir}/safety_new.png`});
   await page.click('#keptList [data-kopen]'); await page.waitForTimeout(900);
   s = await info(); check('prevBack', s.name === 'Первая' && s.toast === 'Прошлая карта возвращена', s);
   await page.click('#newBtn'); await page.waitForTimeout(500); check('prevSwapped', (await keptNames()).join('|') === 'Вторая', await keptNames());
   // a kept map can be dropped from the list
-  await K(() => { document.getElementById('prevRow').open = true; }); await page.click('#keptList [data-kdel]'); await page.waitForTimeout(400);
+  await page.click('#keptList [data-kdel]'); await page.waitForTimeout(400);
   check('keptDropped', (await keptNames()).length === 0 && !(await page.isVisible('#prevRow')), await keptNames()); await page.keyboard.press('Escape');
 
   // the autosave survives a reload, mark included

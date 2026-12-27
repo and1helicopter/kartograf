@@ -207,6 +207,35 @@ function paintAtlas() {
   artLayer.scale({x: s / 1000, y: s / 1000});
   artLayer.batchDraw();
 }
+const MARK_ICONS = {
+  town: 'M4 20V9l4-4 4 4v11m0-8h8v8H4m4-7v3m8-1v2',
+  peak: 'M2 20 9 6l4 7 3-4 6 11z',
+  wood: 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5',
+  text: 'M5 6V4h14v2M12 4v16m-3 0h6',
+  trail: 'M5 20q8 0 7-8t7-8M4 20h2m12-16h2',
+};
+function symbolButton(type, name, mark) {
+  const button = document.createElement('button');
+  button.className = 'chip';
+  button.dataset.mark = type;
+  button.title = name;
+  button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${MARK_ICONS[type]}"/></svg><span class="n">${name}</span>`;
+  button.setAttribute('aria-pressed', String(type === (mark?.type || markType)));
+  button.onclick = () => {
+    deselectMark();
+    markType = type;
+    renderAtlasPanel();
+  };
+  return button;
+}
+function showMarkSize() {
+  const input = $('markSize');
+  setText($('markSizeText'), input.value);
+  input.style.setProperty(
+    '--filled',
+    `${((input.value - input.min) / (input.max - input.min)) * 100}%`,
+  );
+}
 function renderAtlasPanel() {
   artLayer?.destroy();
   artLayer = null;
@@ -214,7 +243,6 @@ function renderAtlasPanel() {
   const a = active.atlas,
     m = a.marks[markIndex];
   if (!m) deselectMark();
-  $('workspacePanel').replaceChildren($('atlasPanel').content.cloneNode(true));
   for (const k of ['ornament', 'labels']) {
     $(k).checked = a[k];
     $(k).onchange = () => {
@@ -223,29 +251,22 @@ function renderAtlasPanel() {
       commitArt();
     };
   }
-  papers.forEach((p, i) => $('paper').add(new Option(p.name, i)));
+  $('paper').replaceChildren(...papers.map((p, i) => new Option(p.name, i)));
   $('paper').value = String(a.style);
   $('paper').onchange = (e) => {
     pushUndo();
     a.style = +e.target.value;
     commitArt();
   };
-  for (const [type, name] of Object.entries(markTypes)) {
-    const b = document.createElement('button');
-    b.className = 'btn';
-    b.textContent = name;
-    b.dataset.mark = type;
-    b.setAttribute('aria-pressed', String(type === (m?.type || markType)));
-    b.onclick = () => {
-      deselectMark();
-      markType = type;
-      renderAtlasPanel();
-    };
-    $('symbols').append(b);
-  }
+  $('symbols').replaceChildren(
+    ...Object.entries(markTypes).map(([type, name]) => symbolButton(type, name, m)),
+  );
   $('markField').hidden = (m?.type || markType) === 'trail';
-  $('markName').value = m?.text || '';
+  if (document.activeElement !== $('markName')) $('markName').value = m?.text || '';
   $('markSize').value = m?.size || 22;
+  showMarkSize();
+  $('markName').oninput = null;
+  $('markSize').oninput = showMarkSize;
   $('markHelp').textContent = drawingTrail
     ? 'Добавляйте точки щелчком. Перетащите узел для правки. Завершите клавишей Enter.'
     : 'Выберите знак и щёлкните на карте. Готовые знаки можно перетаскивать.';
@@ -339,6 +360,7 @@ function bindMark(m, a) {
       if (!started) pushUndo();
       started = true;
       m[key] = key === 'text' ? e.target.value : +e.target.value;
+      if (key === 'size') showMarkSize();
       artLayer?.destroy();
       artLayer = null;
       needsDraw = true;

@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3], page_ = process.argv[4] || 'test.html', tag = process.argv[5] || 'pk';
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -6,7 +7,7 @@ const { chromium } = require('playwright');
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.addInitScript(() => { try { localStorage.setItem('kartograf.lang', 'ru'); } catch {} });
-  await page.goto(require('url').pathToFileURL(require('path').join(dir, page_)).href); await page.waitForTimeout(1500);
+  await page.goto(require('url').pathToFileURL(require('path').join(dir, page_)).href); await page.waitForTimeout(1500); await page.click('#layersToggle');
   const K = (f, a) => page.evaluate(f, a); const o = {};
   await K(() => { document.getElementById('banner').hidden = true; });
   const n = await K(() => window.__kartograf.N());
@@ -16,11 +17,10 @@ const { chromium } = require('playwright');
       if (!E) return null; const sl = Math.atan(Math.hypot((E[i + 1] - E[i - 1]) / (2 * mpp), (E[i + N] - E[i - N]) / (2 * mpp))) * 57.3; if (E[i] > 2500) { cnt++; if (sl > 40) s40++; smax = Math.max(smax, sl); } }
     return {top: Math.round(top), at: [ti % N, Math.floor(ti / N)], maxSlope: Math.round(smax), steepShare: cnt ? +(s40 / cnt).toFixed(2) : 0, mpp: +mpp.toFixed(1)}; }, b);
   // 1) the «Relief» brush, «High mountains», dragged on the map with the mouse (natural shape, erosion touch-up)
-  await page.click('#tabNature');
   await K(() => { const k = window.__kartograf; }); 
-  const toolIds = await K(() => [...document.querySelectorAll('#rail .tool')].map(b => b.id)); o.tools = toolIds;
-  await page.click('#' + toolIds.find(t => /terrain/.test(t)));
-  const sw = await K(() => [...document.querySelectorAll('[data-ter]')].map(b => b.dataset.ter)); await page.click(`[data-ter="${sw[sw.length > 9 ? 8 : 8]}"]`);
+  const toolIds = await ui.listTools(page, 'relief'); o.tools = toolIds;
+  await ui.pickTool(page, toolIds.find(t => /terrain/.test(t)));
+  const sw = await K(() => [...document.querySelectorAll('[data-ter]')].map(b => b.dataset.ter)); await ui.chooseTarget(page, 'data-ter', sw[sw.length > 9 ? 8 : 8]);
   await K(() => { const s = document.getElementById('bSize'); s.value = 60; s.oninput(); const t = document.getElementById('bStr'); t.value = 1; t.oninput(); });
   const pA = [0.42 * n, 0.46 * n], [ax, ay] = await K(([x, y]) => window.__kartograf.screenOf(x, y), pA);
   await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(2500); await page.mouse.move(ax + 30, ay + 10, {steps: 10}); await page.waitForTimeout(1500); await page.mouse.up(); await page.waitForTimeout(3000);

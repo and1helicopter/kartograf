@@ -3,6 +3,7 @@
 // after deletion, carrying cliffs, canyons and plots; the question before the grid is doubled; the map as a picture;
 // an export with every region; a project opened straight from an export archive.
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -22,7 +23,7 @@ const { chromium } = require('playwright');
     k.lineTool('road', [[300, 320], [340, 350], [380, 400]]); k.lineTool('plot', sq(260, 240, 40)); });
 
   // the lists: a row per object, the pointer on a row marks the object on the map, ✕ removes it, Ctrl+Z brings it back
-  await page.keyboard.press('v'); await page.waitForTimeout(150);
+  await page.keyboard.press('v'); await ui.openInspector(page); await page.waitForTimeout(150);
   const rv = await rows(); await page.hover('#toolBody .olist .row'); await page.waitForTimeout(150);
   const hl1 = await K(() => window.__kartograf.hl()); await page.locator('#stage').screenshot({path: `${dir}/objects_mark.png`}); await page.locator('.inspector').screenshot({path: `${dir}/objects_list.png`});
   await page.mouse.move(700, 500); await page.waitForTimeout(100);
@@ -51,19 +52,19 @@ const { chromium } = require('playwright');
 
   // regions: opened from one another, a deleted one comes back
   await K(() => { window.__kartograf.createRegion({x: 200, y: 200, size: 200}, 'Второй', 512, 0); }); await page.waitForTimeout(500);
-  await page.click('#tabRegions');
-  const list1 = await K(() => [...document.querySelectorAll('#regList .reg')].map(e => [e.querySelector('b') ? e.querySelector('b').textContent : '', e.classList.contains('cur')]));
-  await page.click('#regList .reg:not(.cur) [data-open]'); await page.waitForTimeout(400); s = await st();
-  check('regionToRegion', JSON.stringify(list1) === JSON.stringify([['Первый', false], ['Второй', true]]) && s.name === 'Первый' && s.undo === 1, {list1, s});
-  await page.click('#regList .reg:not(.cur) [data-del]'); await page.waitForTimeout(200); const afterDel = (await st()).regions; const gone = await page.isVisible('#regList .reg.gone');
-  await page.locator('#regionsCard').screenshot({path: `${dir}/objects_regions.png`});
-  await page.click('#regList [data-back]'); await page.waitForTimeout(200);
-  check('regionRestored', afterDel === 1 && gone && (await st()).regions === 2 && !(await page.isVisible('#regList .reg.gone')), afterDel);
+  await ui.openPlaces(page);
+  const list1 = await K(() => [...document.querySelectorAll('#placeList .reg')].map(e => [e.querySelector('b') ? e.querySelector('b').textContent : '', e.classList.contains('cur')]));
+  await page.click('#placeList .reg:has(b:text-is("Первый")) [data-open]'); await page.waitForTimeout(400); s = await st();
+  check('regionToRegion', JSON.stringify(list1) === JSON.stringify([['Мир', false], ['Первый', false], ['Второй', true]]) && s.name === 'Первый' && s.undo === 1, {list1, s});
+  await ui.openPlaces(page); await page.click('#placeList .reg:not(.cur) [data-del]'); await page.waitForTimeout(200); const afterDel = (await st()).regions; const gone = await page.isVisible('#placeList .reg.gone');
+  await page.locator('#places').screenshot({path: `${dir}/objects_regions.png`});
+  await page.click('#placeList [data-back]'); await page.waitForTimeout(200);
+  check('regionRestored', afterDel === 1 && gone && (await st()).regions === 2 && !(await page.isVisible('#placeList .reg.gone')), afterDel);
 
   // the grid is doubled only after a question; canyon lines and region frames follow the new grid
   await page.click('#backWorld'); await page.waitForTimeout(300);
   const c0 = await K(() => window.__kartograf.canyonCourses()[0][0]); const rect0 = await K(() => window.__kartograf.regions()[0].rect.size);
-  await page.click('#projectBtn'); await page.click('#upBtn'); await page.waitForTimeout(200);
+  await ui.openPlaces(page); await page.click('#projectBtn'); await page.click('#upBtn'); await page.waitForTimeout(200);
   const asked = await K(() => !document.getElementById('askModal').hidden && document.getElementById('askTitle').textContent);
   await page.locator('#askModal .dialog').screenshot({path: `${dir}/objects_double.png`});
   await page.click('#askCancel'); await page.waitForTimeout(200); const nKept = (await st()).N;
