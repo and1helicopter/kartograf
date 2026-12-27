@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3], page_ = process.argv[4] || 'test.html';
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -11,11 +12,11 @@ const { chromium } = require('playwright');
   await K(() => { document.getElementById('banner').hidden = true; });
   const n = await K(() => window.__kartograf.N());
   const top = (c, r) => K(([cx, cy, r]) => { const k = window.__kartograf; let t = -1e9; for (let y = cy - r; y <= cy + r; y++) for (let x = cx - r; x <= cx + r; x++) t = Math.max(t, k.elevAt(x, y)); return Math.round(t); }, [Math.round(c[0]), Math.round(c[1]), r]);
-  await page.click('#tool-terrain');
-  const stroke = async (ter, size, ms) => { await page.click(`[data-ter="${ter}"]`); await K((sz) => { const s = document.getElementById('bSize'); s.value = sz; s.oninput(); const t = document.getElementById('bStr'); t.value = 1; t.oninput(); }, size);
+  await ui.pickTool(page, 'terrain');
+  const stroke = async (ter, size, ms) => { await ui.chooseTarget(page, 'data-ter', ter); await K((sz) => { const s = document.getElementById('bSize'); s.value = sz; s.oninput(); const t = document.getElementById('bStr'); t.value = 1; t.oninput(); }, size);
     const [ax, ay] = await K(([x, y]) => window.__kartograf.screenOf(x, y), [0.42 * n, 0.46 * n]); await page.mouse.move(ax, ay); await page.mouse.down(); await page.waitForTimeout(ms); await page.mouse.up(); await page.waitForTimeout(4000); };
   if (process.argv[5] === 'massif') { await stroke(7, 160, 2500); o.massif = await top([0.42 * n, 0.46 * n], 40); }
-  await page.click('[data-ter="8"]');
+  await ui.chooseTarget(page, 'data-ter', 8);
   o.sel = await K(() => [window.__kartograf.brush().terrain, window.__kartograf.brush().natural, window.__kartograf.ero().auto]);
   await K(() => { const s = document.getElementById('bSize'); s.value = 60; s.oninput(); const t = document.getElementById('bStr'); t.value = 1; t.oninput(); });
   const pA = [0.42 * n, 0.46 * n]; const [ax, ay] = await K(([x, y]) => window.__kartograf.screenOf(x, y), pA);

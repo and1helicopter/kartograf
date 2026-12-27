@@ -5,6 +5,7 @@ const {chromium} = require('playwright');
 const fs = require('fs');
 const path = require('path');
 const readZip = require('../read-zip');
+const ui = require('../ui');
 const {pathToFileURL} = require('url');
 
 const FORMAT_DOC = path.join(__dirname, '..', '..', 'docs', 'FORMAT.md');
@@ -118,17 +119,18 @@ const dialogState = (page) =>
   page.evaluate(() => {
     const byId = (id) => document.getElementById(id);
     return {
-      target: byId('exTarget').value,
-      options: byId('exTarget').options.length,
+      target: document.querySelector('[name="exTarget"]:checked').value,
+      options: document.querySelectorAll('[name="exTarget"]').length,
       res: byId('exRes').value,
       hi: byId('exHi').checked,
       hiDisabled: byId('exHi').disabled,
       importer: byId('exImporter').checked,
       importerShown: !byId('exImporter').closest('.row').hidden,
-      hint: byId('exTargetHint').textContent,
+      hint: document.querySelector('[name="exTarget"]:checked').parentElement.querySelector('span')
+        .textContent,
       firstControl: document.querySelector(
         '#exportModal select, #exportModal input, #exportModal button',
-      ).id,
+      ).name,
     };
   });
 
@@ -138,7 +140,7 @@ async function checkDialog(page, check) {
   const unity = await dialogState(page);
   const states = {unity};
   for (const id of ['godot', 'unreal', 'generic', 'unity']) {
-    await page.selectOption('#exTarget', id);
+    await ui.chooseExportTarget(page, id);
     states[id] = await dialogState(page);
   }
   const hints = new Set(TARGETS.map((id) => states[id].hint));
@@ -171,7 +173,7 @@ async function checkDialog(page, check) {
 
 // What the dialog keeps across closing and opening, and what choosing a target again resets.
 async function checkDialogMemory(page, check) {
-  await page.selectOption('#exTarget', 'godot');
+  await ui.chooseExportTarget(page, 'godot');
   // the resolution lives in a folded block
   await page.evaluate(() => {
     document.getElementById('exMore').open = true;
@@ -181,10 +183,10 @@ async function checkDialogMemory(page, check) {
   await page.click('#exportBtn');
   const kept = await dialogState(page);
   check('dialogKeepsHandChoice', kept.target === 'godot' && kept.res === '2048', kept);
-  await page.selectOption('#exTarget', 'godot');
+  await ui.chooseExportTarget(page, 'godot');
   const reapplied = await dialogState(page);
   check('dialogReapplies', reapplied.res === '1024', reapplied);
-  await page.selectOption('#exTarget', 'generic');
+  await ui.chooseExportTarget(page, 'generic');
   await page.keyboard.press('Escape');
   await page.click('#exportBtn');
   const genericAgain = await dialogState(page);
@@ -193,7 +195,7 @@ async function checkDialogMemory(page, check) {
     genericAgain.target === 'generic' && !genericAgain.hi,
     genericAgain,
   );
-  await page.selectOption('#exTarget', 'unity');
+  await ui.chooseExportTarget(page, 'unity');
   await page.keyboard.press('Escape');
 }
 

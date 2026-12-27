@@ -8,27 +8,32 @@
 <p>Картограф — редактор игровых карт: рисуете рельеф, реки, биомы и постройки, а получаете готовый мир для движка — карту высот, маски, описание объектов и импорт в Unity, по которому можно пройти из края в край.</p>
 <ol>
 <li><b>Начните карту.</b> «Новая карта» → выберите основу: материк, архипелаг, эскиз от руки, свою картинку или готовый пример. Укажите ширину мира в километрах.</li>
-<li><b>Посмотрите на экран.</b> Слева выберите раздел, затем инструмент и его настройки. Справа переключайте слои карты. Наведите на инструмент — подсказка скажет, что он делает. Карта открывается с инструментом «Выбор»: щелчки ничего не меняют, пока вы сами не возьмёте кисть.</li>
-<li><b>Лепите рельеф</b> во вкладке «Рельеф»: «Местность» (B) задаёт тип местности, «Поднять / опустить» (R) — горы и низины, «Эрозия» (W) — овраги и долины.</li>
+<li><b>Посмотрите на экран.</b> Карта занимает всё место. Под ней — панель инструментов: выбранный инструмент и его размер, сила и то, что он рисует. «Инструменты» открывает полный список, «Слои» справа вверху — то, что видно на карте. Карта открывается с инструментом «Выбор»: щелчки ничего не меняют, пока вы сами не возьмёте кисть.</li>
+<li><b>Лепите рельеф</b> инструментами группы «Рельеф»: «Местность» (B) задаёт тип местности, «Поднять / опустить» (R) — горы и низины, «Эрозия» (W) — овраги и долины.</li>
 <li><b>Проведите реки</b> (V) от гор к морю, добавьте притоки и дельты.</li>
 <li><b>Раскрасьте биомы</b> (G) и отметьте зоны (Z).</li>
-<li><b>Поставьте постройки</b> во вкладке «Объекты»: участки (P), дороги (D), города и объекты (O).</li>
+<li><b>Поставьте постройки</b> инструментами группы «Объекты»: участки (P), дороги (D), города и объекты (O).</li>
 <li><b>Экспорт</b> → «Собрать .zip» → в Unity: Tools → Картограф → выбрать архив.</li>
 <li><b>Стиль игры</b> — по желанию: ⚙ «Настройки» → «Стиль карты» (реализм, рисованный, low-poly, пиксель, аниме 90-х или свой). Его можно сменить в любой момент.</li>
 </ol>
-<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка внизу экрана; файл проекта скачивает кнопка с дискетой или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
+<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка под названием карты; файл проекта скачивает кнопка с дискетой или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
     ],
     [
       'screen',
       'Экран, навигация, отмена',
       `
 <ul>
-<li><b>Верхняя полоса</b> переключает режимы одного проекта клавишами 1–5 или щелчком. Нажмите стрелку у названия, чтобы изменить ширину мира, сетку и климат. Справа находятся создание, открытие, сохранение и экспорт.</li>
-<li><b>Слева</b> выберите раздел и инструмент. Внизу находятся кнопки панели, справки и настроек. Справа на карте можно выбрать вид и включить дополнительные слои.</li>
+<li><b>Верхняя полоса</b> переключает режимы одного проекта клавишами 1–5 или щелчком. Стрелка у названия открывает мир и его регионы, а «Размер, климат и сетка карты» — ширину, сетку и климат. Рядом с названием — новая карта, открытие и сохранение файла, справа — справка, настройки и экспорт.</li>
+<li><b>Панель инструментов</b> стоит под картой. Слева на ней — инструмент, рядом — что он рисует, размер и сила; значение можно вписать числом. Под рукой четыре инструмента: «Местность», «Высота», «Река», «Объект».</li>
+<li><b>Инструменты</b> (клавиша <kbd>/</kbd>) — все инструменты по группам. Стрелки и <kbd>Enter</kbd> выбирают; буква рядом с названием сразу берёт инструмент.</li>
+<li><b>Карточка</b> появляется у края карты, когда выбрано поселение или объект: название, главное о нём и частые действия. Название меняется щелчком по нему.</li>
+<li><b>Настройки</b> на панели открывают справа остальные параметры инструмента или объекта; ✕ или <kbd>Esc</kbd> закрывает их.</li>
+<li><b>Слои</b> справа вверху — вода, объекты, подписи, изолинии, сетка и подсказки. Число на кнопке показывает, сколько слоёв анализа включено.</li>
+<li><b>Studio</b> — для долгой работы: кнопка с булавкой закрепляет список инструментов слева и настройки справа от карты. Второе нажатие снова отдаёт всё место карте. Выбор запоминается.</li>
 <li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина, у маршрута общий радиус. Enter завершает маршрут.</li>
 <li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу) показывают ход в середине карты. «Остановить» прерывает их, и карта остаётся как была.</li>
 <li><b>Масштаб</b> — колёсико мыши или кнопки +/− справа внизу, ⤢ — вписать карту. <b>Сдвиг</b> — пробел + мышь, средняя кнопка или перетаскивание с инструментом «Выбор».</li>
-<li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту открывает его настройки, карта остаётся на месте. Рядом с кнопками отмены видно, какая кисть взята.</li>
+<li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту открывает его карточку, карта остаётся на месте. Взятая кисть названа на панели под картой.</li>
 <li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, зоне, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
 <li><b>Списки нарисованного.</b> В настройках реки, дороги, обрыва, каньона, участка, озера и зоны внизу есть список уже нарисованного. Наведите на строку — объект подсветится на карте; ✕ удаляет его. У участков, озёр и зон там же меняется название.</li>
 </ul>`,
@@ -62,7 +67,7 @@
       'relief',
       'Рельеф: кисти',
       `
-<p>Кисти работают на вкладке «Рельеф». У всех есть <b>Размер</b> и <b>Сила</b>; правая кнопка или <kbd>Alt</kbd> делает обратное действие.</p>
+<p>Кисти рельефа — в группе «Рельеф». У всех есть <b>Размер</b> и <b>Сила</b>; правая кнопка или <kbd>Alt</kbd> делает обратное действие.</p>
 <ul>
 <li><b>Местность</b> (B) — плавно приводит высоту к типу местности: глубокое море, мелководье, низина, равнина, холмы, плато, горы, высокие горы.</li>
 <li><b>Поднять / опустить</b> (R) — зажмите кнопку на месте, и гора растёт, пока держите; ведите — получится хребет. С «Естественной формой» появляются отроги, седловины и долины.</li>
@@ -72,8 +77,8 @@
 <li><b>Эрозия</b> (W) — капли дождя прорезают овраги и откладывают осадок; «Размыть всю карту» и «Прорезать речные долины» работают по всей карте.</li>
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
-<li><b>После мазка</b> — блок в панели каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
-<li><b>В 3D</b> кисти работают при включённой галочке «Править рельеф в 3D»; с <kbd>Ctrl</kbd> кисть опускает вместо того, чтобы поднимать.</li>
+<li><b>После мазка</b> — блок в настройках каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
+<li><b>В 3D</b> кисти работают в режиме «Лепка»: он включается в доке; с <kbd>Ctrl</kbd> кисть опускает вместо того, чтобы поднимать.</li>
 </ul>`,
     ],
     [
@@ -115,12 +120,12 @@
       'struct',
       'Структуры: участки, дороги, объекты',
       `
-<p><b>Поселение (I).</b> Щёлкните по участку, значку города или свободному месту. В списке планов выберите поселение, задайте плотность и направление улиц. «Применить» обновляет план, «Вариант» даёт новую раскладку в той же границе. Кнопки внизу панели показывают город на карте и в 3D и сохраняют план в PNG. Число жителей оценено по этажам жилых домов.</p>
+<p><b>Поселение (I).</b> Щёлкните по участку, значку города или свободному месту. В списке планов выберите поселение, задайте плотность и направление улиц. «Применить» обновляет план, «Вариант» даёт новую раскладку в той же границе. Кнопки карточки приближают город и показывают его в 3D, а «Настройки» сохраняют план в PNG. Число жителей оценено по этажам жилых домов.</p>
 <ul>
 <li><b>Участок</b> (P) — площадка под квартал, крепость, деревню, поле, карьер. Рельеф под ним выравнивается, вокруг — откос или подпорная стена.</li>
 <li><b>Дорога</b> (D) — линия; полотно может врезаться в склон (выемки и насыпи).</li>
-<li><b>Объект</b> (O) — город, деревня, замок, храм, руины, порт, башня, лагерь, а также кольца, арки, парящие острова, оазисы, пещеры, вершины. Щелчок ставит, перетаскивание двигает, параметры — справа.</li>
-<li><b>Предложения генератора</b> — шаблоны и эскиз сами размечают места для построек. Они показаны пунктиром во вкладке «Объекты»: «Добавить всё» или по одному.</li>
+<li><b>Объект</b> (O) — город, деревня, замок, храм, руины, порт, башня, лагерь, а также кольца, арки, парящие острова, оазисы, пещеры, вершины. Щелчок ставит, перетаскивание двигает, название и действия — в карточке, остальные параметры — в «Настройках».</li>
+<li><b>Предложения генератора</b> — шаблоны и эскиз сами размечают места для построек. Они показаны пунктиром, а список открывает «Посмотреть» у заметки на карте: «Добавить всё» или по одному.</li>
 <li>«Открыть» принимает и JSON города из Magna Urbis — город встанет на карту со зданиями, улицами и стенами.</li>
 </ul>`,
     ],
@@ -141,9 +146,9 @@
 <li><b>Горизонтали</b> с шагом от 5 до 500 м и подписями; <b>Детально</b> — при сильном приближении показывает мелкий рельеф и эрозию, как в экспорте тайлами.</li>
 <li><b>Ровные места</b> — зелёным уклон до 6° (сёла, поля, города), жёлтым 6–12° (строить на террасах).</li>
 </ul>
-<p><b>Координатная сетка.</b> Включается в слоях карты, в панели 3D-вида или клавишами <kbd>Shift</kbd>+<kbd>G</kbd> — сразу на карте, в 3D, в пещерах и пешком. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота от уровня моря. Положительная половина оси сплошная, отрицательная — пунктиром. Тонкие линии делят ячейку на 4 или 5 частей, шаг подбирается по масштабу. В 3D сетка лежит на рельефе и на воде.</p>
+<p><b>Координатная сетка.</b> Включается в «Слоях» карты и 3D-вида или клавишами <kbd>Shift</kbd>+<kbd>G</kbd> — сразу на карте, в 3D, в пещерах и пешком. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота от уровня моря. Положительная половина оси сплошная, отрицательная — пунктиром. Тонкие линии делят ячейку на 4 или 5 частей, шаг подбирается по масштабу. В 3D сетка лежит на рельефе и на воде.</p>
 <p>В ⚙ «Настройках» задаются шаг в метрах, единицы подписей, что показывать (оси, сетку или всё вместе) и начало координат. По умолчанию это центр карты: x растёт на восток, y — на север, к западу и к югу числа отрицательные. От северо-западного угла y растёт на юг. Пока сетка включена, «Точка» внизу экрана и «Место» пешком считают так же, как она; без сетки и в экспорте отсчёт всегда от северо-западного угла. На картинки, в экспорт и в проект сетка не попадает.</p>
-<p><b>Спуститься на карту.</b> Кнопка в панели 3D-вида. Нажмите её и щёлкните по земле: вы окажетесь там в полный рост, глаза на высоте 1,7 м, все расстояния настоящие. Второе нажатие или <kbd>Enter</kbd> спускает в центр вида. Перед вами стоит мерная рейка высотой 3 м: красные и белые полосы по метру, деления через 10 см, цифра стоит под своим метром. По ней удобно судить о размерах. Внизу слева видны скорость, высота над морем, место, расстояние до точки под прицелом и время, за которое вы пересечёте карту. В туннель можно войти через портал, внутри зажигается фонарь. Дома и стены вас останавливают, по мосту можно пройти, и под ним тоже; деревья не мешают. Щелчок по морю начинает полёт над водой.</p>
+<p><b>Спуститься на карту.</b> Кнопка на панели под 3D-видом. Нажмите её и щёлкните по земле: вы окажетесь там в полный рост, глаза на высоте 1,7 м, все расстояния настоящие. Второе нажатие или <kbd>Enter</kbd> спускает в центр вида. Перед вами стоит мерная рейка высотой 3 м: красные и белые полосы по метру, деления через 10 см, цифра стоит под своим метром. По ней удобно судить о размерах. Внизу слева видны скорость, высота над морем, место, расстояние до точки под прицелом и время, за которое вы пересечёте карту. В туннель можно войти через портал, внутри зажигается фонарь. Дома и стены вас останавливают, по мосту можно пройти, и под ним тоже; деревья не мешают. Щелчок по морю начинает полёт над водой.</p>
 <p><b>Что растёт и стоит на земле.</b> В 3D-виде вблизи видны деревья, кусты и трава. Их вид и густота берутся из биомов и зон растительности карты, рост настоящий: деревья от 4 до 35 м. На воде, дорогах, улицах, у домов, у порталов и на скалах ничего не растёт. На одном и том же месте всегда стоят одни и те же деревья. У домов есть цоколь до самой земли, городские стены идут по склону ступенями, дороги и улицы лежат на рельефе, мосты соединяют берега. Растения и материалы видны только здесь: в экспорт и в 3D-модель они не попадают. Если компьютер не успевает, сначала редеет растительность, рельеф рядом с вами остаётся подробным.</p>`,
     ],
     [
@@ -165,7 +170,7 @@
       'Экспорт',
       `
 <ul>
-<li>Сверху — то, что нужно для Unity; остальное сложено под «Дополнительно» и «Настроить тайлы».</li>
+<li>Сначала выберите, куда экспортируете: Unity, Godot, Unreal или универсальный набор. Справа видно, что попадёт в архив, размер и результат проверки карты; щелчок по предупреждению ведёт к месту на карте. Остальное сложено под «Дополнительно» и «Настроить тайлы».</li>
 <li><b>Для движка</b> — карта высот (RAW 16 бит и PNG 16 бит), маски биомов, скал, участков, рек и дорог, природная покраска, описание мира world.json и стиль (style.json с текстурами земли под стиль).</li>
 <li><b>Вся карта в высоком разрешении</b> — бесшовные тайлы для стриминга с детализацией и эрозией: так карту можно пройти из края в край без потери качества.</li>
 <li><b>3D-модель</b> terrain_preview.glb — быстро посмотреть в Blender, Godot или Unity.</li>
@@ -227,7 +232,7 @@
       'Сохранение и настройки',
       `
 <ul>
-<li>Работа сохраняется в браузере автоматически и откроется при следующем запуске. Метка внизу экрана показывает состояние: «Сохраняю в браузере…», «Сохранено в браузере» или «Не сохранено в браузере». В последнем случае браузер не дал записать карту — скачайте проект файлом.</li>
+<li>Работа сохраняется в браузере автоматически и откроется при следующем запуске. Метка под названием карты показывает состояние: «Сохраняю в браузере…», «Сохранено в браузере» или «Не сохранено в браузере». В последнем случае браузер не дал записать карту — скачайте проект файлом.</li>
 <li>«Новая карта», готовые примеры и «Открыть» заменяют текущую карту вместе с регионами. Если в ней есть правки, которых нет в файле проекта, редактор сначала спросит. Заменённая карта остаётся в браузере: «Новая карта» → «Прошлые карты» (хранится пять последних; открытая карта при этом сама уходит в список).</li>
 <li>«Скачать проект файлом» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — файл .kartograf.json с миром, всеми регионами и стилем. «Открыть» загружает его обратно — из файла проекта или прямо из архива экспорта.</li>
 <li>⚙ <b>Настройки</b>: язык интерфейса (русский или английский), оформление интерфейса (цвета, шрифты и форма кнопок на выбор; светлое, тёмное или как в системе) и стиль карты. Язык и оформление запоминаются в этом браузере.</li>
@@ -243,27 +248,32 @@
 <p>Kartograf is a game map editor: you draw the relief, rivers, biomes and buildings and get a ready world for an engine — a heightmap, masks, an object description and a Unity import you can walk across from edge to edge.</p>
 <ol>
 <li><b>Start a map.</b> «New map» → pick a starting point: continent, archipelago, hand sketch, your own image or a ready example. Set the world width in kilometres.</li>
-<li><b>Look at the screen.</b> Choose a tool and adjust its settings on the left. Switch layers on the right. Rest the pointer on a tool — the tooltip says what it does. The map opens with the «Select» tool: clicks change nothing until you pick a brush yourself.</li>
-<li><b>Sculpt the relief</b> in the «Relief» tab: «Terrain» (B) sets the terrain type, «Raise / lower» (R) makes mountains and lowlands, «Erosion» (W) carves gullies and valleys.</li>
+<li><b>Look at the screen.</b> The map takes all the space. Below it is the tool dock: the armed tool with its size, strength and what it paints. «Tools» opens the full list, «Layers» at the top right sets what the map shows. The map opens with the «Select» tool: clicks change nothing until you pick a brush yourself.</li>
+<li><b>Sculpt the relief</b> with the tools of the «Relief» group: «Terrain» (B) sets the terrain type, «Raise / lower» (R) makes mountains and lowlands, «Erosion» (W) carves gullies and valleys.</li>
 <li><b>Draw rivers</b> (V) from the mountains to the sea, add tributaries and deltas.</li>
 <li><b>Paint biomes</b> (G) and mark zones (Z).</li>
-<li><b>Place buildings</b> in the «Objects» tab: plots (P), roads (D), towns and objects (O).</li>
+<li><b>Place buildings</b> with the tools of the «Objects» group: plots (P), roads (D), towns and objects (O).</li>
 <li><b>Export</b> → «Build .zip» → in Unity: Tools → Картограф → pick the archive.</li>
 <li><b>Game style</b> — optional: ⚙ «Settings» → «Map style» (realism, hand-painted, low-poly, pixel, 90s anime or your own). It can be changed at any time.</li>
 </ol>
-<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark at the bottom of the screen says so; the disk button or <kbd>Ctrl</kbd>+<kbd>S</kbd> downloads a project file.</p>`,
+<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark below the map name says so; the disk button or <kbd>Ctrl</kbd>+<kbd>S</kbd> downloads a project file.</p>`,
     ],
     [
       'screen',
       'Screen, navigation, undo',
       `
 <ul>
-<li><b>Top bar.</b> Click a mode or use keys 1–5 to switch views of the same project. Open the arrow next to the name to adjust world size, grid and climate. Create, open, save and export are on the right.</li>
-<li><b>Left panel.</b> Choose a category, then a tool. Panel, help and settings buttons are at the bottom. Use the floating layers panel on the map to choose the base and overlays.</li>
+<li><b>Top bar.</b> Click a mode or use keys 1–5 to switch views of the same project. The arrow next to the name opens the world and its regions, and «Map size, climate and grid» sets the width, the grid and the climate. New map, open and save stand beside the name; help, settings and export are on the right.</li>
+<li><b>The dock</b> stands below the map. It starts with the tool, then what it paints, its size and strength; a value can be typed as a number. Four tools are at hand: «Terrain», «Height», «River» and «Object».</li>
+<li><b>Tools</b> (the <kbd>/</kbd> key) lists every tool by group. The arrows and <kbd>Enter</kbd> choose one; the letter beside a name takes that tool at once.</li>
+<li><b>The card</b> appears at the side of the map when a settlement or an object is selected: its name, the main facts and the frequent actions. Click the name to change it.</li>
+<li><b>Settings</b> on the dock open the other parameters of the tool or object on the right; ✕ or <kbd>Esc</kbd> closes them.</li>
+<li><b>Layers</b> at the top right — water, objects, labels, contours, the grid and map aids. The number on the button tells how many analysis layers are on.</li>
+<li><b>Studio</b> is for long sessions: the pin button docks the list of tools on the left and the settings on the right of the map. A second press gives all the space back to the map. The choice is remembered.</li>
 <li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and a shared radius. Enter finishes the route.</li>
 <li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch) show their progress in the middle of the map. «Stop» breaks them off, and the map stays as it was.</li>
 <li><b>Zoom</b> — the mouse wheel or the +/− buttons at the bottom right, ⤢ fits the map. <b>Pan</b> — Space + mouse, the middle button or a drag with the «Select» tool.</li>
-<li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to open its settings; the map stays where it is. The armed brush is named beside the undo buttons.</li>
+<li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to open its card; the map stays where it is. The armed brush is named on the dock below the map.</li>
 <li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, zone, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
 <li><b>Lists of what is drawn.</b> The settings of the river, road, cliff, canyon, plot, lake and zone tools end with a list of what is already drawn. Rest the pointer on a row — the object is marked on the map; ✕ deletes it. Plots, lakes and zones are renamed there too.</li>
 </ul>`,
@@ -297,7 +307,7 @@
       'relief',
       'Relief: brushes',
       `
-<p>Brushes live in the «Relief» tab. All of them have <b>Size</b> and <b>Strength</b>; the right button or <kbd>Alt</kbd> does the opposite.</p>
+<p>The relief brushes are in the «Relief» group. All of them have <b>Size</b> and <b>Strength</b>; the right button or <kbd>Alt</kbd> does the opposite.</p>
 <ul>
 <li><b>Terrain</b> (B) — gradually brings the height to a terrain type: deep sea, shallows, lowland, plain, hills, plateau, mountains, high mountains.</li>
 <li><b>Raise / lower</b> (R) — hold the button in place and the mountain grows while you hold; drag to get a ridge. With «Natural shape» you get spurs, saddles and valleys.</li>
@@ -307,8 +317,8 @@
 <li><b>Erosion</b> (W) — raindrops cut gullies and drop sediment; «Erode the whole map» and «Carve river valleys» work on the whole map.</li>
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
-<li><b>After the stroke</b> — a block in the panel of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
-<li><b>In 3D</b> the brushes work when «Edit the relief in 3D» is ticked; with <kbd>Ctrl</kbd> the brush lowers instead of raising.</li>
+<li><b>After the stroke</b> — a block in the settings of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
+<li><b>In 3D</b> the brushes work in the «Sculpt» mode, switched on in the dock; with <kbd>Ctrl</kbd> the brush lowers instead of raising.</li>
 </ul>`,
     ],
     [
@@ -349,12 +359,12 @@
       'struct',
       'Structures: plots, roads, objects',
       `
-<p><b>Settlement (I).</b> Click a plot, town marker or free land. Choose a plan, density and street direction. Apply updates the plan. Variation generates another layout inside the same boundary. The buttons at the bottom of the panel show the town on the map and in 3D and save the plan as a PNG. Resident counts are estimates based on residential storeys.</p>
+<p><b>Settlement (I).</b> Click a plot, town marker or free land. Choose a plan, density and street direction. Apply updates the plan. Variation generates another layout inside the same boundary. The buttons of the card zoom in on the town and show it in 3D; «Settings» save the plan as a PNG. Resident counts are estimates based on residential storeys.</p>
 <ul>
 <li><b>Plot</b> (P) — a pad for a quarter, fortress, village, field or quarry. The ground under it is levelled, with an embankment or a retaining wall around it.</li>
 <li><b>Road</b> (D) — a line; the roadbed can cut into the slope (cuts and fills).</li>
-<li><b>Object</b> (O) — city, village, castle, temple, ruins, port, tower, camp, as well as rings, arches, floating islands, oases, caves, peaks. A click places one, dragging moves it, its parameters are on the right.</li>
-<li><b>Generator proposals</b> — templates and sketches mark out places for buildings by themselves. They are shown dashed in the «Objects» tab: «Add all» or one by one.</li>
+<li><b>Object</b> (O) — city, village, castle, temple, ruins, port, tower, camp, as well as rings, arches, floating islands, oases, caves, peaks. A click places one, dragging moves it, its name and actions are on the card, the other parameters in «Settings».</li>
+<li><b>Generator proposals</b> — templates and sketches mark out places for buildings by themselves. They are shown dashed, and «Review» on the note over the map opens the list: «Add all» or one by one.</li>
 <li>«Open» also takes a town JSON from Magna Urbis — the town lands on the map with its buildings, streets and walls.</li>
 </ul>`,
     ],
@@ -375,9 +385,9 @@
 <li><b>Contours</b> with an interval from 5 to 500 m and labels; <b>Detailed</b> — when zoomed in close, shows the fine relief and erosion as in the tiled export.</li>
 <li><b>Flat ground</b> — green for slopes up to 6° (villages, fields, towns), yellow for 6–12° (build on terraces).</li>
 </ul>
-<p><b>Coordinate grid.</b> Turn it on in the map layers, in the panel of the 3D view or with <kbd>Shift</kbd>+<kbd>G</kbd> — at once on the map, in 3D, in the caves and on foot. The red axis is x, to the east, the green one is y, the blue one in 3D is the height from sea level. The positive half of an axis is solid, the negative one dotted. Thin lines divide a cell into 4 or 5 parts, and the step follows the zoom. In 3D the grid lies on the relief and on the water.</p>
+<p><b>Coordinate grid.</b> Turn it on in the «Layers» of the map and the 3D view or with <kbd>Shift</kbd>+<kbd>G</kbd> — at once on the map, in 3D, in the caves and on foot. The red axis is x, to the east, the green one is y, the blue one in 3D is the height from sea level. The positive half of an axis is solid, the negative one dotted. Thin lines divide a cell into 4 or 5 parts, and the step follows the zoom. In 3D the grid lies on the relief and on the water.</p>
 <p>⚙ «Settings» hold the step in metres, the units of the labels, what to show (axes, grid or both) and the origin. By default it is the centre of the map: x grows to the east and y to the north, west and south are negative. From the north-west corner y grows to the south. While the grid is on, the point at the bottom of the screen and the position on foot count the way it does; without the grid and in the export everything counts from the north-west corner. The grid never gets into pictures, the export or the project.</p>
-<p><b>Go down to the map.</b> A button in the panel of the 3D view. Press it and click on the ground: you stand there at full height, your eyes 1.7 m above the ground, all distances are true. A second press or <kbd>Enter</kbd> takes you to the middle of the view. A measuring pole 3 m high stands in front of you to judge the size by: red and white bands of one metre, a tick every 10 cm, and each figure ends at its metre. At the bottom left are the speed, the height above the sea, the place, the distance to the point under the crosshair and the time it takes to cross the map. You can walk into a tunnel through its portal; a lamp lights up inside. Houses and walls stop you, bridges carry you, and you can pass under them; trees are not in the way. A click on the sea starts a flight above the water.</p>
+<p><b>Go down to the map.</b> A button on the dock below the 3D view. Press it and click on the ground: you stand there at full height, your eyes 1.7 m above the ground, all distances are true. A second press or <kbd>Enter</kbd> takes you to the middle of the view. A measuring pole 3 m high stands in front of you to judge the size by: red and white bands of one metre, a tick every 10 cm, and each figure ends at its metre. At the bottom left are the speed, the height above the sea, the place, the distance to the point under the crosshair and the time it takes to cross the map. You can walk into a tunnel through its portal; a lamp lights up inside. Houses and walls stop you, bridges carry you, and you can pass under them; trees are not in the way. A click on the sea starts a flight above the water.</p>
 <p><b>What grows and stands on the ground.</b> Close up the 3D view shows trees, bushes and grass. Their kind and density come from the biomes and vegetation zones of the map, their size is true: trees are 4 to 35 m tall. Nothing grows in water, on roads and streets, beside houses, at portals and on rock faces. The same place always has the same trees. Houses have a plinth down to the ground, town walls climb a slope in steps, roads and streets lie on the relief, bridges join both banks. Plants and materials are seen only here: they do not go into the export or the 3D model. If the computer cannot keep up, the vegetation thins out first and the relief near you stays detailed.</p>`,
     ],
     [
@@ -399,7 +409,7 @@
       'Export',
       `
 <ul>
-<li>What Unity needs is on top; the rest is folded under «More» and «Tile settings».</li>
+<li>First choose where the export goes: Unity, Godot, Unreal or the generic set. On the right you see what the archive will hold, its size and the result of the map check; a click on a warning leads to the place on the map. The rest is folded under «More» and «Tile settings».</li>
 <li><b>For a game engine</b> — the heightmap (16-bit RAW and 16-bit PNG), biome, rock, plot, river and road masks, the natural colouring, the world description world.json and the style (style.json with ground textures made for the style).</li>
 <li><b>The whole map in high resolution</b> — seamless tiles for streaming with detail and erosion: the map can be crossed from edge to edge with no loss of quality.</li>
 <li><b>3D model</b> terrain_preview.glb — a quick look in Blender, Godot or Unity.</li>
@@ -461,7 +471,7 @@
       'Saving and settings',
       `
 <ul>
-<li>Work is saved in the browser automatically and opens again next time. The mark in the status bar shows the state: «Saving in the browser…», «Saved in the browser» or «Not saved in the browser». The last one means the browser refused to store the map — download the project as a file.</li>
+<li>Work is saved in the browser automatically and opens again next time. The mark below the map name shows the state: «Saving in the browser…», «Saved in the browser» or «Not saved in the browser». The last one means the browser refused to store the map — download the project as a file.</li>
 <li>«New map», the ready examples and «Open» replace the current map together with its regions. If it has edits that are in no project file, the editor asks first. The replaced map stays in the browser: «New map» → «Earlier maps» (the last five are kept; the open map then goes into the list itself).</li>
 <li>«Download the project as a file» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — a .kartograf.json file with the world, all regions and the style. «Open» loads it back — from a project file or straight from an export archive.</li>
 <li>⚙ <b>Settings</b>: the interface language (Russian or English), the look of the interface (a choice of colours, fonts and button shapes; light, dark or as in the system) and the map style. The language and the look are remembered in this browser.</li>
@@ -500,33 +510,91 @@ const GUIDE_FOR = {
   hand: 'screen',
   region: 'regions',
 };
+/*I18N-SKIP-BEGIN*/
+const GUIDE_GROUPS = [
+  {ru: 'Начало', en: 'Start', sections: ['start', 'screen', 'newmap', 'sketch']},
+  {ru: 'Карта', en: 'Map', sections: ['relief', 'cliffs', 'water', 'biomes', 'struct', 'regions']},
+  {ru: 'Вид', en: 'View', sections: ['views', 'styles']},
+  {ru: 'Работа с файлами', en: 'Files', sections: ['save', 'export', 'unity']},
+  {ru: 'Справка', en: 'Reference', sections: ['keys']},
+];
+const GUIDE_TITLE = {ru: 'Гайд', en: 'Guide'};
+const GUIDE_NOTHING = {
+  ru: 'Ничего не найдено. Попробуйте другое слово.',
+  en: 'Nothing found. Try another word.',
+};
+/*I18N-SKIP-END*/
 let guideSec = 'start';
-function renderGuide() {
-  const secs = GUIDE[lang()] || GUIDE.ru,
-    nav = $('guideNav'),
-    txt = $('guideText');
-  nav.innerHTML = '';
-  for (const [id, title] of secs) {
-    const b = document.createElement('button');
-    b.textContent = title;
-    b.setAttribute('aria-current', String(id === guideSec));
-    b.onclick = () => {
-      guideSec = id;
-      renderGuide();
-      txt.scrollTop = 0;
-    };
-    nav.appendChild(b);
-  }
-  const s = secs.find((q) => q[0] === guideSec) || secs[0];
-  txt.innerHTML = '<h4>' + s[1] + '</h4>' + s[2];
-  $('guideTitle').textContent = lang() === 'en' ? 'Guide' : 'Гайд';
+
+/** The sections whose title or text holds the words of the search field. */
+function foundGuideSections() {
+  const words = $('guideFind').value.trim().toLowerCase();
+  const sections = GUIDE[lang()] || GUIDE.ru;
+  if (!words) return sections;
+  const plainText = (html) => {
+    const holder = document.createElement('template');
+    holder.innerHTML = html;
+    return holder.content.textContent.toLowerCase();
+  };
+  return sections.filter(([, title, html]) =>
+    `${title}\n${plainText(html)}`.toLowerCase().includes(words),
+  );
 }
+function guideButton([id, title]) {
+  const button = document.createElement('button');
+  button.textContent = title;
+  button.dataset.section = id;
+  button.setAttribute('aria-current', String(id === guideSec));
+  button.onclick = () => showGuideSection(id);
+  return button;
+}
+function showGuideSection(id) {
+  guideSec = id;
+  renderGuide();
+  $('guideText').scrollTop = 0;
+  $('guideNav').querySelector('[aria-current="true"]')?.focus();
+}
+function renderGuide() {
+  const language = lang() === 'en' ? 'en' : 'ru';
+  const found = foundGuideSections();
+  $('guideNav').replaceChildren(
+    ...GUIDE_GROUPS.flatMap((group) => {
+      const sections = group.sections
+        .map((id) => found.find((section) => section[0] === id))
+        .filter(Boolean);
+      if (!sections.length) return [];
+      const caption = document.createElement('div');
+      caption.className = 'optcap';
+      caption.textContent = group[language];
+      return [caption, ...sections.map(guideButton)];
+    }),
+  );
+  $('guideTitle').textContent = GUIDE_TITLE[language];
+  const shown = found.find(([id]) => id === guideSec);
+  $('guideText').innerHTML = shown
+    ? `<h4>${shown[1]}</h4>${shown[2]}`
+    : `<p>${GUIDE_NOTHING[language]}</p>`;
+}
+$('guideFind').oninput = () => {
+  const found = foundGuideSections();
+  if (found.length && !found.some(([id]) => id === guideSec)) guideSec = found[0][0];
+  renderGuide();
+  $('guideText').scrollTop = 0;
+};
+function clearGuideSearch() {
+  $('guideFind').value = '';
+}
+$('guideKeys').onclick = () => {
+  clearGuideSearch();
+  showGuideSection('keys');
+};
 function openGuide(sec) {
   if (!sec && ['atlas', 'caves'].includes(space)) sec = 'screen';
   if (sec) guideSec = sec;
   else if (tool && tool.startsWith('sk_')) guideSec = 'sketch';
+  clearGuideSearch();
   renderGuide();
-  openModal('guideModal');
+  openModal('guideModal', $('guideNav').querySelector('[aria-current="true"]'));
 }
 $('helpBtn').onclick = () => openGuide();
 $('toolHelp').onclick = () =>
@@ -539,480 +607,3 @@ i18nHooks.push(() => {
   }
   $('setLang').value = lang();
 });
-
-let newTpl = 'continent';
-$('tplOpts')
-  .querySelectorAll('.opt')
-  .forEach(
-    (b) =>
-      (b.onclick = () => {
-        newTpl = b.dataset.tpl;
-        $('tplOpts')
-          .querySelectorAll('.opt')
-          .forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
-        $('imgFields').hidden = newTpl !== 'image';
-        $('newGrid').hidden = newTpl === 'island' || newTpl === 'rings' || newTpl === 'georgia';
-      }),
-  );
-$('imgMode').onchange = () => {
-  const hm = $('imgMode').value === 'height';
-  document.querySelectorAll('.hmOnly').forEach((el) => (el.hidden = !hm));
-  $('imgHint').hidden = hm;
-};
-$('newBtn').onclick = () => {
-  $('newName').value = tr('Новый мир');
-  $('newKm').value = docs.world ? docs.world.km : 40;
-  $('prevRow').hidden = true;
-  openModal('newModal');
-  renderKept();
-};
-// the maps replaced earlier and kept in this browser: open one (the current map takes its place) or drop it
-async function renderKept() {
-  const list = await keptList(),
-    box = $('keptList');
-  box.innerHTML = '';
-  $('prevRow').hidden = !list.length;
-  for (const e of list) {
-    const el = document.createElement('div');
-    el.className = 'reg';
-    el.innerHTML =
-      '<b data-noi18n></b><button class="btn small" data-kopen>Открыть</button><button class="btn small danger" data-kdel aria-label="Удалить из списка">✕</button><small data-noi18n></small>';
-    el.querySelector('b').textContent = e.name;
-    el.querySelector('small').textContent =
-      new Date(e.at).toLocaleString(lang() === 'en' ? 'en-GB' : 'ru-RU', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }) + (e.N ? ` · ${e.N}²` : '');
-    el.querySelector('[data-kopen]').onclick = async () => {
-      closeModals();
-      await openKept(e.key);
-    };
-    el.querySelector('[data-kdel]').onclick = async () => {
-      await dropKept(e.key);
-      renderKept();
-    };
-    box.appendChild(el);
-  }
-}
-$('newCreate').onclick = async () => {
-  const size = +$('newSize').value,
-    km = clamp(+$('newKm').value || 40, 0.5, 5000),
-    seed = clamp(+$('newSeed').value || 1, 1, 999999),
-    name = $('newName').value || 'Новый мир';
-  const img = newTpl === 'image' ? $('imgFile').files[0] : null;
-  if (newTpl === 'image' && !img) {
-    toast('Выберите картинку');
-    return;
-  }
-  // a height map is read before anything is replaced, so a picture that fails to load leaves the open map as it was
-  let hm = null;
-  if (img && $('imgMode').value === 'height') {
-    try {
-      hm = await heightsFromImage(img, size, +$('imgMin').value, +$('imgMax').value);
-    } catch {
-      toast('Не удалось прочитать картинку');
-      return;
-    }
-  }
-  if (!(await replaceOk())) return;
-  if (newTpl === 'island') {
-    closeModals();
-    await runIslandDemo();
-    return;
-  }
-  if (newTpl === 'rings') {
-    closeModals();
-    await runRingsWorld();
-    return;
-  }
-  if (newTpl === 'georgia') {
-    closeModals();
-    newGeorgiaSketch();
-    return;
-  }
-  if (newTpl === 'sketch') {
-    closeModals();
-    newSketchWorld(size, km, seed, name);
-    return;
-  }
-  if (img && !hm) {
-    closeModals();
-    await runColorImage(img, size, km, seed, name);
-    return;
-  }
-  const W = newDoc('world');
-  Object.assign(W, {name, N: size, km, seed, latN: 55, latS: 40});
-  active = null;
-  mirror(W);
-  if (hm) {
-    elev = hm;
-    biome = new Uint8Array(N * N);
-  } else generate(newTpl, seed);
-  rivers = [];
-  roads = [];
-  pois = [];
-  cliffs = [];
-  canyons = [];
-  plots = [];
-  zones = [];
-  towns = [];
-  proposals = [];
-  sketch = null;
-  saveActive();
-  docs.world = W;
-  docs.regions = [];
-  active = null;
-  activate(W);
-  $('banner').hidden = true;
-  closeModals();
-  scheduleSave();
-  toast('Карта создана');
-};
-async function heightsFromImage(file, size, hmin, hmax) {
-  const url = URL.createObjectURL(file);
-  try {
-    const img = await new Promise((res, rej) => {
-      const im = new Image();
-      im.onload = () => res(im);
-      im.onerror = rej;
-      im.src = url;
-    });
-    const c = document.createElement('canvas');
-    c.width = size;
-    c.height = size;
-    const g = c.getContext('2d');
-    g.drawImage(img, 0, 0, size, size);
-    const d = g.getImageData(0, 0, size, size).data;
-    const out = new Float32Array(size * size);
-    for (let i = 0; i < size * size; i++) {
-      const v = (d[i * 4] * 0.299 + d[i * 4 + 1] * 0.587 + d[i * 4 + 2] * 0.114) / 255;
-      out[i] = lerp(hmin, hmax, v);
-    }
-    return out;
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-}
-$('regCreate').onclick = () => {
-  if (!pendingRect) return;
-  const rect = pendingRect;
-  const name = $('regName').value || `Регион ${docs.regions.length + 1}`;
-  const size = +$('regSize').value;
-  const amp = clamp(+$('regDetail').value || 0, 0, 200);
-  const doErode = $('regErode').checked;
-  closeModals();
-  $('regCreate').disabled = true;
-  toast(size > 1024 ? 'Создаю регион 2048×2048 — это займёт несколько секунд…' : 'Создаю регион…');
-  setTimeout(async () => {
-    try {
-      createRegion(rect, name, size, amp);
-      if (doErode) {
-        await erodeAll();
-        undoStack.length = 0;
-        updUndo();
-      }
-      toast('Регион создан');
-    } finally {
-      $('regCreate').disabled = false;
-    }
-  }, 40);
-};
-const fmtMB = (b) =>
-  b >= 1073741824
-    ? (b / 1073741824).toFixed(1) + ' ГБ'
-    : Math.max(1, Math.round(b / 1048576)) + ' МБ';
-const fmtTime = (s) =>
-  s < 90
-    ? Math.max(5, Math.round(s / 5) * 5) + ' с'
-    : s < 5400
-      ? Math.round(s / 60) + ' мин'
-      : (s / 3600).toFixed(1) + ' ч';
-// eslint-disable-next-line prefer-const -- assigned in ground-textures.js, which shares this scope
-let AMP_RATE = 1.6e6; // fine cells per second per worker, measured on the last run
-/** Tile counts per side that the hi-res export offers for the open map, with their metres per point. */
-function exportTileChoices(tileRes) {
-  const size = meta.km * 1000,
-    choices = [];
-  for (let tiles = 1; tiles <= 24; tiles++) {
-    const G = tiles * (tileRes - 1) + 1,
-      mOut = size / (G - 1);
-    if (mOut < 0.25 || G > 40000) break;
-    // coarser than the map itself: pointless, unless nothing else is left
-    if (mOut > mppNow() * 1.01 && tiles > 1) continue;
-    choices.push({tiles, G, mOut});
-  }
-  return choices.length ? choices : [{tiles: 1, G: tileRes, mOut: size / (tileRes - 1)}];
-}
-/**
- * The grid of the hi-res export of the open map: what the dialog shows, or its default before the first opening.
- * Dialog, export and 3D all take it from here.
- * @returns {{tileRes: number, tiles: number, G: number, mOut: number}}
- */
-function exportLattice() {
-  const tileRes = +$('exTile').value,
-    chosen = +$('exTiles').value,
-    choices = exportTileChoices(tileRes);
-  const kept = choices.find((c) => c.tiles === chosen);
-  if (kept) return {tileRes, ...kept};
-  // near a sixteenth of a map cell, within 2..8 m, in an archive of reasonable size
-  const target = clamp(mppNow() / 16, 2, 8),
-    fits = choices.filter((c) => c.G * c.G * 2 * 0.62 < 6.5e8 || c.tiles === 1),
-    miss = (c) => Math.abs(Math.log(c.mOut / target));
-  const best = (fits.length ? fits : choices).reduce((a, b) => (miss(b) < miss(a) ? b : a));
-  return {tileRes, ...best};
-}
-function hiResOptions() {
-  const {tileRes, tiles} = exportLattice();
-  $('exTiles').innerHTML = exportTileChoices(tileRes)
-    .map(
-      (c) =>
-        `<option value="${c.tiles}">${c.tiles} × ${c.tiles} — ${fmtLen(c.mOut)} на точку</option>`,
-    )
-    .join('');
-  $('exTiles').value = String(tiles);
-}
-function updateHiInfo() {
-  const on = $('exHi').checked;
-  $('exHiBox').hidden = !on;
-  $('exRes').disabled = on;
-  if (!on) return;
-  const {tileRes: R, tiles: T, G, mOut: mo} = exportLattice(),
-    fineCells = G * G + ampLevelCells(mo);
-  const workers = AMP.ok === false ? 1 : clamp((navigator.hardwareConcurrency || 4) - 1, 1, 8),
-    bytes = G * G * 2 * 0.62 + 40e6,
-    secs = (fineCells * 1.42) / (AMP_RATE * workers) + (G * G) / 6e7;
-  $('exHiInfo').textContent =
-    `Итог ${G.toLocaleString('ru')} × ${G.toLocaleString('ru')} точек, ${fmtLen(mo)} на точку (в ${(mppNow() / mo).toFixed(1)} раза подробнее карты), ${T * T} ${plural(T * T, 'тайл', 'тайла', 'тайлов')} ${R}². Архив ≈ ${fmtMB(bytes)}, сборка ≈ ${fmtTime(secs)}.` +
-    (bytes > 1.8e9 ? ' Архив больше 1,8 ГБ: распакуйте его и укажите импортёру папку.' : '') +
-    ' Детали и эрозия видны в редакторе при сильном приближении — так же они лягут в экспорт.';
-  $('exPx').value = fmtLen(mo);
-}
-/** Says so when the export does not carry the relief that the 3D view shows. */
-function updateReliefNotice() {
-  const {mOut} = exportLattice(),
-    isPlain = !$('exHi').checked,
-    hasRegions = !isRegion() && docs.regions.length > 0 && $('exRegions').checked;
-  $('exRelief').hidden = !$('exEngine').checked || (!isPlain && !hasRegions);
-  $('exReliefOn').hidden = !isPlain || $('exHi').disabled;
-  if ($('exRelief').hidden) return;
-  const shown = `3D показывает рельеф ${fmtSpacing(mOut)} на точку.`,
-    plain = fmtSpacing((meta.km * 1000) / (+$('exRes').value - 1));
-  const regionStep = () => {
-    const steps = docs.regions.map((region) => {
-      const place = {isRegion: true, gridN: region.N};
-      return (region.km * 1000) / (exportTargetResolution($('exTarget').value, place) - 1);
-    });
-    return fmtSpacing(Math.max(...steps));
-  };
-  const carried = isPlain
-    ? `Этот экспорт — ${plain} на точку, сглаженный.`
-    : `Регионы в этом архиве — до ${regionStep()} на точку, сглаженные.`;
-  $('exReliefText').textContent = `${tr(shown)} ${tr(carried)}`;
-}
-let exHiUser = null;
-$('exHi').onchange = () => {
-  exHiUser = $('exHi').checked;
-  updateHiInfo();
-  updateReliefNotice();
-};
-$('exReliefOn').onclick = () => $('exHi').click();
-$('exRegions').addEventListener('change', updateReliefNotice);
-$('exEngine').addEventListener('change', updateReliefNotice);
-$('exTile').onchange = () => {
-  hiResOptions();
-  updateHiInfo();
-  updateReliefNotice();
-};
-$('exTiles').onchange = () => {
-  updateHiInfo();
-  updateReliefNotice();
-};
-['exDet', 'exEro'].forEach(
-  (id) =>
-    ($(id).oninput = () => {
-      const v = +$(id).value;
-      $(id + '-o').textContent = '×' + v.toFixed(1);
-      AMPSET[id === 'exDet' ? 'detail' : 'erosion'] = v;
-      dpStop();
-      DP.first = null;
-      DP.ver = -1;
-      needsDraw = true;
-    }),
-);
-function updateExportInfo() {
-  const M = +$('exRes').value;
-  const model = +$('exModel').value;
-  const cells = clamp(+$('exCells').value || 2, 2, 512);
-  $('exPx').value = fmtLen((meta.km * 1000) / (M - 1));
-  updateHiInfo();
-  updateReliefNotice();
-  const px = cells * 256;
-  $('exTDInfo').textContent =
-    `Ячейка ≈ ${TD_CELL_KM[model]} км. На выходе ≈ ${px}×${px} px по ${model} м (≈ ${((px * model) / 1000).toFixed(0)} км). Для вашего мира реалистично ${tdCellsAuto(model)} ячеек.`;
-}
-$('exportBtn').onclick = () => {
-  $('exStyle').textContent =
-    `Стиль карты: ${styleName(STYLE)} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — ⚙ Настройки.`;
-  const reg = isRegion();
-  $('tdSet').hidden = reg;
-  $('tdRegionNote').hidden = !reg;
-  $('exRegionsRow').hidden = reg || !docs.regions.length;
-  $('expTitle').textContent = reg ? `Экспорт региона «${meta.name}»` : 'Экспорт мира';
-  if (reg) {
-    const want = N >= 2048 ? '2049' : N >= 1024 ? '1025' : '513';
-    $('exRes').value = want;
-  }
-  if (exHiUser === null) $('exHi').checked = !reg && N >= 512;
-  $('exCells').value = tdCellsAuto(+$('exModel').value);
-  hiResOptions();
-  updateExportInfo();
-  $('exProgress').textContent = '';
-  openModal('exportModal');
-};
-['exRes', 'exCells'].forEach((id) => $(id).addEventListener('input', updateExportInfo));
-$('exModel').onchange = () => {
-  $('exCells').value = tdCellsAuto(+$('exModel').value);
-  updateExportInfo();
-};
-function parseSnr(s) {
-  const p = s.split(',').map((x) => +x.trim());
-  if (p.length !== 5 || p.some((v) => !isFinite(v) || v <= 0)) return null;
-  return p.join(',');
-}
-$('exGo').onclick = async () => {
-  const opt = {
-    engine: $('exEngine').checked,
-    glb: $('exGlb').checked,
-    td: $('exTD').checked && !isRegion(),
-    project: $('exProject').checked,
-    mu: $('exMU').checked,
-    res: +$('exRes').value,
-    model: +$('exModel').value,
-    cells: clamp(+$('exCells').value || 2, 2, 512),
-    snr: parseSnr($('exSnr').value),
-    hires: $('exEngine').checked && $('exHi').checked,
-    tileRes: +$('exTile').value,
-    tiles: +$('exTiles').value,
-    regions: $('exRegions').checked && !isRegion() && $('exEngine').checked,
-    importer: $('exImporter').checked,
-  };
-  opt.target = $('exTarget').value;
-  if (!opt.engine && !opt.glb && !opt.td && !opt.project && !opt.mu) {
-    $('exProgress').textContent = 'Отметьте хотя бы один пункт.';
-    return;
-  }
-  if (opt.td && !opt.snr) {
-    $('exProgress').textContent = 'Строгость: нужно 5 положительных чисел через запятую.';
-    return;
-  }
-  const locked = ['exGo', 'exDet', 'exEro']; // the relief must not change under the export
-  locked.forEach((id) => {
-    $(id).disabled = true;
-  });
-  exportCancel = false;
-  $('exStop').hidden = !opt.hires;
-  try {
-    const out = await buildExport(opt, (msg) => ($('exProgress').textContent = msg));
-    $('exProgress').textContent = `Готово: ${out.names.length} файлов, ${fmtMB(out.blob.size)}.`;
-    await offerFile(out.filename, out.blob);
-  } catch (e) {
-    $('exProgress').textContent = exportCancel
-      ? 'Сборка остановлена.'
-      : `Ошибка экспорта: ${e?.message || e}`;
-  } finally {
-    locked.forEach((id) => {
-      $(id).disabled = false;
-    });
-    $('exStop').hidden = true;
-  }
-};
-let exportCancel = false;
-$('exImpGet').onclick = () =>
-  offerFile(UNITY_PKG_NAME, new Blob([unityPackage()], {type: 'application/octet-stream'}));
-$('exPng').onclick = async () => {
-  if (space === 'atlas') {
-    printAtlas();
-    return;
-  }
-  $('exPng').disabled = true;
-  try {
-    await offerFile(`${slug(meta.name)}_${view === '3d' ? 'map' : view}.png`, await mapPicture());
-  } finally {
-    $('exPng').disabled = false;
-  }
-};
-// Terrain Diffusion strictness: five sliders write the comma-separated value its scripts take
-{
-  const names = ['Рельеф', 'Температура', 'Сезонность температуры', 'Осадки', 'Сезонность осадков'],
-    vals = $('exSnr').value.split(',').map(Number);
-  const rows = names.map((nm, k) =>
-    sliderRow(
-      nm,
-      'exSnr' + k,
-      0.2,
-      3,
-      0.1,
-      vals[k],
-      (v) => v.toFixed(1),
-      (v) => {
-        vals[k] = v;
-        $('exSnr').value = vals.map((x) => x.toFixed(1)).join(',');
-      },
-    ),
-  );
-  $('exSnrRows').innerHTML = rows.map((r) => r.html).join('');
-  rows.forEach((r) => r.bind());
-}
-$('exStop').onclick = () => {
-  exportCancel = true;
-  // the export works at priority 0; the preview and 3D go on, also with tiles that it shared
-  ampCancel((job) => job.priority === 0, true);
-  $('exProgress').textContent = 'Останавливаю…';
-};
-async function saveProject() {
-  const ok = await offerFile(
-    `${slug(docs.world.name)}.kartograf.json`,
-    JSON.stringify(serializeProject()),
-  );
-  if (ok) {
-    fileDirty = false;
-    autosave();
-  } // the browser copy remembers that a file holds these edits
-  return ok;
-}
-$('saveBtn').onclick = saveProject;
-$('saveBtn').title = 'Скачать проект файлом (Ctrl+S)';
-$('openBtn').onclick = () => $('openFile').click();
-$('openBtn').title =
-  'Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis';
-$('openFile').onchange = async (e) => {
-  const f = e.target.files[0];
-  e.target.value = '';
-  if (!f) return;
-  try {
-    // an export archive is opened as well: the project file is taken out of it
-    const head = new Uint8Array(await f.slice(0, 2).arrayBuffer()),
-      data =
-        head[0] === 0x50 && head[1] === 0x4b ? await projectFromZip(f) : JSON.parse(await f.text());
-    if (data && data.format === 'magna-urbis-world') {
-      const r = importMagnaUrbis(data);
-      setTab('struct');
-      if (!showStruct) $('showStruct').click();
-      toast(
-        `Город из Magna Urbis: ${r.buildings} зданий${r.scaled ? ` — карта города ${fmtLen(r.size)} не совпала с этой, поставил в центр в натуральную величину` : ''}`,
-      );
-      return;
-    }
-    const p = parseProject(data); // a wrong or damaged file fails here, before the open map is touched
-    if (!(await replaceOk())) return;
-    openProject(p);
-    $('banner').hidden = true;
-    scheduleSave();
-    fileDirty = false;
-    toast('Проект открыт');
-  } catch (err) {
-    toast(err && err.message ? err.message : 'Не удалось открыть файл');
-  }
-};

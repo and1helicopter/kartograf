@@ -2,6 +2,16 @@
 const studio = document.querySelector('.app');
 const glyphs = {
   down: 'M6 9l6 6 6-6',
+  close: 'M6 6l12 12M18 6L6 18',
+  pin: 'M9 3h6l-1 7 3 3v2H7v-2l3-3zM12 15v6',
+  grid: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
+  eye: 'M2 12q10-14 20 0-10 14-20 0M12 9a3 3 0 100 6 3 3 0 000-6',
+  top: 'M4 6l8-3 8 3v12l-8 3-8-3zM12 3v18M4 12h16',
+  reset: 'M4 4v6h6M5 10a8 8 0 111 7',
+  walk: 'M13 4a1 1 0 100 .1M12 8l-3 3-2 1m5-4l3 4 3 1m-6-5l-1 6 3 3 1 5m-4-8l-3 7',
+  check: 'M4 12l5 5L20 6',
+  sliders:
+    'M3 7h11m4 0h3M3 17h3m4 0h11M14 7a2 2 0 104 0 2 2 0 10-4 0M6 17a2 2 0 104 0 2 2 0 10-4 0',
   map: 'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
   cube: 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10',
   pen: 'M4 16L17 3q1-1 2 0l2 2q1 1 0 2L8 20l-6 2zM14 6l4 4M4 16l4 4',
@@ -37,56 +47,13 @@ document.querySelectorAll('[data-icon]').forEach((b) => {
   if (!b.textContent.trim()) b.setAttribute('aria-label', b.title);
 });
 const spaces = {map: 'v2d', scene: 'v3d', sketch: 'vSketch', atlas: 'vAtlas', caves: 'vCaves'};
-const categories = {
-  tabNature: [
-    'Рельеф',
-    'terrain',
-    'raise',
-    'smooth',
-    'flatten',
-    'peak',
-    'ridge',
-    'rock',
-    'rough',
-    'erode',
-    'terrace',
-    'cliff',
-    'canyon',
-  ],
-  tabWater: ['Вода', 'river', 'lake', 'runoff', 'falls', 'erase'],
-  tabCover: ['Биомы', 'biome', 'materials', 'veg', 'zone', 'poi', 'erase'],
-  tabStruct: ['Объекты', 'poi', 'town', 'road', 'plot', 'erase'],
-  tabRegions: ['Регионы', 'region', 'select'],
-  sketch: [
-    'Эскиз',
-    'sk_land',
-    'sk_sea',
-    'sk_ridge',
-    'sk_valley',
-    'sk_gorge',
-    'sk_mark',
-    'sk_river',
-    'sk_road',
-    'sk_erase',
-    'hand',
-  ],
-};
-let category = 'tabNature',
-  space = 'map',
+let space = 'map',
   savedMode = null;
-const narrowPanel = matchMedia('(max-width: 760px)');
-function panelOpen(open) {
-  studio.classList.toggle('folded', !open);
-  $('railToggle').setAttribute('aria-expanded', String(open));
-}
-panelOpen(!narrowPanel.matches);
-narrowPanel.onchange = () => panelOpen(!narrowPanel.matches);
-$('railToggle').onclick = () => panelOpen(studio.classList.contains('folded'));
 $('projectBtn').onclick = $('sizeBtn').onclick = () => {
-  openModal('projectModal');
-  $('worldKm').focus();
+  closePopover(true);
+  syncProjectDialog();
+  openModal('projectModal', $('worldKm'));
 };
-$('closeProject').onclick = closeModals;
 
 // Small choices about the panels outlive the page.
 function rememberFlag(key, isOn) {
@@ -106,131 +73,28 @@ function rememberedFlag(key) {
   }
 }
 
-const LAYERS_KEY = 'kartograf.layers';
-const narrowLayers = matchMedia('(max-width: 1059px)');
-function layersOpen(open) {
-  $('mapOpts').classList.toggle('collapsed', !open);
-  $('layersToggle').setAttribute('aria-expanded', String(open));
-}
-$('layersToggle').onclick = () => {
-  const open = $('mapOpts').classList.contains('collapsed');
-  layersOpen(open);
-  rememberFlag(LAYERS_KEY, open);
-};
-layersOpen(rememberedFlag(LAYERS_KEY) ?? !narrowLayers.matches);
-// a window that becomes narrow folds the panel, and a wide one brings the remembered state back
-narrowLayers.onchange = () =>
-  layersOpen(!narrowLayers.matches && (rememberedFlag(LAYERS_KEY) ?? true));
-function revealPanel() {
-  const panel = document.querySelector('.inspector');
-  panel.scrollTop = 0;
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  window.anime.remove(panel);
-  window.anime({
-    targets: panel,
-    opacity: [0.75, 1],
-    translateX: [-5, 0],
-    duration: 180,
-    easing: 'easeOutQuad',
-  });
-}
-// Relief has twelve tools. The frequent ones are always in view, the rest wait under «Ещё».
-const MORE_KEY = 'kartograf.moreTools';
-const RARE_TOOLS = ['rock', 'rough', 'erode', 'terrace', 'cliff', 'canyon'];
-let areRareToolsShown = rememberedFlag(MORE_KEY) ?? false;
-function moreToolsButton() {
-  const b = document.createElement('button');
-  b.className = 'tool more-tools';
-  b.id = 'moreTools';
-  b.title = 'Остальные инструменты рельефа';
-  b.setAttribute('aria-expanded', String(areRareToolsShown));
-  b.innerHTML = `${studioIcon('down')}<span class="n">${areRareToolsShown ? 'Свернуть' : 'Ещё'}</span>`;
-  b.onclick = () => {
-    areRareToolsShown = !areRareToolsShown;
-    rememberFlag(MORE_KEY, areRareToolsShown);
-    renderRail();
-  };
-  return b;
-}
-/** Draws the tools of the open category; the keyboard focus stays on the button it was on. */
-function renderRail() {
-  const focusedId = document.activeElement?.closest('#rail') && document.activeElement.id;
-  fillRail();
-  if (focusedId) $(focusedId)?.focus();
-}
-function fillRail() {
-  if (inSketch()) category = 'sketch';
-  else if (tab === 'struct') category = 'tabStruct';
-  else if (
-    category === 'sketch' ||
-    category === 'tabStruct' ||
-    (tool !== 'select' && !categories[category].includes(tool))
-  )
-    category =
-      (tool !== 'select' && Object.keys(categories).find((k) => categories[k].includes(tool))) ||
-      'tabNature';
-  const [name, ...ids] = categories[category];
-  const rail = $('rail');
-  rail.replaceChildren();
-  const head = document.createElement('h2');
-  head.className = 'railcap';
-  head.textContent = name;
-  rail.append(head);
-  const isUsable = (id) =>
-    availTools().some((t) => t.id === id) && (view !== '3d' || BRUSH_TOOLS.includes(id));
-  const usable = ids.filter(isUsable);
-  const isFolded = (id) => !areRareToolsShown && RARE_TOOLS.includes(id) && id !== tool;
-  for (const id of usable.filter((item) => !isFolded(item))) {
-    const t = TOOLS.find((item) => item.id === id);
-    const b = document.createElement('button');
-    b.className = 'tool';
-    b.id = 'tool-' + id;
-    b.title = tr(t.desc) + (t.key ? ' (' + t.key + ')' : '');
-    b.setAttribute('aria-label', t.name);
-    b.setAttribute('aria-pressed', String(id === tool));
-    const label =
-      {raise: 'Высота', veg: 'Растения', sk_gorge: 'Ущелье', hand: 'Сдвиг'}[id] ||
-      t.short ||
-      t.name;
-    b.innerHTML = ICONS[id] + '<span class="n">' + label + '</span>';
-    b.onclick = () => setTool(id);
-    rail.append(b);
-  }
-  if (usable.some((id) => RARE_TOOLS.includes(id))) rail.append(moreToolsButton());
-  for (const b of $('tabsRow').children) b.setAttribute('aria-pressed', String(b.id === category));
-  $('regionsCard').hidden = category !== 'tabRegions';
-  $('selectBtn').setAttribute('aria-pressed', String(tool === 'select'));
-}
-for (const button of $('tabsRow').children) {
-  button.onclick = () => {
-    category = button.id;
-    setTab(category === 'tabStruct' ? 'struct' : 'nature');
-    category = button.id;
-    // looking through the tools arms none of them
-    setTool(categories[category].includes(tool) ? tool : 'select');
-    panelOpen(true);
-    revealPanel();
-  };
-}
+const PANEL_TITLES = {scene: '3D-вид', atlas: 'Схема', caves: 'Пещеры'};
+/** The parts of the page that belong to the open workspace. */
 function syncStudio() {
   overlayCanvas = null;
   studio.dataset.space = space;
   for (const [k, id] of Object.entries(spaces))
     $(id).setAttribute('aria-pressed', String(k === space));
   $('vSketch').disabled = !!isRegion();
-  $('traceRow').hidden = !inSketch();
-  $('skOverlayRow').hidden = !(sketch?.land.length || sketch?.lines.length || sketch?.marks.length);
-  $('workspacePanel').hidden = !['atlas', 'caves'].includes(space);
+  $('workspacePanel').hidden = space !== 'caves';
+  $('atlasHelp').hidden = space !== 'atlas';
   $('atlasCanvas').hidden = space !== 'atlas';
-  $('toolPane').hidden = space === 'atlas' || space === 'caves' || (space === 'scene' && !v3.edit);
-  $('tabsRow').hidden = $('toolPane').hidden || inSketch();
+  $('toolPane').hidden = !hasTools();
   $('panel3d').hidden = space !== 'scene';
-  $('mapOpts').hidden = space !== 'map';
-  $('selectBtn').hidden = view === '3d' || space !== 'map';
-  syncToolBadge();
-  $('overlayRow').hidden = !active?.atlas?.marks.length;
-  $('xrayRow').hidden = !active?.caves?.length;
-  $('pathsRow').hidden = !active?.caves?.length;
+  $('panelTitle').textContent = PANEL_TITLES[space] || '';
+  $('panelTitle').hidden = hasTools();
+  $('toolTitle').hidden = $('toolHelp').hidden = !hasTools();
+  const isEditing = space === 'map' || space === 'sketch' || space === 'atlas' || space === 'caves';
+  $('historyBar').hidden = !isEditing && !isSculpting();
+  $('zoomBar').hidden = !['map', 'sketch', 'atlas'].includes(space);
+  syncLayers();
+  renderProps();
+  syncLayout();
   $('hudHint').textContent =
     space === 'atlas'
       ? 'Щелчок — поставить знак, перетаскивание — переместить'
@@ -248,10 +112,9 @@ function syncStudio() {
 function switchSpace(next) {
   if (!active || genBusy || eroding || stroke || !spaces[next] || (next === 'sketch' && isRegion()))
     return;
-  if (next === space) {
-    panelOpen(true);
-    return;
-  }
+  if (next === space) return;
+  closePopover();
+  if (space === 'map') clearSelection();
   if (draft) finishDraft();
   $('banner').hidden = true;
   leaveWalk();
@@ -287,8 +150,6 @@ function switchSpace(next) {
   if (view === '3d' && $('load3d').hidden) drawCaves3D();
   if (next === 'scene' && v3.edit) armBrush3D();
   renderRail();
-  panelOpen(!narrowPanel.matches || next !== 'map');
-  revealPanel();
 }
 Object.entries(spaces).forEach(([name, id], i) => {
   const b = $(id);
@@ -308,6 +169,7 @@ $('wetOn').onchange =
   $('overlayOn').onchange =
     () => {
       needsDraw = true;
+      syncLayers();
     };
 function resetStudio() {
   leaveWalk();
@@ -343,32 +205,4 @@ function layerKey(e, key, cmd) {
     else $('dropCave')?.click();
   }
   return true;
-}
-
-// Downsample the active height field once per document. Cover only the area visible in a thumbnail.
-function thumbnails() {
-  const palettes = [
-    ['#164054', '#388792', '#9ab877', '#c5ab7c', '#fff8e2'],
-    ['#263f4a', '#486d74', '#617356', '#9b8f78', '#dbddd6'],
-    ['#286799', '#79babb', '#8fbc71', '#edc071', '#ad6142'],
-    ['#4886b2', '#4886b2', '#7dba70', '#447846', '#e5c579'],
-  ];
-  document.querySelectorAll('#viewModes button').forEach((b, k) => {
-    const c = b.querySelector('canvas') || document.createElement('canvas');
-    c.width = 160;
-    c.height = 80;
-    b.prepend(c);
-    const g = c.getContext('2d');
-    for (let x = 0; x < 160; x++)
-      for (let y = 0; y < 80; y++) {
-        const i = Math.floor(((y + 40) * N) / 160) * N + Math.floor((x * N) / 160);
-        const h = elev[i];
-        const idx = h < -650 ? 0 : h < 0 ? 1 : h < 370 ? 2 : h < 1600 ? 3 : 4;
-        g.fillStyle = palettes[k][idx];
-        g.fillRect(x, y, 1, 1);
-        const shade = clamp(((elev[i - N] - h) / mppNow()) * 0.5, -0.38, 0.42);
-        g.fillStyle = shade > 0 ? 'rgba(0,0,0,' + shade + ')' : 'rgba(255,255,255,' + -shade + ')';
-        g.fillRect(x, y, 1, 1);
-      }
-  });
 }

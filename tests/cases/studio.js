@@ -2,6 +2,7 @@
 const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
+const ui = require('../ui');
 const fs = require('node:fs');
 const assert = require('node:assert/strict');
 const readZip = require('../read-zip');
@@ -88,7 +89,7 @@ function countInside(glb, gltf) {
     });
     page.setDefaultTimeout(60000); // on a busy machine the page may be still for many seconds
     await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
-    await page.waitForSelector('#tool-terrain');
+    await ui.whenReady(page);
     const file = () => page.evaluate(() => window.__kartograf.serializeProject());
     const state = () =>
       page.evaluate(() => {
@@ -108,6 +109,10 @@ function countInside(glb, gltf) {
         },
         [count, points],
       );
+    /** A place on the flat map, in shares of its side. */
+    const onMap = (u, v) =>
+      page.evaluate(([x, y]) => window.__kartograf.screenOf(x * 512, y * 512), [u, v]);
+    const inScene = (x, y) => page.evaluate((at) => window.__kartograf.project3D(...at), [x, y]);
     const map = await file();
     await page.click('#vHeight');
     await page.click('#vSketch');
@@ -124,30 +129,33 @@ function countInside(glb, gltf) {
     assert.equal((await state()).sketch.land.length, 1);
     await page.click('#v2d');
     assert.equal(await page.getAttribute('#vHeight', 'aria-pressed'), 'true');
+    await ui.openLayers(page);
     await page.check('#skOverlay');
     await page.uncheck('#skOverlay');
     assert.equal((await file()).world.elevation_q05_int16_b64, map.world.elevation_q05_int16_b64);
     await page.click('#vMap');
     await page.click('#vAtlas');
+    await ui.openLayers(page); // «Вид схемы» here
     await page.selectOption('#paper', '1');
+    await ui.closeLayers(page);
     await page.fill('#markName', 'Маяк');
     await page.waitForSelector('#atlasCanvas canvas', {state: 'attached'});
     await painted();
-    await page.mouse.click(793, 438);
+    await page.mouse.click(...(await onMap(0.361, 0.455)));
     await marked(1);
     assert.equal((await state()).atlas.marks[0].text, 'Маяк');
     await painted();
-    await page.mouse.move(793, 438);
+    await page.mouse.move(...(await onMap(0.361, 0.455)));
     await page.mouse.down();
-    await page.mouse.move(857, 465, {steps: 12});
+    await page.mouse.move(...(await onMap(0.446, 0.491)), {steps: 12});
     await page.mouse.up();
     await page.waitForFunction(() => window.__kartograf.world().atlas.marks[0].x > 430);
     await page.click('[data-mark=trail]');
     await painted();
-    await page.mouse.click(856, 568);
+    await page.mouse.click(...(await onMap(0.444, 0.627)));
     await marked(2);
     await painted();
-    await page.mouse.click(928, 540);
+    await page.mouse.click(...(await onMap(0.54, 0.59)));
     await marked(2, 2);
     assert.equal((await state()).atlas.marks[1].pts.length, 2);
     await page.click('#undoBtn');
@@ -159,11 +167,13 @@ function countInside(glb, gltf) {
     assert.equal(bytes.readUInt32BE(16), 2000);
     assert(bytes.length > 30000);
     await page.click('#v2d');
+    await ui.openLayers(page);
     await page.check('#overlayOn');
+    await ui.closeLayers(page);
     await page.click('#vCaves');
     await page.waitForSelector('#load3d', {state: 'hidden'});
-    await page.mouse.click(818, 414);
-    await page.mouse.click(914, 471);
+    await page.mouse.click(...(await inScene(200, 230)));
+    await page.mouse.click(...(await inScene(270, 290)));
     // Focusing an underground point changes all three camera target coordinates.
     const centre = () =>
       page.evaluate(async () => {
@@ -173,6 +183,7 @@ function countInside(glb, gltf) {
         return window.__kartograf.project3D(256, 256);
       });
     const beforeFocus = await centre();
+    await ui.openInspector(page);
     await page.click('#focusStation');
     assert.notDeepEqual(await centre(), beforeFocus);
     await page.click('#caveReset');
@@ -182,28 +193,33 @@ function countInside(glb, gltf) {
     await page.click('#portal');
     await page.fill('#radius', '48');
     await page.click('#finishCave');
-    assert(await page.isHidden('#stationBox'));
+    assert.equal(await page.locator('#caveBox').count(), 1);
+    assert(await page.isHidden('#caveBox'));
     const art = await state();
     assert.equal(art.caves[0].name, 'Западный ход');
     assert.equal(art.caves[0].points.length, 2);
     assert.equal(art.caves[0].points[1].depth, 0);
     assert.equal(art.caves[0].radius, 48);
     await page.click('#v2d');
+    await ui.closeInspector(page);
+    await ui.openLayers(page);
     await page.uncheck('#pathsOn');
     await page.keyboard.press('2');
-    assert(await page.isVisible('#panel3d'));
+    assert(await page.isVisible('#dockOrbit'));
     await page.waitForSelector('#load3d', {state: 'hidden'});
+    await ui.openLayers(page);
     await page.waitForSelector('#xray', {state: 'visible'});
     await page.uncheck('#xray');
     await painted();
     await page.check('#xray');
     await page.click('#v2d');
+    await ui.openLayers(page);
     assert(await page.isVisible('#pathsOn'));
     assert(!(await page.isChecked('#pathsOn')));
     await page.check('#pathsOn');
     await page.waitForFunction(() => window.__kartograf.saveInfo().state === 'saved');
     await page.reload();
-    await page.waitForSelector('#tool-terrain');
+    await ui.whenReady(page);
     assert.deepEqual(await state(), art);
     const saved = await file();
     await page.evaluate((project) => window.__kartograf.loadProject(project), saved);
@@ -250,9 +266,9 @@ function countInside(glb, gltf) {
     await page.setViewportSize({width: 390, height: 820});
     await page.waitForTimeout(300);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
-    await page.click('#tabWater');
-    await page.click('#tool-river');
-    await page.click('#railToggle');
+    await ui.pickTool(page, 'river');
+    await ui.openInspector(page);
+    await ui.closeInspector(page);
     assert.equal(await page.evaluate(() => window.__kartograf.tool()), 'river');
   } catch (e) {
     errors.push(e.stack);

@@ -47,10 +47,7 @@ async function boot() {
   window.addEventListener('resize', () => {
     needsDraw = true;
   });
-  new ResizeObserver(() => {
-    if (!camMoved) fit();
-    needsDraw = true;
-  }).observe($('stage'));
+  watchStage();
   loop();
 }
 window.__kartograf = {
@@ -59,7 +56,7 @@ window.__kartograf = {
   setLang: (l) => setLang(l),
   styleFiles: () => styleFiles(() => {}).then((r) => r.files.map((f) => [f.name, f.data.length])),
   openGuide: (s) => openGuide(s),
-  openSettings: () => openSettings(),
+  openSettings: (section) => openSettings(section),
   buildExport,
   serializeProject,
   loadProject,

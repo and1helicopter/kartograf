@@ -93,6 +93,8 @@ function showWalking(isOn) {
   $('hudHint').textContent = isOn
     ? 'Esc — вернуться к виду сверху'
     : 'Перетаскивание — вращать, колёсико — масштаб';
+  syncDock();
+  syncLayout();
 }
 
 function setAiming(isAiming) {
@@ -102,7 +104,8 @@ function setAiming(isAiming) {
   $('stage').classList.toggle('aiming', isAiming);
   $('walkAsk').hidden = !isAiming;
   for (const button of walkButtons())
-    button.textContent = isAiming ? 'Спуститься в центр вида' : 'Спуститься на карту';
+    button.lastChild.textContent = isAiming ? 'Спуститься в центр вида' : 'Спуститься на карту';
+  syncDock();
 }
 const walkButtons = () => [$('v3Walk'), $('caveWalk')].filter(Boolean);
 

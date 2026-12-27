@@ -67,7 +67,7 @@ function materialPanel(parts, binds, add, esc) {
         else setView('relief');
       };
     });
-    $('moreStyles').onclick = openSettings;
+    $('moreStyles').onclick = () => openSettings('setStyle');
     $('materialLayer').value = layer.id;
     $('materialLayer').onchange = (e) => {
       materialLayer = e.target.value;

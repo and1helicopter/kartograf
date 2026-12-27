@@ -14,6 +14,10 @@ const QUICK = [
   'studio',
   'select',
   'panels',
+  'dock',
+  'layouts',
+  'cards',
+  'dialogs',
   'planning',
   'views',
   'tools',
@@ -58,6 +62,7 @@ const LONG = ['relief3d-export', 'export-hires', 'hires-zoom', 'style-export'];
 const SPLIT = {
   tunnels3d: ['glb', 'shapes', 'narrow', 'wide', 'changed'],
   grid: ['map', 'view', 'walk'],
+  layouts: ['screen', 'start', 'fits1920', 'fits1440', 'fits1366', 'fits1280', 'fits1024'],
 };
 
 // Everything in `folder` belongs to the area. A case may be in several areas.
@@ -81,7 +86,7 @@ const AREAS = {
   },
   project: {
     folder: 'src/js/project',
-    cases: ['select', 'save', 'safety', 'objects', 'height', 'targets'],
+    cases: ['select', 'save', 'safety', 'dialogs', 'objects', 'height', 'targets'],
   },
   surface: {
     folder: 'src/js/surface',
@@ -97,15 +102,15 @@ const AREAS = {
   },
   towns: {
     folder: 'src/js/towns',
-    cases: ['select', 'panels', 'planning', 'tabs', 'solids3d', 'realism3d'],
+    cases: ['select', 'panels', 'cards', 'planning', 'tabs', 'solids3d', 'realism3d'],
   },
   generate: {
     folder: 'src/js/generate',
-    cases: ['sketch', 'simple'],
+    cases: ['sketch', 'simple', 'dialogs'],
   },
   map2d: {
     folder: 'src/js/map2d',
-    cases: ['views', 'style', 'tools', 'grid:map'],
+    cases: ['views', 'layouts', 'style', 'tools', 'grid:map'],
   },
   relief: {
     folder: 'src/js/relief',
@@ -148,6 +153,7 @@ const AREAS = {
   export: {
     folder: 'src/js/export',
     cases: [
+      'dialogs',
       'targets',
       'planning',
       'objects',
@@ -162,7 +168,21 @@ const AREAS = {
   },
   shell: {
     folder: 'src/js/shell',
-    cases: ['select', 'panels', 'ui', 'views', 'simple', 'tabs', 'studio', 'save', 'safety'],
+    cases: [
+      'select',
+      'panels',
+      'dock',
+      'layouts',
+      'cards',
+      'dialogs',
+      'ui',
+      'views',
+      'simple',
+      'tabs',
+      'studio',
+      'save',
+      'safety',
+    ],
   },
 };
 
@@ -205,6 +225,8 @@ const RULES = {
   'tests/read-zip.js': {requiredBy: true},
   'tests/relief-page.js': {requiredBy: true},
   'tests/view3d-appearance.js': {requiredBy: true},
+  'tests/session.js': {requiredBy: true},
+  'tests/ui.js': {cases: ['ui', 'dock', 'cards', 'dialogs', 'panels', 'tools']},
   'tests/run.js': {cases: ['save']},
   'tests/areas.js': {cases: ['save']},
 
@@ -224,6 +246,7 @@ const RULES = {
   '.codex/**': {},
   'start-kartograf.bat': {},
   'tools/dev.js': {},
+  'tools/make-template-pictures.js': {},
   'tools/pack-unity.js': {},
   'tools/check-unity.js': {},
 };

@@ -1,6 +1,6 @@
 /* ================= Selection ================= */
 // «Выбор» is the tool every map opens with. A click takes the settlement or the object under the pointer and shows its
-// settings; a drag moves the map. It never changes the document and never moves the camera on a click.
+// card; a drag moves the map. It never changes the document and never moves the camera on a click.
 
 // How far the pointer may slip, in screen pixels, before a press counts as a drag.
 const CLICK_SLOP = 4;
@@ -29,10 +29,6 @@ function selectAt(mx, my) {
   renderRail();
   renderToolBody();
   needsDraw = true;
-  const isSelected = object || town;
-  if (!isSelected || narrowPanel.matches) return; // on a phone the panel would cover the map
-  panelOpen(true);
-  $('toolTitle').scrollIntoView({block: 'nearest'});
 }
 
 function clearSelection() {
@@ -74,5 +70,3 @@ function resetTool() {
   lastTool.sketch = isDrawn ? 'hand' : 'sk_land';
   tool = inSketch() ? lastTool.sketch : 'select';
 }
-
-$('selectBtn').onclick = () => setTool('select');

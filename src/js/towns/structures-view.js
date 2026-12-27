@@ -11,10 +11,8 @@ function propSummary(list){
 }
 function propGroups(){ const m = new Map(); for (const pr of proposals) { const g = propGroup(pr); if (!m.has(g)) m.set(g, []); m.get(g).push(pr); } return m; }
 function renderProps(){
-  const n = proposals.length, b = $('propBadge'); b.hidden = !n; b.textContent = n;
-  $('tabStruct').setAttribute('aria-label', n ? `Структуры, предложений: ${n}` : 'Структуры');
-  const note = $('propNote'); note.hidden = !(n && tab === 'nature');
-  note.textContent = `Генератор предложил ${n} ${plural(n, 'структуру', 'структуры', 'структур')}: города, дороги и прочие постройки ждут во вкладке «Структуры» и на карту пока не поставлены.`;
+  const n = proposals.length; $('propNote').hidden = !n || space !== 'map' || inSketch();
+  $('propText').textContent = `Предложений генератора: ${n}`;
   $('propCard').hidden = !(n && tab === 'struct'); const list = $('propList'); list.innerHTML = '';
   if (!n || tab !== 'struct') return;
   for (const [name, items] of propGroups()) {

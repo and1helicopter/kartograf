@@ -69,7 +69,7 @@ function syncMapGrid() {
   $('gridOn').checked = $('v3Grid').checked = mapGrid.on;
   $('gridStep').value = mapGrid.step ?? '';
   $('gridShow').value = mapGrid.show;
-  $('gridLabels').value = mapGrid.labels;
+  $('gridLabels').querySelector(`[value="${mapGrid.labels}"]`).checked = true;
   $('gridOrigin').value = mapGrid.origin;
 }
 
@@ -212,7 +212,10 @@ function drawMapGrid(canvasSize) {
     strokeGridLines(frame, steps.major, 0, GRID_INK.major);
   }
   if (mapGrid.show !== 'grid') strokeGridAxes(frame);
-  if (mapGrid.labels !== 'none') writeGridLabels(frame, steps.major);
+  if (mapGrid.labels !== 'none') {
+    const bottom = Math.min(frame.bottom, canvasSize.height - barSpace);
+    writeGridLabels({...frame, bottom}, steps.major);
+  }
   ctx.restore();
 }
 
@@ -267,11 +270,11 @@ function gridObstacles() {
   const scaleBar = {
     left: (stage.width - GRID_SCALE_BAR.width) / 2,
     right: (stage.width + GRID_SCALE_BAR.width) / 2,
-    top: stage.height - GRID_SCALE_BAR.height,
-    bottom: stage.height,
+    top: stage.height - barSpace - GRID_SCALE_BAR.height,
+    bottom: stage.height - barSpace,
   };
-  const panels = ['.mapopts', '.zoombox', '.north', '.actionsMap']
-    .map((selector) => $('stage').querySelector(selector).getBoundingClientRect())
+  const panels = [...$('stage').querySelectorAll('.floating, .north'), $('inspector')]
+    .map((element) => element.getBoundingClientRect())
     .filter((box) => box.width)
     .map((box) => ({
       left: box.left - stage.left,

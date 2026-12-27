@@ -5,13 +5,22 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {pathToFileURL} = require('node:url');
 
-// WebGL without a graphics card. With KARTOGRAF_GPU=1 the cases draw on the card of the machine: the
-// natural look is many times faster there.
-const SOFTWARE_GL = {
+/**
+ * Launch options of a 3D case: its own software arguments, or with KARTOGRAF_GPU=1 the graphics card of
+ * the machine, where the natural look is many times faster.
+ */
+const launchGL = (softwareArgs) => ({
   args: process.env.KARTOGRAF_GPU
     ? ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist']
-    : ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-};
+    : softwareArgs,
+});
+
+// WebGL without a graphics card
+const SOFTWARE_GL = launchGL([
+  '--use-gl=swiftshader',
+  '--enable-unsafe-swiftshader',
+  '--ignore-gpu-blocklist',
+]);
 
 /** @param {string} names further names of the page's scope that window.probe() gives out */
 async function openPage(browser, dir, errors, names = '') {
@@ -196,4 +205,4 @@ async function openTerrain(page) {
   await page.evaluate(() => window.__kartograf.whenRefined());
 }
 
-module.exports = {SOFTWARE_GL, openTerrain, openPage, measureExport, runCase};
+module.exports = {SOFTWARE_GL, launchGL, openTerrain, openPage, measureExport, runCase};

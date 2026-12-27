@@ -1,20 +1,26 @@
 /* ================= Export target (dialog) ================= */
-// The selector at the top of the export dialog. Choosing a target applies its preset once; what the user
+// The cards at the top of the export dialog. Choosing a target applies its preset once; what the user
 // then changes by hand stays until the target is chosen again. The choice is kept in the world document.
 const EXPORT_HIRES_OFF_HINT =
   'Тайлы высокого разрешения есть у Unity и универсального набора: для этого движка их нет.';
-const exportTargetSelect = $('exTarget');
 // the target whose preset the dialog controls show now
 let exportTargetShown = EXPORT_TARGET_DEFAULT;
 
-function fillExportTargetSelect() {
+function fillExportTargets() {
   for (const target of Object.values(EXPORT_TARGETS)) {
-    const option = document.createElement('option');
-    option.value = target.id;
-    option.textContent = target.name;
-    exportTargetSelect.append(option);
+    const card = document.createElement('label');
+    card.className = 'opt target';
+    card.innerHTML = '<input type="radio" name="exTarget"><b></b><span></span>';
+    const radio = card.querySelector('input');
+    radio.value = target.id;
+    // a click on the chosen card applies its preset again; the arrow keys click too
+    radio.onclick = () => setExportTarget(target.id);
+    card.querySelector('b').textContent = target.name;
+    card.querySelector('span').textContent = target.hint;
+    $('exTargets').append(card);
   }
 }
+const exportTargetRadio = (id) => $('exTargets').querySelector(`[value="${id}"]`);
 
 function currentExportTarget() {
   return normalizeExportTarget(docs.world && docs.world.exportTarget);
@@ -24,11 +30,10 @@ function exportTargetPlace() {
   return {isRegion: isRegion(), gridN: N};
 }
 
-// what the chosen target allows: the importer row, the hi-res box and the hint under the selector
+// what the chosen target allows: the importer row, the hi-res box and the note
 function syncExportTargetControls(id) {
   const preset = exportTargetPreset(id, exportTargetPlace());
-  exportTargetSelect.value = preset.id;
-  $('exTargetHint').textContent = EXPORT_TARGETS[preset.id].hint;
+  exportTargetRadio(preset.id).checked = true;
   $('exTargetNote').textContent = EXPORT_HIRES_OFF_HINT;
   $('exTargetNote').hidden = preset.hiRes !== 'disabled';
   $('exImporter').closest('.row').hidden = !preset.importer;
@@ -38,6 +43,7 @@ function syncExportTargetControls(id) {
   if (preset.hiRes === 'optional' && exHiUser === null) $('exHi').checked = false;
   hiResOptions();
   updateExportInfo();
+  syncExportSummary();
 }
 
 // the preset of a target: resolution, tiles and importer go to what the target uses
@@ -62,16 +68,12 @@ function setExportTarget(id) {
   scheduleSave();
 }
 
-exportTargetSelect.onchange = () => setExportTarget(exportTargetSelect.value);
-
 // after the dialog set up its own controls: show the stored target, and apply its preset if the dialog
 // still shows another one (a project with another target was opened since)
 const openExportDialog = $('exportBtn').onclick;
 $('exportBtn').onclick = () => {
   openExportDialog();
   reviewWorld();
-  // the dialog opens on its primary button at the bottom: bring the target, its first question, into view
-  exportTargetSelect.focus();
   const id = currentExportTarget();
   if (id === exportTargetShown) {
     if (isRegion())
@@ -80,6 +82,8 @@ $('exportBtn').onclick = () => {
   } else {
     applyExportTargetPreset(id);
   }
+  // the first question of the dialog is the target
+  exportTargetRadio(id).focus();
 };
 
-fillExportTargetSelect();
+fillExportTargets();

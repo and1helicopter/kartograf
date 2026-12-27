@@ -2,6 +2,8 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const ui = require('../ui');
+const {launchGL} = require('../relief-page');
 const {pathToFileURL} = require('node:url');
 const {chromium} = require('playwright');
 const dir = process.argv[2];
@@ -65,7 +67,8 @@ async function fixture(page, size) {
 }
 
 async function selectWindow(page, x, y, width, height) {
-  if (!(await page.isVisible('#v3WinX'))) await page.click('#v3Window summary');
+  await ui.openInspector(page);
+  if (!(await page.isVisible('#v3WinX'))) await page.click('#v3Borders summary');
   for (const [id, value] of Object.entries({X: x, Y: y, W: width, H: height}))
     await page.fill('#v3Win' + id, String(value));
   await page.click('#v3WinApply');
@@ -335,7 +338,7 @@ async function editWindow(page) {
   );
   await ready(page);
   const albedo = await page.evaluate(() => window.probe().T3.terrain.material.map.id);
-  await page.check('#v3Edit');
+  await ui.setSculpting(page, true);
   await ready(page);
   const screen = await page.evaluate(() => window.__kartograf.project3D(450.5, 620.5));
   await page.mouse.click(...screen);
@@ -345,7 +348,7 @@ async function editWindow(page) {
   await page.evaluate(() => window.__kartograf.undo());
   await ready(page);
   assert.equal(await page.evaluate(() => window.__kartograf.elevAt(450, 620)), 350);
-  await page.uncheck('#v3Edit');
+  await ui.setSculpting(page, false);
   const after = await page.evaluate(() => {
     const {orbit, built} = window.probe();
     return [orbit.tx, orbit.ty, orbit.tz, orbit.r, orbit.theta, orbit.phi, built.window];
@@ -425,9 +428,9 @@ async function inspection(page) {
   assert.equal(await page.getAttribute('#vMap', 'aria-pressed'), 'true');
 }
 async function main() {
-  const browser = await chromium.launch({
-    args: ['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'],
-  });
+  const browser = await chromium.launch(
+    launchGL(['--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']),
+  );
   try {
     const page = await openPage(browser);
     await geometry(page);

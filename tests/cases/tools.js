@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -12,7 +13,7 @@ const { chromium } = require('playwright');
   const scr = (x, y) => K(([x, y]) => window.__kartograf.screenOf(x, y), [x, y]);
   out.N = await K(() => window.__kartograf.N());
   // contours on
-  await page.check('#ctOn'); await page.selectOption('#ctStep', '50'); await page.waitForTimeout(400);
+  await ui.openLayers(page); await page.check('#ctOn'); await page.selectOption('#ctStep', '50'); await page.waitForTimeout(400);
   await page.locator('#stage').screenshot({path: dir + '/t_contours_map.png'});
   await page.click('#vRelief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_contours_relief.png'});
   await page.click('#vHeight'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_height_bands.png'});
@@ -22,7 +23,7 @@ const { chromium } = require('playwright');
   // flatten tool
   await page.locator('#stage').click({position: {x: 5, y: 5}}).catch(() => {}); await page.keyboard.press('Escape');
   await page.keyboard.press('f'); out.tool = await K(() => document.getElementById('toolTitle').textContent);
-  out.rail = await K(() => [...document.querySelectorAll('#rail .tool')].map(b => b.id.slice(5)));
+  out.rail = await ui.listTools(page);
   const N = out.N; const c = N / 2;
   await page.fill('#fH', '300'); await page.dispatchEvent('#fH', 'input');
   let [sx, sy] = await scr(c, c); await page.mouse.move(sx, sy); await page.waitForTimeout(200);
@@ -61,7 +62,7 @@ const { chromium } = require('playwright');
   // undo restores
   await K(() => window.__kartograf.undo()); out.undo = (await K((line) => line.map(p => window.__kartograf.elevAt(p[0], p[1])), line)).map(v => Math.round(v));
   // cliff lower mode
-  await page.keyboard.press('c'); await page.click('[data-cm="lower"]');
+  await page.keyboard.press('c'); await ui.openInspector(page); await page.click('[data-cm="lower"]'); await ui.closeInspector(page);
   const cl = [[c - 80, c + 60], [c + 80, c + 70]]; const h0 = await K(([x, y]) => [window.__kartograf.elevAt(x, y - 8), window.__kartograf.elevAt(x, y + 8)], [c, c + 65]);
   for (const p of cl) { const [px, py] = await scr(p[0], p[1]); await page.mouse.click(px, py); } await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   out.cliff = {before: h0.map(Math.round), after: (await K(([x, y]) => [window.__kartograf.elevAt(x, y - 8), window.__kartograf.elevAt(x, y + 8)], [c, c + 65])).map(Math.round)};

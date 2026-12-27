@@ -1,6 +1,7 @@
 // A simpler screen: the tool rail with names and groups, folded fine settings, the «after the stroke» block, the
 // first-run banner, the new-map and export dialogs, progress with a stop button, zoom keys, pinch, lowering in 3D.
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -27,12 +28,14 @@ const { chromium } = require('playwright');
   await page.click('[data-tpl="continent"]'); await page.locator('#newModal .dialog').screenshot({path: `${dir}/simple_new.png`});
   await page.keyboard.press('Escape');
 
-  // the rail: groups, names, and it fits without scrolling
-  const rail = await K(() => { const r = document.getElementById('rail'); return {caps: [...r.querySelectorAll('.railcap')].map(e => e.textContent), names: [...r.querySelectorAll('.tool .n')].map(e => e.textContent), fits: r.scrollHeight <= r.clientHeight + 1, tips: [...r.querySelectorAll('.tool')].every(b => b.title.length > 15)}; });
-  check('rail', rail.caps.join('|') === 'Рельеф' && rail.names.join('|') === 'Местность|Высота|Сгладить|Выровнять|Вершина|Хребет|Ещё' && rail.fits && rail.tips, rail);
+  // the launcher: groups, names, tips, and it fits without scrolling
+  await ui.openLauncher(page);
+  const rail = await K(() => { const r = document.getElementById('launcher'); return {caps: [...r.querySelectorAll('h3')].map(e => e.textContent), names: [...r.querySelectorAll('[data-group="relief"] .tool .n')].map(e => e.textContent), fits: r.scrollHeight <= r.clientHeight + 1, tips: [...r.querySelectorAll('.tool')].every(b => b.title.length > 15)}; });
+  await ui.closeLauncher(page);
+  check('launcher', rail.caps.join('|') === 'Рельеф|Вода|Биомы|Объекты|Регионы' && rail.names.join('|') === 'Местность|Высота|Сгладить|Выровнять|Вершина|Хребет|Скала|Неровность|Эрозия|Террасы|Обрыв|Каньон' && rail.fits && rail.tips, rail);
 
   // a tool panel: one line on what the tool does, fine settings folded, and the fold remembers its state
-  await page.keyboard.press('k'); await page.waitForTimeout(150);
+  await page.keyboard.press('k'); await ui.openInspector(page); await page.waitForTimeout(150);
   check('canyonPanel', (await K(() => document.querySelector('#toolBody .what').textContent)).length > 20 && await vis('#kD') && await vis('#kT') && await vis('#kR') && !(await vis('#kF')), await K(() => document.querySelector('#toolBody .what').textContent));
   await page.locator('.inspector').screenshot({path: `${dir}/simple_canyon.png`});
   await page.click('#toolBody details[data-more="canyon"] > summary'); await page.waitForTimeout(100);
@@ -50,7 +53,7 @@ const { chromium } = require('playwright');
   await page.locator('.inspector').screenshot({path: `${dir}/simple_after.png`});
 
   // vegetation: the per-biome table has headers and is folded
-  await page.keyboard.press('a'); await page.waitForTimeout(150);
+  await page.keyboard.press('a'); await ui.openInspector(page); await page.waitForTimeout(150);
   const vegSeen = [await vis('#vgDen'), await vis('[data-vbh]'), await vis('#vgS0'), await K(() => window.__kartograf.tool())];
   check('vegPanel', vegSeen[0] && !vegSeen[1] && !vegSeen[2], vegSeen);
   await page.click('#toolBody details[data-more="vegbio"] > summary'); await page.waitForTimeout(100);
@@ -93,14 +96,16 @@ const { chromium } = require('playwright');
   check('pinch', eDab !== e0 && e1 === e0 && u1 === u0 && z4 > z3 * 2, {eDab, e0, e1, u0, u1, z3, z4});
   await page.keyboard.press('0');
 
-  // the rail folds to icons and back
-  await page.click('#railToggle'); await page.waitForTimeout(150);
-  check('railCompact', await K(() => document.querySelector('.app').classList.contains('folded') && document.getElementById('rail').getBoundingClientRect().width === 0) && !(await vis('#tool-raise .n')), true);
-  await page.screenshot({path: `${dir}/simple_compact.png`});
-  await page.click('#railToggle'); await page.waitForTimeout(150);
+  // Studio docks the tools and the settings beside the map, and the same button brings the map back
+  await ui.openInspector(page); await page.click('#studioPin'); await page.waitForTimeout(150);
+  const sides = await K(() => ({tools: document.getElementById('palette').getBoundingClientRect().right, stage: document.getElementById('stage').getBoundingClientRect().toJSON(), settings: document.getElementById('inspector').getBoundingClientRect().left, caps: [...document.querySelectorAll('#palette h3')].map(e => e.textContent)}));
+  check('studioPinned', sides.tools > 150 && Math.abs(sides.stage.left - sides.tools) <= 1 && Math.abs(sides.stage.right - sides.settings) <= 1 && await vis('#palette [data-tool="raise"] .n') && sides.caps.join('|') === 'Рельеф|Вода|Биомы|Объекты|Регионы', sides);
+  await page.screenshot({path: `${dir}/simple_studio.png`});
+  await page.click('#studioPin'); await page.waitForTimeout(150);
+  check('studioUnpinned', !(await vis('#palette')) && !(await vis('#inspector')) && await K(() => document.getElementById('stage').getBoundingClientRect().width === innerWidth), true);
 
   // erosion of the whole map: a bar, and stopping brings the relief back
-  await page.keyboard.press('w'); await page.waitForTimeout(100);
+  await page.keyboard.press('w'); await ui.openInspector(page); await page.waitForTimeout(100);
   const sample = () => K(() => { const k = window.__kartograf; let s = 0; for (let y = 16; y < 512; y += 32) for (let x = 16; x < 512; x += 32) s += k.elevAt(x, y); return s; });
   // the strongest rain makes the run long enough to be stopped; the button is pressed from inside the page, as the
   // erosion holds the page between its steps
@@ -131,7 +136,7 @@ const { chromium } = require('playwright');
 
   // 3D editing: Ctrl lowers. Manual mode is still on, so the heights are exactly what the brush made.
   await page.keyboard.press('r'); await page.click('#v3d'); await page.waitForFunction(() => document.getElementById('load3d').hidden && !document.getElementById('view3d').hidden, null, {timeout: 60000}); await page.waitForTimeout(600);
-  await page.check('#v3Edit'); const [px, py] = await K(() => window.__kartograf.project3D(300, 300)); const a0 = await K(() => window.__kartograf.elevAt(300, 300));
+  await ui.closeInspector(page); await page.click('#v3Edit'); const [px, py] = await K(() => window.__kartograf.project3D(300, 300)); const a0 = await K(() => window.__kartograf.elevAt(300, 300));
   await page.mouse.move(px, py); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(400);
   const a1 = await K(() => window.__kartograf.elevAt(300, 300));
   const [qx, qy] = await K(() => window.__kartograf.project3D(300, 300));
@@ -142,8 +147,8 @@ const { chromium } = require('playwright');
 
   // a browser without Russian in its languages starts in English
   const en = await open({locale: 'en-US'});
-  const enInfo = await en.evaluate(() => ({lang: document.documentElement.lang, first: document.querySelector('#rail .tool .n').textContent, cap: document.querySelector('#rail .railcap').textContent, banner: document.getElementById('bannerText').textContent.slice(0, 30),
-    cyr: [...document.querySelectorAll('#rail .tool, #rail .railcap, #toolBody *, #bannerActs button')].flatMap(e => [e.title || '', ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)]).filter(s => /[А-Яа-яЁё]/.test(s))}));
+  const enInfo = await en.evaluate(() => ({lang: document.documentElement.lang, first: document.querySelector('#launcherTools .tool .n').textContent, cap: document.querySelector('#launcherTools h3').textContent, banner: document.getElementById('bannerText').textContent.slice(0, 30),
+    cyr: [...document.querySelectorAll('#launcher *, #dock *, #inspector *, #toolBody *, #bannerActs button')].flatMap(e => [e.title || '', ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)]).filter(s => /[А-Яа-яЁё]/.test(s))}));
   check('english', enInfo.lang === 'en' && enInfo.first === 'Terrain' && enInfo.cap === 'Relief' && !enInfo.cyr.length, enInfo);
   await en.screenshot({path: `${dir}/simple_en.png`});
 

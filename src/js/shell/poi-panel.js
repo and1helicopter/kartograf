@@ -2,24 +2,10 @@
 /** Settings of the selected object, for the tools «Объект» and «Выбор». */
 function poiSettings(parts, binds, add, esc) {
   const p = pois[selectedPoi];
-  parts.push(`<div class="field"><label for="poiName">Название</label><input id="poiName" value="${esc(p.name)}" maxlength="60"></div>
-        <div class="field"><label for="poiType">Тип</label><select id="poiType">${tabPoiTypes()
-          .map(
-            (t) =>
-              `<option value="${t.id}" ${t.id === p.type ? 'selected' : ''}>${t.name}</option>`,
-          )
-          .join('')}</select></div>
+  parts.push(`<div class="field"><label for="poiType">Тип</label><select id="poiType">${tabPoiTypes()
+    .map((t) => `<option value="${t.id}" ${t.id === p.type ? 'selected' : ''}>${t.name}</option>`)
+    .join('')}</select></div>
 `);
-  if (townMarker(p)) {
-    parts.push('<button class="btn" id="townFromPoi">План поселения</button>');
-    binds.push(
-      () =>
-        ($('townFromPoi').onclick = () => {
-          setTool('town');
-          townClick(p.x, p.y);
-        }),
-    );
-  }
   const pd = POI_DEFAULTS[p.type];
   let armed = true;
   const changed = () => {
@@ -144,11 +130,6 @@ function poiSettings(parts, binds, add, esc) {
   }
   parts.push(`<button class="btn danger" id="poiDel">Удалить объект</button>`);
   binds.push(() => {
-    $('poiName').oninput = (e) => {
-      p.name = e.target.value;
-      needsDraw = true;
-      scheduleSave();
-    };
     $('poiType').onchange = (e) => {
       pushUndo();
       p.type = e.target.value;

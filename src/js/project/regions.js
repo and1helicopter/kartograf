@@ -51,6 +51,30 @@ function updateRegPx() {
   $('regPx').value = m >= 1 ? m.toFixed(2) + ' м' : (m * 100).toFixed(0) + ' см';
 }
 $('regSize').onchange = updateRegPx;
+$('regCreate').onclick = () => {
+  if (!pendingRect) return;
+  const rect = pendingRect;
+  const name = $('regName').value || `Регион ${docs.regions.length + 1}`;
+  const size = +$('regSize').value;
+  const amp = clamp(+$('regDetail').value || 0, 0, 200);
+  const doErode = $('regErode').checked;
+  closeModals();
+  $('regCreate').disabled = true;
+  toast(size > 1024 ? 'Создаю регион 2048×2048 — это займёт несколько секунд…' : 'Создаю регион…');
+  setTimeout(async () => {
+    try {
+      createRegion(rect, name, size, amp);
+      if (doErode) {
+        await erodeAll();
+        undoStack.length = 0;
+        updUndo();
+      }
+      toast('Регион создан');
+    } finally {
+      $('regCreate').disabled = false;
+    }
+  }, 40);
+};
 function createRegion(rect, name, size, detailAmp) {
   // world is active here
   saveActive();
@@ -273,6 +297,5 @@ function activate(d) {
   fit();
   updateReadout(-1, -1); // the place under the pointer belonged to the other map
   syncMapOpts();
-  thumbnails();
   if (view === '3d') build3D();
 }

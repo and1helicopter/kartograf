@@ -144,13 +144,24 @@ function flushBase(){
 }
 function bioSync(){ if (dirty) bioUpdate(dirty[0], dirty[1], dirty[2], dirty[3]); else if (!bioIdx || bioIdx.length !== N * N) bioUpdate(0, 0, N, N); }
 function resizeCanvas(){ const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
-function fit(){ const r = $('stage').getBoundingClientRect(); const z = Math.min(r.width, r.height) / N * 0.94; cam.zoom = z > 0 ? z : 1; cam.x = (r.width - N * cam.zoom) / 2; cam.y = (r.height - N * cam.zoom) / 2; needsDraw = true; updateZoomHud(); }
+const FIT_SHARE = 0.98; // of the free part of the stage: a narrow rim shows where the map ends
+function fit() {
+  const {width, height} = stageFree();
+  const zoom = (Math.min(width, height) / N) * FIT_SHARE;
+  cam.zoom = zoom > 0 ? zoom : 1;
+  cam.x = (width - N * cam.zoom) / 2;
+  cam.y = (height - N * cam.zoom) / 2;
+  camMoved = false; // the next change of the layout fits the map again
+  needsDraw = true;
+  updateZoomHud();
+}
 function toMap(sx, sy){ return [(sx - cam.x) / cam.zoom, (sy - cam.y) / cam.zoom]; }
 function toScreen(mx, my){ return [mx * cam.zoom + cam.x, my * cam.zoom + cam.y]; }
 function updateZoomHud(){ $('hudZoom').textContent = Math.round(cam.zoom * 100) + '%'; }
 const mppNow = () => meta.km * 1000 / N;
 
 function draw(){
+  syncDraftActions();
   flushBase();
   const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = cv.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
@@ -236,7 +247,7 @@ function drawScaleBar(r){
   const mpp = mppNow(); const meters = 110 / cam.zoom * mpp;
   const pow = Math.pow(10, Math.floor(Math.log10(meters)));
   const nice = [1, 2, 5, 10].map(k => k * pow).reduce((a, b) => Math.abs(b - meters) < Math.abs(a - meters) ? b : a);
-  const px = nice / mpp * cam.zoom; const x = (r.width - px)/2, y = r.height - 30;
+  const px = nice / mpp * cam.zoom; const x = (r.width - px)/2, y = r.height - barSpace - 30;
   if(r.width<580)return; ctx.save();ctx.shadowBlur=3;ctx.shadowColor='#081722';
   ctx.fillStyle = '#fff4da'; ctx.fillRect(x, y, px, 2); ctx.fillRect(x, y - 4, 1.5, 7); ctx.fillRect(x + px - 1.5, y - 4, 1.5, 7);
   ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center';

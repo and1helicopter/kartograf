@@ -1,8 +1,9 @@
-// The editor's panels: six relief tools and «Ещё», the actions of a settlement that never scroll away, the layer
-// groups with the note on hidden markers, and names that fit at small window sizes in both languages.
+// The editor's panels: all relief tools in the launcher, the actions of a settlement in its card and in the settings,
+// the layer groups with the note on hidden markers, and names that fit at small window sizes in both languages.
 const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
+const ui = require('../ui');
 
 const SIZES = [
   [1366, 768],
@@ -10,7 +11,6 @@ const SIZES = [
 ];
 const FIRST = ['terrain', 'raise', 'smooth', 'flatten', 'peak', 'ridge'];
 const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyon: 'k'};
-const TABS = ['tabNature', 'tabWater', 'tabCover', 'tabStruct', 'tabRegions'];
 
 (async () => {
   const dir = process.argv[2];
@@ -27,74 +27,69 @@ const TABS = ['tabNature', 'tabWater', 'tabCover', 'tabStruct', 'tabRegions'];
     const page = await context.newPage();
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
-    await page.waitForSelector('#tool-terrain', {state: 'attached'}); // a phone hides the panel
-    await page.waitForTimeout(900); // the first fit is repeated when the fonts are ready
+    await ui.whenReady(page);
     return page;
   };
-  const rail = (page) =>
-    page.evaluate(() =>
-      [...document.querySelectorAll('#rail .tool[id^="tool-"]')].map((b) => b.id.slice(5)),
-    );
   const clickAstera = async (page) => {
-    const at = await page.evaluate(() => {
-      const k = window.__kartograf;
-      const p = k.world().pois.find((q) => q.name === 'Астера');
-      return k.screenOf(p.x, p.y);
-    });
-    await page.mouse.click(...at);
-    await page.waitForSelector('#townApply');
+    await page.mouse.click(...(await ui.placeOf(page, 'Астера')));
+    await page.waitForSelector('#objectCard', {state: 'visible'});
   };
+  const toolOf = (page) => page.evaluate(() => window.__kartograf.tool());
+  const cutNames = (page, selector) =>
+    page.evaluate(
+      (names) =>
+        [...document.querySelectorAll(names)]
+          .filter((n) => n.checkVisibility() && n.scrollWidth > n.clientWidth + 1)
+          .map((n) => n.textContent),
+      selector,
+    );
+  const ACTIONS = ['cardEdit', 'townFocus', 'townScene', 'townPng'];
+  /** Which of the buttons are not open to a click right now. */
+  const covered = (page, ids) =>
+    page.evaluate(
+      (buttons) =>
+        buttons.filter((id) => {
+          const button = document.getElementById(id);
+          const r = button.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+          return !button.contains(top);
+        }),
+      ids,
+    );
 
   try {
     for (const lang of ['ru', 'en'])
       for (const [width, height] of SIZES) {
         const page = await open(width, height, lang);
         const at = `${lang} ${width}`;
-        const cut = [];
-        await page.click('#moreTools');
-        for (const id of TABS) {
-          await page.click('#' + id);
-          cut.push(
-            ...(await page.evaluate(() =>
-              [...document.querySelectorAll('#rail .n')]
-                .filter((n) => n.scrollWidth > n.clientWidth)
-                .map((n) => n.textContent),
-            )),
-          );
-        }
+        await ui.openLauncher(page);
+        const cut = await cutNames(page, '#launcher .n, #launcher h3');
         check(`namesFit ${at}`, !cut.length, cut);
-        await page.click('#tabNature');
-        await page.click('#moreTools');
+        await ui.closeLauncher(page);
 
         await clickAstera(page);
-        const tabs = await page.evaluate(() =>
-          [...document.querySelectorAll('#tabsRow [aria-pressed="true"]')].map((b) => b.id),
-        );
-        check(`townTab ${at}`, tabs.join() === 'tabStruct', tabs);
-        // the actions are in view and open to a click at every scroll position
-        const places = await page.evaluate(() => {
-          const panel = document.querySelector('.inspector');
-          const found = [];
-          const last = panel.scrollHeight - panel.clientHeight;
-          for (let k = 0; k <= 6; k++) {
-            panel.scrollTop = (last * k) / 6;
-            for (const id of ['townApply', 'townFocus', 'townScene', 'townPng']) {
-              const button = document.getElementById(id);
-              const r = button.getBoundingClientRect();
-              const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-              if (top !== button) found.push(`${id} at ${k}`);
-            }
-          }
-          // scrolled to the end, the pinned block covers no field
-          const drop = document.getElementById('townDrop').getBoundingClientRect();
-          const pinned = document.getElementById('panelActions').getBoundingClientRect();
-          return {found, isClear: drop.bottom <= pinned.top, isLong: last > 0};
-        });
-        check(`actionsPinned ${at}`, !places.found.length && places.isClear, places);
-        const wide = await page.evaluate(() =>
-          [...document.querySelectorAll('#panelActions button, #toolBadge, #layersToggle')]
-            .filter((b) => b.scrollWidth > b.clientWidth + 1)
-            .map((b) => b.textContent),
+        check(`selectTool ${at}`, (await toolOf(page)) === 'select', await toolOf(page));
+        const inCard = await covered(page, ACTIONS);
+        check(`cardActions ${at}`, !inCard.length, inCard);
+        await page.click('#cardEdit');
+        // with the settings open and at every scroll position the actions of the card stay open to a click
+        const behind = [];
+        for (let k = 0; k <= 6; k++) {
+          await page.evaluate((step) => {
+            const panel = document.getElementById('inspector');
+            panel.scrollTop = ((panel.scrollHeight - panel.clientHeight) * step) / 6;
+          }, k);
+          behind.push(...(await covered(page, ACTIONS)).map((id) => `${id} at ${k}`));
+        }
+        check(`actionsReachable ${at}`, !behind.length, behind);
+        // and so are those of the settings, which scroll into view
+        for (const id of ['townApply', 'townVariant', 'townDrop']) {
+          await page.locator('#' + id).scrollIntoViewIfNeeded();
+          check(`${id} ${at}`, !(await covered(page, [id])).length, id);
+        }
+        const wide = await cutNames(
+          page,
+          '#objectCard .btn, #inspector .btn, #dock .n, #layersToggle',
         );
         check(`labelsFit ${at}`, !wide.length, wide);
         await page.screenshot({path: path.join(dir, `panels_town_${lang}_${width}.png`)});
@@ -102,48 +97,42 @@ const TABS = ['tabNature', 'tabWater', 'tabCover', 'tabStruct', 'tabRegions'];
       }
 
     const page = await open(1366, 768, 'ru');
-    const tool = () => page.evaluate(() => window.__kartograf.tool());
-    check('sixTools', (await rail(page)).join() === FIRST.join(), await rail(page));
-    // a shortcut works while the rare tools are folded, and the chosen one is in view
+    const tool = () => toolOf(page);
+    const relief = await ui.listTools(page, 'relief');
+    check('allReliefTools', relief.join() === [...FIRST, ...Object.keys(RARE)].join(), relief);
     for (const [id, key] of Object.entries(RARE)) {
       await page.keyboard.press(key);
-      const shown = await rail(page);
-      check(`folded ${id}`, (await tool()) === id && shown.join() === [...FIRST, id].join(), shown);
+      // the armed tool stands in the dock under its name
+      const shown = await page
+        .locator('#quickTools [aria-pressed="true"]')
+        .getAttribute('data-tool');
+      check(`key ${id}`, (await tool()) === id && shown === id, shown);
     }
-    await page.keyboard.press('Escape');
-    await page.focus('#moreTools');
-    await page.keyboard.press('Enter');
-    check(
-      'moreKeepsFocus',
-      await page.evaluate(() => document.activeElement.id === 'moreTools'),
-      0,
-    );
-    for (const id of [...FIRST, ...Object.keys(RARE)]) {
-      await page.click('#tool-' + id);
+    for (const id of relief) {
+      await ui.pickTool(page, id);
       check(`click ${id}`, (await tool()) === id, await tool());
     }
-    await page.reload();
-    await page.waitForSelector('#tool-canyon');
-    check('unfoldedAfterReload', (await rail(page)).length === 12, await rail(page));
-    await page.click('#moreTools');
+    await page.keyboard.press('Escape');
 
     // the settlement: its three views, and removing it is one undo step
     await clickAstera(page);
-    const labels = await page.locator('#panelActions button').allTextContents();
+    const labels = await page.locator('#objectCard .cardactions button').allTextContents();
     check(
       'actionLabels',
       ['Показать на карте', 'Показать в 3D', 'Сохранить план (PNG)'].every((t) =>
-        labels.includes(t),
+        labels.some((label) => label.trim() === t),
       ),
       labels,
     );
     const count = () => page.evaluate(() => window.__kartograf.state().towns);
     const zoom = await page.evaluate(() => window.__kartograf.zoom());
     const before = await count();
+    await page.click('#cardEdit');
     await page.click('#townDrop');
     check('dropped', (await count()) === before - 1, null);
     await page.click('#undoBtn');
     check('dropUndone', (await count()) === before, null);
+    await ui.closeInspector(page);
     await clickAstera(page);
     await page.click('#townFocus');
     check('zoomFromCard', (await page.evaluate(() => window.__kartograf.zoom())) > zoom * 5, null);
@@ -159,28 +148,29 @@ const TABS = ['tabNature', 'tabWater', 'tabCover', 'tabStruct', 'tabRegions'];
     await page.screenshot({path: path.join(dir, 'panels_town3d.png')});
     await page.click('#v2d');
 
-    // layers: groups, the note on hidden markers, the remembered state
+    // layers: groups by purpose, closed at every start, the note on hidden markers
     const groups = await page.locator('.layergroup h3').allTextContents();
-    check('layerGroups', groups.join() === 'Вид,Содержимое,Анализ', groups);
+    check(
+      'layerGroups',
+      groups.join() === 'Что видно,Высоты и размеры,Где строить и сажать',
+      groups,
+    );
     check('noNote', !(await page.isVisible('#hiddenNote')), null);
+    await ui.openLayers(page);
     await page.uncheck('#showStruct');
     await page.screenshot({path: path.join(dir, 'panels_hidden.png')});
-    await page.click('#layersToggle');
-    await page.waitForFunction(() => window.__kartograf.saveInfo().state !== 'pending');
-    await page.reload();
-    await page.waitForSelector('#tool-terrain');
-    const isFolded = () =>
-      page.evaluate(() => document.getElementById('mapOpts').classList.contains('collapsed'));
-    check('foldedAfterReload', await isFolded(), null);
-    check('noteWhenFolded', await page.isVisible('#hiddenNote'), null);
-    await page.screenshot({path: path.join(dir, 'panels_hidden_folded.png')});
-    await page.click('#layersToggle');
     check('noteWhenOpen', await page.isVisible('#hiddenNote'), null);
-    await page.reload();
-    await page.waitForSelector('#tool-terrain');
-    check('openAfterReload', !(await isFolded()), null);
-    await page.check('#showStruct');
+    await page.waitForFunction(() => window.__kartograf.saveInfo().state !== 'pending');
+    await page.reload(); // with the layers open
+    await ui.whenReady(page);
+    check('closedAfterReload', !(await page.isVisible('#mapOpts')), null);
+    check('noteWhenClosed', await page.isVisible('#hiddenNote'), null);
+    await page.screenshot({path: path.join(dir, 'panels_hidden_closed.png')});
+    await page.click('#hiddenNote');
     check('noteGone', !(await page.isVisible('#hiddenNote')), null);
+    await ui.openLayers(page);
+    check('markersBack', await page.isChecked('#showStruct'), null);
+    await ui.closeLayers(page);
     await clickAstera(page);
     await page.context().close();
 
@@ -193,11 +183,13 @@ const TABS = ['tabNature', 'tabWater', 'tabCover', 'tabStruct', 'tabRegions'];
     );
     await phone.keyboard.press('b');
     const bar = await phone.evaluate(() => {
-      const r = document.querySelector('.actionsMap').getBoundingClientRect();
-      const badge = document.getElementById('toolBadge').getBoundingClientRect();
-      return {right: r.right, badge: badge.right, width: badge.width, screen: innerWidth};
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const [history, name] = [box('#historyBar'), box('#quickTools [aria-pressed="true"]')];
+      const dock = box('#dock');
+      return {history: history.right, name: name.right, width: name.width, dock: dock.right};
     });
-    check('phoneBar', bar.right <= bar.screen && bar.badge <= bar.right && bar.width > 40, bar);
+    const isInside = bar.history <= 390 && bar.dock <= 390 && bar.name <= bar.dock;
+    check('phoneBar', isInside && bar.width > 40, bar);
     await phone.screenshot({path: path.join(dir, 'panels_phone.png')});
   } catch (e) {
     errors.push(e.stack);

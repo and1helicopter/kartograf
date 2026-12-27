@@ -19,32 +19,79 @@ function syncDocUI(){
     $('cellInfo').textContent = `Пиксель ${fmtLen(mpp)}. Регион вырезан из мира «${W.name}»: смещение ${fmtLen(active.rect.x * mppW)} на восток и ${fmtLen(active.rect.y * mppW)} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.`;
   } else $('cellInfo').textContent = `Один пиксель ≈ ${fmtLen(mpp)}. Широта задаёт климат для биома «Авто».`;
   $('mapSize').textContent = fmtLen(meta.km*1000) + ' × ' + fmtLen(meta.km*1000);
-  $('regionsCard').hidden = category!=='tabRegions'; renderRegionList();
+  renderRegionList();
   $('upRow').hidden = reg || N >= 4096; $('upBtn').textContent = `Сетка ×2: ${N * 2} × ${N * 2}`; $('upBtn').title = `Удвоить разрешение карты: ${fmtLen(mpp)} → ${fmtLen(mpp / 2)} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.`;
 }
 let goneRegion = null; // the region deleted last: «Вернуть» brings it back until the project is replaced
+/** The regions of the world stand in the switcher of places and beside the region tool. */
 function renderRegionList(){
-  const list = $('regList'); list.innerHTML = '';
   if (goneRegion && goneRegion.world !== docs.world) goneRegion = null;
   $('regHint').hidden = isRegion() || docs.regions.length > 0;
-  docs.regions.forEach((rg, k) => {
-    const cur = rg === active, el = document.createElement('div'); el.className = 'reg' + (cur ? ' cur' : '');
-    el.innerHTML = `<b></b>${cur ? '<span class="hint">открыт</span>' : '<button class="btn small" data-open>Открыть</button><button class="btn small danger" data-del>Удалить</button>'}<small>${fmtLen(rg.km * 1000)} · ${rg.N}² · ${fmtLen(rg.km * 1000 / rg.N)}/пикс</small>`;
-    el.querySelector('b').textContent = rg.name;
-    if (!cur) {
-      el.querySelector('[data-open]').onclick = () => activate(rg);
-      el.querySelector('[data-del]').onclick = () => { goneRegion = {doc: rg, k, world: docs.world}; docs.regions.splice(k, 1); renderRegionList(); needsDraw = true; scheduleSave(); };
-    }
-    list.appendChild(el);
-  });
-  if (goneRegion) {
-    const el = document.createElement('div'); el.className = 'reg gone'; el.innerHTML = '<span class="hint"></span><button class="btn small" data-back>Вернуть</button>';
-    el.querySelector('span').textContent = `Удалён: ${goneRegion.doc.name}`;
-    el.querySelector('[data-back]').onclick = () => { const g = goneRegion; goneRegion = null; docs.regions.splice(Math.min(g.k, docs.regions.length), 0, g.doc); renderRegionList(); needsDraw = true; scheduleSave(); };
-    list.appendChild(el);
+  for (const list of [$('placeList'), $('regList')]) fillRegionList(list);
+}
+function placeRow(name, isOpen, note) {
+  const row = document.createElement('div');
+  row.className = isOpen ? 'reg cur' : 'reg';
+  row.innerHTML = `<b data-noi18n></b>${isOpen ? '<span class="hint">открыт</span>' : '<button class="btn small" data-open>Открыть</button>'}<small>${note}</small>`;
+  row.querySelector('b').textContent = name;
+  return row;
+}
+function fillRegionList(list) {
+  const {world, regions} = docs;
+  list.replaceChildren();
+  if (list.id === 'placeList') {
+    const row = placeRow(world.name, active === world, `Мир · ${fmtLen(world.km * 1000)}`);
+    if (active !== world) row.querySelector('[data-open]').onclick = () => openPlace(world);
+    list.append(row);
   }
+  regions.forEach((region, k) => {
+    const note = `${fmtLen(region.km * 1000)} · ${region.N}² · ${fmtLen(region.km * 1000 / region.N)}/пикс`;
+    const row = placeRow(region.name, region === active, note);
+    list.append(row);
+    if (region === active) return;
+    row.querySelector('[data-open]').onclick = () => openPlace(region);
+    row.querySelector('small').insertAdjacentHTML('beforebegin', '<button class="btn small danger" data-del>Удалить</button>');
+    row.querySelector('[data-del]').onclick = () => {
+      goneRegion = {doc: region, k, world};
+      regions.splice(k, 1);
+      renderRegionList();
+      needsDraw = true;
+      scheduleSave();
+    };
+  });
+  if (!goneRegion) return;
+  const row = document.createElement('div');
+  row.className = 'reg gone';
+  row.innerHTML = '<span class="hint"></span><button class="btn small" data-back>Вернуть</button>';
+  row.querySelector('span').textContent = `Удалён: ${goneRegion.doc.name}`;
+  row.querySelector('[data-back]').onclick = () => {
+    const {doc, k} = goneRegion;
+    goneRegion = null;
+    regions.splice(Math.min(k, regions.length), 0, doc);
+    renderRegionList();
+    needsDraw = true;
+    scheduleSave();
+  };
+  list.append(row);
+}
+function openPlace(place) {
+  closePopover();
+  activate(place);
 }
 $('backWorld').onclick = () => activate(docs.world);
+/** The project dialog repeats the name and the save marks of the header. */
+function syncProjectDialog() {
+  $('docName').value = meta.name;
+  $('docSaved').textContent = [$('saveState'), $('fileState')].filter(mark => !mark.hidden).map(mark => mark.textContent).join(' · ') || 'Правок ещё нет';
+}
+$('docName').oninput = () => {
+  $('mapName').value = $('docName').value;
+  $('mapName').dispatchEvent(new Event('input'));
+};
+$('docSave').onclick = async () => {
+  await saveProject();
+  syncProjectDialog();
+};
 $('mapName').oninput = (e) => { meta.name = e.target.value || 'Без названия'; saveActive(); renderRegionList(); needsDraw = true; scheduleSave(); };
 $('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); if(view==='3d')build3D(true); scheduleSave(); };
 $('latN').onchange = (e) => { if (isRegion()) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
@@ -115,9 +162,9 @@ function setView(nextView) {
   markDirty(0, 0, N, N);
 }
 function syncMapOpts(){
-  $('mapOpts').hidden = space!=='map';
+  $('viewModes').hidden = space !== 'map'; syncLayers();
   $('dpOn').checked = CT.detail !== false; $('flatOn').checked = !!CT.flat; $('flatLeg').hidden = !CT.flat; $('ctOn').checked = CT.on; $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('ctLbl').disabled = !CT.on; $('hMode').value = CT.hmode;
-  const hv = view === 'height'; $('hLegend').hidden = !hv; if (hv) drawHLegend();
+  const hv = view === 'height' && space === 'map'; $('hLegend').hidden = !hv; if (hv) drawHLegend();
 }
 function drawHLegend(){
   const c = $('hLegCv'), g = c.getContext('2d'), W = c.width, Hh = c.height; g.clearRect(0, 0, W, Hh);
