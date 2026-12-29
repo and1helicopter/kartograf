@@ -1479,3 +1479,337 @@ Studio: закрепить инструменты и настройки по б�
 Точка высот	Height point
 Правок ещё нет	No edits yet
 Деревьев на га	Trees per ha
+Меню	Menu
+Файл и правки	File and edits
+Найти команду, настройку, объект или раздел гайда	Find a command, setting, object or guide section
+Карта сверху	Map from above
+Объёмная карта	Map in 3D
+Два вида рядом	Two views side by side
+Рядом	Side by side
+Режимы	Modes
+Показать значки объектов	Show object icons
+Скрыто: значки объектов	Hidden: object icons
+Начатая линия	Started line
+Расположение панелей	Panel layout
+Перетащите полосы за ручки или выберите место в меню ручки	Drag the strips by their handles or choose a place in the handle menu
+Стандартная раскладка	Standard layout
+Строка состояния	Status bar
+Отдалить (−)	Zoom out (−)
+Приблизить (+)	Zoom in (+)
+Вписать карту (0)	Fit the map (0)
+Группы инструментов	Tool groups
+Полоса групп: перетащите или выберите место	Group strip: drag it or choose a place
+Прокрутить назад	Scroll back
+Прокрутить вперёд	Scroll forward
+Полоса инструментов: перетащите или выберите место	Tool strip: drag it or choose a place
+Показать или скрыть панель «Свойства»	Show or hide the Properties panel
+Свойства	Properties
+Расположение панели	Panel position
+Закрыть панель	Close panel
+Выделение	Selection
+Подпись нового знака	Label of the new sign
+Размер нового знака	Size of the new sign
+Выберите инструмент или объект на карте: здесь появятся его настройки.	Choose a tool or an object on the map: its settings will appear here.
+Структура	Structure
+В пещерах слоёв нет. Маршруты перечислены в «Свойствах».	Caves have no layers. The routes are listed in Properties.
+Значки объектов	Object icons
+Эскиз поверх карты	Sketch over the map
+Схема поверх карты	Diagram over the map
+Поиск	Search
+Команда, настройка, параметр, объект или раздел гайда	Command, setting, parameter, object or guide section
+Найденное	Results
+Ничего не нашлось. Попробуйте другое слово.	Nothing found. Try another word.
+Подойдёт нарисованная карта или концепт из нейросети: синее — вода, оранжевое и жёлтое — пустыня, зелёное — луга и леса, серое и белое — горы и снег. Картинка останется подложкой (Отображение → Подложка).	A drawn map or an AI concept will do: blue is water, orange and yellow are desert, green is meadow and forest, grey and white are mountains and snow. The picture stays as a reference (Display → Reference).
+Общие	General
+Интерфейс	Interface
+Сочетания клавиш	Keyboard shortcuts
+Включается в «Структуре», на вкладке «Слои», или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.	Turn it on in Structure, on the Layers tab, or with Shift+G. The red axis is x, to the east; the green one is y; the blue one in 3D is height. The export always counts from the north-west corner, x to the east and y to the south.
+Щелчок выбирает поселение или объект и показывает его в «Свойствах», перетаскивание двигает карту. Рельеф не меняется.	A click selects a settlement or an object and shows it in Properties; dragging moves the map. The terrain does not change.
+Что удалять	What to delete
+реки, озёра, обрывы, зоны	rivers, lakes, cliffs, zones
+дороги, участки, здания	roads, plots, buildings
+Щелчок ставит метку. Для областей протяните — так задаётся размер. Подпись необязательна: без неё на модели останется просто лес или горы, с ней — зона с этим названием.	A click places a mark. For areas, drag to set the size. The label is optional: without it the model gets a plain forest or mountains, with it a zone of that name.
+Дорога из эскиза попадёт на модель как есть. Без дорог можно обойтись — их удобнее вести по готовому рельефу инструментом «Дорога».	A road from the sketch goes to the model as it is. You can do without roads: they are easier to draw on the finished terrain with the Road tool.
+Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначить	Esc, Enter, Space, Delete, Tab and F6 cannot be reassigned
+Эту клавишу назначить нельзя	This key cannot be assigned
+Тёмно-бирюзовая шапка, светлые панели	Dark teal header, light panels
+Прошлых карт пока нет	No earlier maps yet
+Стиль карты: {0} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — «Настройки» → «Стиль карты».	Map style: {0} — ground textures, trees, buildings, water and sky in the engine will follow it. Change it in Settings → Map style.
+План выбранного поселения меняется на вкладке «Выделение».	The plan of the selected settlement is changed on the Selection tab.
+Пути	Routes
+Отображение	Display
+Генерация	Generation
+Знаки	Signs
+Оформление	Appearance
+Ещё не сделано	Not made yet
+Перейти на 2D-карту	Go to the 2D map
+Перейти в 3D	Go to 3D
+Вернуться в мир	Return to the world
+Регион выделяют на карте мира, а открыт другой регион	A region is cut from the world map, but another region is open
+«{0}» — инструмент эскиза	“{0}” is a sketch tool
+Открыть эскиз	Open the sketch
+{0} работают на 2D-карте	{0} work on the 2D map
+{0} работает на 2D-карте	{0} works on the 2D map
+Группировка	Grouping
+Блокировка	Locking
+Пакетная обработка	Batch editing
+Запись действий	Action recording
+История и версии	History and versions
+Штамп	Stamp
+Клон	Clone
+Профиль	Profile
+Генерация рельефа	Terrain generation
+Источник	Spring
+Водохранилище	Reservoir
+Камни	Stones
+Ветер	Wind
+Снег и лёд	Snow and ice
+Ресурсы	Resources
+Щелчок по рельефу ставит точку пещеры, следующие точки соединяются туннелем.	A click on the terrain places a cave point; the next points are joined by a tunnel.
+Объёмная кисть	Volume brush
+Подземные воды	Groundwater
+Порода	Rock type
+Образования	Formations
+Библиотека	Library
+Связанные	Linked
+Срез	Cutaway
+Зоны расстановки	Placement zones
+Предложения	Proposals
+Места для построек, которые разметил генератор: добавьте нужные на карту.	Places for buildings marked by the generator: add the ones you need to the map.
+Предложений генератора на этой карте нет	This map has no generator proposals
+Предложения видны на 2D-карте	Proposals are shown on the 2D map
+Район	District
+Улицы	Streets
+Площади	Squares
+Укрепления	Fortifications
+Озеленение	Greenery
+Железная дорога	Railway
+Перекрёсток	Crossroads
+Мост	Bridge
+Транспортный тоннель	Transport tunnel
+Переезд	Level crossing
+Список мира и его регионов: открыть, удалить, вернуть удалённый.	List of the world and its regions: open, delete, restore a deleted one.
+Иерархия	Hierarchy
+Операции над контурами	Outline operations
+Что показано на карте: объекты, реки, названия, горизонтали, сетка.	What the map shows: objects, rivers, names, contour lines, grid.
+Обычный вид: цвета местности с тенями рельефа.	Normal view: terrain colours with relief shading.
+Тени рельефа	Relief shading
+Только форма земли: тени и склоны без цвета биомов.	Only the shape of the land: shading and slopes without biome colours.
+Окраска по высоте со шкалой.	Colours by height with a scale.
+Только природные зоны: где какой биом.	Only the natural zones: where each biome is.
+Под какую игру делается карта: цвета, текстуры, деревья, вода.	The game look the map is made for: colours, textures, trees, water.
+Картинка, из которой сделана карта, поверх рельефа.	The picture the map was made from, over the terrain.
+Подложка есть у карт, созданных из картинки	Maps made from a picture have a reference
+Подложка видна на 2D-карте	The reference is shown on the 2D map
+Покраска 3D	3D colouring
+Природные текстуры или цвета обычной карты; подробный участок большой карты.	Natural textures or the colours of the normal map; a detailed part of a large map.
+Покраска меняет 3D-вид	Colouring changes the 3D view
+Направляющие	Guide lines
+Спуститься на карту можно из 3D-вида	You can go down to the map from the 3D view
+Камера 3D смотрит прямо вниз.	The 3D camera looks straight down.
+Вид сверху есть у 3D-вида	The top view belongs to the 3D view
+Вся карта	Whole map
+Вернуть вид, в котором карта видна целиком.	Go back to the view that shows the whole map.
+Настройка сетки	Grid setup
+Шаг, начало координат и подписи координатной сетки.	Step, origin and labels of the coordinate grid.
+Что может помешать в игре: затопленные дома, реки без стока.	What may cause trouble in the game: flooded houses, rivers without an outlet.
+Измерения	Measuring
+Построения	Construction lines
+Привязки	Snapping
+Создать мир: заготовка, эскиз, готовый пример или картинка.	Create a world: a template, a sketch, a ready example or a picture.
+Открыть эскиз, по которому построена карта, на шаге «Точки».	Open the sketch this map was built from, at the Points step.
+Эскиз есть только у карты мира	Only the world map has a sketch
+У этой карты нет эскиза	This map has no sketch
+Алгоритмы	Algorithms
+Варианты	Variants
+Знак «{0}» ставят на схеме	The “{0}” sign is placed on the diagram
+Открыть схему	Open the diagram
+Слои схемы	Diagram layers
+Стиль бумаги, орнамент и названия с карты.	Paper style, ornament and names from the map.
+Скачать схему (PNG)	Download the diagram (PNG)
+Сохранить лист схемы картинкой 2000 × 2000.	Save the diagram sheet as a 2000 × 2000 picture.
+Открыть…	Open…
+Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis.	Open a Kartograf project (a .kartograf.json file or an export archive) or a city from Magna Urbis.
+Скачать проект файлом.	Download the project as a file.
+Прошлые карты…	Earlier maps…
+Пять последних заменённых карт, которые хранит этот браузер.	The last five replaced maps kept by this browser.
+Сохранить картинку карты (PNG)	Save map picture (PNG)
+Карта в том виде, который сейчас открыт; у схемы — её лист.	The map as it is shown now; for the diagram, its sheet.
+Экспорт…	Export…
+Собрать архив для игрового движка.	Build an archive for a game engine.
+Параметры проекта…	Project parameters…
+Название, размер, климат и сетка карты.	Name, size, climate and grid of the map.
+Мир уже открыт	The world is already open
+Язык, светлый и тёмный вид, оформление.	Language, light and dark mode, theme.
+Плотность, значки, шрифты, раскладки.	Density, icons, fonts, layouts.
+Назначить клавиши командам.	Assign keys to commands.
+Вертикальный масштаб и координатная сетка.	Vertical scale and coordinate grid.
+Настроить расположение	Arrange the interface
+Перенести полосы инструментов к другому краю или в плавающее окно.	Move the tool strips to another edge or into a floating window.
+По текущему инструменту	About the current tool
+Раздел гайда об инструменте в руке или об открытом режиме.	The guide section about the tool in hand or the open mode.
+Найти команду, настройку, объект или раздел гайда.	Find a command, setting, object or guide section.
+Карта сверху.	Map from above.
+Объёмная карта.	Map in 3D.
+Нарисовать мир от руки и построить карту.	Draw a world by hand and build a map from it.
+Эскиз рисуют для всего мира, а открыт регион	A sketch is drawn for the whole world, but a region is open
+Лист со знаками и подписями поверх карты.	A sheet with signs and labels over the map.
+Два вида рядом.	Two views side by side.
+Два вида рядом появятся на следующем этапе	Two views side by side will come at the next stage
+Отменять пока нечего	Nothing to undo yet
+Повторять пока нечего	Nothing to redo yet
+Показать или скрыть оси и линии координат.	Show or hide the axes and coordinate lines.
+Масштаб 3D-вида меняет колёсико	The wheel changes the scale of the 3D view
+Кисть меньше	Smaller brush
+Кисть больше	Larger brush
+Шапка	Header
+Панели	Panels
+Закреплённые	Pinned
+здесь выбранный инструмент	the tool in hand is here
+Файл	File
+Проект	Project
+Справка	Help
+Перетаскивание — вращать, Shift — сдвигать, колёсико — масштаб	Drag to rotate, Shift to pan, wheel to zoom
+Щелчок — выбрать, перетаскивание — сдвинуть карту	Click to select, drag to move the map
+Щелчок — удалить	Click to delete
+Щелчок — поставить вершину	Click to place a vertex
+Щелчок — поставить или выбрать, перетаскивание — переместить	Click to place or select, drag to move
+Щёлкните по суше, участку или значку города	Click on land, a plot or a town icon
+Стиль и материалы земли — в «Свойствах»	Style and ground materials are in Properties
+Щелчок — поставить метку, перетаскивание — переместить	Click to place a mark, drag to move it
+Щелчки — точки, Enter — завершить, Esc — отменить	Click to add points, Enter to finish, Esc to cancel
+Проведите линию одним движением	Draw the line in one movement
+Левая кнопка — кисть, Ctrl — наоборот, Alt + мышь — вращать	Left button paints, Ctrl reverses, Alt + mouse rotates
+Левая кнопка — кисть, правая — наоборот, колёсико — масштаб	Left button paints, right button reverses, wheel zooms
+Прогулка	Walk
+Рисование на паузе, Esc — продолжить	Drawing is paused, Esc to resume
+Что это	What it is
+область	area
+место	place
+Размер метки	Mark size
+Размер знака	Sign size
+Развернуть	Expand
+Плавающая	Floating
+Слева	Left
+Справа	Right
+Одна под другой	One below the other
+Рядом друг с другом	Side by side
+Вкладками	As tabs
+Две панели на одной стороне	Two panels on one side
+Место панели	Panel place
+Скрывать автоматически	Hide automatically
+Шире	Wider
+Шире нельзя	Cannot be wider
+Уже	Narrower
+Уже нельзя	Cannot be narrower
+Ширина панели	Panel width
+Полоса групп	Group strip
+Полоса инструментов	Tool strip
+Снизу	Bottom
+Компактная	Compact
+Обычная	Normal
+Значки	Icons
+Цветные	Coloured
+Контурные	Line
+Значки групп	Group icons
+Значки инструментов	Tool icons
+Шрифт меню	Menu font
+Шрифт инструментов	Tool font
+Шрифт заголовков панелей	Panel title font
+Шрифт свойств	Property font
+Раскладок уже 20. Удалите ненужную	There are already 20 layouts. Delete one you do not need
+Название раскладки	Layout name
+Раскладка применена	Layout applied
+Название новой раскладки	Name of the new layout
+Сохранить текущую	Save the current one
+Раскладки	Layouts
+Подписи под значками	Labels under icons
+Показывать недоступные команды	Show unavailable commands
+Что оставить на экране по клавише Tab	What to keep on the screen when Tab is pressed
+Сбросить	Reset
+Назначить	Assign
+клавиша не назначена	no key assigned
+Нажмите клавиши…	Press the keys…
+Сбросить все	Reset all
+Щёлкните по сочетанию и нажмите новое. Esc, Enter, пробел, Delete, Tab и F6 закреплены.	Click a shortcut and press a new one. Esc, Enter, Space, Delete, Tab and F6 are fixed.
+Везде	Everywhere
+Клавиша занята	The key is taken
+Занято: {0}. Отдать команде «{1}»? Названные команды останутся без этих клавиш.	Already in use: {0}. Give to “{1}”? The commands named here will be left without these keys.
+Переназначить	Reassign
+Размер кисти	Brush size
+радиус диаметр ширина	radius diameter width
+Сила кисти	Brush strength
+мощность нажим	power pressure
+Естественная форма	Natural shape
+отроги долины	spurs valleys
+Высота площадки	Platform height
+уровень плато	level plateau
+Край площадки	Platform edge
+резкость жёсткость	sharpness hardness
+дождь сила эрозии	rain erosion strength
+глубина эрозии	erosion depth
+высота террасы	terrace height
+крутизна террасы	terrace steepness
+гора	mountain
+гора склон	mountain slope
+гора размер	mountain size
+ледник	glacier
+Перепад обрыва	Cliff drop
+высота	height
+Склон обрыва	Cliff slope
+крутизна	steepness
+Неровность обрыва	Cliff roughness
+кромка	rim
+Глубина каньона	Canyon depth
+Ширина каньона	Canyon width
+размер	size
+Дно каньона	Canyon floor
+ширина	width
+Авто-эрозия	Auto erosion
+после мазка дождь	rain after a stroke
+без эрозии	no erosion
+Переход биомов	Biome transition
+граница размытие	border blur
+плотность лес растения	density forest plants
+Трава	Grass
+растения	plants
+Кусты	Shrubs
+Глубина озера	Lake depth
+Крутизна берегов озера	Lake shore steepness
+берег	shore
+Ширина реки	River width
+Извилистость реки	River winding
+меандры изгибы	meanders bends
+Дельта реки	River delta
+устье рукава	mouth branches
+Ширина дороги	Road width
+Откос участка	Plot slope
+выравнивание	levelling
+Радиус поселения	Settlement radius
+размер города	town size
+Плотность застройки	Building density
+город дома	town houses
+город направление	town direction
+город укрепления	town fortifications
+английский русский language	English Russian language
+тема ночной режим	theme night mode
+тема цвета	theme colours
+Плотность интерфейса	Interface density
+компактный	compact
+Набор значков	Icon set
+иконки цветные контурные	icons coloured line
+Размер значков	Icon size
+иконки	icons
+Размер шрифта	Font size
+текст буквы	text letters
+скрыть	hide
+Именованные раскладки	Named layouts
+расположение панелей	panel arrangement
+Шаг координатной сетки	Coordinate grid step
+сетка	grid
+высота 3D	3D height
+Команда	Command
+Параметр: {0}	Parameter: {0}
+Настройка	Setting
+Закрепить	Pin
+Открепить	Unpin

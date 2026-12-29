@@ -20,7 +20,7 @@ const ICONS = {
   region:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="4" width="11" height="11" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="4"/><path d="M19 19l3 3"/></svg>',
   hand:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 12V5a1.5 1.5 0 013 0v6M11 11V4a1.5 1.5 0 013 0v7M14 11V6a1.5 1.5 0 013 0v8c0 4-3 7-6 7s-5-2-7-5l-1-2a1.5 1.5 0 012.5-1.5L8 14"/></svg>',
 };
-// desc: one line on what the tool does — the tooltip in the launcher and the first line of the inspector
+// desc: one line on what the tool does — the tooltip in the strip and the first line of the settings
 const TOOLS = [
   {id:'terrain', name:'Местность', key:'B', group:'shape', tab:'nature', desc:'Красит тип местности: кисть плавно приводит высоту к морю, равнине, холмам или горам.'},
   {id:'raise', name:'Поднять / опустить', key:'R', group:'shape', tab:'nature', desc:'Поднимает рельеф под кистью, пока держите кнопку. С Alt или правой кнопкой — опускает.'},
@@ -57,7 +57,7 @@ const TOOLS = [
   {id:'sk_road', name:'Дорога', key:'D', group:'sk3', tab:'sketch', desc:'Проводите дорогу между местами.'},
   {id:'sk_erase', name:'Ластик', key:'E', group:'sk4', tab:'sketch', desc:'Щелчок стирает метку, линию или контур суши под курсором.'},
   {id:'region', name:'Регион', key:'M', group:'nav', worldOnly:true, desc:'Выделяете квадрат на карте мира — открывается его отдельная детальная карта.'},
-  {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и открывает его карточку, перетаскивание двигает карту. Рельеф не меняется.'},
+  {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и показывает его в «Свойствах», перетаскивание двигает карту. Рельеф не меняется.'},
   {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', desc:'Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.'},
 ];
 Object.assign(ICONS, {
@@ -96,22 +96,28 @@ function setTab(tb){
   tab = tb;
   if (selectedPoi >= 0 && pois[selectedPoi] && !poiInTab(pois[selectedPoi])) selectedPoi = -1;
   if (!availTools().some((t) => t.id === tool)) tool = 'select';
-  renderRail(); renderToolBody(); renderProps(); needsDraw = true;
+  syncRibbon(); renderToolBody(); renderProps(); needsDraw = true;
   cv.style.cursor = toolCursor();
 }
 function setTool(id){
   if (draft && id !== tool) finishDraft();
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
-  if (space==='scene'&&v3.edit&&!BRUSH_TOOLS.includes(id))return;
+  if (space === 'scene') {
+    // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
+    if (!BRUSH_TOOLS.includes(id) && id !== 'select') return;
+    v3.edit = id !== 'select';
+  }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
   // the card belongs to what was selected; a drawing tool starts without it
   const isDrawingTool = id !== tool && id !== 'select' && !inSketch();
+  if (id !== tool) areProposalsOpen = false;
   if (!inTab(t, tab)) { tool = id; setTab(t.tab); }
   tool = id;
-  isBrushFrom3D = false;
+  propsTab = 'tool';
+  endPause();
   if (t.tab === 'sketch') lastTool.sketch = id;
   if (isDrawingTool) clearSelection();
-  renderRail(); renderToolBody();
+  syncRibbon(); renderToolBody();
   cv.style.cursor = toolCursor();
   needsDraw = true;
 }
@@ -130,13 +136,12 @@ function sliderRow(label, id, min, max, step, value, fmt, on){
 function renderToolBody(){
   $('hudManual').hidden = !isManual() || inSketch();
   if (tab === 'sketch' && sketch) { renderSketchBody(); syncInspector(); return; }
-  const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = tool === 'select' ? selectionTitle() : t.name;
-  const body = $('toolBody'); const parts = [], binds = [], forDock = []; const add = (r) => { if (isDockRow(r.id)) { forDock.push(r); return; } parts.push(r.html); binds.push(r.bind); };
+  const t = TOOLS.find(x => x.id === tool);
+  const body = $('toolBody'); const parts = [], binds = [], mainRows = []; const add = (r) => { if (isMainRow(r.id)) { mainRows.push(r); return; } parts.push(r.html); binds.push(r.bind); };
   const mpp = mppNow(); const sizeFmt = (v) => fmtLen(v * mpp);
   // settings that are rarely touched sit in a folded block; it remembers whether it was open
   const fold = (key, title, st) => parts.push(`<details class="more" data-more="${key}" ${moreOpen[key] ? 'open' : ''}><summary>${title}${st ? ` <span class="st">${st}</span>` : ''}</summary><div class="morebody">`), unfold = () => parts.push('</div></details>');
-  const hasSelection = tool === 'select' && (selectedTown() || pois[selectedPoi]);
-  if (t.desc && !hasSelection) parts.push(`<p class="what">${t.desc}</p>`);
+  if (t.desc) parts.push(`<p class="what">${t.desc}</p>`);
   // what is already drawn with this tool: resting the pointer on a row marks the object on the map, ✕ removes it
   // (the relief it changed stays; Ctrl+Z brings it back)
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -184,7 +189,7 @@ function renderToolBody(){
     parts.push(`<p class="hint">Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы. Кромки уступов встают на высоты, кратные ступени (${brush.terraceStep}, ${brush.terraceStep * 2}, ${brush.terraceStep * 3} м…), — оранжевые линии на карте показывают, где они пройдут.${mpp > 15 ? ` Пиксель здесь ${fmtLen(mpp)}: мелкие ступени лучше делать на сетке крупнее или в регионе.` : ''}</p>`);
   }
   if (tool === 'peak') {
-    const form = brush.peakForm, own = () => { brush.peakPreset = ''; peakHoverPlan = null; needsDraw = true; syncDock(); };
+    const form = brush.peakForm, own = () => { brush.peakPreset = ''; peakHoverPlan = null; needsDraw = true; syncToolPanel(); };
     parts.push('<div class="seg seg2" role="group" aria-label="Форма вершины">' + PEAK_FORMS.map(([id, n]) => `<button data-pf="${id}" aria-pressed="${form === id}">${n}</button>`).join('') + '</div>');
     binds.push(() => body.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { brush.peakForm = b.dataset.pf; if (brush.peakForm === 'twin' && !brush.peakTwin) brush.peakTwin = 900; own(); renderToolBody(); }));
     add(sliderRow('Высота вершины', 'pkH', 500, H_MAX, 10, brush.peakH, v => v + ' м', v => { brush.peakH = v; own(); }));
@@ -247,7 +252,6 @@ function renderToolBody(){
   }
   if(tool==='materials') materialPanel(parts,binds,add,esc);
   if (tool === 'town') townPanel(parts,binds,add,esc);
-  if (tool === 'select') selectionPanel(parts, binds, add, esc);
   if (tool === 'plot') {
     if(plots.length) {
       parts.push('<button class="btn" id="townFromPlot">Застроить последний участок</button>');
@@ -366,15 +370,14 @@ function renderToolBody(){
     binds.push(() => $('dBed').onchange = (e) => brush.roadBed = e.target.checked);
   }
   if (tool === 'poi') {
-    if (selectedPoi >= 0 && pois[selectedPoi]) poiSettings(parts, binds, add, esc);
-    else parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
+    parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
   }
   if (tool === 'erase') parts.push(`<p class="hint">${tab === 'nature' ? 'Щелчок по реке, обрыву, зоне или природному объекту удаляет его.' : 'Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).'} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.</p>`);
   if (tool === 'region') parts.push('<p class="hint">Протяните квадрат по карте мира — откроется детальная карта этого участка. Щелчок по готовому региону открывает его. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.</p>');
   const nNat = pois.filter(p => !isStructPoi(p)).length;
   parts.push(tab === 'nature' ? `<p class="hint mono">Рек ${rivers.length} · обрывов ${cliffs.length} · зон ${zones.length} · природных мест ${nNat}</p>`
     : `<p class="hint mono">Объектов ${pois.length - nNat} · дорог ${roads.length} · участков ${plots.length}${towns.length ? ` · городов ${towns.length}` : ''}</p>`);
-  body.innerHTML = parts.join(''); binds.forEach(f => f()); tidyToolBody(body); fillDockRows(forDock); syncInspector();
+  body.innerHTML = parts.join(''); binds.forEach(f => f()); tidyToolBody(body); fillToolRows(mainRows); syncInspector();
 }
 /** How wide a mountain of the chosen height has to be to stand, against the brush and the pixel of the map. */
 function syncTerrainScale() {
@@ -392,11 +395,11 @@ function syncTerrainScale() {
   if (note.firstChild) note.firstChild.data = text;
   else note.textContent = text;
 }
-/** What follows the tool besides its settings: the dock and the card of the selected object. */
+/** What follows the tool besides its own settings: its title and the selected object. */
 function syncInspector() {
-  $('regionsCard').hidden = !hasTools() || tool !== 'region';
-  syncDock();
-  syncObjectCard();
+  syncToolPanel();
+  syncSelection();
+  syncPanels();
 }
 // Folded blocks remember whether they were open; a long explanation folds to three lines with «Подробнее».
 const moreOpen = {}, hintOpen = {};
@@ -406,7 +409,7 @@ function tidyToolBody(body){
   body.querySelectorAll('[data-hl]').forEach(r => { r.onmouseenter = () => { hlObj = r.dataset.hl; needsDraw = true; }; r.onmouseleave = () => { if (hlObj === r.dataset.hl) { hlObj = null; needsDraw = true; } }; });
   body.querySelectorAll('p.hint:not(.mono):not(.scale)').forEach((p, k) => {
     if (p.textContent.length < 190) return;
-    const key = tool + ':' + k, b = document.createElement('button'); b.className = 'linkbtn'; b.type = 'button';
+    const key = body.id + ':' + tool + ':' + k, b = document.createElement('button'); b.className = 'linkbtn'; b.type = 'button';
     const set = () => { const open = !!hintOpen[key]; p.classList.toggle('clamp', !open); b.textContent = open ? 'Свернуть' : 'Подробнее'; };
     b.onclick = () => { hintOpen[key] = !hintOpen[key]; set(); }; set(); p.after(b);
   });

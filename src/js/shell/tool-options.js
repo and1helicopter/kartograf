@@ -1,7 +1,7 @@
-/* ================= What the dock shows for each tool ================= */
-// A tool declares its rows in renderToolBody (tools-ui.js); the ones named here go to the dock, all the others to the
-// inspector, so a value never has two controls.
-const DOCK_ROWS = {
+/* ================= The main settings of each tool ================= */
+// A tool declares its rows in renderToolBody (tools-ui.js); the ones named here stand first in «Свойства» and take a
+// typed value, all the others follow below.
+const MAIN_ROWS = {
   terrain: ['bSize', 'bStr'],
   raise: ['bSize', 'bStr'],
   smooth: ['bSize', 'bStr'],
@@ -26,9 +26,9 @@ const DOCK_ROWS = {
   sk_mark: ['skR'],
   sk_river: ['skRvW'],
 };
-// shorter than in the inspector: the dock names the tool already
-const DOCK_LABELS = {pkH: 'Высота', vgDen: 'Деревьев на га'};
-const isDockRow = (id) => !!DOCK_ROWS[tool]?.includes(id);
+// shorter than in the declaration: the panel names the tool already
+const ROW_LABELS = {pkH: 'Высота', vgDen: 'Деревьев на га'};
+const isMainRow = (id) => !!MAIN_ROWS[tool]?.includes(id);
 
 /** How a typed number becomes the value of a slider. A row without an entry shows its value as text only. */
 const TYPED_ROWS = {
@@ -42,27 +42,6 @@ const TYPED_ROWS = {
       .split(' ')
       .map((id) => [id, (value) => value]),
   ),
-};
-
-const DOCK_NOTES = {
-  erase_nature: 'Щёлкните по реке, озеру, обрыву, зоне или природному месту — они исчезнут',
-  erase_struct: 'Щёлкните по дороге, участку, зданию или объекту — они исчезнут',
-  region: 'Протяните квадрат по карте мира — откроется его детальная карта',
-  materials: 'Стиль и материалы земли — в настройках',
-  runoff: 'Щёлкните по истоку реки',
-  falls: 'Щёлкните по крутому спуску реки',
-  sk_land: 'Обведите сушу одним движением',
-  sk_sea: 'Обведите воду внутри суши',
-  sk_road: 'Проведите дорогу между местами',
-  sk_erase: 'Щёлкните по метке, линии или контуру',
-  hand: 'Перетаскивайте лист',
-};
-const dockNote = () => DOCK_NOTES[tool === 'erase' ? `erase_${tab}` : tool] || '';
-
-/** The main action of a tool that is not a stroke: it presses the button of the inspector. */
-const DOCK_ACTIONS = {
-  runoff: {label: 'Вся сеть рек', source: 'drainGenerate'},
-  falls: {label: 'Найти водопады', source: 'findFalls'},
 };
 
 const dotOf = (colour) => `<i class="swatchdot" style="background:${colour}"></i>`;
@@ -83,21 +62,8 @@ function paintGlyphs(box) {
   }
 }
 
+let poiKind = 'struct'; // whether «Объект» places buildings or natural places: the last choice stays
 const TOWN_LAYOUTS = {old: 'Старый город', grid: 'Регулярная', village: 'Деревня'};
-const selectedMark = () => (skSel >= 0 ? sketch.marks[skSel] : null);
-
-function chooseSketchMark(kind) {
-  const mark = selectedMark();
-  if (!mark) {
-    skBrush.kind = kind;
-    return;
-  }
-  skPush();
-  mark.kind = kind;
-  if (skIsArea(kind) && !mark.r) mark.r = +(skBrush.r * N).toFixed(1);
-  skChanged();
-}
-
 function choosePeakPreset(key) {
   const preset = PEAK_PRESETS[key];
   brush.peakPreset = key;
@@ -119,7 +85,7 @@ function choosePeakPreset(key) {
  * a sign and a value.
  * @type {Record<string, {label: string, attribute: string, items: () => object[], current: () => any, choose: (id: any) => void}>}
  */
-const DOCK_TARGETS = {
+const TOOL_TARGETS = {
   terrain: {
     label: 'Тип местности',
     attribute: 'data-ter',
@@ -170,7 +136,8 @@ const DOCK_TARGETS = {
       ),
     current: () => curPoiType(),
     choose: (id) => {
-      setTab(NATURE_POI.has(id) ? 'nature' : 'struct');
+      poiKind = NATURE_POI.has(id) ? 'nature' : 'struct';
+      setTab(poiKind);
       brush.poiT[tab] = id;
     },
   },
@@ -201,6 +168,16 @@ const DOCK_TARGETS = {
     current: () => townDefaults.layout,
     choose: (id) => (townDefaults.layout = id),
   },
+  erase: {
+    label: 'Что удалять',
+    attribute: 'data-erase',
+    items: () => [
+      {id: 'nature', name: 'Природа', value: 'реки, озёра, обрывы, зоны'},
+      {id: 'struct', name: 'Постройки', value: 'дороги, участки, здания'},
+    ],
+    current: () => tab,
+    choose: (id) => setTab(id),
+  },
   sk_ridge: {
     label: 'Высота хребта',
     attribute: 'data-rh',
@@ -215,8 +192,8 @@ const DOCK_TARGETS = {
       ...SK_AREA.map(({id, name, col}) => ({id, name, sign: dotOf(col), group: 'Области'})),
       ...SK_POINT.map(({id, name}) => ({id, name, sign: glyphOf(id), group: 'Места'})),
     ],
-    current: () => selectedMark()?.kind || skBrush.kind,
-    choose: chooseSketchMark,
+    current: () => skBrush.kind,
+    choose: (id) => (skBrush.kind = id),
   },
 };
-const dockTarget = () => (hasTools() && DOCK_TARGETS[tool]) || null;
+const toolTarget = () => TOOL_TARGETS[armedTool()] || null;

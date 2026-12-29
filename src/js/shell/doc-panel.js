@@ -23,11 +23,11 @@ function syncDocUI(){
   $('upRow').hidden = reg || N >= 4096; $('upBtn').textContent = `Сетка ×2: ${N * 2} × ${N * 2}`; $('upBtn').title = `Удвоить разрешение карты: ${fmtLen(mpp)} → ${fmtLen(mpp / 2)} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.`;
 }
 let goneRegion = null; // the region deleted last: «Вернуть» brings it back until the project is replaced
-/** The regions of the world stand in the switcher of places and beside the region tool. */
+/** The world and its regions: the tab «Области» of «Структура». */
 function renderRegionList(){
   if (goneRegion && goneRegion.world !== docs.world) goneRegion = null;
   $('regHint').hidden = isRegion() || docs.regions.length > 0;
-  for (const list of [$('placeList'), $('regList')]) fillRegionList(list);
+  fillRegionList($('placeList'));
 }
 function placeRow(name, isOpen, note) {
   const row = document.createElement('div');
@@ -39,11 +39,9 @@ function placeRow(name, isOpen, note) {
 function fillRegionList(list) {
   const {world, regions} = docs;
   list.replaceChildren();
-  if (list.id === 'placeList') {
-    const row = placeRow(world.name, active === world, `Мир · ${fmtLen(world.km * 1000)}`);
-    if (active !== world) row.querySelector('[data-open]').onclick = () => openPlace(world);
-    list.append(row);
-  }
+  const worldRow = placeRow(world.name, active === world, `Мир · ${fmtLen(world.km * 1000)}`);
+  if (active !== world) worldRow.querySelector('[data-open]').onclick = () => openPlace(world);
+  list.append(worldRow);
   regions.forEach((region, k) => {
     const note = `${fmtLen(region.km * 1000)} · ${region.N}² · ${fmtLen(region.km * 1000 / region.N)}/пикс`;
     const row = placeRow(region.name, region === active, note);
@@ -78,7 +76,6 @@ function openPlace(place) {
   closePopover();
   activate(place);
 }
-$('backWorld').onclick = () => activate(docs.world);
 /** The project dialog repeats the name and the save marks of the header. */
 function syncProjectDialog() {
   $('docName').value = meta.name;
@@ -97,12 +94,11 @@ $('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.targ
 $('latN').onchange = (e) => { if (isRegion()) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 $('latS').onchange = (e) => { if (isRegion()) return; meta.latS = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 
-// 2D display modes and the ids of their buttons in the on-map switcher (#viewModes)
-const MODE2D_BUTTONS = {map: 'vMap', relief: 'vRelief', height: 'vHeight', biome: 'vBiome'};
+const MODES_2D = ['map', 'relief', 'height', 'biome'];
 const MODE2D_KEY = 'kartograf.mode2d';
 
 function isMode2d(value) {
-  return Object.hasOwn(MODE2D_BUTTONS, value);
+  return MODES_2D.includes(value);
 }
 
 function storedMode2d() {
@@ -130,13 +126,6 @@ function rememberMode2d(mode) {
   }
 }
 
-function syncViewButtons() {
-
-  for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
-    $(id).setAttribute('aria-pressed', String(mode === mode2d));
-  }
-}
-
 // Switches the view to a 2D mode (map | relief | height | biome) or '3d'; ignores other values.
 function setView(nextView) {
   const is3d = nextView === '3d';
@@ -148,7 +137,6 @@ function setView(nextView) {
   const previousView = view;
   view = nextView;
   if (!is3d) rememberMode2d(nextView);
-  syncViewButtons();
   if (space==='scene'||space==='map') space=is3d?'scene':'map';
   if (nextView === 'height') updHRange();
   syncMapOpts();
@@ -162,7 +150,7 @@ function setView(nextView) {
   markDirty(0, 0, N, N);
 }
 function syncMapOpts(){
-  $('viewModes').hidden = space !== 'map'; syncLayers();
+  syncLayers();
   $('dpOn').checked = CT.detail !== false; $('flatOn').checked = !!CT.flat; $('flatLeg').hidden = !CT.flat; $('ctOn').checked = CT.on; $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('ctLbl').disabled = !CT.on; $('hMode').value = CT.hmode;
   const hv = view === 'height' && space === 'map'; $('hLegend').hidden = !hv; if (hv) drawHLegend();
 }
@@ -181,8 +169,3 @@ $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw
 $('dpOn').onchange = (e) => { CT.detail = e.target.checked; saveCT(); DP.img = null; needsDraw = true; };
 $('flatOn').onchange = (e) => { CT.flat = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
 $('hMode').onchange = (e) => { CT.hmode = e.target.value; saveCT(); markDirty(0, 0, N, N); drawHLegend(); };
-for (const [mode, id] of Object.entries(MODE2D_BUTTONS)) {
-  $(id).onclick = () => setView(mode);
-}
-syncViewButtons();
-

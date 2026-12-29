@@ -22,8 +22,13 @@ function closeModals(){
   DIALOGS.forEach(id => $(id).hidden = true);
   pendingRect = null;
   if (askRes) askDone(false);
-  if (wasOpen && dialogOpener?.offsetParent) dialogOpener.focus({preventScroll: true});
+  if (wasOpen) returnFocus(dialogOpener);
   if (wasOpen) dialogOpener = null;
+}
+/** Esc and a press beside the dialog: a question lies above another dialog and closes alone. */
+function closeTopModal() {
+  if (askRes) askDone(false);
+  else closeModals();
 }
 // Tab goes round inside the open dialog; the question lies above the others
 document.addEventListener('keydown', (e) => {
@@ -39,14 +44,14 @@ document.addEventListener('keydown', (e) => {
 // of a group of radio buttons Tab stops only at the chosen one
 const isTabStop = (el) => el.type !== 'radio' || el.checked;
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
-document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeModals(); }));
+document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeTopModal(); }));
 // Before the open project is replaced (new map, example, opened file): asks when it has edits that are in no
 // project file, and keeps a copy that «Вернуть прошлую карту» brings back. Resolves true when it is fine to go on.
 let askRes = null;
 let askOpener = null;
 function askDone(v){
   const r = askRes; askRes = null; $('askModal').hidden = true;
-  if (askOpener?.offsetParent) askOpener.focus({preventScroll: true});
+  returnFocus(askOpener);
   askOpener = null; if (r) r(v);
 }
 // one box for every question: a title, a text, an optional note, the name of the confirming button

@@ -1,6 +1,6 @@
 /* ================= Selection ================= */
-// «Выбор» is the tool every map opens with. A click takes the settlement or the object under the pointer and shows its
-// card; a drag moves the map. It never changes the document and never moves the camera on a click.
+// «Выбор» is the tool every map opens with. A click takes the settlement or the object under the pointer and shows it
+// in «Свойства»; a drag moves the map. It never changes the document and never moves the camera on a click.
 
 // How far the pointer may slip, in screen pixels, before a press counts as a drag.
 const CLICK_SLOP = 4;
@@ -26,7 +26,8 @@ function selectAt(mx, my) {
   else if (town) setTab('struct');
   selectedPoi = poi;
   editingTown = town;
-  renderRail();
+  propsTab = 'selection';
+  syncRibbon();
   renderToolBody();
   needsDraw = true;
 }
@@ -40,6 +41,7 @@ function clearSelection() {
 
 /** The cursor of the current tool over the map; `at` is the pointer in map pixels, if it is there. */
 function toolCursor(at) {
+  if (isDrawingPaused()) return 'grab';
   if (tool === 'hand') return 'grab';
   if (tool === 'poi' || tool === 'erase') return 'pointer';
   if (tool !== 'select') return 'crosshair';
@@ -48,24 +50,16 @@ function toolCursor(at) {
   return poi >= 0 || town ? 'pointer' : 'grab';
 }
 
-/** Panel of «Выбор»: the settings of what is selected, or how to select. */
-function selectionPanel(parts, binds, add, esc) {
-  if (selectedTown()) townPanel(parts, binds, add, esc);
-  else if (pois[selectedPoi]) poiSettings(parts, binds, add, esc);
-}
-
-function selectionTitle() {
-  if (selectedTown()) return 'Поселение';
-  return pois[selectedPoi] ? 'Объект' : 'Выбор';
-}
-
 /**
  * Every opened map starts with «Выбор» and a drawn sketch with the hand, so the first click cannot change either.
  * An empty sketch has nothing to spoil and starts with drawing.
  */
 function resetTool() {
   editingTown = null;
-  if (v3.edit) setEdit3D(false);
+  isPaused = false;
+  areProposalsOpen = false;
+  propsTab = 'tool';
+  v3.edit = false;
   const isDrawn = sketch && [sketch.land, sketch.marks, sketch.lines].some((part) => part?.length);
   lastTool.sketch = isDrawn ? 'hand' : 'sk_land';
   tool = inSketch() ? lastTool.sketch : 'select';

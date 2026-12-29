@@ -131,9 +131,10 @@ function updateExportInfo() {
   $('exTDInfo').textContent =
     `Ячейка ≈ ${TD_CELL_KM[model]} км. На выходе ≈ ${px}×${px} px по ${model} м (≈ ${((px * model) / 1000).toFixed(0)} км). Для вашего мира реалистично ${tdCellsAuto(model)} ячеек.`;
 }
-$('exportBtn').onclick = () => {
+/** Brings the export dialog in line with the open map and opens it. */
+function fillExportDialog() {
   $('exStyle').textContent =
-    `Стиль карты: ${styleName(STYLE)} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — ⚙ Настройки.`;
+    `Стиль карты: ${styleName(STYLE)} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — «Настройки» → «Стиль карты».`;
   const reg = isRegion();
   $('tdSet').hidden = reg;
   $('tdRegionNote').hidden = !reg;
@@ -149,7 +150,7 @@ $('exportBtn').onclick = () => {
   updateExportInfo();
   $('exProgress').textContent = '';
   openModal('exportModal');
-};
+}
 ['exRes', 'exCells'].forEach((id) => $(id).addEventListener('input', updateExportInfo));
 $('exModel').onchange = () => {
   $('exCells').value = tdCellsAuto(+$('exModel').value);
@@ -210,7 +211,8 @@ $('exGo').onclick = async () => {
 let exportCancel = false;
 $('exImpGet').onclick = () =>
   offerFile(UNITY_PKG_NAME, new Blob([unityPackage()], {type: 'application/octet-stream'}));
-$('exPng').onclick = async () => {
+/** The open view as a picture; for the diagram, its sheet. */
+async function saveMapPicture() {
   if (space === 'atlas') {
     printAtlas();
     return;
@@ -221,7 +223,8 @@ $('exPng').onclick = async () => {
   } finally {
     $('exPng').disabled = false;
   }
-};
+}
+$('exPng').onclick = saveMapPicture;
 // Terrain Diffusion strictness: five sliders write the comma-separated value its scripts take
 {
   const names = ['Рельеф', 'Температура', 'Сезонность температуры', 'Осадки', 'Сезонность осадков'],

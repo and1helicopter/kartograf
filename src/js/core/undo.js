@@ -90,7 +90,11 @@ function redo() {
 }
 function updUndo() {
   const sk = inSketch();
-  if (noteEntry && undoStack.at(-1) !== noteEntry) hideStrokeNote();
-  $('undoBtn').disabled = sk ? !skUndoStack.length : !undoStack.length;
-  $('redoBtn').disabled = sk ? !skRedoStack.length : !redoStack.length;
+  syncLastEdit();
+  const canUndo = (sk ? skUndoStack : undoStack).length > 0;
+  const canRedo = (sk ? skRedoStack : redoStack).length > 0;
+  const isSame = $('undoBtn').disabled === !canUndo && $('redoBtn').disabled === !canRedo;
+  $('undoBtn').disabled = !canUndo;
+  $('redoBtn').disabled = !canRedo;
+  if (!isSame) syncRibbon(); // a pin of «Отменить» follows its button
 }

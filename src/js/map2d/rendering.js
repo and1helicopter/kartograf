@@ -161,7 +161,8 @@ function updateZoomHud(){ $('hudZoom').textContent = Math.round(cam.zoom * 100) 
 const mppNow = () => meta.km * 1000 / N;
 
 function draw(){
-  syncDraftActions();
+  const at = toolHover();
+  syncLineActions();
   flushBase();
   const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = cv.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
@@ -203,7 +204,7 @@ function draw(){
       ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore(); }
   }
   if (draft) {
-    const pts = draft.pts.concat(hover ? [[hover[0], hover[1]]] : []);
+    const pts = draft.pts.concat(at ? [[at[0], at[1]]] : []);
     if (draft.kind === 'zone') drawZone(pts, ZONE_TYPES[brush.zoneType], '', true);
     if (draft.kind === 'lake') drawZone(pts, LAKE_TYPE, '', true);
     if (draft.kind === 'veg') drawZone(pts, VEG_TYPE, '', true);
@@ -213,10 +214,10 @@ function draw(){
     else if (draft.kind === 'river') { drawLine(smoothPath(pts), 'river', brush.riverW / mpp, false, 'river'); drawVertices(pts); drawJoins('river', pts); }
     else drawLine(pts, draft.kind, brush.roadW / mpp, true);
   }
-  else if ((tool === 'river' || tool === 'canyon') && hover) drawJoins(tool, [hover]);
+  else if ((tool === 'river' || tool === 'canyon') && at) drawJoins(tool, [at]);
   if (tab === 'struct' && showProps && proposals.length) drawProposals();
   pois.forEach((p, i) => { const st = isStructPoi(p); if (st && !showStruct) return; ctx.save(); ctx.globalAlpha = st ? dim : 1; drawPoiFootprint(p, i === selectedPoi); ctx.restore(); });
-  if(tool==='town' && hover && showStruct) drawTownDraft();
+  if(tool==='town' && at && showStruct) drawTownDraft();
   drawPoisLayer();
   if (!isRegion()) drawRegions();
   if (regionDrag) {
@@ -230,13 +231,13 @@ function draw(){
   if($('pathsOn').checked)drawCavePlan();
   if($('overlayOn').checked)drawAtlasOverlay();
   drawMapGrid(r);
-  if (hover && tool === 'peak') {
-    const P = peakHover(), [sx, sy] = toScreen(hover[0], hover[1]), rad = P.R / P.mpp * cam.zoom;
+  if (at && tool === 'peak') {
+    const P = peakHover(), [sx, sy] = toScreen(at[0], at[1]), rad = P.R / P.mpp * cam.zoom;
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(sx, sy - 9); ctx.lineTo(sx + 7, sy + 5); ctx.lineTo(sx - 7, sy + 5); ctx.closePath(); ctx.fillStyle = 'rgba(255,255,255,.92)'; ctx.fill(); ctx.strokeStyle = '#1b282c'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.restore();
   }
-  if (hover && BRUSH_TOOLS.includes(tool)) {
-    const [sx, sy] = toScreen(hover[0], hover[1]); const rad = brush.size / 2 * cam.zoom;
+  if (at && BRUSH_TOOLS.includes(tool)) {
+    const [sx, sy] = toScreen(at[0], at[1]); const rad = brush.size / 2 * cam.zoom;
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   }
@@ -247,7 +248,7 @@ function drawScaleBar(r){
   const mpp = mppNow(); const meters = 110 / cam.zoom * mpp;
   const pow = Math.pow(10, Math.floor(Math.log10(meters)));
   const nice = [1, 2, 5, 10].map(k => k * pow).reduce((a, b) => Math.abs(b - meters) < Math.abs(a - meters) ? b : a);
-  const px = nice / mpp * cam.zoom; const x = (r.width - px)/2, y = r.height - barSpace - 30;
+  const px = nice / mpp * cam.zoom; const x = (r.width - px)/2, y = r.height - 30;
   if(r.width<580)return; ctx.save();ctx.shadowBlur=3;ctx.shadowColor='#081722';
   ctx.fillStyle = '#fff4da'; ctx.fillRect(x, y, px, 2); ctx.fillRect(x, y - 4, 1.5, 7); ctx.fillRect(x + px - 1.5, y - 4, 1.5, 7);
   ctx.font = '600 11px "JetBrains Mono", ui-monospace, monospace'; ctx.textAlign = 'center';

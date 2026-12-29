@@ -86,12 +86,13 @@ function ownStyle(){
 /* ---------- the look of the interface: a theme (colours, fonts, corners) and the light or dark mode ----------
    A theme is a set of token values under [data-ui="…"] in styles.css; choosing one only sets that attribute. */
 const UI_THEMES = [
+  {id: 'teal', name: 'Картограф', note: 'Тёмно-бирюзовая шапка, светлые панели'},
   {id: 'graphite', name: 'Графит', note: 'Матовый графит, янтарный акцент, чёткие углы'},
   {id: 'classic', name: 'Топограф', note: 'Бирюза на холодной бумаге'},
   {id: 'parchment', name: 'Пергамент', note: 'Тёплая бумага, сепия, заголовки с засечками'},
   {id: 'fresh', name: 'Свежий', note: 'Белые панели, зелёный акцент, мягкие формы'},
 ];
-const UI_KEY = 'kartograf.ui', MODE_KEY = 'kartograf.mode', UI_DEFAULT = 'graphite';
+const UI_KEY = 'kartograf.ui', MODE_KEY = 'kartograf.mode', UI_DEFAULT = 'teal';
 let uiTheme = UI_DEFAULT, uiMode = 'auto';
 function applyUi(id, mode){
   uiTheme = UI_THEMES.some(t => t.id === id) ? id : UI_DEFAULT; if (mode) uiMode = ['light', 'dark'].includes(mode) ? mode : 'auto';
@@ -102,7 +103,10 @@ function applyUi(id, mode){
 }
 // the system switching between light and dark changes the tokens too
 if (window.matchMedia) { const mq = window.matchMedia('(prefers-color-scheme: dark)'); (mq.addEventListener ? mq.addEventListener.bind(mq, 'change') : mq.addListener.bind(mq))(() => refreshMapCol()); }
-function loadUi(){ let id = null, mode = null; try { id = localStorage.getItem(UI_KEY); mode = localStorage.getItem(MODE_KEY); } catch {} applyUi(id || UI_DEFAULT, mode || 'dark'); }
+function loadUi(){ let id = null, mode = null; try { id = localStorage.getItem(UI_KEY); mode = localStorage.getItem(MODE_KEY); } catch {}
+  // somebody who chose an older theme and never a mode has always seen it dark
+  applyUi(id || UI_DEFAULT, mode || (id && id !== UI_DEFAULT ? 'dark' : 'light'));
+}
 function uiCards(){
   const box = $('uiCards'); box.innerHTML = '';
   for (const t of UI_THEMES) {
@@ -114,17 +118,19 @@ function uiCards(){
   $('setMode').value = uiMode;
 }
 $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
-const SETTINGS_SECTIONS = ['setLook', 'setStyle', 'setGrid'];
+const SETTINGS_SECTIONS = ['setLook', 'setFrame', 'setKeys', 'setStyle', 'setGrid'];
 function showSettingsSection(section){
   SETTINGS_SECTIONS.forEach(id => $(id).hidden = id !== section);
   for (const button of $('setNav').children) button.setAttribute('aria-current', String(button.dataset.section === section));
   $('setModal').querySelector('.dlgbody').scrollTop = 0;
 }
 for (const button of $('setNav').children) button.onclick = () => showSettingsSection(button.dataset.section);
-/** Opens the settings at a section: `setLook`, `setStyle` or `setGrid`. */
+/** Opens the settings at a section, one of `SETTINGS_SECTIONS`. */
 function openSettings(section = 'setLook'){
   uiCards();
   syncMapGrid();
+  renderInterfaceSettings();
+  renderKeySettings();
   $('setLang').value = lang();
   $('setVscale').value = (active && active.vscale) || 1;
   styleCards();
@@ -133,7 +139,6 @@ function openSettings(section = 'setLook'){
   openModal('setModal', $('setNav').querySelector(`[data-section="${section}"]`));
   showSettingsSection(section);
 }
-$('setBtn').onclick = () => openSettings();
 // the filled part of a slider is drawn from its value
 document.addEventListener('input', ({target}) => { if (target.type === 'range') target.style.setProperty('--filled', `${(target.value - target.min) / (target.max - target.min) * 100}%`); });
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };

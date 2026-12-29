@@ -109,15 +109,14 @@ async function checkKeys2D(page) {
   assert.ok(!(await toggles(page, {key: 'g', shiftKey: false})), 'plain G toggles the grid');
   assert.equal(await tool(), 'biome');
   assert.ok(!(await toggles(page, {ctrlKey: true})));
-  await ui.openPlaces(page);
-  await page.click('#projectBtn');
+  await ui.openProject(page);
   assert.ok(!(await toggles(page, {}, '#worldKm')), 'typing in a field toggles the grid');
   await page.click('#closeProject');
   await page.evaluate(() => window.__kartograf.openSettings());
   assert.ok(!(await toggles(page, {})), 'the grid toggles behind the settings');
   await press(page, {key: 'Escape', code: 'Escape', shiftKey: false});
-  for (const space of ['vSketch', 'vAtlas']) {
-    await page.click(`#${space}`);
+  for (const space of ['sketch', 'atlas']) {
+    await ui.openSpace(page, space);
     assert.ok(!(await toggles(page, {})), `the grid toggles in ${space}`);
   }
   await page.click('#v2d');
@@ -402,7 +401,7 @@ const openHills = (page) =>
   });
 
 async function checkAccuracy(page, report) {
-  await page.evaluate(() => document.querySelector('#v3Top').click());
+  await page.evaluate(() => document.querySelector('[data-command="topView"]').click());
   await setField(page, 'gridStep', '5000');
   await setField(page, 'v3Look', 'map');
   report.accuracy = {};
@@ -547,7 +546,7 @@ async function checkRest(page, report) {
 }
 
 async function drawViews(page) {
-  await page.click('#v3Reset');
+  await ui.runCommand(page, 'wholeMap');
   for (const look of ['natural', 'map']) {
     await setField(page, 'v3Look', look);
     await page.waitForFunction(() => document.querySelector('#load3d').hidden);
@@ -772,7 +771,7 @@ async function checkWalkKeys(page, report) {
   assert.equal(await place(), `${text(east)} · ${text(south)}`);
   report.place = [east, south];
   await page.evaluate(() => window.__kartograf.walk().leave());
-  await page.click('#vCaves');
+  await ui.openSpace(page, 'caves');
   assert.ok(await toggles(page, {}), 'Shift+G does nothing in the caves');
   await page.click('#v3d');
 }

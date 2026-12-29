@@ -1,4 +1,4 @@
-// The editor's panels: all relief tools in the launcher, the actions of a settlement in its card and in the settings,
+// The editor's panels: all relief tools in their group, the actions and the settings of a settlement in «Свойства»,
 // the layer groups with the note on hidden markers, and names that fit at small window sizes in both languages.
 const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
@@ -7,9 +7,9 @@ const ui = require('../ui');
 
 const SIZES = [
   [1366, 768],
-  [1024, 640],
+  [960, 800],
 ];
-const FIRST = ['terrain', 'raise', 'smooth', 'flatten', 'peak', 'ridge'];
+const COMMON = ['terrain', 'raise', 'smooth', 'flatten', 'peak', 'ridge'];
 const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyon: 'k'};
 
 (async () => {
@@ -32,7 +32,8 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
   };
   const clickAstera = async (page) => {
     await page.mouse.click(...(await ui.placeOf(page, 'Астера')));
-    await page.waitForSelector('#objectCard', {state: 'visible'});
+    await ui.openPropsTab(page, 'selection'); // a panel closed by hand stays closed
+    await page.waitForSelector('#selectionPane', {state: 'visible'});
   };
   const toolOf = (page) => page.evaluate(() => window.__kartograf.tool());
   const cutNames = (page, selector) =>
@@ -43,7 +44,7 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
           .map((n) => n.textContent),
       selector,
     );
-  const ACTIONS = ['cardEdit', 'townFocus', 'townScene', 'townPng'];
+  const ACTIONS = ['townFocus', 'townScene', 'townPng'];
   /** Which of the buttons are not open to a click right now. */
   const covered = (page, ids) =>
     page.evaluate(
@@ -62,24 +63,19 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
       for (const [width, height] of SIZES) {
         const page = await open(width, height, lang);
         const at = `${lang} ${width}`;
-        await ui.openLauncher(page);
-        const cut = await cutNames(page, '#launcher .n, #launcher h3');
+        await ui.openGroup(page, 'relief');
+        const cut = await cutNames(page, '#groupList .n, #toolList .n');
         check(`namesFit ${at}`, !cut.length, cut);
-        await ui.closeLauncher(page);
 
         await clickAstera(page);
         check(`selectTool ${at}`, (await toolOf(page)) === 'select', await toolOf(page));
         const inCard = await covered(page, ACTIONS);
         check(`cardActions ${at}`, !inCard.length, inCard);
-        await page.click('#cardEdit');
-        // with the settings open and at every scroll position the actions of the card stay open to a click
+        // the panel scrolls: its actions come into view and are open to a click
         const behind = [];
-        for (let k = 0; k <= 6; k++) {
-          await page.evaluate((step) => {
-            const panel = document.getElementById('inspector');
-            panel.scrollTop = ((panel.scrollHeight - panel.clientHeight) * step) / 6;
-          }, k);
-          behind.push(...(await covered(page, ACTIONS)).map((id) => `${id} at ${k}`));
+        for (const id of ACTIONS) {
+          await page.locator('#' + id).scrollIntoViewIfNeeded();
+          behind.push(...(await covered(page, [id])));
         }
         check(`actionsReachable ${at}`, !behind.length, behind);
         // and so are those of the settings, which scroll into view
@@ -87,10 +83,7 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
           await page.locator('#' + id).scrollIntoViewIfNeeded();
           check(`${id} ${at}`, !(await covered(page, [id])).length, id);
         }
-        const wide = await cutNames(
-          page,
-          '#objectCard .btn, #inspector .btn, #dock .n, #layersToggle',
-        );
+        const wide = await cutNames(page, '#props button, #props dt');
         check(`labelsFit ${at}`, !wide.length, wide);
         await page.screenshot({path: path.join(dir, `panels_town_${lang}_${width}.png`)});
         await page.context().close();
@@ -99,13 +92,15 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
     const page = await open(1366, 768, 'ru');
     const tool = () => toolOf(page);
     const relief = await ui.listTools(page, 'relief');
-    check('allReliefTools', relief.join() === [...FIRST, ...Object.keys(RARE)].join(), relief);
+    check(
+      'allReliefTools',
+      relief.sort().join() === [...COMMON, ...Object.keys(RARE)].sort().join(),
+      relief,
+    );
     for (const [id, key] of Object.entries(RARE)) {
       await page.keyboard.press(key);
-      // the armed tool stands in the dock under its name
-      const shown = await page
-        .locator('#quickTools [aria-pressed="true"]')
-        .getAttribute('data-tool');
+      // the armed tool is pressed in its group
+      const shown = await page.locator('#toolList [aria-pressed="true"]').getAttribute('data-tool');
       check(`key ${id}`, (await tool()) === id && shown === id, shown);
     }
     for (const id of relief) {
@@ -116,7 +111,7 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
 
     // the settlement: its three views, and removing it is one undo step
     await clickAstera(page);
-    const labels = await page.locator('#objectCard .cardactions button').allTextContents();
+    const labels = await page.locator('#cardActions button').allTextContents();
     check(
       'actionLabels',
       ['Показать на карте', 'Показать в 3D', 'Сохранить план (PNG)'].every((t) =>
@@ -127,12 +122,11 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
     const count = () => page.evaluate(() => window.__kartograf.state().towns);
     const zoom = await page.evaluate(() => window.__kartograf.zoom());
     const before = await count();
-    await page.click('#cardEdit');
     await page.click('#townDrop');
     check('dropped', (await count()) === before - 1, null);
     await page.click('#undoBtn');
     check('dropUndone', (await count()) === before, null);
-    await ui.closeInspector(page);
+    await ui.closeProps(page);
     await clickAstera(page);
     await page.click('#townFocus');
     check('zoomFromCard', (await page.evaluate(() => window.__kartograf.zoom())) > zoom * 5, null);
@@ -152,7 +146,7 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
     const groups = await page.locator('.layergroup h3').allTextContents();
     check(
       'layerGroups',
-      groups.join() === 'Что видно,Высоты и размеры,Где строить и сажать',
+      groups.join() === 'Что видно,Высоты и размеры,Где строить и сажать,3D-вид',
       groups,
     );
     check('noNote', !(await page.isVisible('#hiddenNote')), null);
@@ -163,34 +157,17 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
     await page.waitForFunction(() => window.__kartograf.saveInfo().state !== 'pending');
     await page.reload(); // with the layers open
     await ui.whenReady(page);
-    check('closedAfterReload', !(await page.isVisible('#mapOpts')), null);
+    check('layersStay', await page.isVisible('#mapOpts'), null);
+    await ui.closeStructure(page);
     check('noteWhenClosed', await page.isVisible('#hiddenNote'), null);
     await page.screenshot({path: path.join(dir, 'panels_hidden_closed.png')});
     await page.click('#hiddenNote');
     check('noteGone', !(await page.isVisible('#hiddenNote')), null);
     await ui.openLayers(page);
     check('markersBack', await page.isChecked('#showStruct'), null);
-    await ui.closeLayers(page);
+    await ui.closeStructure(page);
     await clickAstera(page);
     await page.context().close();
-
-    // a phone: nothing sticks out, the map stays usable
-    const phone = await open(390, 844, 'ru');
-    check(
-      'phone',
-      await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      null,
-    );
-    await phone.keyboard.press('b');
-    const bar = await phone.evaluate(() => {
-      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-      const [history, name] = [box('#historyBar'), box('#quickTools [aria-pressed="true"]')];
-      const dock = box('#dock');
-      return {history: history.right, name: name.right, width: name.width, dock: dock.right};
-    });
-    const isInside = bar.history <= 390 && bar.dock <= 390 && bar.name <= bar.dock;
-    check('phoneBar', isInside && bar.width > 40, bar);
-    await phone.screenshot({path: path.join(dir, 'panels_phone.png')});
   } catch (e) {
     errors.push(e.stack);
   } finally {

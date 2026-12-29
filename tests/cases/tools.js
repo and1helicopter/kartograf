@@ -15,11 +15,11 @@ const ui = require('../ui');
   // contours on
   await ui.openLayers(page); await page.check('#ctOn'); await page.selectOption('#ctStep', '50'); await page.waitForTimeout(400);
   await page.locator('#stage').screenshot({path: dir + '/t_contours_map.png'});
-  await page.click('#vRelief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_contours_relief.png'});
-  await page.click('#vHeight'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_height_bands.png'});
+  await ui.setMapMode(page, 'relief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_contours_relief.png'});
+  await ui.setMapMode(page, 'height'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_height_bands.png'});
   await page.selectOption('#hMode', 'smooth'); await page.waitForTimeout(300); await page.locator('#stage').screenshot({path: dir + '/t_height_smooth.png'});
   await page.selectOption('#hMode', 'bands');
-  await page.click('#vMap'); await page.waitForTimeout(300);
+  await ui.setMapMode(page, 'map'); await page.waitForTimeout(300);
   // flatten tool
   await page.locator('#stage').click({position: {x: 5, y: 5}}).catch(() => {}); await page.keyboard.press('Escape');
   await page.keyboard.press('f'); out.tool = await K(() => document.getElementById('toolTitle').textContent);
@@ -56,13 +56,13 @@ const ui = require('../ui');
   await page.locator('#stage').screenshot({path: dir + '/t_canyon_map.png'});
   { const mid = line[1]; const [px, py] = await scr(mid[0], mid[1]); for (let q = 0; q < 6; q++) { await page.mouse.move(px, py); await page.mouse.wheel(0, -240); await page.waitForTimeout(60); } await page.waitForTimeout(300); }
   await page.locator('#stage').screenshot({path: dir + '/t_canyon_zoom.png'});
-  await page.click('#vRelief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_canyon_zoom_relief.png'}); await page.click('#vMap');
+  await ui.setMapMode(page, 'relief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_canyon_zoom_relief.png'}); await ui.setMapMode(page, 'map');
   await page.click('#zFit'); await page.waitForTimeout(200);
-  await page.click('#vRelief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_canyon_relief.png'}); await page.click('#vMap');
+  await ui.setMapMode(page, 'relief'); await page.waitForTimeout(500); await page.locator('#stage').screenshot({path: dir + '/t_canyon_relief.png'}); await ui.setMapMode(page, 'map');
   // undo restores
   await K(() => window.__kartograf.undo()); out.undo = (await K((line) => line.map(p => window.__kartograf.elevAt(p[0], p[1])), line)).map(v => Math.round(v));
   // cliff lower mode
-  await page.keyboard.press('c'); await ui.openInspector(page); await page.click('[data-cm="lower"]'); await ui.closeInspector(page);
+  await page.keyboard.press('c'); await ui.openProps(page); await page.click('[data-cm="lower"]'); await ui.closeProps(page);
   const cl = [[c - 80, c + 60], [c + 80, c + 70]]; const h0 = await K(([x, y]) => [window.__kartograf.elevAt(x, y - 8), window.__kartograf.elevAt(x, y + 8)], [c, c + 65]);
   for (const p of cl) { const [px, py] = await scr(p[0], p[1]); await page.mouse.click(px, py); } await page.keyboard.press('Enter'); await page.waitForTimeout(300);
   out.cliff = {before: h0.map(Math.round), after: (await K(([x, y]) => [window.__kartograf.elevAt(x, y - 8), window.__kartograf.elevAt(x, y + 8)], [c, c + 65])).map(Math.round)};

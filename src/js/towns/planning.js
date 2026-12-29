@@ -116,31 +116,44 @@ function buildTown({x, y, plot, marker, previous, options: changes, variant = fa
   selectTown(t);
 }
 
+/** The tool «Поселение»: the list of plans and the settings of the next settlement. */
 function townPanel(parts, binds, add, esc) {
   if (!towns.includes(editingTown)) editingTown = null;
-  const t = editingTown,
-    o = t ? {...t.options} : townDefaults;
+  const t = editingTown;
   const plans = towns.filter((q) => q.outline);
   if (plans.length)
     parts.push(
       `<div class="field"><label for="townList">Поселения</label><select id="townList"><option value="-1">+ Создать</option>${plans.map((q, k) => `<option data-noi18n value="${k}" ${q === t ? 'selected' : ''}>${esc(q.name)}</option>`).join('')}</select></div>`,
     );
-  if (!t)
+  add(
+    sliderRow('Радиус', 'townRadius', 60, 800, 10, townDefaults.radius, fmtLen, (v) => {
+      townDefaults.radius = v;
+      needsDraw = true;
+    }),
+  );
+  if (t)
+    parts.push('<p class="hint">План выбранного поселения меняется на вкладке «Выделение».</p>');
+  else {
     parts.push(
       '<div class="field"><label for="townName">Название</label><input maxlength="60" id="townName" placeholder="Автоматически"></div>',
     );
-  else
+    townStreetRows(townDefaults, parts, binds, add);
     parts.push(
-      `<div class="field"><label for="townLayout">Планировка</label><select id="townLayout"><option value="old">Старый город</option><option value="grid">Регулярная</option><option value="village">Деревня</option></select></div>`,
+      '<p class="hint">Для своей границы обведите площадку инструментом «Участок». Застройка учитывает уклон, дороги и воду.</p>',
     );
-  // the dock keeps the size of the next settlement; a finished one has its own outline
-  if (tool === 'town')
-    add(
-      sliderRow('Радиус', 'townRadius', 60, 800, 10, townDefaults.radius, fmtLen, (v) => {
-        townDefaults.radius = v;
-        needsDraw = true;
-      }),
-    );
+  }
+  binds.push(() => {
+    if (!$('townList')) return;
+    $('townList').onchange = (e) => {
+      const chosen = plans[+e.target.value] || null;
+      if (!chosen) setTool('town'); // «Создать» needs the tool that builds
+      selectTown(chosen);
+    };
+  });
+}
+
+/** Density, direction and walls of a plan: of the next settlement or of the selected one. */
+function townStreetRows(options, parts, binds, add) {
   add(
     sliderRow(
       'Плотность',
@@ -148,9 +161,9 @@ function townPanel(parts, binds, add, esc) {
       10,
       100,
       1,
-      o.density,
+      options.density,
       (v) => v + '%',
-      (v) => (o.density = v),
+      (v) => (options.density = v),
     ),
   );
   add(
@@ -160,43 +173,46 @@ function townPanel(parts, binds, add, esc) {
       -90,
       90,
       1,
-      o.angle,
+      options.angle,
       (v) => v + '°',
-      (v) => (o.angle = v),
+      (v) => (options.angle = v),
     ),
   );
   parts.push(
-    `<label class="check"><input type="checkbox" id="townWalls" ${o.walls ? 'checked' : ''}> Стены и башни</label>`,
+    `<label class="check"><input type="checkbox" id="townWalls" ${options.walls ? 'checked' : ''}> Стены и башни</label>`,
   );
-  if (t)
-    parts.push(
-      `<div class="actiongrid">
+  binds.push(() => {
+    $('townWalls').onchange = (e) => {
+      options.walls = e.target.checked;
+    };
+  });
+}
+
+/** The plan of the selected settlement: it changes when «Применить» is pressed. */
+function townPlanSettings(t, parts, binds, add) {
+  const options = {...t.options};
+  parts.push(
+    `<div class="field"><label for="townLayout">Планировка</label><select id="townLayout">${Object.entries(
+      TOWN_LAYOUTS,
+    )
+      .map(([id, name]) => `<option value="${id}">${name}</option>`)
+      .join('')}</select></div>`,
+  );
+  townStreetRows(options, parts, binds, add);
+  parts.push(
+    `<div class="actiongrid">
         <button class="btn primary" id="townApply">Применить</button>
         <button class="btn" id="townVariant">Вариант</button>
       </div>
       <button class="btn danger" id="townDrop">Убрать застройку</button>`,
-    );
-  else
-    parts.push(
-      '<p class="hint">Для своей границы обведите площадку инструментом «Участок». Застройка учитывает уклон, дороги и воду.</p>',
-    );
+  );
   binds.push(() => {
-    if ($('townList'))
-      $('townList').onchange = (e) => {
-        const chosen = plans[+e.target.value] || null;
-        if (!chosen) setTool('town'); // «Создать» needs the tool that builds
-        selectTown(chosen);
-      };
-    $('townWalls').onchange = (e) => {
-      o.walls = e.target.checked;
-    };
-    if (!t) return;
-    $('townLayout').value = o.layout;
+    $('townLayout').value = options.layout;
     $('townLayout').onchange = (e) => {
-      o.layout = e.target.value;
+      options.layout = e.target.value;
     };
-    $('townApply').onclick = () => buildTown({previous: t, options: o});
-    $('townVariant').onclick = () => buildTown({previous: t, options: o, variant: true});
+    $('townApply').onclick = () => buildTown({previous: t, options});
+    $('townVariant').onclick = () => buildTown({previous: t, options, variant: true});
     $('townDrop').onclick = () => {
       pushUndo();
       towns.splice(towns.indexOf(t), 1);

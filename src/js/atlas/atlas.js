@@ -127,9 +127,9 @@ function makeArtwork(edit) {
     layer = new K.Layer(),
     a = active.atlas;
   a.marks.forEach((m, i) => {
-    const node = markShape(m, papers[a.style], edit);
+    const node = markShape(m, papers[a.style], edit && !isDrawingPaused());
     layer.add(node);
-    if (!edit) return;
+    if (!edit || isDrawingPaused()) return;
     node.on('click tap', () => {
       markIndex = i;
       markType = m.type;
@@ -177,7 +177,7 @@ function paintAtlas() {
     });
     atlasNavigation();
     atlasStage.on('click tap', (e) => {
-      if (e.target !== atlasStage || e.evt.button > 0 || spaceDown) return;
+      if (e.target !== atlasStage || e.evt.button > 0 || spaceDown || isDrawingPaused()) return;
       const q = atlasStage.getPointerPosition(),
         [u, v] = toMap(q.x, q.y);
       if (u < 0 || v < 0 || u > N || v > N) return;
@@ -188,6 +188,7 @@ function paintAtlas() {
       if (drawingTrail && marks[markIndex]?.type === 'trail') marks[markIndex].pts.push([x, y]);
       else {
         const text = markType === 'trail' ? '' : $('markName').value.trim();
+        $('markName').value = '';
         markIndex =
           marks.push({type: markType, x, y, text, size: +$('markSize').value, pts: [[x, y]]}) - 1;
         drawingTrail = markType === 'trail';
@@ -207,27 +208,21 @@ function paintAtlas() {
   artLayer.scale({x: s / 1000, y: s / 1000});
   artLayer.batchDraw();
 }
-const MARK_ICONS = {
-  town: 'M4 20V9l4-4 4 4v11m0-8h8v8H4m4-7v3m8-1v2',
-  peak: 'M2 20 9 6l4 7 3-4 6 11z',
-  wood: 'M12 3l5 7h-3l4 6H6l4-6H7zM12 16v5',
-  text: 'M5 6V4h14v2M12 4v16m-3 0h6',
-  trail: 'M5 20q8 0 7-8t7-8M4 20h2m12-16h2',
-};
-function symbolButton(type, name, mark) {
-  const button = document.createElement('button');
-  button.className = 'chip';
-  button.dataset.mark = type;
-  button.title = name;
-  button.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="${MARK_ICONS[type]}"/></svg><span class="n">${name}</span>`;
-  button.setAttribute('aria-pressed', String(type === (mark?.type || markType)));
-  button.onclick = () => {
-    deselectMark();
-    markType = type;
-    renderAtlasPanel();
-  };
-  return button;
+/** Takes a sign to place next. */
+function takeMark(type) {
+  deselectMark();
+  markType = type;
+  propsTab = 'tool';
+  renderAtlasPanel();
 }
+
+/** The marks are drawn anew in the next frame. */
+function redrawArt() {
+  artLayer?.destroy();
+  artLayer = null;
+  needsDraw = true;
+}
+
 function showMarkSize() {
   const input = $('markSize');
   setText($('markSizeText'), input.value);
@@ -236,13 +231,12 @@ function showMarkSize() {
     `${((input.value - input.min) / (input.max - input.min)) * 100}%`,
   );
 }
+$('markSize').oninput = showMarkSize;
+
 function renderAtlasPanel() {
-  artLayer?.destroy();
-  artLayer = null;
-  needsDraw = true;
-  const a = active.atlas,
-    m = a.marks[markIndex];
-  if (!m) deselectMark();
+  redrawArt();
+  const a = active.atlas;
+  if (!a.marks[markIndex]) deselectMark();
   for (const k of ['ornament', 'labels']) {
     $(k).checked = a[k];
     $(k).onchange = () => {
@@ -258,22 +252,25 @@ function renderAtlasPanel() {
     a.style = +e.target.value;
     commitArt();
   };
-  $('symbols').replaceChildren(
-    ...Object.entries(markTypes).map(([type, name]) => symbolButton(type, name, m)),
-  );
-  $('markField').hidden = (m?.type || markType) === 'trail';
-  if (document.activeElement !== $('markName')) $('markName').value = m?.text || '';
-  $('markSize').value = m?.size || 22;
+  $('markField').hidden = markType === 'trail';
   showMarkSize();
-  $('markName').oninput = null;
-  $('markSize').oninput = showMarkSize;
   $('markHelp').textContent = drawingTrail
     ? 'Добавляйте точки щелчком. Перетащите узел для правки. Завершите клавишей Enter.'
     : 'Выберите знак и щёлкните на карте. Готовые знаки можно перетаскивать.';
-  $('markActions').hidden = !m;
-  if (m) bindMark(m, a);
-  $('printAtlas').onclick = printAtlas;
+  syncSelection();
+  syncRibbon();
 }
+
+/** Deletes the selected mark. */
+function dropMark() {
+  const {marks} = active.atlas;
+  if (!marks[markIndex]) return;
+  pushUndo();
+  marks.splice(markIndex, 1);
+  deselectMark();
+  commitArt();
+}
+
 function printAtlas() {
   const c = document.createElement('canvas');
   c.width = c.height = 2000;
@@ -325,7 +322,7 @@ function selectionHandles(layer, node, m) {
 function atlasNavigation() {
   let pan = null;
   atlasStage.on('pointerdown', (e) => {
-    if (e.evt.button === 1 || spaceDown) {
+    if (e.evt.button === 1 || spaceDown || isDrawingPaused()) {
       pan = {x: e.evt.clientX - cam.x, y: e.evt.clientY - cam.y};
       $('atlasCanvas').style.cursor = 'grabbing';
     }
@@ -348,36 +345,4 @@ function atlasNavigation() {
     const q = atlasStage.getPointerPosition();
     zoomAt(q.x, q.y, Math.exp(-e.evt.deltaY * 0.0015));
   });
-}
-
-function bindMark(m, a) {
-  for (const [id, key] of [
-    ['markName', 'text'],
-    ['markSize', 'size'],
-  ]) {
-    let started = false;
-    $(id).oninput = (e) => {
-      if (!started) pushUndo();
-      started = true;
-      m[key] = key === 'text' ? e.target.value : +e.target.value;
-      if (key === 'size') showMarkSize();
-      artLayer?.destroy();
-      artLayer = null;
-      needsDraw = true;
-      scheduleSave();
-    };
-    $(id).onchange = () => {
-      started = false;
-    };
-  }
-  $('finishMark').onclick = () => {
-    deselectMark();
-    renderAtlasPanel();
-  };
-  $('dropMark').onclick = () => {
-    pushUndo();
-    a.marks.splice(markIndex, 1);
-    deselectMark();
-    commitArt();
-  };
 }

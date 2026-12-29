@@ -42,8 +42,7 @@ function skCountText(){
 function syncSketchUI(){
   const sk = inSketch();
   if(sk)space='sketch';else if(space==='sketch')space='map';
-  $('skSteps').hidden = !sk;
-  $('skBack').hidden = !(sketch && !sk && active && active.kind === 'world');
+  if (sk !== (tab === 'sketch')) isPaused = false; // the tool changes with the set of groups
   if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
   else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; }
   if(sketch && !sk)sketch.fromMap=true;
@@ -52,7 +51,7 @@ function syncSketchUI(){
   syncStudio();
   if (typeof syncMapOpts === 'function') syncMapOpts();
   cv.style.cursor = toolCursor();
-  renderRail(); renderToolBody(); renderProps(); updUndo(); needsDraw = true;
+  syncRibbon(); renderToolBody(); renderProps(); updUndo(); needsDraw = true;
 }
 function setSkStage(st){
   if (!sketch) return;
@@ -324,10 +323,9 @@ function drawSketch(overlay=false){
 
 /* --- inspector --- */
 function renderSketchBody(){
-  const t = TOOLS.find(x => x.id === tool); $('toolTitle').textContent = t ? t.name : 'Эскиз';
-  const body = $('toolBody'), parts = [], binds = []; const forDock = []; const add = (r) => { if (isDockRow(r.id)) { forDock.push(r); return; } parts.push(r.html); binds.push(r.bind); };
+  const body = $('toolBody'), parts = [], binds = []; const mainRows = []; const add = (r) => { if (isMainRow(r.id)) { mainRows.push(r); return; } parts.push(r.html); binds.push(r.bind); };
   const kmFmt = (v) => fmtLen(v * N * mppNow());
-  const labelRow = (val, ph, on, onFocus) => { parts.push(`<div class="row"><label for="skLabel">Подпись</label><input id="skLabel" type="text" maxlength="40" placeholder="${ph}" value="${(val || '').replace(/"/g, '&quot;')}" class="span-rest"></div>`); binds.push(() => { $('skLabel').oninput = (e) => on(e.target.value); if (onFocus) $('skLabel').onfocus = onFocus; }); };
+  const labelRow = (val, ph, on) => { parts.push(`<div class="row"><label for="skLabel">Подпись</label><input id="skLabel" type="text" maxlength="40" placeholder="${ph}" value="${(val || '').replace(/"/g, '&quot;')}" class="span-rest"></div>`); binds.push(() => { $('skLabel').oninput = (e) => on(e.target.value); }); };
   if (tool === 'sk_land') parts.push('<p class="hint">Обведите сушу от руки, одним движением, контур замкнётся сам. Острова — отдельными обводками. Берег не нужно рисовать аккуратно: генератор сам сделает его изрезанным.</p>');
   if (tool === 'sk_sea') parts.push('<p class="hint">Обводка вырезает воду из суши: заливы, проливы, внутренние моря. Для небольших озёр удобнее метка «Озеро».</p>');
   if (tool === 'sk_ridge') {
@@ -345,20 +343,16 @@ function renderSketchBody(){
     binds.push(() => { $('skLR').onchange = (e) => skBrush.lineRiver = e.target.checked; });
   }
   if (tool === 'sk_mark') {
-    const sel = skSel >= 0 ? sketch.marks[skSel] : null, cur = sel ? sel.kind : skBrush.kind;
-    labelRow(sel ? sel.label : skBrush.label, skKind(cur).name, v => { if (sel) { sel.label = v; skChanged(true); scheduleSave(); } else skBrush.label = v; }, sel ? () => skPush() : null);
-    if (skIsArea(cur)) add(sliderRow('Размер', 'skR', 0.01, 0.35, 0.005, sel ? sel.r / N : skBrush.r, kmFmt, v => { if (sel) { sel.r = +(v * N).toFixed(1); skChanged(true); scheduleSave(); } else skBrush.r = v; }));
-    if (sel) parts.push('<div class="props-actions"><button class="btn" id="skDel">Удалить метку</button><button class="btn" id="skDesel">Новая метка</button></div>');
-    parts.push(`<p class="hint">${sel ? 'Метка выбрана: тип, подпись и размер меняются здесь, перетаскивание двигает её.' : 'Щелчок ставит метку. Для областей протяните — так задаётся размер.'} Подпись необязательна: без неё на модели останется просто лес или горы, с ней — зона с этим названием.</p>`);
-    binds.push(() => {
-      if (sel) { $('skDel').onclick = () => { skPush(); sketch.marks.splice(skSel, 1); skSel = -1; skChanged(); renderToolBody(); }; $('skDesel').onclick = () => { skSel = -1; renderToolBody(); needsDraw = true; }; }
-    });
+    // this is about the next mark; the settings of a finished one are on the tab «Выделение»
+    labelRow(skBrush.label, skKind(skBrush.kind).name, v => skBrush.label = v);
+    if (skIsArea(skBrush.kind)) add(sliderRow('Размер', 'skR', 0.01, 0.35, 0.005, skBrush.r, kmFmt, v => skBrush.r = v));
+    parts.push(`<p class="hint">Щелчок ставит метку. Для областей протяните — так задаётся размер. Подпись необязательна: без неё на модели останется просто лес или горы, с ней — зона с этим названием.</p>`);
   }
   if (tool === 'sk_river') {
     add(sliderRow('Ширина', 'skRvW', 4, 400, 1, skBrush.riverW || skDefaultRiverW(), v => v + ' м', v => skBrush.riverW = v));
     parts.push('<p class="hint">Ведите от истока к устью или наоборот — направление определится по рельефу. Русло врежется в склоны и дойдёт до моря. Если рек нет совсем, генератор проложит их сам.</p>');
   }
-  if (tool === 'sk_road') parts.push('<p class="hint">Дорога из эскиза попадёт на модель как есть. Без дорог можно обойтись — их удобнее вести по готовому рельефу во вкладке «Структуры».</p>');
+  if (tool === 'sk_road') parts.push('<p class="hint">Дорога из эскиза попадёт на модель как есть. Без дорог можно обойтись — их удобнее вести по готовому рельефу инструментом «Дорога».</p>');
   if (tool === 'sk_erase') parts.push('<p class="hint">Щелчок удаляет метку, линию или контур суши под курсором. Ctrl+Z возвращает.</p>');
   if (tool === 'hand') parts.push('<p class="hint">Перетаскивайте лист. Колесо — масштаб.</p>');
   // stage controls
@@ -378,7 +372,7 @@ function renderSketchBody(){
     parts.push(`<p class="hint">Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около ${N > 512 ? 20 : 8} с. Эскиз сохранится, к нему можно вернуться и пересобрать.</p>`);
   }
   parts.push(`<p class="hint mono" id="skCounts">${skCountText()}</p>`);
-  body.innerHTML = parts.join(''); binds.forEach(f => f()); fillDockRows(forDock);
+  body.innerHTML = parts.join(''); binds.forEach(f => f()); fillToolRows(mainRows);
 }
 
 /* --- generation --- */
@@ -592,5 +586,5 @@ function newGeorgiaSketch(){
   showBanner('Пример эскиза: Грузия и соседи, 480 км. Хребты, долины (бледные полосы), ущелья (линии со штрихами), нагорья, реки и города — всё правится. «Дальше: карта точек» → «Построить модель». Предгорья и речные долины — ползунки на втором шаге.');
 }
 $('skSteps').querySelectorAll('button').forEach(b => b.onclick = () => setSkStage(b.dataset.step));
-$('skBack').onclick = () => { if (!sketch) return; sketch.stage = 'points'; skSel = -1; skCache.plan = null; lastTool.sketch = lastTool.sketch || 'sk_mark'; syncSketchUI(); scheduleSave(); };
+function returnToSketch(){ if (!sketch) return; sketch.stage = 'points'; skSel = -1; skCache.plan = null; lastTool.sketch = lastTool.sketch || 'sk_mark'; syncSketchUI(); scheduleSave(); }
 

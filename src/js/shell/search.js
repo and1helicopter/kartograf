@@ -1,0 +1,273 @@
+/* ================= Search: commands, settings, parameters of tools, objects, the guide ================= */
+const MAX_FOUND = 40;
+
+/** Parameters of tools: the tool, the field, its name and other words people look for. */
+const PARAMETERS = [
+  ['raise', 'bSize', 'Размер кисти', 'радиус диаметр ширина'],
+  ['raise', 'bStr', 'Сила кисти', 'мощность нажим'],
+  ['terrain', 'bNat', 'Естественная форма', 'отроги долины'],
+  ['flatten', 'fH', 'Высота площадки', 'уровень плато'],
+  ['flatten', 'fHard', 'Край площадки', 'резкость жёсткость'],
+  ['erode', 'eS', 'Капли', 'дождь сила эрозии'],
+  ['erode', 'eD', 'Размыв', 'глубина эрозии'],
+  ['terrace', 'tStep', 'Ступень', 'высота террасы'],
+  ['terrace', 'tRis', 'Уступ', 'крутизна террасы'],
+  ['peak', 'pkH', 'Высота вершины', 'гора'],
+  ['peak', 'pkS', 'Крутизна граней', 'гора склон'],
+  ['peak', 'pkW', 'Ширина подножия', 'гора размер'],
+  ['peak', 'pkSn', 'Граница снегов', 'ледник'],
+  ['cliff', 'cH', 'Перепад обрыва', 'высота'],
+  ['cliff', 'cS', 'Склон обрыва', 'крутизна'],
+  ['cliff', 'cJ', 'Неровность обрыва', 'кромка'],
+  ['canyon', 'kD', 'Глубина каньона', ''],
+  ['canyon', 'kT', 'Ширина каньона', 'размер'],
+  ['canyon', 'kF', 'Дно каньона', 'ширина'],
+  ['terrain', 'aE', 'Авто-эрозия', 'после мазка дождь'],
+  ['terrain', 'manU', 'Ручной режим', 'без эрозии'],
+  ['biome', 'bBl', 'Переход биомов', 'граница размытие'],
+  ['veg', 'vgDen', 'Деревьев на га', 'плотность лес растения'],
+  ['veg', 'vgGr', 'Трава', 'растения'],
+  ['veg', 'vgBu', 'Кусты', 'растения'],
+  ['lake', 'lkDepth', 'Глубина озера', ''],
+  ['lake', 'lkBank', 'Крутизна берегов озера', 'берег'],
+  ['river', 'rW', 'Ширина реки', 'размер'],
+  ['river', 'rMe', 'Извилистость реки', 'меандры изгибы'],
+  ['river', 'rDa', 'Дельта реки', 'устье рукава'],
+  ['road', 'dW', 'Ширина дороги', 'размер'],
+  ['plot', 'pM', 'Откос участка', 'выравнивание'],
+  ['town', 'townRadius', 'Радиус поселения', 'размер города'],
+  ['town', 'townDensity', 'Плотность застройки', 'город дома'],
+  ['town', 'townAngle', 'Поворот улиц', 'город направление'],
+  ['town', 'townWalls', 'Стены и башни', 'город укрепления'],
+];
+
+/** Settings that are not commands of their own: the section, the field and the name. */
+const SETTINGS_FOUND = [
+  ['setLook', 'setLang', 'Язык интерфейса', 'английский русский language'],
+  ['setLook', 'setMode', 'Светлое или тёмное', 'тема ночной режим'],
+  ['setLook', 'uiCards', 'Оформление интерфейса', 'тема цвета'],
+  ['setFrame', 'opt-density', 'Плотность интерфейса', 'компактный'],
+  ['setFrame', 'opt-icons', 'Набор значков', 'иконки цветные контурные'],
+  ['setFrame', 'opt-toolIcon', 'Размер значков', 'иконки'],
+  ['setFrame', 'opt-fontTool', 'Размер шрифта', 'текст буквы'],
+  ['setFrame', 'opt-showsUnavailable', 'Показывать недоступные команды', 'скрыть'],
+  ['setFrame', 'layoutName', 'Именованные раскладки', 'расположение панелей'],
+  ['setGrid', 'gridStep', 'Шаг координатной сетки', 'размер'],
+  ['setGrid', 'gridOrigin', 'Начало координат', 'сетка'],
+  ['setGrid', 'setVscale', 'Масштаб по вертикали', 'высота 3D'],
+];
+
+/**
+ * @typedef {object} Found
+ * @property {string} name
+ * @property {string} kind what it is: a command, a parameter…
+ * @property {string} [words] other words that lead to it
+ * @property {string} [key]
+ * @property {string} [icon]
+ * @property {?string} [blocked]
+ * @property {boolean} [isUserText]
+ * @property {() => void} run
+ */
+
+/* ---------- what can be found ---------- */
+
+function foundCommands() {
+  return [...COMMANDS.values()]
+    .filter(({id}) => id !== 'search')
+    .map((command) => ({
+      name: (command.fullName || command.name).replace('…', ''),
+      kind: groupById(command.group)?.name || 'Команда',
+      words: `${command.name} ${command.desc || ''}`,
+      key: shownKey(command),
+      icon: command.icon || command.id,
+      blocked: blockOf(command)?.reason,
+      run: () => runCommand(command.id),
+    }));
+}
+
+/** Goes to a field of the page and leaves the focus there, opening the folded block it is in. */
+function focusField(id) {
+  const field = $(id);
+  if (!field) return;
+  for (let box = field.closest('details'); box; box = box.parentElement.closest('details'))
+    box.open = true;
+  const target = field.matches('input, select, button') ? field : field.querySelector('button');
+  target.focus();
+  target.scrollIntoView({block: 'nearest'});
+}
+
+/** Takes the tool of a parameter, unless a tool in hand has the same field, and goes to it. */
+function openParameter(toolId, field) {
+  const isBrushField = field === 'bSize' || field === 'bStr';
+  const isInHand = isBrushField && !!MAIN_ROWS[armedTool()]?.includes(field);
+  if (!isInHand) {
+    const isBlocked = !!blockOf(COMMANDS.get(toolId));
+    runCommand(toolId); // a command that cannot run says why
+    if (isBlocked) return;
+  }
+  // the plan of a selected settlement has the same fields on the tab «Выделение»
+  propsTab = $('selectionPane').contains($(field)) ? 'selection' : 'tool';
+  openProps();
+  focusField(field);
+}
+
+const foundParameters = () =>
+  PARAMETERS.map(([toolId, field, name, words]) => ({
+    name,
+    kind: `Параметр: ${COMMANDS.get(toolId).name}`,
+    words,
+    icon: toolId,
+    run: () => openParameter(toolId, field),
+  }));
+
+const foundSettings = () =>
+  SETTINGS_FOUND.map(([section, field, name, words]) => ({
+    name,
+    kind: 'Настройка',
+    words,
+    icon: 'settings',
+    run() {
+      openSettings(section);
+      focusField(field);
+    },
+  }));
+
+const foundGuide = () =>
+  (GUIDE[lang()] || GUIDE.ru).map(([id, title]) => ({
+    name: title,
+    kind: 'Гайд',
+    icon: 'guide',
+    isUserText: true, // the guide has its own texts in both languages
+    run: () => openGuide(id),
+  }));
+
+/** Selects a thing of the map and brings it into view. */
+function showOnMap(poi, town) {
+  if (space !== 'map') switchSpace('map');
+  runCommand('select');
+  const object = pois[poi];
+  if (object) setTab(isStructPoi(object) ? 'struct' : 'nature');
+  else setTab('struct');
+  selectedPoi = poi;
+  editingTown = town || (object && townMarker(object) ? townAt(object.x, object.y) : null) || null;
+  propsTab = 'selection';
+  renderToolBody();
+  openProps();
+  frameFeature(selectionOutline());
+}
+
+function foundOnMap() {
+  const named = pois.map(({name}, k) => ({name, kind: 'Объект', run: () => showOnMap(k, null)}));
+  const isMarked = ({name}) => pois.some((object) => townMarker(object) && object.name === name);
+  const settled = towns
+    .filter((town) => !isMarked(town))
+    .map((town) => ({name: town.name, kind: 'Поселение', run: () => showOnMap(-1, town)}));
+  const regions = docs.regions.map((region) => ({
+    name: region.name,
+    kind: 'Регион',
+    run: () => activate(region),
+  }));
+  return [...named, ...settled, ...regions]
+    .filter(({name}) => name)
+    .map((item) => ({...item, icon: 'poi', isUserText: true}));
+}
+
+/* ---------- matching ---------- */
+
+// «ё» is as good as «е»
+/*I18N-SKIP-BEGIN*/
+const plain = (text) => text.toLowerCase().replaceAll('ё', 'е');
+/*I18N-SKIP-END*/
+
+/** How well an item answers: the start of its name first, then a word of the name, then its other words. */
+function rankFound({name, words = '', isUserText}, asked) {
+  const shown = plain(isUserText ? name : `${tr(name)} ${name}`);
+  const others = plain(`${words} ${tr(words)}`);
+  if (!asked.every((word) => shown.includes(word) || others.includes(word))) return -1;
+  if (shown.startsWith(asked[0])) return 0;
+  if (asked.every((word) => shown.includes(word))) return 1;
+  return 2;
+}
+
+/** @returns {Found[]} */
+function searchEverything(text) {
+  const asked = plain(text).split(/\s+/).filter(Boolean);
+  if (!asked.length) return foundCommands().filter(({blocked}) => !blocked);
+  const all = [
+    ...foundParameters(),
+    ...foundCommands(),
+    ...foundOnMap(),
+    ...foundSettings(),
+    ...foundGuide(),
+  ];
+  return all
+    .map((item) => ({item, rank: rankFound(item, asked)}))
+    .filter(({rank}) => rank >= 0)
+    .sort((a, b) => a.rank - b.rank || !!a.item.blocked - !!b.item.blocked)
+    .map(({item}) => item);
+}
+
+/* ---------- the list ---------- */
+
+let foundItems = [];
+let chosenFound = 0;
+
+function foundRow(item, k) {
+  const row = document.createElement('div');
+  row.className = 'founditem';
+  row.id = `found-${k}`;
+  row.setAttribute('role', 'option');
+  row.setAttribute('aria-disabled', String(!!item.blocked));
+  row.innerHTML = `<span class="cmdicon">${ribbonIcon(item.icon)}</span><span class="foundname"></span><small></small>${item.key ? '<kbd data-noi18n></kbd>' : ''}`;
+  const name = row.querySelector('.foundname');
+  name.textContent = item.name;
+  if (item.isUserText) name.dataset.noi18n = '';
+  row.querySelector('small').textContent = item.blocked || item.kind;
+  if (item.key) row.querySelector('kbd').textContent = item.key;
+  row.onpointerdown = (e) => e.preventDefault(); // the field keeps the focus
+  row.onclick = () => runFound(k);
+  return row;
+}
+
+function markFound(k) {
+  chosenFound = foundItems.length ? (k + foundItems.length) % foundItems.length : 0;
+  [...$('searchList').children].forEach((row, i) =>
+    row.setAttribute('aria-selected', String(i === chosenFound)),
+  );
+  const row = $('searchList').children[chosenFound];
+  row?.scrollIntoView({block: 'nearest'});
+  $('searchInput').setAttribute('aria-activedescendant', row?.id || '');
+}
+
+function fillFound() {
+  foundItems = searchEverything($('searchInput').value).slice(0, MAX_FOUND);
+  $('searchList').replaceChildren(...foundItems.map(foundRow));
+  $('searchEmpty').hidden = foundItems.length > 0;
+  markFound(0);
+}
+
+function runFound(k) {
+  const item = foundItems[k];
+  if (!item) return;
+  closePopover();
+  item.run();
+}
+
+function openSearch() {
+  $('searchInput').value = '';
+  fillFound();
+  const button = $('searchBtn');
+  showPopover($('search'), button, {
+    focus: $('searchInput'),
+    at: button.offsetParent ? null : [window.innerWidth / 2 - 240, 60],
+  });
+}
+$('searchInput').oninput = fillFound;
+$('searchInput').onkeydown = (e) => {
+  const step = {ArrowDown: 1, ArrowUp: -1}[e.key];
+  if (step) markFound(chosenFound + step);
+  else if (e.key === 'Enter') runFound(chosenFound);
+  else return;
+  e.preventDefault();
+  e.stopPropagation();
+};

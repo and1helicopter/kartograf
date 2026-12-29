@@ -1,5 +1,5 @@
-// The card of a selected object: its facts, its actions, its name, the side it takes, the ways to close it, and the
-// proposals of the generator.
+// «Свойства» of a selected object: its facts, its actions, its name, the ways to let it go, and the proposals of the
+// generator.
 const fs = require('node:fs');
 const {startSession, settle, read} = require('../session');
 const ui = require('../ui');
@@ -7,10 +7,10 @@ const ui = require('../ui');
 (async () => {
   const {open, check, run, shot} = await startSession(process.argv[2]);
 
-  const isShown = (page) => page.isVisible('#objectCard');
+  const isShown = (page) => page.isVisible('#selectionPane');
   const select = async (page, name) => {
     await page.mouse.click(...(await ui.placeOf(page, name)));
-    await page.waitForSelector('#objectCard', {state: 'visible'});
+    await page.waitForSelector('#selectionPane', {state: 'visible'});
   };
   const facts = (page) =>
     page.evaluate(() =>
@@ -42,7 +42,6 @@ const ui = require('../ui');
     });
     const shown = await facts(page);
     const isTrue =
-      shown['Планировка'] === 'Старый город' &&
       shown['Зданий'] === String(town.buildings) &&
       shown['Жителей'] === `≈ ${town.population}` &&
       shown['Над морем'] === `${town.height} м`;
@@ -67,7 +66,7 @@ const ui = require('../ui');
     await page.click('#townFocus');
     await settle(page);
     check('shown on the map', (await read.camera(page)).zoom > zoom * 5);
-    check('and the card stays', await isShown(page));
+    check('and it stays selected', await isShown(page));
     await page.click('#townScene');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     const at = await page.evaluate(() => {
@@ -89,75 +88,52 @@ const ui = require('../ui');
     const shown = await facts(page);
     const isTrue = shown['Над морем'] === `${wanted} м` && !!shown['Биом'];
     check('facts of an object', isTrue, shown);
-    check('kind', (await page.textContent('#cardKind')) === 'Руины');
+    check('kind', (await page.textContent('#toolTitle')) === 'Руины');
     check('no plan to save', !(await page.isVisible('#townPng')));
     check('no plan of ruins', !(await page.isVisible('#townFromPoi')));
-    await page.click('#cardEdit');
     await page.click('#poiDel');
-    check('deleting closes the card', !(await isShown(page)));
+    check('deleting lets it go', !(await isShown(page)));
     check('and leaves the tool', (await read.tool(page)) === 'select');
     await addObject(page, {type: 'city', name: 'Без плана', x: 270, y: 330});
-    await ui.closeInspector(page);
     await select(page, 'Без плана');
     check('a city without a plan offers one', await page.isVisible('#townFromPoi'));
   }
 
-  /** AC-21 */
-  async function side() {
-    const page = await open({size: [1024, 640]});
-    await addObject(page, {name: 'У края', x: 20, y: 160});
-    // the map is moved left, so that a card on the left would lie over the object
-    await page.mouse.move(700, 480);
-    await page.mouse.down();
-    await page.mouse.move(500, 480, {steps: 4});
-    await page.mouse.up();
-    await select(page, 'У края');
-    const {isClear, isRight} = await page.evaluate(() => {
-      const app = window.__kartograf;
-      const {x, y} = app.world().pois.find((p) => p.name === 'У края');
-      const [left, top] = app.screenOf(x, y);
-      const card = document.getElementById('objectCard').getBoundingClientRect();
-      const isApart =
-        card.left > left + 60 || card.right < left - 12 || card.top > top + 12 || card.bottom < top;
-      return {isClear: isApart, isRight: card.left > innerWidth / 2};
-    });
-    check('object and label stay in view', isClear);
-    check('the card moves to the right', isRight);
-    await shot(page, 'cards_edge');
-
+  /** The ways to let a selected object go; closing the panel is not one of them. */
+  async function letGo() {
+    const page = await open({size: [1366, 768]});
+    await addObject(page, {name: 'Руины', x: 200, y: 330});
+    const isSelected = async () =>
+      page.evaluate(() => document.getElementById('cardName').checkVisibility());
+    await select(page, 'Руины');
+    await ui.closeProps(page);
+    await page.click('#propsBtn');
+    check('the panel closes and shows it again', await isSelected());
     const ways = {
-      button: () => page.click('#cardClose'),
       Esc: () => page.keyboard.press('Escape'),
       ground: async () => page.mouse.click(...(await read.screenOf(page, 300, 60))),
       'a drawing tool': () => page.keyboard.press('b'),
       workspace: async () => {
-        await page.click('#vAtlas');
-        await page.click('#v2d');
+        await ui.openSpace(page, 'atlas');
+        await ui.openSpace(page, 'map');
       },
     };
-    for (const [name, close] of Object.entries(ways)) {
-      await page.keyboard.press('Escape');
+    for (const [name, leave] of Object.entries(ways)) {
       await page.keyboard.press('h');
-      await select(page, 'У края');
-      await close();
+      await select(page, 'Руины');
+      await leave();
       const tool = await read.tool(page);
       const wanted = name === 'a drawing tool' ? 'terrain' : 'select';
-      check(`closed by ${name}`, !(await isShown(page)) && tool === wanted, tool);
+      check(`let go by ${name}`, !(await isShown(page)) && tool === wanted, tool);
     }
     check('nothing is edited', (await read.undoN(page)) === 0);
-    await page.keyboard.press('v');
-    await page.keyboard.press('h');
-    await select(page, 'У края');
-    await page.click('#cardClose');
-    await page.click('#quickTools [data-tool="river"]');
-    check('the tool before is one click away', (await read.tool(page)) === 'river');
   }
 
-  /** AC-22 */
+  /** The places marked by the generator */
   async function proposals() {
     const page = await open({size: [1366, 768]});
     const count = () => page.evaluate(() => window.__kartograf.proposals().length);
-    await page.click('#newBtn');
+    await ui.openNewWorld(page);
     await page.click('[data-tpl="rings"]');
     await page.click('#newCreate');
     await page.waitForFunction(
@@ -179,11 +155,10 @@ const ui = require('../ui');
     check('all are added', (await count()) === 0 && !(await page.isVisible('#propNote')));
     await page.keyboard.press('Control+z');
     check('undone', (await count()) === less, await count());
-    await ui.openInspector(page);
     await page.click('#propDrop');
     if (await page.isVisible('#askModal')) await page.click('#askGo');
     check('refused', (await count()) === 0 && !(await page.isVisible('#propNote')));
   }
 
-  await run({settlement, object, side, proposals});
+  await run({settlement, object, letGo, proposals});
 })();

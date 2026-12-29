@@ -17,15 +17,15 @@ const ui = require('../ui');
   const toastText = () => K(() => document.getElementById('toast').textContent);
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1500);
   await K(() => { document.getElementById('banner').hidden = true; });
-  await page.click('#newBtn'); await page.click('[data-tpl="plain"]'); await page.fill('#newName', 'Мир'); await page.click('#newCreate'); await page.waitForTimeout(600);
+  await ui.openNewWorld(page); await page.click('[data-tpl="plain"]'); await page.fill('#newName', 'Мир'); await page.click('#newCreate'); await page.waitForTimeout(600);
   await K(() => { const k = window.__kartograf, sq = (x, y, d) => [[x, y], [x + d, y], [x + d, y + d], [x, y + d]]; k.world().manual = true;
     k.lineTool('river', [[120, 120], [180, 170], [240, 200]]); k.lineTool('cliff', [[100, 300], [160, 320], [220, 300]]); k.lineTool('canyon', [[280, 120], [340, 160], [400, 150]], {canyonRiver: false});
     k.lineTool('road', [[300, 320], [340, 350], [380, 400]]); k.lineTool('plot', sq(260, 240, 40)); });
 
   // the lists: a row per object, the pointer on a row marks the object on the map, ✕ removes it, Ctrl+Z brings it back
-  await page.keyboard.press('v'); await ui.openInspector(page); await page.waitForTimeout(150);
+  await page.keyboard.press('v'); await ui.openProps(page); await page.waitForTimeout(150);
   const rv = await rows(); await page.hover('#toolBody .olist .row'); await page.waitForTimeout(150);
-  const hl1 = await K(() => window.__kartograf.hl()); await page.locator('#stage').screenshot({path: `${dir}/objects_mark.png`}); await page.locator('.inspector').screenshot({path: `${dir}/objects_list.png`});
+  const hl1 = await K(() => window.__kartograf.hl()); await page.locator('#stage').screenshot({path: `${dir}/objects_mark.png`}); await page.locator('#props').screenshot({path: `${dir}/objects_list.png`});
   await page.mouse.move(700, 500); await page.waitForTimeout(100);
   check('riverList', rv.length === 1 && /^Река 1 · /.test(rv[0]) && hl1 === 'river:0' && (await K(() => window.__kartograf.hl())) === null, {rv, hl1});
   await page.click('#toolBody .olist [data-odel]'); await page.waitForTimeout(150); const noRiver = (await st()).rivers;
@@ -64,7 +64,7 @@ const ui = require('../ui');
   // the grid is doubled only after a question; canyon lines and region frames follow the new grid
   await page.click('#backWorld'); await page.waitForTimeout(300);
   const c0 = await K(() => window.__kartograf.canyonCourses()[0][0]); const rect0 = await K(() => window.__kartograf.regions()[0].rect.size);
-  await ui.openPlaces(page); await page.click('#projectBtn'); await page.click('#upBtn'); await page.waitForTimeout(200);
+  await ui.openPlaces(page); await ui.openProject(page); await page.click('#upBtn'); await page.waitForTimeout(200);
   const asked = await K(() => !document.getElementById('askModal').hidden && document.getElementById('askTitle').textContent);
   await page.locator('#askModal .dialog').screenshot({path: `${dir}/objects_double.png`});
   await page.click('#askCancel'); await page.waitForTimeout(200); const nKept = (await st()).N;

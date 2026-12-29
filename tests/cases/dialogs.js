@@ -8,7 +8,7 @@ const LAPTOPS = [
   [1440, 900],
   [1366, 768],
   [1280, 720],
-  [1024, 640],
+  [960, 640],
 ];
 const TEMPLATES = 9;
 
@@ -50,18 +50,15 @@ const TEMPLATES = 9;
 
   // every dialog by the way a person opens it, and the control that has the focus afterwards
   const DIALOGS = {
-    newBtn: async (page) => page.click('#newBtn'),
-    exportBtn: async (page) => page.click('#exportBtn'),
-    setBtn: async (page) => page.click('#setBtn'),
-    helpBtn: async (page) => page.click('#helpBtn'),
-    layersToggle: async (page) => {
+    file: ui.openNewWorld,
+    exportBtn: (page) => page.click('#exportBtn'),
+    settings: ui.openSettings,
+    help: ui.openGuide,
+    gridSettings: async (page) => {
       await ui.openLayers(page);
       await page.click('#gridSettings');
     },
-    placesBtn: async (page) => {
-      await ui.openPlaces(page);
-      await page.click('#projectBtn');
-    },
+    projectMenu: ui.openProject,
   };
 
   /** Tab goes round inside the dialog in both directions. */
@@ -82,6 +79,7 @@ const TEMPLATES = 9;
     for (const [button, openDialog] of Object.entries(DIALOGS)) {
       for (const [width, height] of [LAPTOPS[1], LAPTOPS[4]]) {
         await page.setViewportSize({width, height});
+        await settle(page); // the panels take their places in the new window
         await openDialog(page);
         await unfold(page);
         await settle(page);
@@ -90,20 +88,23 @@ const TEMPLATES = 9;
         await shot(page, `dialogs_${button}_${width}`);
         check(`${button} ${width} holds Tab`, await staysInside(page));
         await closeDialog(page);
-        const focus = await page.evaluate(() => document.activeElement.id);
+        const focus = await page.evaluate(() => {
+          const {id, dataset} = document.activeElement;
+          return id || dataset.menu;
+        });
         check(`${button} ${width} returns the focus`, focus === button, focus);
       }
     }
-    await page.click('#setBtn');
+    await ui.openSettings(page);
     await page.mouse.click(5, 300);
     check('a press outside closes', !(await page.isVisible('#setModal')));
   }
 
   /** The question above another dialog, and the region dialog. */
   async function questions() {
-    const page = await open({size: [1024, 640]});
+    const page = await open({size: [960, 640]});
     await page.fill('#mapName', 'Проба');
-    await page.click('#newBtn');
+    await ui.openNewWorld(page);
     await page.click('#newCreate');
     await page.waitForSelector('#askModal', {state: 'visible'});
     const question = await page.evaluate(() => {
@@ -139,9 +140,10 @@ const TEMPLATES = 9;
   /** AC-27 */
   async function newWorld() {
     const page = await open();
+    await ui.openGroup(page, 'generate');
     const ms = await page.evaluate(async () => {
       const start = performance.now();
-      document.querySelector('#newBtn').click();
+      document.querySelector('[data-command="newWorld"]').click();
       await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
       return performance.now() - start;
     });
@@ -174,13 +176,13 @@ const TEMPLATES = 9;
     // an edited map is kept when another one takes its place
     await closeDialog(page);
     await page.fill('#mapName', 'Прежняя');
-    await page.click('#newBtn');
+    await ui.openNewWorld(page);
     await page.click('[data-tpl="archipelago"]');
     await page.fill('#newName', 'Острова');
     await page.click('#newCreate');
     await page.click('#askGo');
     await page.waitForFunction(() => window.__kartograf.state().name === 'Острова');
-    await page.click('#newBtn');
+    await ui.openNewWorld(page);
     await page.waitForSelector('#prevRow', {state: 'visible'});
     check('earlier maps', (await page.textContent('#keptList')).includes('Прежняя'));
     await shot(page, 'dialogs_new_earlier');
@@ -283,8 +285,7 @@ const TEMPLATES = 9;
     await page.click('#gridLabels [value="km"]');
     await closeDialog(page);
 
-    await ui.openPlaces(page);
-    await page.click('#projectBtn');
+    await ui.openProject(page);
     await page.fill('#docName', 'Новое имя');
     await page.fill('#worldKm', '50');
     await page.press('#worldKm', 'Tab');
@@ -299,7 +300,7 @@ const TEMPLATES = 9;
   async function guide(lang, word, title) {
     const page = await open({lang});
     const sections = () => page.locator('#guideNav button').allTextContents();
-    await page.click('#helpBtn');
+    await ui.openGuide(page);
     const all = await sections();
     await page.fill('#guideFind', word);
     const found = await sections();
@@ -316,7 +317,7 @@ const TEMPLATES = 9;
     check(`${lang} keys in one click`, await page.isVisible('#guideText table.keys'));
     await closeDialog(page);
     await ui.pickTool(page, 'canyon');
-    await ui.openInspector(page);
+    await ui.openProps(page);
     await page.click('#toolHelp');
     const heading = await page.textContent('#guideText h4');
     check(`${lang} help of the tool`, heading === title, heading);

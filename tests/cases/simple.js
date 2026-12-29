@@ -1,4 +1,4 @@
-// A simpler screen: the tool rail with names and groups, folded fine settings, the «after the stroke» block, the
+// A simpler screen: the groups with named tools, folded fine settings, the «after the stroke» block, the
 // first-run banner, the new-map and export dialogs, progress with a stop button, zoom keys, pinch, lowering in 3D.
 const { chromium } = require('playwright');
 const ui = require('../ui');
@@ -20,24 +20,23 @@ const ui = require('../ui');
   const toastText = () => K(() => document.getElementById('toast').textContent);
 
   // first run: Russian, the example, and three ways to start
-  check('firstRun', !(await vis('#banner')) && await vis('#newBtn') && await vis('#vSketch') && await vis('#helpBtn'), await K(() => document.documentElement.lang));
+  check('firstRun', !(await vis('#banner')) && await vis('[data-menu="file"]') && await vis('#modesBtn') && await vis('[data-menu="help"]'), await K(() => document.documentElement.lang));
   await page.screenshot({path: `${dir}/simple_first.png`});
-  await page.click('#newBtn'); await page.click('[data-tpl=sketch]'); await page.waitForTimeout(200);
+  await ui.openNewWorld(page); await page.click('[data-tpl=sketch]'); await page.waitForTimeout(200);
   check('welcomeSketch', await vis('#newModal') && !(await vis('#banner')) && await K(() => document.querySelector('[data-tpl="sketch"]').getAttribute('aria-pressed') === 'true'), true);
   check('newFolded', !(await vis('#newSize')) && await vis('#newKm') && await vis('#newName'), await K(() => [...document.querySelectorAll('#tplOpts .optcap')].map(e => e.textContent)));
   await page.click('[data-tpl="continent"]'); await page.locator('#newModal .dialog').screenshot({path: `${dir}/simple_new.png`});
   await page.keyboard.press('Escape');
 
-  // the launcher: groups, names, tips, and it fits without scrolling
-  await ui.openLauncher(page);
-  const rail = await K(() => { const r = document.getElementById('launcher'); return {caps: [...r.querySelectorAll('h3')].map(e => e.textContent), names: [...r.querySelectorAll('[data-group="relief"] .tool .n')].map(e => e.textContent), fits: r.scrollHeight <= r.clientHeight + 1, tips: [...r.querySelectorAll('.tool')].every(b => b.title.length > 15)}; });
-  await ui.closeLauncher(page);
-  check('launcher', rail.caps.join('|') === 'Рельеф|Вода|Биомы|Объекты|Регионы' && rail.names.join('|') === 'Местность|Высота|Сгладить|Выровнять|Вершина|Хребет|Скала|Неровность|Эрозия|Террасы|Обрыв|Каньон' && rail.fits && rail.tips, rail);
+  // the strip of the relief: names and tips, and it fits without scrolling
+  await ui.openGroup(page, 'relief');
+  const strip = await K(() => { const r = document.getElementById('toolList'); const tools = [...r.querySelectorAll('.cmds:not(.pins) [data-tool]')]; return {names: tools.map(e => e.textContent.trim()), fits: r.scrollWidth <= r.clientWidth + 1, tips: tools.every(b => b.title.length > 15)}; });
+  check('reliefGroup', ['Местность', 'Высота', 'Сгладить', 'Обрыв', 'Каньон'].every(name => strip.names.includes(name)) && strip.fits && strip.tips, strip);
 
   // a tool panel: one line on what the tool does, fine settings folded, and the fold remembers its state
-  await page.keyboard.press('k'); await ui.openInspector(page); await page.waitForTimeout(150);
+  await page.keyboard.press('k'); await ui.openProps(page); await page.waitForTimeout(150);
   check('canyonPanel', (await K(() => document.querySelector('#toolBody .what').textContent)).length > 20 && await vis('#kD') && await vis('#kT') && await vis('#kR') && !(await vis('#kF')), await K(() => document.querySelector('#toolBody .what').textContent));
-  await page.locator('.inspector').screenshot({path: `${dir}/simple_canyon.png`});
+  await page.locator('#props').screenshot({path: `${dir}/simple_canyon.png`});
   await page.click('#toolBody details[data-more="canyon"] > summary'); await page.waitForTimeout(100);
   await page.keyboard.press('c'); await page.keyboard.press('k'); await page.waitForTimeout(150);
   check('foldRemembered', await vis('#kF') && await vis('#kS'), true);
@@ -50,25 +49,25 @@ const ui = require('../ui');
   const st = () => K(() => document.querySelector('#toolBody details[data-more="after"] .st').textContent);
   const s1 = await st(); await page.click('#toolBody details[data-more="after"] > summary'); await page.check('#manU'); await page.waitForTimeout(150);
   check('manualMark', s1 === 'авто-эрозия' && (await st()) === 'ручной режим' && await vis('#hudManual') && await K(() => document.getElementById('aE').disabled), [s1, await st()]);
-  await page.locator('.inspector').screenshot({path: `${dir}/simple_after.png`});
+  await page.locator('#props').screenshot({path: `${dir}/simple_after.png`});
 
   // vegetation: the per-biome table has headers and is folded
-  await page.keyboard.press('a'); await ui.openInspector(page); await page.waitForTimeout(150);
+  await page.keyboard.press('a'); await ui.openProps(page); await page.waitForTimeout(150);
   const vegSeen = [await vis('#vgDen'), await vis('[data-vbh]'), await vis('#vgS0'), await K(() => window.__kartograf.tool())];
   check('vegPanel', vegSeen[0] && !vegSeen[1] && !vegSeen[2], vegSeen);
   await page.click('#toolBody details[data-more="vegbio"] > summary'); await page.waitForTimeout(100);
   check('vegHeaders', await vis('.vbhead'), await K(() => document.querySelector('.vbhead').textContent));
-  await page.locator('.inspector').screenshot({path: `${dir}/simple_veg.png`});
+  await page.locator('#props').screenshot({path: `${dir}/simple_veg.png`});
 
   // the look of the interface: a theme changes the tokens, the choice survives a reload, the mode can be forced
   const look = () => K(() => { const cs = getComputedStyle(document.documentElement), b = getComputedStyle(document.body); return {ui: document.documentElement.dataset.ui, theme: document.documentElement.dataset.theme || '', accent: cs.getPropertyValue('--accent').trim(), font: b.fontFamily.split(',')[0].replace(/"/g, ''), bg: b.backgroundColor}; });
   const l0 = await look();
-  await page.click('#setBtn'); await page.waitForTimeout(200); const cards = await K(() => [...document.querySelectorAll('#uiCards .uicard')].map(c => c.dataset.ui));
+  await ui.openSettings(page); await page.waitForTimeout(200); const cards = await K(() => [...document.querySelectorAll('#uiCards .uicard')].map(c => c.dataset.ui));
   await page.selectOption('#setMode', 'light'); await page.click('#uiCards [data-ui="parchment"]'); await page.waitForTimeout(200); const l1 = await look();
   await page.selectOption('#setMode', 'dark'); await page.waitForTimeout(200); const l2 = await look();
   await page.locator('#setModal .dialog').screenshot({path: `${dir}/simple_look.png`});
   await page.keyboard.press('Escape'); await page.reload(); await page.waitForTimeout(1500); const l3 = await look();
-  check('interfaceLook', cards.join('|') === 'graphite|classic|parchment|fresh' && l0.ui === 'graphite' && l0.font === 'Segoe UI' && l0.theme === 'dark' && l1.ui === 'parchment' && l1.accent !== l0.accent && l1.font === 'PT Sans' && l2.theme === 'dark' && l2.bg !== l1.bg && l3.ui === 'parchment' && l3.theme === 'dark', {l0, l1, l2, l3});
+  check('interfaceLook', cards.join('|') === 'teal|graphite|classic|parchment|fresh' && l0.ui === 'teal' && l0.font === 'Segoe UI' && l0.theme === 'light' && l1.ui === 'parchment' && l1.accent !== l0.accent && l1.font === 'PT Sans' && l2.theme === 'dark' && l2.bg !== l1.bg && l3.ui === 'parchment' && l3.theme === 'dark', {l0, l1, l2, l3});
   await K(() => { window.__kartograf.setUi('graphite', 'auto'); localStorage.removeItem('kartograf.ui'); localStorage.removeItem('kartograf.mode'); document.getElementById('banner').hidden = true; });
   // fields share one look, and a toggle button shows that it is pressed
   await page.keyboard.press('f'); await page.waitForTimeout(150);
@@ -96,16 +95,14 @@ const ui = require('../ui');
   check('pinch', eDab !== e0 && e1 === e0 && u1 === u0 && z4 > z3 * 2, {eDab, e0, e1, u0, u1, z3, z4});
   await page.keyboard.press('0');
 
-  // Studio docks the tools and the settings beside the map, and the same button brings the map back
-  await ui.openInspector(page); await page.click('#studioPin'); await page.waitForTimeout(150);
-  const sides = await K(() => ({tools: document.getElementById('palette').getBoundingClientRect().right, stage: document.getElementById('stage').getBoundingClientRect().toJSON(), settings: document.getElementById('inspector').getBoundingClientRect().left, caps: [...document.querySelectorAll('#palette h3')].map(e => e.textContent)}));
-  check('studioPinned', sides.tools > 150 && Math.abs(sides.stage.left - sides.tools) <= 1 && Math.abs(sides.stage.right - sides.settings) <= 1 && await vis('#palette [data-tool="raise"] .n') && sides.caps.join('|') === 'Рельеф|Вода|Биомы|Объекты|Регионы', sides);
-  await page.screenshot({path: `${dir}/simple_studio.png`});
-  await page.click('#studioPin'); await page.waitForTimeout(150);
-  check('studioUnpinned', !(await vis('#palette')) && !(await vis('#inspector')) && await K(() => document.getElementById('stage').getBoundingClientRect().width === innerWidth), true);
+  // «Свойства» float over the map near its right edge
+  await ui.openProps(page); await page.waitForTimeout(150);
+  const sides = await K(() => ({stage: document.getElementById('stage').getBoundingClientRect().right, props: document.getElementById('props').getBoundingClientRect().right}));
+  check('propsAtTheEdge', sides.props <= sides.stage && sides.stage - sides.props < 40, sides);
+  await page.screenshot({path: `${dir}/simple_props.png`});
 
   // erosion of the whole map: a bar, and stopping brings the relief back
-  await page.keyboard.press('w'); await ui.openInspector(page); await page.waitForTimeout(100);
+  await page.keyboard.press('w'); await ui.openProps(page); await page.waitForTimeout(100);
   const sample = () => K(() => { const k = window.__kartograf; let s = 0; for (let y = 16; y < 512; y += 32) for (let x = 16; x < 512; x += 32) s += k.elevAt(x, y); return s; });
   // the strongest rain makes the run long enough to be stopped; the button is pressed from inside the page, as the
   // erosion holds the page between its steps
@@ -118,7 +115,7 @@ const ui = require('../ui');
 
   // a generated example can be stopped too: the open map stays
   const name0 = await K(() => window.__kartograf.state().name);
-  await page.click('#newBtn'); await page.click('[data-tpl="rings"]'); await page.click('#newCreate');
+  await ui.openNewWorld(page); await page.click('[data-tpl="rings"]'); await page.click('#newCreate');
   if (await vis('#askModal')) await page.click('#askGo');
   // the button is pressed from inside the page: the generator holds the page for long steps
   await page.waitForFunction(() => { const b = document.getElementById('busyStop'); if (document.getElementById('busy').hidden || b.hidden) return false; b.click(); return true; }, null, {timeout: 30000, polling: 50}); await page.waitForSelector('#busy', {state: 'hidden', timeout: 30000}); await page.waitForTimeout(200);
@@ -136,7 +133,7 @@ const ui = require('../ui');
 
   // 3D editing: Ctrl lowers. Manual mode is still on, so the heights are exactly what the brush made.
   await page.keyboard.press('r'); await page.click('#v3d'); await page.waitForFunction(() => document.getElementById('load3d').hidden && !document.getElementById('view3d').hidden, null, {timeout: 60000}); await page.waitForTimeout(600);
-  await ui.closeInspector(page); await page.click('#v3Edit'); const [px, py] = await K(() => window.__kartograf.project3D(300, 300)); const a0 = await K(() => window.__kartograf.elevAt(300, 300));
+  await ui.closeProps(page); await ui.setSculpting(page, true); const [px, py] = await K(() => window.__kartograf.project3D(300, 300)); const a0 = await K(() => window.__kartograf.elevAt(300, 300));
   await page.mouse.move(px, py); await page.mouse.down(); await page.waitForTimeout(80); await page.mouse.up(); await page.waitForTimeout(400);
   const a1 = await K(() => window.__kartograf.elevAt(300, 300));
   const [qx, qy] = await K(() => window.__kartograf.project3D(300, 300));
@@ -147,9 +144,9 @@ const ui = require('../ui');
 
   // a browser without Russian in its languages starts in English
   const en = await open({locale: 'en-US'});
-  const enInfo = await en.evaluate(() => ({lang: document.documentElement.lang, first: document.querySelector('#launcherTools .tool .n').textContent, cap: document.querySelector('#launcherTools h3').textContent, banner: document.getElementById('bannerText').textContent.slice(0, 30),
-    cyr: [...document.querySelectorAll('#launcher *, #dock *, #inspector *, #toolBody *, #bannerActs button')].flatMap(e => [e.title || '', ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)]).filter(s => /[А-Яа-яЁё]/.test(s))}));
-  check('english', enInfo.lang === 'en' && enInfo.first === 'Terrain' && enInfo.cap === 'Relief' && !enInfo.cyr.length, enInfo);
+  const enInfo = await en.evaluate(() => ({lang: document.documentElement.lang, first: document.querySelector('#toolList .cmd').textContent.trim(), cap: document.querySelector('#groupList .group').textContent.trim(), banner: document.getElementById('bannerText').textContent.slice(0, 30),
+    cyr: [...document.querySelectorAll('.app > .header *, #groupStrip *, #toolStrip *, #props *, #statusBar *, #bannerActs button')].flatMap(e => [e.title || '', ...[...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent)]).filter(s => /[А-Яа-яЁё]/.test(s))}));
+  check('english', enInfo.lang === 'en' && enInfo.first === 'Select' && enInfo.cap === 'Editing' && !enInfo.cyr.length, enInfo);
   await en.screenshot({path: `${dir}/simple_en.png`});
 
   console.log(JSON.stringify(Object.assign(out, {errors}), null, 1));

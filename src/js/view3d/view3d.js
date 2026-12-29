@@ -23,8 +23,6 @@ const FIRST_PICTURE_MS = 500; // for the chunks of the first picture; the rest f
 function enter3D() {
   $('view').hidden = true;
   $('view3d').hidden = false;
-  $('hudZoom').hidden = true;
-  $('hudHint').textContent = 'Перетаскивание — вращать, колёсико — масштаб';
   try {
     init3D(window.THREE);
     scheduleView3D();
@@ -45,8 +43,6 @@ function exit3D() {
   $('view').hidden = false;
   $('view3d').hidden = true;
   $('load3d').hidden = true;
-  $('hudZoom').hidden = false;
-  $('hudHint').textContent = 'Колёсико — масштаб, пробел + мышь — сдвиг';
   needsDraw = true;
 }
 function init3D(THREE) {
@@ -449,31 +445,6 @@ function aimView3D(keepView) {
     applyOrbit();
   } else resetOrbit(false);
 }
-// Sculpting needs a brush, so 3D arms one by itself. That brush must not stay armed on the map, where nobody chose it.
-let isBrushFrom3D = false;
-function armBrush3D() {
-  if (BRUSH_TOOLS.includes(tool)) return;
-  setTool('terrain');
-  isBrushFrom3D = true;
-}
-function dropBrush3D() {
-  if (isBrushFrom3D && !inSketch()) setTool('select');
-  isBrushFrom3D = false;
-}
-function setEdit3D(isOn) {
-  v3.edit = isOn;
-  $('v3Edit').setAttribute('aria-pressed', String(isOn));
-  $('v3View').setAttribute('aria-pressed', String(!isOn));
-  if (isOn) armBrush3D();
-  else dropBrush3D();
-  syncStudio();
-  renderRail();
-  $('v3Hint').textContent = v3.edit
-    ? 'Левая кнопка — кисть рельефа; с Ctrl кисть работает наоборот — опускает вместо того, чтобы поднимать. Alt+мышь — вращать, правая или Shift — сдвигать, колёсико — приближать. Кисть выбирается внизу.'
-    : 'Левая кнопка — вращать, правая или Shift — сдвигать, колёсико — приближать.';
-}
-$('v3Edit').onclick = () => setEdit3D(true);
-$('v3View').onclick = () => setEdit3D(false);
 $('v3Water').onchange = (e) => {
   v3.water = e.target.checked;
   if (T3 && T3.water) {
@@ -495,6 +466,3 @@ $('v3Labels').onchange = (e) => {
     need3D = true;
   }
 };
-
-$('v3Reset').onclick = () => resetOrbit(false);
-$('v3Top').onclick = () => resetOrbit(true);

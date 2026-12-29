@@ -153,16 +153,6 @@ async function buildGLB(G, texSize, tries = GLB_TRIES) {
   out.set(bin, bo + 8);
   return {bytes: out, minY, maxY};
 }
-$('undoBtn').onclick = undo;
-$('redoBtn').onclick = redo;
-$('zIn').onclick = () => centerZoom(1.25);
-$('zOut').onclick = () => centerZoom(0.8);
-$('zFit').onclick = fit;
-$('zRef').onclick = () => {
-  refOn = !refOn;
-  syncRefBtn();
-  needsDraw = true;
-};
 function showBanner(text) {
   $('bannerText').textContent = text;
   $('banner').hidden = false;

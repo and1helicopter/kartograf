@@ -58,8 +58,7 @@ async function editAndUndo(page) {
   await page.evaluate(() => {
     const {setTool} = window.probe();
     window.__kartograf.world().manual = true; // the stroke itself, without the erosion after it
-    setTool('raise');
-    document.querySelector('#v3Edit').click();
+    setTool('raise'); // a brush in hand sculpts
     const strength = document.querySelector('#bStr');
     strength.value = 1;
     strength.oninput();

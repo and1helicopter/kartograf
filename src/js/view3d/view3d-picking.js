@@ -167,10 +167,6 @@ function hoverTerrain3D(event) {
 // 3D editing: a brush stroke on the 3D terrain. The ray hits the terrain mesh, the 2D brush (dab) changes elev at that
 // cell, and the vertices follow the heights during the stroke; the normals and the erosion touch-up come at the end.
 function start3DStroke(e) {
-  if (!BRUSH_TOOLS.includes(tool)) {
-    toast('Выберите кисть рельефа на панели слева');
-    return;
-  }
   if (!T3 || !T3.terrain || !built) return;
   pushUndo();
   stroke = {
@@ -225,6 +221,7 @@ function bindView3D(canvas) {
     if (
       space !== 'caves' &&
       v3.edit &&
+      !isDrawingPaused() &&
       !WALK.isAiming &&
       e.button === 0 &&
       !e.shiftKey &&

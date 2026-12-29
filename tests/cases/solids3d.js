@@ -149,7 +149,7 @@ async function checkBridgeStart(page, report) {
     pixel = await page.evaluate((at) => at.map(window.probe().toMapPx), middle);
   await page.evaluate(lookAt, [pixel, 1.2, 0.7]); // from above and from a side
   const aim = await page.evaluate(aimAtBridge, middle);
-  await page.click('#v3Walk');
+  await ui.runCommand(page, 'walk');
   await page.mouse.click(aim.x, aim.y);
   await page.waitForFunction(() => window.probe().WALK.isOn);
   const feet = await page.evaluate(() => {
@@ -358,7 +358,7 @@ async function checkRichLook(browser, report, errors) {
   await page.evaluate(lookAt, [[330, 330], 14, 0.8]);
   await ui.openLayers(page);
   await page.uncheck('#v3Water');
-  await ui.closeLayers(page);
+  await ui.closeStructure(page);
   assert.equal(
     await page.evaluate(() => window.probe().groundSwitches.uHasWater.value),
     0,

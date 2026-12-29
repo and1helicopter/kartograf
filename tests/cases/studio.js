@@ -114,8 +114,8 @@ function countInside(glb, gltf) {
       page.evaluate(([x, y]) => window.__kartograf.screenOf(x * 512, y * 512), [u, v]);
     const inScene = (x, y) => page.evaluate((at) => window.__kartograf.project3D(...at), [x, y]);
     const map = await file();
-    await page.click('#vHeight');
-    await page.click('#vSketch');
+    await ui.setMapMode(page, 'height');
+    await ui.openSpace(page, 'sketch');
     await page.mouse.move(700, 350);
     await page.mouse.down();
     for (const [x, y] of [
@@ -128,16 +128,16 @@ function countInside(glb, gltf) {
     await page.mouse.up();
     assert.equal((await state()).sketch.land.length, 1);
     await page.click('#v2d');
-    assert.equal(await page.getAttribute('#vHeight', 'aria-pressed'), 'true');
+    assert.equal(await page.evaluate(() => window.__kartograf.viewState().mode2d), 'height');
     await ui.openLayers(page);
     await page.check('#skOverlay');
     await page.uncheck('#skOverlay');
     assert.equal((await file()).world.elevation_q05_int16_b64, map.world.elevation_q05_int16_b64);
-    await page.click('#vMap');
-    await page.click('#vAtlas');
+    await ui.setMapMode(page, 'map');
+    await ui.openSpace(page, 'atlas');
     await ui.openLayers(page); // «Вид схемы» here
     await page.selectOption('#paper', '1');
-    await ui.closeLayers(page);
+    await ui.closeStructure(page);
     await page.fill('#markName', 'Маяк');
     await page.waitForSelector('#atlasCanvas canvas', {state: 'attached'});
     await painted();
@@ -150,7 +150,7 @@ function countInside(glb, gltf) {
     await page.mouse.move(...(await onMap(0.446, 0.491)), {steps: 12});
     await page.mouse.up();
     await page.waitForFunction(() => window.__kartograf.world().atlas.marks[0].x > 430);
-    await page.click('[data-mark=trail]');
+    await ui.runCommand(page, 'mark_trail');
     await painted();
     await page.mouse.click(...(await onMap(0.444, 0.627)));
     await marked(2);
@@ -162,15 +162,18 @@ function countInside(glb, gltf) {
     assert.equal((await state()).atlas.marks[1].pts.length, 1);
     await page.click('#redoBtn');
     assert.equal((await state()).atlas.marks[1].pts.length, 2);
-    const [png] = await Promise.all([page.waitForEvent('download'), page.click('#printAtlas')]);
+    const [png] = await Promise.all([
+      page.waitForEvent('download'),
+      ui.runCommand(page, 'paperPng'),
+    ]);
     const bytes = fs.readFileSync(await png.path());
     assert.equal(bytes.readUInt32BE(16), 2000);
     assert(bytes.length > 30000);
     await page.click('#v2d');
     await ui.openLayers(page);
     await page.check('#overlayOn');
-    await ui.closeLayers(page);
-    await page.click('#vCaves');
+    await ui.closeStructure(page);
+    await ui.openSpace(page, 'caves');
     await page.waitForSelector('#load3d', {state: 'hidden'});
     await page.mouse.click(...(await inScene(200, 230)));
     await page.mouse.click(...(await inScene(270, 290)));
@@ -183,10 +186,10 @@ function countInside(glb, gltf) {
         return window.__kartograf.project3D(256, 256);
       });
     const beforeFocus = await centre();
-    await ui.openInspector(page);
+    await ui.openProps(page);
     await page.click('#focusStation');
     assert.notDeepEqual(await centre(), beforeFocus);
-    await page.click('#caveReset');
+    await ui.runCommand(page, 'wholeMap');
     assert.deepEqual(await centre(), beforeFocus);
     await page.fill('#caveName', 'Западный ход');
     await page.fill('#depth', '300');
@@ -201,11 +204,10 @@ function countInside(glb, gltf) {
     assert.equal(art.caves[0].points[1].depth, 0);
     assert.equal(art.caves[0].radius, 48);
     await page.click('#v2d');
-    await ui.closeInspector(page);
+    await ui.closeProps(page);
     await ui.openLayers(page);
     await page.uncheck('#pathsOn');
     await page.keyboard.press('2');
-    assert(await page.isVisible('#dockOrbit'));
     await page.waitForSelector('#load3d', {state: 'hidden'});
     await ui.openLayers(page);
     await page.waitForSelector('#xray', {state: 'visible'});
@@ -267,8 +269,8 @@ function countInside(glb, gltf) {
     await page.waitForTimeout(300);
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= 390));
     await ui.pickTool(page, 'river');
-    await ui.openInspector(page);
-    await ui.closeInspector(page);
+    await ui.openProps(page);
+    await ui.closeProps(page);
     assert.equal(await page.evaluate(() => window.__kartograf.tool()), 'river');
   } catch (e) {
     errors.push(e.stack);

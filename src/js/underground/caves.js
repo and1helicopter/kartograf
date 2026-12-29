@@ -105,6 +105,7 @@ $('view3d').addEventListener('pointerdown', (e) => {
   caveClick =
     !WALK.isAiming &&
     !WALK.isOn &&
+    !isDrawingPaused() &&
     space === 'caves' &&
     e.button === 0 &&
     !e.shiftKey &&
@@ -171,26 +172,15 @@ function refreshMeasurements(c) {
 function stationLabel(pt, j) {
   return j + 1 + ' · ' + Math.round(caveHeight(pt)) + ' ' + tr('м');
 }
-/** What the dock offers: a hint before the first point, then the route being drawn or the chosen one. */
-function syncCaveDock(point) {
-  $('caveNote').hidden = !!point;
-  $('finishCave').hidden = !point;
-  const count = active.caves.length;
-  $('caveRoutes').hidden = !count;
-  $('caveRoutes').textContent = `Маршрутов: ${count}`;
-}
-$('caveRoutes').onclick = () => openInspector(true, {isFocused: true});
 function renderCavePanel() {
   const list = active.caves,
     c = list[caveIndex],
     p = c?.points[station];
   if (!p) endCaveEdit();
   $('workspacePanel').replaceChildren($('cavesPanel').content.cloneNode(true));
-  $('caveWalk').onclick = askForWalk;
-  $('caveTop').onclick = () => resetOrbit(true);
-  $('caveReset').onclick = () => resetOrbit(false);
   $('caveBox').hidden = !p;
-  syncCaveDock(p);
+  $('caveNote').hidden = !!p;
+  $('finishCave').hidden = !p;
   $('depth').value = p?.depth ?? caveDepth;
   $('radius').value = c?.radius ?? caveRadius;
   $('depth').onchange = (e) => {

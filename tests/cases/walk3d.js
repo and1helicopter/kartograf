@@ -6,6 +6,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const {chromium} = require('playwright');
 const {openPage, openTerrain, runCase, SOFTWARE_GL} = require('../relief-page');
+const ui = require('../ui');
 const dir = process.argv[2];
 // lifts the ground without a new surface; gives back a function that ends it
 const LIFT = `liftGround: (metres) => {
@@ -85,12 +86,12 @@ const eyeOverGround = (page) =>
   });
 
 async function checkStart(page, report) {
-  await page.click('#v3Walk');
+  await ui.runCommand(page, 'walk');
   assert.ok((await walk(page)).isAiming, 'the button does not ask for a place');
   await page.keyboard.press('Escape');
   assert.ok(!(await walk(page)).isAiming, 'Esc does not cancel');
 
-  await page.click('#v3Walk');
+  await ui.runCommand(page, 'walk');
   const at = await page.evaluate(() => {
     // land in the middle of the picture
     const {left, top, width, height} = document.querySelector('#view3d').getBoundingClientRect(),
@@ -131,8 +132,8 @@ async function checkReturn(page, report) {
   assert.ok(await page.isVisible('#scale3d'));
 
   // the other way: the button twice takes the middle of the view
-  await page.click('#v3Walk');
-  await page.click('#v3Walk');
+  await ui.runCommand(page, 'walk');
+  await ui.runCommand(page, 'walk');
   const state = await walk(page);
   assert.ok(state.isOn, 'the second press does not start the walk');
   assert.ok((await away(page, state, target)) < 1, 'not in the middle of the view');
@@ -161,7 +162,7 @@ async function checkEnds(page) {
   await page.keyboard.press('KeyR');
   await openTerrain(page);
   await start();
-  await page.evaluate(() => document.querySelector('#vCaves')?.click());
+  await page.keyboard.press('5');
   assert.ok(await isClean(), 'the caves leave something of the walk');
   await page.evaluate(() => document.querySelector('#v3d').click());
   await start();
@@ -609,8 +610,8 @@ async function checkWindowStart(page, report) {
     await page.waitForFunction(isReady);
   };
   await openWindow();
-  await page.click('#v3Walk');
-  await page.click('#v3Walk');
+  await ui.runCommand(page, 'walk');
+  await ui.runCommand(page, 'walk');
   await page.waitForFunction(() => window.__kartograf.walk().isOn);
   await page.waitForTimeout(700);
   assert.ok((await walk(page)).isOn, 'the walk from an inspection window ends by itself');
@@ -661,8 +662,8 @@ async function checkFrame(browser, report, errors) {
   await frame.evaluate(() => (document.querySelector('#banner').hidden = true));
   await frame.click('#v3d');
   await frame.waitForFunction(() => document.querySelector('#load3d').hidden);
-  await frame.click('#v3Walk');
-  await frame.click('#v3Walk');
+  await ui.runCommand(frame, 'walk');
+  await ui.runCommand(frame, 'walk');
   const state = () =>
     frame.evaluate(() => {
       const {isOn, yaw, east, south, isLocked} = window.__kartograf.walk();
@@ -721,11 +722,12 @@ async function checkHud(page, report) {
     await new Promise((resolve) => setTimeout(resolve, 400));
     texts.push(document.querySelector('#walkHud').textContent);
     leave();
-    document.querySelector('#v3Walk').click();
+    const button = () => document.querySelector('[data-command="walk"]');
+    button().click();
     await new Promise((resolve) => setTimeout(resolve, 200));
     texts.push(document.querySelector('#walkAsk').textContent);
-    texts.push(document.querySelector('#v3Walk').textContent);
-    document.querySelector('#v3Walk').click();
+    texts.push(button().textContent);
+    button().click();
     leave();
     return texts;
   });

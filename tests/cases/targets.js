@@ -44,7 +44,7 @@ async function openPage(dir, threeLocal, errors) {
 }
 
 async function newPlainMap(page) {
-  await page.click('#newBtn');
+  await ui.openNewWorld(page);
   await page.click('[data-tpl="plain"]');
   await page.fill('#newName', 'Мир');
   await page.click('#newCreate');
