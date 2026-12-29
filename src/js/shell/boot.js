@@ -31,6 +31,7 @@ async function boot() {
     fileDirty = false; // the untouched example is replaced without asking
   }
   syncMapOpts();
+  applyLayout();
   requestAnimationFrame(() => {
     resizeCanvas();
     fit();
@@ -401,6 +402,12 @@ window.__kartograf = {
   undoN: () => undoStack.length,
   setUi: (id, mode) => applyUi(id, mode),
   ui: () => ({theme: uiTheme, mode: uiMode}),
+  commands: () =>
+    [...COMMANDS.values()].map(({id, group, name, keys, spaces, isTool, isPlanned}) => {
+      const kind = groupById(group)?.kind;
+      return {id, group, kind, name, keys, spaces, isTool: !!isTool, isPlanned: !!isPlanned};
+    }),
+  layout: () => structuredClone({current: frameLayout, named: namedLayouts}),
   mapCol: () => MAPCOL.sel,
   exportTargets: () => Object.keys(EXPORT_TARGETS),
   exportTargetFns: {

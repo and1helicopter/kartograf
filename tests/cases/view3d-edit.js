@@ -1,4 +1,4 @@
-// 3D editing: with «Править рельеф в 3D» on, a left-button stroke on the 3D terrain changes the heights under the pointer
+// 3D editing: with a brush in hand a left-button stroke on the 3D terrain changes the heights under the pointer
 // (the same brush as on the map), and the 3D view stays open.
 const { chromium } = require('playwright');
 (async () => {
@@ -15,7 +15,7 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(3000);
   // manual finishing: the stroke itself is checked, not the erosion touch-up after it
   await page.evaluate(() => { window.__kartograf.world().manual = true; });
-  await page.evaluate(() => { const c = document.getElementById('v3Edit'); if (!c.checked) c.click(); });
+  await page.evaluate(() => { window.__kartograf.setTool('raise'); });
   await page.waitForTimeout(300);
   // the brush strength up, so one stroke is clearly visible
   await page.evaluate(() => { const s = document.getElementById('bStr'); if (s) { s.value = 1; s.oninput && s.oninput(); } });

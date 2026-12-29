@@ -3,6 +3,7 @@
 // canyon, an eroded patch and peaks, and compares heights and biomes cell by cell with those before the edit.
 const {chromium} = require('playwright');
 const {SOFTWARE_GL, openPage, runCase} = require('../relief-page');
+const ui = require('../ui');
 
 const dir = process.argv[2];
 const PAGE_NAMES = 'biome,orbit,erodeCore,setErodeCore:(f)=>{erodeCore=f}';
@@ -410,7 +411,7 @@ async function checkUndoInStroke(page, {view, toScreen}, report, errors) {
     );
     await page.waitForFunction(() => document.querySelector('#load3d').hidden);
     // a newly opened map never starts armed: editing in 3D has to be switched on again
-    if (view === '3D') await page.click('#v3Edit');
+    if (view === '3D') await ui.setSculpting(page, true);
     await page.waitForTimeout(500);
     await selectBrush(page, stroke);
     const steps = await page.evaluate(() => window.__kartograf.undoN());
@@ -444,8 +445,7 @@ async function checkStroke3D(page, report, errors) {
   await page.waitForFunction(() => document.querySelector('#load3d').hidden);
   await page.evaluate(() => {
     window.__kartograf.orbit({tx: 30, tz: 0, r: 500, theta: 0, phi: 0.3});
-    const edit = document.querySelector('#v3Edit');
-    if (!edit.checked) edit.click();
+    window.__kartograf.setTool('raise'); // a brush in hand sculpts
   });
   await page.waitForTimeout(500);
   await selectBrush(page, stroke);

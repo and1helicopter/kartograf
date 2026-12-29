@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const ui = require('../ui');
 const fs = require('fs');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
@@ -14,14 +15,14 @@ const fs = require('fs');
   // zoomed detail preview
   const N = await K(() => window.__kartograf.N());
   const scr = (x, y) => K(([x, y]) => window.__kartograf.screenOf(x, y), [x, y]);
-  await page.click('#vRelief'); await page.waitForTimeout(400);
+  await ui.setMapMode(page, 'relief'); await page.waitForTimeout(400);
   const [px, py] = await scr(N * 0.55, N * 0.52);
   for (let q = 0; q < 9; q++) { await page.mouse.move(px, py); await page.mouse.wheel(0, -240); await page.waitForTimeout(40); }
   await page.waitForTimeout(400); await page.locator('#stage').screenshot({path: dir + '/h_zoom_before.png'});
   const t0 = Date.now(); await page.waitForFunction(() => window.__kartograf.dp().cur, null, {timeout: 60000}); out.previewMs = Date.now() - t0;
   out.dp = await K(() => window.__kartograf.dp().rect);
   await page.waitForTimeout(300); await page.locator('#stage').screenshot({path: dir + '/h_zoom_detail.png'});
-  await page.click('#vMap'); await page.waitForFunction(() => { const d = window.__kartograf.dp(); return d.cur && d.view === 'map'; }, null, {timeout: 60000}); await page.waitForTimeout(300);
+  await ui.setMapMode(page, 'map'); await page.waitForFunction(() => { const d = window.__kartograf.dp(); return d.cur && d.view === 'map'; }, null, {timeout: 60000}); await page.waitForTimeout(300);
   await page.locator('#stage').screenshot({path: dir + '/h_zoom_detail_map.png'});
   await page.click('#zFit'); await page.waitForTimeout(300);
   // hi-res export of the sample (small): 2×2 tiles of 1025

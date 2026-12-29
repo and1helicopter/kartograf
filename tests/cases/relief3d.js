@@ -4,6 +4,7 @@
 const assert = require('node:assert/strict');
 const {chromium} = require('playwright');
 const {openPage, runCase} = require('../relief-page');
+const ui = require('../ui');
 const dir = process.argv[2];
 
 // AC-3: the 2D window over the summit against the export grid
@@ -138,7 +139,7 @@ async function checkEdit(page, report) {
 
 // AC-3: zooming in shows a coarse picture first; leaving the zoom drops the tiles that still wait
 async function checkPreviewStages(page, report) {
-  await page.click('#vRelief');
+  await ui.setMapMode(page, 'relief');
   const [x, y] = await page.evaluate(() => {
     const {N} = window.probe();
     return window.__kartograf.screenOf(N * 0.3, N * 0.55);

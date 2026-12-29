@@ -30,7 +30,7 @@ function reviewWorld() {
       closeModals();
       switchSpace('map');
       setTool(mode);
-      openInspector(true);
+      openProps();
       if (mode === 'town') {
         if (!showStruct) $('showStruct').click();
         $('townsOn').checked = true;

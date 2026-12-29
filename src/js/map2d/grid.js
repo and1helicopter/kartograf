@@ -73,17 +73,9 @@ function syncMapGrid() {
   $('gridOrigin').value = mapGrid.origin;
 }
 
-/** Shift+G on any keyboard layout, held or not. @returns {boolean} whether the key was the grid's */
+/** The key of the grid while walking, held or not. @returns {boolean} whether the key was the grid's */
 function mapGridKey(event) {
-  const isGridKey =
-    event.shiftKey &&
-    !event.ctrlKey &&
-    !event.metaKey &&
-    !event.altKey &&
-    keyLetter(event) === 'g' &&
-    !inSketch() &&
-    space !== 'atlas';
-  if (!isGridKey) return false;
+  if (commandForKey(event)?.id !== 'mapGrid') return false;
   event.preventDefault();
   if (!event.repeat) setMapGrid({on: !mapGrid.on});
   return true;
@@ -213,8 +205,7 @@ function drawMapGrid(canvasSize) {
   }
   if (mapGrid.show !== 'grid') strokeGridAxes(frame);
   if (mapGrid.labels !== 'none') {
-    const bottom = Math.min(frame.bottom, canvasSize.height - barSpace);
-    writeGridLabels({...frame, bottom}, steps.major);
+    writeGridLabels(frame, steps.major);
   }
   ctx.restore();
 }
@@ -270,10 +261,10 @@ function gridObstacles() {
   const scaleBar = {
     left: (stage.width - GRID_SCALE_BAR.width) / 2,
     right: (stage.width + GRID_SCALE_BAR.width) / 2,
-    top: stage.height - barSpace - GRID_SCALE_BAR.height,
-    bottom: stage.height - barSpace,
+    top: stage.height - GRID_SCALE_BAR.height,
+    bottom: stage.height,
   };
-  const panels = [...$('stage').querySelectorAll('.floating, .north'), $('inspector')]
+  const panels = [...$('stage').querySelectorAll('.floating, .north')]
     .map((element) => element.getBoundingClientRect())
     .filter((box) => box.width)
     .map((box) => ({

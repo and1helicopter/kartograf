@@ -13,8 +13,10 @@ function propGroups(){ const m = new Map(); for (const pr of proposals) { const 
 function renderProps(){
   const n = proposals.length; $('propNote').hidden = !n || space !== 'map' || inSketch();
   $('propText').textContent = `Предложений генератора: ${n}`;
-  $('propCard').hidden = !(n && tab === 'struct'); const list = $('propList'); list.innerHTML = '';
-  if (!n || tab !== 'struct') return;
+  const areShown = n && tab === 'struct' && space === 'map' && (tool !== 'select' || areProposalsOpen);
+  $('propCard').hidden = !areShown; const list = $('propList'); list.innerHTML = '';
+  syncInspector();
+  if (!areShown) return;
   for (const [name, items] of propGroups()) {
     const el = document.createElement('div'); el.className = 'prop';
     const names = items.filter(q => q.kind === 'poi' && q.item.name).map(q => q.item.name);

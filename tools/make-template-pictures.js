@@ -13,7 +13,7 @@ const PICTURE_SIDE = 400;
 const QUALITY = 0.8;
 const GENERATION_MS = 240000;
 const HIDE_INTERFACE =
-  '.stage > :not(canvas), .dockwrap, .toast, .inspector { visibility: hidden !important }';
+  '.stage > :not(canvas), .toast, .side, .edgetabs { visibility: hidden !important }';
 
 // A small island drawn by hand, in parts of the map: the coast, then a ridge and a river.
 const COAST = [
@@ -39,7 +39,8 @@ const RIVER = [
 ];
 
 async function createWorld(page, choice) {
-  await page.click('#newBtn');
+  await page.click('[data-menu="file"]');
+  await page.click('#menuPopover [data-command="newWorld"]');
   await page.click(`[data-tpl="${choice}"]`);
   await page.click('#newCreate');
   await page.waitForSelector('#newModal', {state: 'hidden'});
@@ -106,10 +107,11 @@ const makers = {
       mode.value = 'grey';
       mode.dispatchEvent(new Event('change'));
     });
-    await page.click('#vHeight');
+    await page.click('#groupList [data-group="display"]');
+    await page.click('#toolList [data-command="viewHeight"]');
     await page.waitForTimeout(500);
     const heights = await savedPicture(page);
-    await page.click('#vRelief');
+    await page.click('#toolList [data-command="viewRelief"]');
     await page.waitForTimeout(500);
     return [heights, await savedPicture(page)];
   },

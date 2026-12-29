@@ -1,6 +1,7 @@
 // Nothing is lost by accident: shortcuts on a non-Latin layout, the save mark, the question before a map is
 // replaced, the way back to the replaced map, deleting a canyon, a picture that fails to load.
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3];
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -39,7 +40,7 @@ const { chromium } = require('playwright');
   await page.waitForTimeout(300); s = await info(); check('ctrlS', /\.kartograf\.json$/.test(dl.suggestedFilename()) && s.dirty === false, [dl.suggestedFilename(), s.dirty]);
 
   // nothing unsaved: a new map is made without a question
-  await page.click('#newBtn'); await page.click('[data-tpl="plain"]'); await page.fill('#newName', 'Первая'); await page.click('#newCreate'); await page.waitForTimeout(600);
+  await ui.openNewWorld(page); await page.click('[data-tpl="plain"]'); await page.fill('#newName', 'Первая'); await page.click('#newCreate'); await page.waitForTimeout(600);
   s = await info(); check('newClean', s.name === 'Первая' && !s.ask && s.dirty === true, s);
 
   // a canyon is deleted with the delete tool
@@ -59,7 +60,7 @@ const { chromium } = require('playwright');
 
   // «Из картинки»: no file, then a file that is not a picture — the open map stays
   const hBefore = await K(() => window.__kartograf.elevAt(300, 300));
-  await page.click('#newBtn'); await page.click('[data-tpl="image"]'); await page.selectOption('#imgMode', 'height'); await page.click('#newCreate'); await page.waitForTimeout(200);
+  await ui.openNewWorld(page); await page.click('[data-tpl="image"]'); await page.selectOption('#imgMode', 'height'); await page.click('#newCreate'); await page.waitForTimeout(200);
   s = await info(); check('imageNoFile', s.toast === 'Выберите картинку' && s.name === 'Первая' && !s.ask, s);
   await page.setInputFiles('#imgFile', {name: 'broken.png', mimeType: 'image/png', buffer: Buffer.from('not a picture')}); await page.click('#newCreate'); await page.waitForTimeout(500);
   s = await info(); const hAfter = await K(() => window.__kartograf.elevAt(300, 300));
@@ -67,7 +68,7 @@ const { chromium } = require('playwright');
   await page.keyboard.press('Escape');
 
   // unsaved edits: the editor asks first; «Отмена» keeps the map and the dialog
-  await page.click('#newBtn'); await page.click('[data-tpl="continent"]'); await page.fill('#newName', 'Вторая'); await page.click('#newCreate'); await page.waitForTimeout(300);
+  await ui.openNewWorld(page); await page.click('[data-tpl="continent"]'); await page.fill('#newName', 'Вторая'); await page.click('#newCreate'); await page.waitForTimeout(300);
   s = await info(); check('asks', s.ask && s.name === 'Первая', s);
   await page.locator('#askModal .dialog').screenshot({path: `${dir}/safety_ask.png`});
   await page.click('#askCancel'); await page.waitForTimeout(200);
@@ -77,13 +78,13 @@ const { chromium } = require('playwright');
   const second = await K(() => JSON.stringify(window.__kartograf.serializeProject()));
 
   // the replaced map comes back, and the two swap places
-  await page.click('#newBtn'); await page.waitForTimeout(500);
+  await ui.openNewWorld(page); await page.waitForTimeout(500);
   const keptNames = () => K(() => [...document.querySelectorAll('#keptList .reg b')].map(e => e.textContent));
   check('prevOffered', await page.isVisible('#prevRow') && (await keptNames())[0] === 'Первая', await keptNames());
   await page.locator('#newModal .dialog').screenshot({path: `${dir}/safety_new.png`});
   await page.click('#keptList [data-kopen]'); await page.waitForTimeout(900);
   s = await info(); check('prevBack', s.name === 'Первая' && s.toast === 'Прошлая карта возвращена', s);
-  await page.click('#newBtn'); await page.waitForTimeout(500); check('prevSwapped', (await keptNames()).join('|') === 'Вторая', await keptNames());
+  await ui.openNewWorld(page); await page.waitForTimeout(500); check('prevSwapped', (await keptNames()).join('|') === 'Вторая', await keptNames());
   // a kept map can be dropped from the list
   await page.click('#keptList [data-kdel]'); await page.waitForTimeout(400);
   check('keptDropped', (await keptNames()).length === 0 && !(await page.isVisible('#prevRow')), await keptNames()); await page.keyboard.press('Escape');

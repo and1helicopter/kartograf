@@ -79,10 +79,10 @@ async function checkCoastDepth(page) {
 async function starter(page, ready) {
   await ui.openLayers(page);
   await page.uncheck('#v3Labels');
-  await ui.closeLayers(page);
+  await ui.closeStructure(page);
   for (const look of ['natural', 'map']) {
     if (look === 'map') await page.selectOption('#v3Look', look);
-    await page.click('#v3Reset');
+    await ui.runCommand(page, 'wholeMap');
     await ready(page);
     assert.ok(await page.evaluate(() => !window.probe().T3.scene.fog));
     await shot(page, look + '-default');
@@ -91,7 +91,7 @@ async function starter(page, ready) {
     await ready(page);
     assert.ok(await page.evaluate(() => !window.probe().T3.scene.fog));
     await checkCoastDepth(page);
-    await page.click('#v3Top');
+    await ui.runCommand(page, 'topView');
     await ready(page);
     await shot(page, look + '-top');
     await seaSamples(page, true);
@@ -114,7 +114,7 @@ async function starter(page, ready) {
   await shot(page, 'astera');
   await ui.openLayers(page);
   await page.check('#v3Labels');
-  await ui.closeLayers(page);
+  await ui.closeStructure(page);
 }
 
 async function valley(page, ready) {
@@ -162,7 +162,7 @@ async function valley(page, ready) {
   }
   await ui.openLayers(page);
   await page.uncheck('#v3Water');
-  await ui.closeLayers(page);
+  await ui.closeStructure(page);
   assert.ok(await page.evaluate(() => window.probe().T3.lakeMeshes.every((obj) => !obj.visible)));
   await page.evaluate(() => window.__kartograf.setShowStruct(false));
   await ready(page);
@@ -174,7 +174,7 @@ async function valley(page, ready) {
   await page.evaluate(() => window.__kartograf.setShowStruct(true));
   await ui.openLayers(page);
   await page.check('#v3Water');
-  await ui.closeLayers(page);
+  await ui.closeStructure(page);
 }
 
 async function mapPixels(page, ready, style) {

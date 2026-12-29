@@ -1,0 +1,457 @@
+/* ================= Panels «Свойства» and «Структура»: where they stand and what they show ================= */
+const PANEL_NAMES = {props: 'Свойства', structure: 'Структура'};
+const SIDE_ORDER = ['structure', 'props']; // two panels on one side: this one first
+const HEAD_HEIGHT = 34; // of a panel: at least this much stays in the stage
+const DOCK_REACH = 24; // px from the edge of the stage where a dragged panel docks
+const PANEL_MARGIN = 12;
+let peekPanel = ''; // the auto-hidden panel that is out over the map now
+let structurePane = 'mapOpts';
+
+const panelBox = (id) => $(id);
+const sideOf = (id) => frameLayout.panels[id].place;
+const fittedPanels = () => fitLayout(frameLayout, window.innerWidth).panels;
+
+function setPanel(id, changes) {
+  Object.assign(frameLayout.panels[id], changes);
+  saveLayout();
+  syncPanels();
+}
+
+/* ---------- what is inside «Свойства» and «Структура» ---------- */
+
+/** @returns {'tool'|'selection'|''} the tab to show; empty when there is nothing to set */
+function shownPropsTab() {
+  const hasSelection = !!subjectOf(selection());
+  if (hasSelection && (propsTab === 'selection' || !hasToolSettings())) return 'selection';
+  return hasToolSettings() ? 'tool' : '';
+}
+
+function syncPropsContent() {
+  const chosen = selection();
+  const hasSelection = !!subjectOf(chosen);
+  const shown = shownPropsTab();
+  setHidden($('propsTabs'), !(hasSelection && hasToolSettings()));
+  setHidden($('toolPane'), shown !== 'tool');
+  setHidden($('selectionPane'), shown !== 'selection');
+  setHidden($('propsEmpty'), !!shown);
+  setHidden($('toolHelp'), shown === 'selection');
+  setAttribute($('toolTab'), 'aria-selected', String(shown === 'tool'));
+  setAttribute($('selectionTab'), 'aria-selected', String(shown === 'selection'));
+  setText($('toolTitle'), shown === 'selection' ? selectionTitleText(chosen) : toolTitleText());
+}
+
+function syncStructureContent() {
+  for (const [tab, pane] of [
+    ['layersTab', 'mapOpts'],
+    ['areasTab', 'places'],
+  ]) {
+    setHidden($(pane), structurePane !== pane);
+    setAttribute($(tab), 'aria-selected', String(structurePane === pane));
+  }
+}
+
+/** Tabs of one panel: the arrows go between them. */
+function bindTabs(list, choose) {
+  const tabs = [...list.children];
+  for (const tab of tabs) tab.onclick = () => choose(tab);
+  list.addEventListener('keydown', (e) => {
+    if (!['ArrowLeft', 'ArrowRight'].includes(e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const next = tabs[(tabs.indexOf(document.activeElement) + 1) % tabs.length];
+    next.click();
+    next.focus();
+  });
+}
+bindTabs($('propsTabs'), (tab) => {
+  propsTab = tab === $('toolTab') ? 'tool' : 'selection';
+  syncPanels();
+});
+bindTabs($('structureTabs'), (tab) => {
+  structurePane = tab.getAttribute('aria-controls');
+  syncRibbon();
+});
+
+/* ---------- where the panels stand ---------- */
+
+/** A floating «Свойства» with nothing to show is out of the way; a docked one stays, so the map does not jump. */
+function isPanelShown(id, fitted = fittedPanels()) {
+  const {isOpen, isTab, place} = fitted[id];
+  if (!isOpen) return false;
+  if (isTab) return peekPanel === id;
+  return id !== 'props' || place !== 'float' || !!shownPropsTab();
+}
+
+const dockedOn = (side, fitted) =>
+  SIDE_ORDER.filter((id) => fitted[id].isOpen && !fitted[id].isTab && fitted[id].place === side);
+
+function moveTo(parent, element) {
+  if (element.parentElement !== parent) parent.append(element);
+}
+
+/** Keeps a floating panel inside the stage: the place is limited for the window and not saved. */
+function placeFloating(id) {
+  const {x, y, width} = frameLayout.panels[id];
+  const stage = $('stage').getBoundingClientRect();
+  const left = clamp(x ?? stage.width - width - PANEL_MARGIN, 0, Math.max(0, stage.width - width));
+  const top = clamp(y ?? PANEL_MARGIN, 0, Math.max(0, stage.height - HEAD_HEIGHT));
+  const {style} = panelBox(id);
+  style.left = `${left}px`;
+  style.top = `${top}px`;
+  style.maxHeight = `${Math.max(HEAD_HEIGHT, stage.height - top - PANEL_MARGIN / 2)}px`;
+}
+
+function placePanel(id, fitted) {
+  const box = panelBox(id);
+  const {place, isTab} = fitted[id];
+  const {width, isFolded} = frameLayout.panels[id];
+  const isFloating = place === 'float';
+  if (isFloating || isTab) moveTo($('stage'), box);
+  box.dataset.place = place;
+  box.classList.toggle('floatingpanel', isFloating);
+  box.classList.toggle('peek', isTab);
+  box.classList.toggle('folded', isFolded && !isTab);
+  box.style.width = `${width}px`;
+  const fold = box.querySelector('[data-panel-fold]');
+  setHidden(fold, isTab);
+  setAttribute(fold, 'aria-expanded', String(!isFolded));
+  setAttribute(fold, 'title', tr(isFolded ? 'Развернуть' : 'Свернуть'));
+  if (isFloating) placeFloating(id);
+  else Object.assign(box.style, {left: '', top: '', maxHeight: ''});
+}
+
+/** The row of tabs of a side whose two panels lie on top of each other. */
+function fillSideTabs(side, ids) {
+  const row = document.createElement('div');
+  row.className = 'paneltabs sidetabs';
+  row.setAttribute('role', 'tablist');
+  for (const id of ids) {
+    const tab = document.createElement('button');
+    tab.setAttribute('role', 'tab');
+    tab.setAttribute('aria-controls', id);
+    tab.dataset.sideTab = id;
+    tab.textContent = PANEL_NAMES[id];
+    row.append(tab);
+  }
+  bindTabs(row, (tab) => {
+    frameLayout.sides[side].active = tab.dataset.sideTab;
+    saveLayout();
+    syncPanels();
+  });
+  return row;
+}
+
+function syncSide(side, fitted) {
+  const box = $(side === 'left' ? 'sideLeft' : 'sideRight');
+  const ids = dockedOn(side, fitted);
+  const {mode, active: chosen} = frameLayout.sides[side];
+  const hasTabs = mode === 'tabs' && ids.length > 1;
+  const shown = ids.includes(chosen) ? chosen : ids[0];
+  box.dataset.mode = ids.length > 1 ? mode : 'stack';
+  let tabs = box.querySelector('.sidetabs');
+  if (hasTabs && !tabs) {
+    tabs = fillSideTabs(side, ids);
+    box.prepend(tabs);
+  } else if (!hasTabs) tabs?.remove();
+  if (hasTabs)
+    for (const tab of tabs.children)
+      setAttribute(tab, 'aria-selected', String(tab.dataset.sideTab === shown));
+  for (const id of ids) {
+    moveTo(box, panelBox(id));
+    setHidden(panelBox(id), hasTabs && id !== shown);
+  }
+  if (ids.length > 1 && box.querySelector('.panel') !== panelBox(ids[0]))
+    box.append(panelBox(ids[1]));
+}
+
+/** An auto-hidden panel leaves a tab at its edge: hovering or focusing it brings the panel out. */
+function syncEdgeTabs(fitted) {
+  for (const side of ['left', 'right']) {
+    const box = $(side === 'left' ? 'tabsLeft' : 'tabsRight');
+    const ids = SIDE_ORDER.filter(
+      (id) => fitted[id].isOpen && fitted[id].isTab && fitted[id].place === side,
+    );
+    setHidden(box, !ids.length);
+    if (box.dataset.shown !== String(ids)) {
+      box.dataset.shown = String(ids);
+      box.replaceChildren(...ids.map(edgeTab));
+    }
+    for (const tab of box.children)
+      setAttribute(tab, 'aria-expanded', String(tab.dataset.edgeTab === peekPanel));
+  }
+}
+
+function edgeTab(id) {
+  const tab = document.createElement('button');
+  tab.className = 'edgetab';
+  tab.dataset.edgeTab = id;
+  tab.textContent = PANEL_NAMES[id];
+  tab.setAttribute('aria-controls', id);
+  tab.onpointerenter = () => showPeek(id);
+  tab.onfocus = () => showPeek(id);
+  tab.onclick = () => showPeek(id);
+  tab.onpointerleave = leavePeek;
+  return tab;
+}
+
+/** Brings the panels in line with the layout, the window and what there is to show. */
+function syncPanels() {
+  if (!active) return; // the page is still starting
+  syncPropsContent();
+  syncStructureContent();
+  const fitted = fittedPanels();
+  if (peekPanel && !(fitted[peekPanel].isOpen && fitted[peekPanel].isTab)) peekPanel = '';
+  for (const id of PANEL_IDS) {
+    placePanel(id, fitted);
+    setHidden(panelBox(id), !isPanelShown(id, fitted));
+  }
+  syncSide('left', fitted);
+  syncSide('right', fitted);
+  syncEdgeTabs(fitted);
+  setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
+}
+
+/* ---------- an auto-hidden panel comes out and goes back ---------- */
+
+const PEEK_DELAY = 250;
+let peekTimer = 0;
+
+function showPeek(id) {
+  clearTimeout(peekTimer);
+  if (peekPanel === id) return;
+  peekPanel = id;
+  syncPanels();
+}
+
+function isPeekHeld() {
+  const box = panelBox(peekPanel);
+  if (box.matches(':hover') || document.querySelector('.edgetab:hover')) return true;
+  if (openPopover && box.contains(openPopover.button)) return true;
+  const at = document.activeElement;
+  // a click leaves the focus on a control; the keyboard, typing and a focus that was given back hold the panel
+  const isHeld = isTextField(at) || focusNotes.get(at) !== 'click';
+  return isHeld && (box.contains(at) || at.dataset.edgeTab === peekPanel);
+}
+
+function leavePeek() {
+  clearTimeout(peekTimer);
+  peekTimer = setTimeout(() => {
+    if (!peekPanel) return;
+    if (isPeekHeld()) return leavePeek();
+    peekPanel = '';
+    syncPanels();
+  }, PEEK_DELAY);
+}
+
+/* ---------- opening and closing ---------- */
+
+function openPanel(id) {
+  frameLayout.panels[id].isOpen = true;
+  frameLayout.panels[id].isFolded = false;
+  const {place, isAuto} = frameLayout.panels[id];
+  if (place !== 'float') frameLayout.sides[place].active = id;
+  if (fittedPanels()[id].isTab || isAuto) showPeek(id);
+  saveLayout();
+  syncRibbon();
+}
+const openProps = () => openPanel('props');
+
+function closePanel(id) {
+  if (peekPanel === id) peekPanel = '';
+  setPanel(id, {isOpen: false});
+  syncRibbon();
+  $(id === 'props' ? 'propsBtn' : 'view').focus({preventScroll: true});
+}
+
+/** @param {'mapOpts'|'places'} pane */
+function openStructure(pane) {
+  structurePane = pane;
+  openPanel('structure');
+  if (peekPanel === 'structure') $(pane === 'places' ? 'areasTab' : 'layersTab').focus();
+}
+const isStructureShown = (pane) => isPanelShown('structure') && structurePane === pane;
+
+$('propsBtn').onclick = () => {
+  if (isPanelShown('props')) closePanel('props');
+  else if (!frameLayout.panels.props.isOpen || shownPropsTab()) openProps();
+  else toast($('propsEmpty').textContent);
+};
+
+/* ---------- the title: menu, folding, moving ---------- */
+
+function placeItems(id) {
+  const {place} = frameLayout.panels[id];
+  return [
+    ['float', 'Плавающая'],
+    ['left', 'Слева'],
+    ['right', 'Справа'],
+  ].map(([target, label]) => ({
+    label,
+    isChecked: place === target,
+    run: () => setPanel(id, {place: target, isAuto: false}),
+  }));
+}
+
+function sideItems(id) {
+  const side = sideOf(id);
+  const other = PANEL_IDS.find((name) => name !== id);
+  const isShared = frameLayout.panels[other].isOpen && sideOf(other) === side;
+  if (side === 'float' || !isShared) return [];
+  const modes = [
+    ['stack', 'Одна под другой'],
+    ['row', 'Рядом друг с другом'],
+    ['tabs', 'Вкладками'],
+  ].map(([mode, label]) => ({
+    label,
+    isChecked: frameLayout.sides[side].mode === mode,
+    run() {
+      Object.assign(frameLayout.sides[side], {mode, active: id});
+      setPanel(id, {});
+    },
+  }));
+  return ['Две панели на одной стороне', ...modes];
+}
+
+function panelItems(id) {
+  const {place, isAuto, isFolded, width} = frameLayout.panels[id];
+  const resize = (step) => () => resizePanel(id, width + step);
+  const items = ['Место панели', ...placeItems(id), ...sideItems(id), ''];
+  if (place !== 'float')
+    items.push({
+      label: 'Скрывать автоматически',
+      isChecked: isAuto,
+      isToggle: true,
+      run: () => setPanel(id, {isAuto: !isAuto}),
+    });
+  return [
+    ...items,
+    {label: 'Шире', blocked: width >= PANEL_WIDTH.max ? 'Шире нельзя' : '', run: resize(40)},
+    {label: 'Уже', blocked: width <= PANEL_WIDTH.min ? 'Уже нельзя' : '', run: resize(-40)},
+    '',
+    {
+      label: isFolded ? 'Развернуть' : 'Свернуть',
+      run: () => setPanel(id, {isFolded: !isFolded}),
+    },
+    {label: 'Закрыть панель', run: () => closePanel(id)},
+  ];
+}
+
+/** Panels that share a column share its width. Without saving: an edge is dragged through many widths. */
+function setPanelWidth(id, width) {
+  const value = Math.round(clamp(width, PANEL_WIDTH.min, PANEL_WIDTH.max));
+  const side = sideOf(id);
+  const isColumn = side !== 'float' && frameLayout.sides[side].mode !== 'row';
+  for (const other of PANEL_IDS)
+    if (other === id || (isColumn && sideOf(other) === side))
+      frameLayout.panels[other].width = value;
+  syncPanels();
+}
+function resizePanel(id, width) {
+  setPanelWidth(id, width);
+  saveLayout();
+}
+
+/** The edge between a panel and the map: dragged, or moved with the arrows. */
+function bindSplitter(id) {
+  const splitter = document.createElement('div');
+  splitter.className = 'splitter';
+  splitter.tabIndex = 0;
+  splitter.setAttribute('role', 'separator');
+  splitter.setAttribute('aria-orientation', 'vertical');
+  splitter.setAttribute('aria-label', 'Ширина панели');
+  panelBox(id).append(splitter);
+  const direction = () => (sideOf(id) === 'right' ? -1 : 1);
+  splitter.onkeydown = (e) => {
+    const step = {ArrowLeft: -20, ArrowRight: 20}[e.key];
+    if (!step) return;
+    e.preventDefault();
+    e.stopPropagation();
+    resizePanel(id, frameLayout.panels[id].width + step * direction());
+  };
+  splitter.onpointerdown = (e) => {
+    e.preventDefault();
+    const {width} = frameLayout.panels[id];
+    trackDrag(e, ({dx}) => setPanelWidth(id, width + dx * direction()), saveLayout);
+  };
+}
+
+/**
+ * Follows a press until it is released. `move` starts after the pointer has really moved. The window listens, not the
+ * pressed element: a panel leaves its side in the middle of a drag, and an element that is moved in the page loses
+ * the pointer. Nothing else gets the events meanwhile.
+ * @param {PointerEvent} start
+ * @param {(at: {x: number, y: number, dx: number, dy: number}) => void} move
+ * @param {(at: ?object) => void} [end] gets the last place, or null when nothing was dragged
+ */
+function trackDrag(start, move, end) {
+  let last = null;
+  const onMove = (e) => {
+    if (e.pointerId !== start.pointerId) return;
+    e.stopPropagation();
+    const at = {x: e.clientX, y: e.clientY, dx: e.clientX - start.clientX};
+    at.dy = e.clientY - start.clientY;
+    if (!last && Math.hypot(at.dx, at.dy) <= CLICK_SLOP) return;
+    last = at;
+    move(at);
+  };
+  const onEnd = (e) => {
+    if (e.pointerId !== start.pointerId) return;
+    e.stopPropagation();
+    window.removeEventListener('pointermove', onMove, true);
+    window.removeEventListener('pointerup', onEnd, true);
+    window.removeEventListener('pointercancel', onEnd, true);
+    end?.(e.type === 'pointerup' ? last : null);
+  };
+  window.addEventListener('pointermove', onMove, true);
+  window.addEventListener('pointerup', onEnd, true);
+  window.addEventListener('pointercancel', onEnd, true);
+}
+
+/** The side of the stage a dragged panel would dock to, if the pointer is at one. */
+function dockAt({x}) {
+  const stage = $('stage').getBoundingClientRect();
+  if (x < stage.left + DOCK_REACH) return 'left';
+  return x > stage.right - DOCK_REACH ? 'right' : '';
+}
+
+function bindTitle(id) {
+  const box = panelBox(id);
+  const head = box.querySelector('.panelhead');
+  head.onpointerdown = (e) => {
+    if (e.button || e.target.closest('button') || box.classList.contains('peek')) return;
+    const from = box.getBoundingClientRect();
+    trackDrag(
+      e,
+      (at) => {
+        const stage = $('stage').getBoundingClientRect();
+        Object.assign(frameLayout.panels[id], {
+          place: 'float',
+          x: Math.max(0, Math.round(from.left + at.dx - stage.left)),
+          y: Math.max(0, Math.round(from.top + at.dy - stage.top)),
+        });
+        syncPanels();
+        $('stage').dataset.dock = dockAt(at);
+      },
+      (at) => {
+        delete $('stage').dataset.dock;
+        const side = at && dockAt(at);
+        if (side) setPanel(id, {place: side});
+        else saveLayout();
+      },
+    );
+  };
+  head.ondblclick = (e) => {
+    if (!e.target.closest('button')) setPanel(id, {isFolded: !frameLayout.panels[id].isFolded});
+  };
+  const menuButton = box.querySelector('[data-panel-menu]');
+  menuButton.onclick = () => toggleMenu(menuButton, panelItems(id));
+  box.querySelector('[data-panel-fold]').onclick = () =>
+    setPanel(id, {isFolded: !frameLayout.panels[id].isFolded});
+  box.querySelector('[data-panel-close]').onclick = () => closePanel(id);
+  box.addEventListener('pointerleave', () => peekPanel === id && leavePeek());
+  box.addEventListener('focusout', () => peekPanel === id && leavePeek());
+}
+for (const id of PANEL_IDS) {
+  bindTitle(id);
+  bindSplitter(id);
+}

@@ -1,4 +1,5 @@
 const { chromium } = require('playwright');
+const ui = require('../ui');
 (async () => {
   const dir = process.argv[2], threeLocal = process.argv[3], tag = process.argv[4] || 'rt';
   const browser = await chromium.launch({args: ['--use-gl=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']});
@@ -7,7 +8,7 @@ const { chromium } = require('playwright');
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1200);
   const K = (f, a) => page.evaluate(f, a); const out = {};
-  await page.click('#newBtn'); await page.click('[data-tpl="plain"]'); await page.click('#newMore > summary'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '30'); await page.click('#newCreate'); await page.waitForTimeout(800);
+  await ui.openNewWorld(page); await page.click('[data-tpl="plain"]'); await page.click('#newMore > summary'); await page.selectOption('#newSize', '1024'); await page.fill('#newKm', '30'); await page.click('#newCreate'); await page.waitForTimeout(800);
   await K(() => { document.getElementById('banner').hidden = true; window.__kartograf.mapElev((x, y, h) => { const c = 760 + 40 * Math.sin(x / 90); return y < c ? 2 + 420 * Math.pow((c - y) / c, 1.3) + (h - 140) * 0.25 : -4 - (y - c) * 0.6; }); window.__kartograf.ero().auto = false; });
   // main river with sharp corners, a delta at the sea
   await K(() => window.__kartograf.lineTool('river', [[260, 80], [330, 300], [250, 470], [420, 620], [470, 900]], {riverW: 90, deltaArms: 4, deltaLen: 0, riverMeander: 0.7, riverAutoW: true, riverKind: 'auto', carve: true}));
@@ -28,12 +29,12 @@ const { chromium } = require('playwright');
   await K((p) => window.__kartograf.lineTool('canyon', [[980, 300], [960, 380], [p[0] + 2, p[1]]], {canyonJag: 0.2}), out.cnPt);
   out.canyons = await K(() => window.__kartograf.world().canyons.length);
   out.junctionFloor = await K((p) => [window.__kartograf.elevAt(p[0], p[1]), window.__kartograf.elevAt(p[0] + 25, p[1] - 40)], out.cnPt);
-  const shot = async (u, v, wheel, name, view) => { await page.click('#zFit'); await page.click(view || '#vMap'); const [sx, sy] = await K(([x, y]) => window.__kartograf.screenOf(x, y), [u * 1024, v * 1024]);
+  const shot = async (u, v, wheel, name, view) => { await page.click('#zFit'); await ui.setMapMode(page, view || 'map'); const [sx, sy] = await K(([x, y]) => window.__kartograf.screenOf(x, y), [u * 1024, v * 1024]);
     for (let q = 0; q < wheel; q++) { await page.mouse.move(sx, sy); await page.mouse.wheel(0, -240); await page.waitForTimeout(40); }
     if (await K(() => window.__kartograf.zoom() * devicePixelRatio >= 2.2)) await page.waitForFunction(() => window.__kartograf.dp().cur, null, {timeout: 60000}); await page.waitForTimeout(600); await page.mouse.move(5, 5); await page.locator('#stage').screenshot({path: dir + `/${tag}_${name}.png`}); };
-  await shot(0.5, 0.5, 0, 'full', '#vRelief');
+  await shot(0.5, 0.5, 0, 'full', 'relief');
   await shot(0.44, 0.82, 3, 'delta');
   await shot(0.3, 0.35, 3, 'junction');
-  await shot(0.86, 0.35, 3, 'canyon', '#vRelief');
+  await shot(0.86, 0.35, 3, 'canyon', 'relief');
   out.errors = errors; console.log(JSON.stringify(out)); await browser.close();
 })();

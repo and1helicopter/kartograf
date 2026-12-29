@@ -291,7 +291,7 @@ function activate(d) {
     }
   }
   syncDocUI();
-  renderRail();
+  syncRibbon();
   renderToolBody();
   renderProps();
   fit();

@@ -1,10 +1,9 @@
 /* ---------- Tokens ----------
    Every colour, size and distance in the rules below comes from here. A colour is written once as a pair:
    var(--L, light) var(--D, dark). Exactly one of --L / --D is "initial" (its pair is then used) and the other is
-   empty (its pair vanishes), so switching the mode is two declarations. The values in :root are the default look, «Графит»; an interface theme
+   empty (its pair vanishes), so switching the mode is two declarations. The values in :root are the look «Графит»; an interface theme
    (data-ui on <html>) redefines the same names. */
-:root{ --L:initial; --D: ; --bar-space:0px; } /* --bar-space: taken from the bottom of the map by the dock; on a phone layout.js measures it */
-:root:has(.dockwrap:not([hidden])){ --bar-space:64px; }
+:root{ --L:initial; --D: ; }
 :root,[data-ui="graphite"]{
   /* colour */
   --bg:var(--L,#e7e8ea) var(--D,#15171a);              /* the page behind the panels */
@@ -21,6 +20,9 @@
   --danger:var(--L,#b3382a) var(--D,#f08373);          /* destructive actions, failures */
   --stage:var(--L,#d3d5d8) var(--D,#101214);           /* the table under the map */
   --overlay:rgb(10 18 20 / .45);                       /* the veil behind a dialog */
+  --head-bg:#23262b; --head-ink:#f2f3f4;               /* the header: dark in both modes */
+  --head-line:#4a4f57; --head-on:#444952;              /* its dividers; an open view in it */
+  --head-accent:#efbd75; --head-accent-ink:#211b12;    /* its main button and the mark of a saved map */
   /* type: families with Cyrillic, so Russian text looks the same on every system */
   --font-ui:"Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --font-label:var(--font-ui);
@@ -41,6 +43,7 @@
    why the rules are not tied to :root. A theme sets colour pairs, the fonts and the corner radii. Every pair of text
    and its ground keeps 4.5:1, a field border keeps 3:1 (checked for both modes when the theme was written). */
 [data-ui="classic"]{
+  --head-bg:#1c3a40; --head-ink:#eef6f5; --head-line:#3c5f66; --head-on:#2f565d; --head-accent:#8fd6dc; --head-accent-ink:#0a1c1f;
   --bg:var(--L,#e6eae8) var(--D,#10171a); --panel:var(--L,#f5f7f6) var(--D,#162024); --ink:var(--L,#1b282c) var(--D,#dde6e5); --muted:var(--L,#58686c) var(--D,#8c9ea1);
   --line:var(--L,#cbd4d1) var(--D,#26353a); --edge:var(--L,#74837f) var(--D,#6d8388); --accent:var(--L,#1d6b74) var(--D,#4fb0b9); --accent-ink:var(--L,#ffffff) var(--D,#0a1416);
   --sel:var(--L,#b9781c) var(--D,#e0a447); --sel-ink:#1b1206; --warn:var(--L,#8a5a10) var(--D,#e0a447); --danger:var(--L,#a8432f) var(--D,#e07a63); --stage:var(--L,#c3cdca) var(--D,#0b1113);
@@ -48,6 +51,7 @@
   --r-sm:4px; --r-md:7px; --r-lg:10px;
 }
 [data-ui="parchment"]{
+  --head-bg:#3d2a1c; --head-ink:#f8efdf; --head-line:#6a4f3a; --head-on:#604433; --head-accent:#f0b48c; --head-accent-ink:#2a1408;
   --bg:var(--L,#e8dfcb) var(--D,#16120d); --panel:var(--L,#f6efe0) var(--D,#201a13); --ink:var(--L,#2a2117) var(--D,#ece3d1); --muted:var(--L,#685a47) var(--D,#a79a83);
   --line:var(--L,#d4c7ab) var(--D,#3a3024); --edge:var(--L,#857558) var(--D,#8b7c63); --accent:var(--L,#8b3a1e) var(--D,#e39063); --accent-ink:var(--L,#fff8ec) var(--D,#1b0e06);
   --sel:var(--L,#1f6b5c) var(--D,#62c3ae); --sel-ink:var(--L,#f1fbf8) var(--D,#05201a); --warn:var(--L,#7a5208) var(--D,#e6b35a); --danger:var(--L,#a1261b) var(--D,#f18774); --stage:var(--L,#cfc3a6) var(--D,#0e0b07);
@@ -55,12 +59,20 @@
   --r-sm:2px; --r-md:4px; --r-lg:6px;
 }
 [data-ui="fresh"]{
+  --head-bg:#17402d; --head-ink:#eef8f2; --head-line:#37664f; --head-on:#2b5b45; --head-accent:#8fe0b6; --head-accent-ink:#06200f;
   --bg:var(--L,#eef2ee) var(--D,#0f1512); --panel:var(--L,#ffffff) var(--D,#171f1b); --ink:var(--L,#16241d) var(--D,#e1ebe5); --muted:var(--L,#56675e) var(--D,#8fa398);
   --line:var(--L,#d5ded8) var(--D,#27332d); --edge:var(--L,#74857b) var(--D,#6c8177); --accent:var(--L,#18794e) var(--D,#5cc794); --accent-ink:var(--L,#ffffff) var(--D,#06150e);
   --sel:var(--L,#b3581c) var(--D,#f0a060); --sel-ink:var(--L,#ffffff) var(--D,#1b1206); --warn:var(--L,#8a5510) var(--D,#f0b060); --danger:var(--L,#b3382a) var(--D,#f08373); --stage:var(--L,#cfd9d2) var(--D,#0a0f0c);
   --font-ui:"Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; --font-label:"Manrope", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --r-sm:6px; --r-md:10px; --r-lg:14px;
   --shadow-1:0 2px 12px rgb(20 60 40 / .07); --shadow-2:0 6px 22px rgb(20 60 40 / .11); --shadow-3:0 20px 54px rgb(10 40 25 / .26);
+}
+[data-ui="teal"]{
+  --head-bg:#16323b; --head-ink:#f1f7f7; --head-line:#3b5760; --head-on:#2c4c56; --head-accent:#8fe3c8; --head-accent-ink:#0b2a26;
+  --bg:var(--L,#eef3f5) var(--D,#101a1e); --panel:var(--L,#ffffff) var(--D,#18262b); --ink:var(--L,#16303a) var(--D,#e2ecee); --muted:var(--L,#4f656e) var(--D,#9bb0b6);
+  --line:var(--L,#d3dee2) var(--D,#2b3d44); --edge:var(--L,#738a93) var(--D,#6f868e); --accent:var(--L,#0b7568) var(--D,#6bd0b9); --accent-ink:var(--L,#ffffff) var(--D,#06211c);
+  --sel:var(--L,#b9641c) var(--D,#eda55f); --sel-ink:var(--L,#ffffff) var(--D,#1b1206); --warn:var(--L,#8a5510) var(--D,#e8a352); --danger:var(--L,#b3382a) var(--D,#f08373); --stage:var(--L,#cbd7db) var(--D,#0a1215);
+  --r-sm:3px; --r-md:4px; --r-lg:6px;
 }
 html,body{height:100%}
 body{background:var(--bg);color:var(--ink);font-family:var(--font-ui);font-size:var(--fs-base);font-variant-numeric:tabular-nums}
@@ -104,16 +116,12 @@ details>summary:hover::before{border-color:var(--ink)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:var(--r-sm);flex:none}
 
 
-.mapname{min-width:0;flex:0 1 170px;background:transparent;border:1px solid transparent;border-radius:var(--r-md);padding:var(--s-2) var(--s-4);font-weight:600}
-.mapname:hover,.mapname:focus{border-color:var(--line);background:var(--panel)}
-.savestate{flex:0 0 auto;font-size:var(--fs-sm);color:var(--muted);white-space:nowrap;cursor:default}
-.savestate.bad{color:var(--danger);font-weight:600}
 #askModal p{margin:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:var(--panel)}
 .seg button{border:0;background:transparent;padding:var(--s-3) var(--s-6);cursor:pointer;font-family:var(--font-label);font-weight:600;letter-spacing:.03em;font-size:var(--fs-base)}
 .seg.seg2{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.seg2 button{padding:var(--s-3) var(--s-2)}.seg.seg2 button:nth-child(n+3){border-top:1px solid var(--line)}
 .seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink)}
-/* compact segmented control for floating map panels (the 2D mode switcher in #mapOpts) */
+/* compact segmented control for floating map panels */
 .seg.small button {
   padding: var(--s-2) var(--s-4);
   font-size: var(--fs-md);
@@ -209,7 +217,6 @@ details.more .st{font-weight:400;color:var(--muted)}
 .olist .oname{flex:1;min-width:0;font-size:var(--fs-md);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .zlist .row[data-hl]:hover{background:color-mix(in srgb, var(--sel) 22%, transparent);border-radius:var(--r-md)}
 .reg small{grid-column:1/-1;color:var(--muted);font-family:var(--font-num);font-size:var(--fs-xs)}
-.badge{font-family:var(--font-num);font-size:var(--fs-xs);font-weight:600;line-height:1;padding:var(--s-2) var(--s-3);border-radius:var(--r-lg);background:var(--sel);color:var(--sel-ink)}
 .props{display:flex;flex-direction:column;gap:var(--s-3)}
 .prop{display:flex;align-items:center;gap:var(--s-2);border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden}
 .prop:hover,.prop:focus-within{border-color:var(--sel)}
@@ -220,7 +227,6 @@ details.more .st{font-weight:400;color:var(--muted)}
 .props-actions{display:flex;gap:var(--s-3);flex-wrap:wrap}
 .props-actions .btn.primary{flex:1 1 auto}
 hr.sep{border:0;border-top:1px solid var(--line);margin:4px 0;width:100%}
-#skBack{width:100%}
 
 .modal{position:fixed;inset:0;background:var(--overlay);display:grid;place-items:center;z-index:var(--z-modal);
   padding-left:max(16px, env(safe-area-inset-left, 0px));padding-right:max(16px, env(safe-area-inset-right, 0px));padding-block:16px}
@@ -256,6 +262,6 @@ table.keys{border-collapse:collapse;width:100%}table.keys td{padding:var(--s-2) 
 .fieldset legend{padding:0 var(--s-3);font-family:var(--font-label);font-weight:700;letter-spacing:.05em;text-transform:uppercase;font-size:var(--fs-md);color:var(--muted)}
 .mono{font-family:var(--font-num);font-size:var(--fs-sm)}
 .progress{font-family:var(--font-num);font-size:var(--fs-sm);color:var(--muted);min-height:1.2em}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(var(--bar-space) + max(16px, env(safe-area-inset-bottom, 0px)));background:var(--ink);color:var(--bg);padding:var(--s-4) var(--s-6);border-radius:var(--r-md);z-index:var(--z-toast);max-width:calc(100% - 32px);font-size:var(--fs-md)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:44px;background:var(--ink);color:var(--bg);padding:var(--s-4) var(--s-6);border-radius:var(--r-md);z-index:var(--z-toast);max-width:calc(100% - 32px);font-size:var(--fs-md)}
 
 @media (prefers-reduced-motion: reduce){ *{transition:none!important;animation:none!important} }

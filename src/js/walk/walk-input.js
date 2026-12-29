@@ -90,11 +90,8 @@ function endWalk() {
 function showWalking(isOn) {
   $('walkHud').hidden = !isOn;
   $('stage').classList.toggle('walking', isOn);
-  $('hudHint').textContent = isOn
-    ? 'Esc — вернуться к виду сверху'
-    : 'Перетаскивание — вращать, колёсико — масштаб';
-  syncDock();
-  syncLayout();
+  studio.classList.toggle('walking', isOn);
+  syncRibbon();
 }
 
 function setAiming(isAiming) {
@@ -103,11 +100,8 @@ function setAiming(isAiming) {
   WALKING.press = null;
   $('stage').classList.toggle('aiming', isAiming);
   $('walkAsk').hidden = !isAiming;
-  for (const button of walkButtons())
-    button.lastChild.textContent = isAiming ? 'Спуститься в центр вида' : 'Спуститься на карту';
-  syncDock();
+  syncRibbon();
 }
-const walkButtons = () => [$('v3Walk'), $('caveWalk')].filter(Boolean);
 
 /** The first press asks for a place, the second takes the middle of the view. */
 function askForWalk() {
@@ -121,7 +115,6 @@ function askForWalk() {
   startWalk(pixel(x), pixel(z));
   lockPointer();
 }
-$('v3Walk').onclick = askForWalk;
 
 /* ---------- mouse ---------- */
 

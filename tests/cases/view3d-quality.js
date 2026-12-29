@@ -67,7 +67,7 @@ async function fixture(page, size) {
 }
 
 async function selectWindow(page, x, y, width, height) {
-  await ui.openInspector(page);
+  await ui.openLayers(page);
   if (!(await page.isVisible('#v3WinX'))) await page.click('#v3Borders summary');
   for (const [id, value] of Object.entries({X: x, Y: y, W: width, H: height}))
     await page.fill('#v3Win' + id, String(value));
@@ -219,7 +219,7 @@ async function geometry(page) {
   await selectWindow(page, 1900, 1800, 340, 390);
   await grid(page, 340, 390, 1900, 1800);
   await checkOrbit(page);
-  await page.click('#v3Top');
+  await ui.runCommand(page, 'topView');
   await ready(page);
   await page.screenshot({path: path.join(dir, 'quality-window.png')});
   await selectWindow(page, 2000, 1940, 144, 196);
@@ -240,7 +240,7 @@ async function checkOrbit(page) {
   }
   await page.mouse.wheel(0, -100);
   await ready(page);
-  await page.click('#v3Reset');
+  await ui.runCommand(page, 'wholeMap');
   await ready(page);
   assert.equal(await page.evaluate(() => window.probe().T3.terrain.id), id);
 }
@@ -390,7 +390,7 @@ async function inspection(page) {
   const outer = await page.evaluate(() => window.probe().T3.terrainGeo.attributes.normal.getX(0));
   assert.ok(Math.abs(outer + 0.1 / Math.sqrt(1.01)) < 0.02);
   await selectWindow(page, 330, 510, 240, 220);
-  await page.click('#v3Top');
+  await ui.runCommand(page, 'topView');
   await ready(page);
   assert.deepEqual(await slopeSample(page), overlap);
   assert.equal(
@@ -414,7 +414,7 @@ async function inspection(page) {
   const constrained = await grid(page, 192, 180, 420, 545);
   assert.equal(constrained.textureWidth, 192);
   await page.screenshot({path: path.join(dir, 'quality-constrained.png')});
-  await page.click('#vCaves');
+  await ui.openSpace(page, 'caves');
   await ready(page);
   assert.ok(
     await page.evaluate(
@@ -425,7 +425,7 @@ async function inspection(page) {
   await page.mouse.click(...outside);
   assert.ok(await page.evaluate(() => window.probe().active.caves[0].points[0].x > 570));
   await page.click('#v2d');
-  assert.equal(await page.getAttribute('#vMap', 'aria-pressed'), 'true');
+  assert.equal(await page.evaluate(() => window.__kartograf.viewState().view), 'map');
 }
 async function main() {
   const browser = await chromium.launch(

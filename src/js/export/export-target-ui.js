@@ -70,9 +70,8 @@ function setExportTarget(id) {
 
 // after the dialog set up its own controls: show the stored target, and apply its preset if the dialog
 // still shows another one (a project with another target was opened since)
-const openExportDialog = $('exportBtn').onclick;
-$('exportBtn').onclick = () => {
-  openExportDialog();
+function openExport() {
+  fillExportDialog();
   reviewWorld();
   const id = currentExportTarget();
   if (id === exportTargetShown) {
@@ -84,6 +83,6 @@ $('exportBtn').onclick = () => {
   }
   // the first question of the dialog is the target
   exportTargetRadio(id).focus();
-};
+}
 
 fillExportTargets();

@@ -1,8 +1,8 @@
-/* ================= Popovers: the launcher, the menus of the dock, layers and places ================= */
+/* ================= Popovers: menus and the search ================= */
 // One is open at a time. The press that closes a popover ends there: on the map it neither draws nor selects.
 const MAP_SURFACES = '#view, #view3d, #atlasCanvas';
 const POPOVER_ITEMS = 'button, input, select, a[href]';
-let openPopover = null; // {panel, button, onClose}
+let openPopover = null; // {panel, button, from, isColumn, onClose}; `from` had the focus before
 let isPressSwallowed = false;
 
 const isPopoverOpen = (panel) => openPopover?.panel === panel;
@@ -15,41 +15,54 @@ const popoverItems = () =>
  * Opens a panel for the button that names it.
  * @param {HTMLElement} panel
  * @param {HTMLElement} button gets `aria-expanded` and the focus back
- * @param {{focus?: HTMLElement, onClose?: () => void}} [options]
+ * @param {{focus?: HTMLElement, at?: number[], isColumn?: boolean, onClose?: () => void}} [options] `at` is a point of
+ *   the window for a right click; a column leaves the left and right arrows to its owner
  */
-function showPopover(panel, button, {focus, onClose} = {}) {
+function showPopover(panel, button, {focus, at, isColumn = false, onClose} = {}) {
+  const from = openPopover ? button : document.activeElement; // not an item of the menu before this one
   closePopover();
-  openPopover = {panel, button, onClose};
+  openPopover = {panel, button, from, isColumn, onClose};
   panel.hidden = false;
   button.setAttribute('aria-expanded', 'true');
-  placePopover(panel, button);
+  placePopover(panel, button, at);
   (focus || popoverItems()[0])?.focus();
 }
 
 function closePopover(isFocusReturned = false) {
   if (!openPopover) return;
-  const {panel, button, onClose} = openPopover;
+  const {panel, button, from, onClose} = openPopover;
   openPopover = null;
   panel.hidden = true;
   button.setAttribute('aria-expanded', 'false');
   onClose?.();
-  if (isFocusReturned) button.focus();
+  if (!isFocusReturned) return;
+  // opened with a key from the map, or after a click that has left the map in work, it leaves its button alone
+  const isFromMap = from === document.body || from.matches(MAP_SURFACES) || isClicked(from);
+  returnFocus(isFromMap ? from : button);
 }
 
-/** A popover of the dock stands above its button and stays inside the stage; the others are placed by the styles. */
-function placePopover(panel, button) {
-  if (panel.parentElement !== $('dockWrap')) return;
-  const wrap = $('dockWrap').getBoundingClientRect();
-  const stage = $('stage').getBoundingClientRect();
-  panel.style.maxHeight = `${$('dock').getBoundingClientRect().top - stage.top - 16}px`;
-  const centre = button.getBoundingClientRect().left - wrap.left;
-  panel.style.left = `${clamp(centre, 0, Math.max(0, wrap.width - panel.offsetWidth))}px`;
+const POPOVER_GAP = 4;
+
+/** A popover stands below its button, or above it where there is more room, and never leaves the window. */
+function placePopover(panel, button, at) {
+  const point = at && {left: at[0], top: at[1], bottom: at[1]};
+  const box = point || button.getBoundingClientRect();
+  const {innerWidth: width, innerHeight: height} = window;
+  const below = height - box.bottom - POPOVER_GAP * 2;
+  const above = box.top - POPOVER_GAP * 2;
+  const {style} = panel;
+  style.maxHeight = '';
+  const isBelow = panel.offsetHeight <= below || below >= above;
+  style.maxHeight = `${isBelow ? below : above}px`;
+  const top = isBelow ? box.bottom + POPOVER_GAP : box.top - POPOVER_GAP - panel.offsetHeight;
+  style.top = `${top}px`;
+  style.left = `${clamp(box.left, POPOVER_GAP, Math.max(POPOVER_GAP, width - panel.offsetWidth - POPOVER_GAP))}px`;
 }
 
 const ARROWS = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]};
 
 /** The item an arrow leads to: the nearest one in that direction, so columns of any length work. */
-function itemInDirection(from, [dx, dy]) {
+function itemInDirection(from, [dx, dy], items) {
   const centre = (item) => {
     const box = item.getBoundingClientRect();
     return [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
@@ -57,7 +70,7 @@ function itemInDirection(from, [dx, dy]) {
   const [x, y] = centre(from);
   let best = null,
     bestDistance = Infinity;
-  for (const item of popoverItems()) {
+  for (const item of items) {
     const [itemX, itemY] = centre(item);
     const ahead = (itemX - x) * dx + (itemY - y) * dy;
     const aside = Math.abs((itemX - x) * dy) + Math.abs((itemY - y) * dx);
@@ -72,12 +85,14 @@ function itemInDirection(from, [dx, dy]) {
 function nextPopoverItem(e) {
   const at = document.activeElement;
   // a list or a slider keeps the arrows for its own value
-  if (!openPopover.panel.contains(at) || at.matches('select, [type=range], [type=number]')) {
+  if (!openPopover.panel.contains(at) || at.matches('select, input')) {
     return null;
   }
   if (e.key === 'Home') return popoverItems()[0];
   if (e.key === 'End') return popoverItems().at(-1);
-  return e.key in ARROWS ? itemInDirection(at, ARROWS[e.key]) || at : null;
+  if (!(e.key in ARROWS)) return null;
+  if (openPopover.isColumn && ARROWS[e.key][0]) return null;
+  return itemInDirection(at, ARROWS[e.key], popoverItems()) || at;
 }
 
 // Before the map sees a key: Escape closes the popover and does not give the tool up.
@@ -131,13 +146,3 @@ for (const type of [
     true,
   );
 window.addEventListener('resize', () => closePopover());
-
-/** Lets a button open and close a panel. */
-function bindPopover(button, panel, options = () => ({})) {
-  button.setAttribute('aria-expanded', 'false');
-  button.setAttribute('aria-controls', panel.id);
-  button.onclick = () => {
-    if (isPopoverOpen(panel)) closePopover(true);
-    else showPopover(panel, button, options());
-  };
-}

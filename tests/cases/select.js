@@ -1,14 +1,10 @@
 // The first click is safe: every map opens with «Выбор», brushes are armed only by hand, a stroke is named and taken
-// back in one step, and the footer never shows the height of ground that is gone.
+// back in one step, and the status bar never shows the height of ground that is gone.
 const {chromium} = require('playwright');
 const {pathToFileURL} = require('node:url');
 const path = require('node:path');
 const ui = require('../ui');
 const fs = require('node:fs');
-
-// Astera on the example map in a 1366×768 window, and the height of the ground there
-const ASTERA = [676, 402];
-const ASTERA_HEIGHT = 578;
 
 (async () => {
   const dir = process.argv[2];
@@ -46,12 +42,10 @@ const ASTERA_HEIGHT = 578;
         camera: JSON.stringify(k.camera()),
         isUndoOff: document.getElementById('undoBtn').disabled,
         height: document.getElementById('roH').textContent,
-        name: text('objectCard') && document.getElementById('cardName').value,
-        armed:
-          text('quickTools') &&
-          document.querySelector('#quickTools [aria-pressed="true"] .n')?.textContent,
-        target: text('dockTarget'),
-        note: text('strokeText'),
+        name: text('selectionPane') && document.getElementById('cardName').value,
+        status: text('statusName'),
+        target: document.querySelector('#toolChips [aria-pressed="true"]')?.textContent.trim(),
+        note: text('lastEdit'),
         mark: text('saveState'),
       };
     });
@@ -62,11 +56,13 @@ const ASTERA_HEIGHT = 578;
   const load = async () => {
     await ui.whenReady(page);
   };
+  let astera; // where the town stands on the page
+  let townHeight; // of the ground there, metres
   const shot = (name) => page.screenshot({path: path.join(dir, `select_${name}.png`)});
   /** A click on land leaves the ground alone, whatever way the map was opened. */
   const checkSafe = async (name) => {
     const before = await state();
-    await page.mouse.click(...ASTERA);
+    await page.mouse.click(...astera);
     await frames();
     const after = await state();
     check(
@@ -83,12 +79,18 @@ const ASTERA_HEIGHT = 578;
   try {
     await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
     await load();
-    await page.mouse.move(...ASTERA);
+    astera = await ui.placeOf(page, 'Астера');
+    townHeight = await page.evaluate(() => {
+      const k = window.__kartograf;
+      const {x, y} = k.world().pois.find((object) => object.name === 'Астера');
+      return Math.round(k.elevAt(x, y));
+    });
+    await page.mouse.move(...astera);
     await frames();
     const fresh = await state();
     check(
       'fresh',
-      fresh.tool === 'select' && fresh.height === `${ASTERA_HEIGHT} м` && fresh.isUndoOff,
+      fresh.tool === 'select' && fresh.height === `${townHeight} м` && fresh.isUndoOff,
       fresh,
     );
     const picked = await checkSafe('clickOnTown');
@@ -128,27 +130,29 @@ const ASTERA_HEIGHT = 578;
 
     // looking through the tools, the menus, the settings and the layers arms nothing
     const looks = {
-      launcher: [() => ui.openLauncher(page), () => ui.closeLauncher(page)],
-      layers: [() => ui.openLayers(page), () => ui.closeLayers(page)],
-      places: [() => ui.openPlaces(page), () => page.keyboard.press('Escape')],
-      inspector: [() => ui.openInspector(page), () => ui.closeInspector(page)],
+      group: [() => ui.openGroup(page, 'water'), () => ui.openGroup(page, 'edit')],
+      layers: [() => ui.openLayers(page), () => ui.closeStructure(page)],
+      places: [() => ui.openPlaces(page), () => ui.closeStructure(page)],
+      properties: [() => page.click('#propsBtn'), () => ui.closeProps(page)],
     };
     for (const [name, [open, close]] of Object.entries(looks)) {
       await open();
       check(`look ${name}`, (await state()).tool === 'select', (await state()).tool);
       await close();
       const now = await state();
-      check(`closed ${name}`, now.tool === 'select' && !now.armed && now.undo === 0, now);
+      check(`closed ${name}`, now.tool === 'select' && now.undo === 0, now);
     }
 
     // a brush stays armed for repeated strokes, one undo step each
     await ui.pickTool(page, 'terrain');
+    await ui.openProps(page);
     const armed = await state();
-    check('armedName', armed.armed === 'Местность', armed.armed);
+    check('armedName', armed.status === 'Местность', armed.status);
     check('targetName', /^Равнина\s*\+220 м$/.test(armed.target), armed.target);
+    await ui.closeProps(page);
     const heights = [];
     for (let k = 1; k <= 3; k++) {
-      await page.mouse.click(...ASTERA);
+      await page.mouse.click(...astera);
       await frames();
       const now = await state();
       heights.push(now.height);
@@ -156,7 +160,7 @@ const ASTERA_HEIGHT = 578;
         const k = window.__kartograf;
         const [left, top] = k.screenOf(0, 0);
         return k.elevAt((x - left) / k.zoom(), (y - top) / k.zoom());
-      }, ASTERA);
+      }, astera);
       check(
         `stroke ${k}`,
         now.undo === k && now.tool === 'terrain' && now.height === `${shown.toFixed(0)} м`,
@@ -164,43 +168,30 @@ const ASTERA_HEIGHT = 578;
       );
     }
     check('strokesEdit', new Set([fresh.height, ...heights]).size > 1, heights);
-    await ui.openInspector(page);
+    await ui.openProps(page);
     check('hintOnTouchUp', await page.isVisible('#toolBody .note'), null);
-    await ui.closeInspector(page);
-    check('oneNote', (await page.locator('.strokenote:visible').count()) === 1, null);
+    await ui.closeProps(page);
     check('noteText', (await state()).note === 'Правка: Местность', (await state()).note);
     await shot('stroke');
-    await page.click('#strokeUndo');
-    check('undoFromNote', (await state()).undo === 2 && (await state()).note === null, null);
-    await page.mouse.move(...ASTERA);
+    await page.click('#undoBtn');
+    check('undoOfStroke', (await state()).undo === 2 && (await state()).note === null, null);
+    await page.mouse.move(...astera);
     await page.keyboard.press('Control+z');
     await page.keyboard.press('Control+z');
     await frames();
     const undone = await state();
     check(
       'undoneExactly',
-      undone.hash === fresh.hash && undone.undo === 0 && undone.height === `${ASTERA_HEIGHT} м`,
+      undone.hash === fresh.hash && undone.undo === 0 && undone.height === `${townHeight} м`,
       undone,
     );
 
-    // the note does not lie on the stroke
-    await page.mouse.move(420, 175);
-    await page.mouse.down();
-    await page.mouse.up();
-    const isClear = await page.evaluate(() => {
-      const r = document.getElementById('strokeNote').getBoundingClientRect();
-      return !(r.left < 445 && r.right > 395 && r.top < 200 && r.bottom > 150);
-    });
-    check('noteClearOfStroke', isClear, null);
-    await page.keyboard.press('Control+z');
-    check('noteGoneWithUndo', (await state()).note === null, null);
-
     // the brush alone goes down to its target; the touch-up is what lifts the cell
     await page.evaluate(() => (window.__kartograf.ero().auto = false));
-    await page.mouse.click(...ASTERA);
+    await page.mouse.click(...astera);
     await frames();
     const exact = parseFloat((await state()).height);
-    check('brushMeetsLabel', exact < ASTERA_HEIGHT && exact >= 220, exact);
+    check('brushMeetsLabel', exact < townHeight && exact >= 220, exact);
     await page.keyboard.press('Control+z');
 
     // Esc: from a brush to «Выбор»; from a draft only the draft goes
@@ -217,14 +208,15 @@ const ASTERA_HEIGHT = 578;
     check('escAgain', (await state()).tool === 'select', null);
 
     // the focus stays on a tool chosen from the keyboard
-    await page.focus('#quickTools [data-tool="river"]');
+    await ui.openGroup(page, 'water');
+    await page.focus('#toolList [data-tool="river"]');
     await page.keyboard.press('Enter');
     const focused = await page.evaluate(() => document.activeElement.dataset.tool);
     check('focusKept', focused === 'river' && (await state()).tool === 'river', focused);
     await ui.pickTool(page, 'smooth');
 
     // the browser copy is no file; Ctrl+S gives one that opens again
-    await page.mouse.click(...ASTERA);
+    await page.mouse.click(...astera);
     const edited = await state();
     await page.waitForFunction(() => window.__kartograf.saveInfo().state === 'saved');
     check(
@@ -254,7 +246,7 @@ const ASTERA_HEIGHT = 578;
     await page.waitForFunction(() => window.__kartograf.tool() === 'select');
     await checkSafe('afterOpen');
     await page.keyboard.press('b');
-    await page.click('#newBtn');
+    await ui.openNewWorld(page);
     await page.click('[data-tpl="plain"]');
     await page.click('#newCreate');
     await page.waitForTimeout(700);
@@ -278,27 +270,24 @@ const ASTERA_HEIGHT = 578;
     check('brushAfterExport', (await state()).tool === 'raise', (await state()).tool);
     await page.keyboard.press('Escape');
 
-    // sculpting in 3D arms a brush by itself; back on the map it is gone, a brush chosen by hand is not
-    await page.click('#v3d');
-    await page.waitForSelector('#load3d', {state: 'hidden'});
-    await ui.setSculpting(page, true);
-    check('brushIn3D', (await state()).tool === 'terrain', null);
-    await page.click('#v2d');
-    check('brushOf3DDropped', (await state()).tool === 'select', (await state()).tool);
+    // 3D starts with the camera on the left button; back on the map the brush is in hand again
     await page.keyboard.press('r');
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden'});
+    check('cameraIn3D', (await state()).status === 'Выбор', (await state()).status);
     await page.click('#v2d');
     check('ownBrushKept', (await state()).tool === 'raise', (await state()).tool);
 
-    // the same in 3D: the footer follows an undo under a pointer that rests
+    // the same in 3D: the status bar follows an undo under a pointer that rests
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden'});
+    await page.keyboard.press('r'); // a brush taken here sculpts at once
+    check('brushIn3D', (await state()).status === 'Высота', (await state()).status);
     await page.evaluate(() => window.__kartograf.whenRefined());
     const height3D = () =>
       page.evaluate(() => parseFloat(document.getElementById('roH').textContent));
     await page.mouse.move(672, 426);
-    // a frame of 3D may take seconds without a graphics card: the footer is read after it
+    // a frame of 3D may take seconds without a graphics card: the status bar is read after it
     for (let frame = 0; frame < 2; frame++) {
       await page.evaluate(() => new Promise((done) => requestAnimationFrame(done)));
     }

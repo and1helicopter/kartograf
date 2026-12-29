@@ -1,0 +1,253 @@
+/* ================= «Свойства», tab «Выделение»: name, facts, actions and settings of what is selected ================= */
+/**
+ * What is selected in the open view. A city marker gives both a settlement and an object.
+ * @returns {{town: ?object, object: ?object, label: ?object, sign: ?object}} `label` is a mark of the sketch, `sign`
+ *   a mark of the diagram
+ */
+function selection() {
+  const nothing = {town: null, object: null, label: null, sign: null};
+  if (space === 'map' && ['select', 'poi', 'town'].includes(tool))
+    return {...nothing, town: selectedTown(), object: pois[selectedPoi] || null};
+  if (space === 'sketch') return {...nothing, label: sketch?.marks[skSel] || null};
+  if (space === 'atlas') return {...nothing, sign: active.atlas.marks[markIndex] || null};
+  return nothing;
+}
+const subjectOf = ({town, object, label, sign}) => town || object || label || sign;
+let shownSubject = null; // a newly selected thing brings its tab forward, once
+let propsTab = 'tool'; // the tab of «Свойства» that is open: 'tool' or 'selection'
+
+/** The cell of the map under an object. */
+const cellAt = ({x, y}) => clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1);
+/** The same height as in the status bar, below zero under water. */
+const heightText = (cell) => `${Math.round(elev[cell])} м`;
+
+function cardFacts({town, object, label, sign}) {
+  if (town)
+    return [
+      ['Зданий', String(town.buildings.length)],
+      ['Жителей', `≈ ${town.population}`],
+      ['Над морем', heightText(cellAt(town))],
+    ];
+  if (object) {
+    const cell = cellAt(object);
+    return [
+      ['Над морем', heightText(cell)],
+      ['Биом', elev[cell] < 0 ? 'вода' : BIOMES[resolvedBiome(cell)].name],
+    ];
+  }
+  if (label) return [['Что это', skIsArea(label.kind) ? 'область' : 'место']];
+  return [['Знак', markTypes[sign.type]]];
+}
+
+function selectionTitleText({town, object, label}) {
+  if (town) return 'Поселение';
+  if (object) return POI_TYPES.find((t) => t.id === object.type)?.name || 'Объект';
+  return label ? 'Метка' : 'Знак';
+}
+
+const nameOf = ({town, object, label, sign}) => {
+  if (label) return label.label || '';
+  return sign ? sign.text : (town || object).name;
+};
+
+/** Settings of the selected thing; `add` takes a slider row. */
+function selectionSettings({town, object, label, sign}, parts, binds, add, esc) {
+  if (town) townPlanSettings(town, parts, binds, add);
+  else if (object) poiSettings(parts, binds, add, esc);
+  else if (label) sketchMarkSettings(label, parts, binds, add);
+  else signSettings(sign, parts, binds, add);
+}
+
+function factRow([name, value]) {
+  const row = document.createElement('div');
+  const term = document.createElement('dt');
+  const fact = document.createElement('dd');
+  term.textContent = name;
+  fact.textContent = value;
+  row.append(term, fact);
+  return row;
+}
+
+function syncSelection() {
+  const chosen = selection();
+  const subject = subjectOf(chosen);
+  if (subject !== shownSubject) {
+    if (subject) propsTab = 'selection';
+    else if (propsTab === 'selection') propsTab = 'tool';
+    shownSubject = subject;
+  }
+  if (!subject) {
+    $('selectionBody').replaceChildren();
+    return;
+  }
+  const {town, object, sign} = chosen;
+  setHidden($('cardName').parentElement, sign?.type === 'trail');
+  if (document.activeElement !== $('cardName')) $('cardName').value = nameOf(chosen);
+  $('cardFacts').replaceChildren(...cardFacts(chosen).map(factRow));
+  setHidden($('cardActions'), !town && !object);
+  setHidden($('townPng'), !town);
+  setHidden($('townFromPoi'), !!town || !object || !townMarker(object));
+  const parts = [],
+    binds = [];
+  const add = (row) => {
+    parts.push(row.html);
+    binds.push(row.bind);
+  };
+  const esc = (text) =>
+    String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+  selectionSettings(chosen, parts, binds, add, esc);
+  $('selectionBody').innerHTML = parts.join('');
+  for (const bind of binds) bind();
+  tidyToolBody($('selectionBody'));
+}
+
+/* ---------- the name ---------- */
+
+let isNameUndoKept = false; // one step of undo for one visit of the name field
+$('cardName').onfocus = () => (isNameUndoKept = false);
+
+/** Writes the name to every thing that is selected: a city marker and its settlement share it. */
+function renameSelection(name) {
+  const {town, object, label, sign} = selection();
+  if (label) label.label = name.slice(0, 40);
+  if (sign) sign.text = cleanName(name);
+  for (const part of [town, object]) if (part) part.name = name;
+}
+
+$('cardName').oninput = () => {
+  const chosen = selection();
+  if (!subjectOf(chosen)) return;
+  if (!isNameUndoKept) {
+    if (chosen.label) skPush();
+    else pushUndo();
+  }
+  isNameUndoKept = true;
+  renameSelection($('cardName').value);
+  if (chosen.label) skChanged(true);
+  else saveActive();
+  redrawArt();
+  scheduleSave();
+};
+$('cardName').onblur = () => {
+  const {town, object} = selection();
+  if ((town || object) && !$('cardName').value.trim()) {
+    const name = town ? 'Город' : POI_TYPES.find((t) => t.id === object.type)?.name || 'Объект';
+    $('cardName').value = tr(name);
+    $('cardName').oninput();
+  }
+};
+$('cardName').onkeydown = (e) => {
+  if (['Enter', 'Escape'].includes(e.key)) $('cardName').blur();
+};
+
+/* ---------- settings of marks ---------- */
+
+/** A mark of the sketch: its kind, size and what can be done with it. */
+function sketchMarkSettings(mark, parts, binds, add) {
+  const option = ({id, name}) =>
+    `<option value="${id}" ${id === mark.kind ? 'selected' : ''}>${name}</option>`;
+  parts.push(
+    `<div class="field"><label for="skKindSel">Метка</label><select id="skKindSel"><optgroup label="Области">${SK_AREA.map(option).join('')}</optgroup><optgroup label="Места">${SK_POINT.map(option).join('')}</optgroup></select></div>`,
+  );
+  if (skIsArea(mark.kind))
+    add(
+      sliderRow(
+        'Размер метки',
+        'skSelR',
+        0.01,
+        0.35,
+        0.005,
+        mark.r / N,
+        (v) => fmtLen(v * N * mppNow()),
+        (v) => {
+          mark.r = +(v * N).toFixed(1);
+          skChanged(true);
+          scheduleSave();
+        },
+      ),
+    );
+  parts.push(
+    '<div class="props-actions"><button class="btn" id="skDesel">Новая метка</button><button class="btn danger" id="skDel">Удалить метку</button></div>',
+  );
+  binds.push(() => {
+    $('skKindSel').onchange = (e) => {
+      skPush();
+      mark.kind = e.target.value;
+      if (skIsArea(mark.kind) && !mark.r) mark.r = +(skBrush.r * N).toFixed(1);
+      skChanged();
+      renderToolBody();
+    };
+    $('skDel').onclick = () => {
+      skPush();
+      sketch.marks.splice(skSel, 1);
+      skSel = -1;
+      skChanged();
+      renderToolBody();
+    };
+    $('skDesel').onclick = () => {
+      skSel = -1;
+      setTool('sk_mark');
+    };
+  });
+}
+
+/** A mark of the diagram. */
+function signSettings(sign, parts, binds, add) {
+  let isUndoKept = false;
+  add(
+    sliderRow(
+      sign.type === 'trail' ? 'Толщина' : 'Размер знака',
+      'signSize',
+      8,
+      96,
+      1,
+      sign.size,
+      String,
+      (v) => {
+        if (!isUndoKept) pushUndo();
+        isUndoKept = true;
+        sign.size = v;
+        redrawArt();
+        scheduleSave();
+      },
+    ),
+  );
+  parts.push(
+    '<div class="props-actions"><button class="btn" id="finishMark">Готово</button><button class="btn danger" id="dropMark">Удалить</button></div>',
+  );
+  binds.push(() => {
+    $('signSize').onchange = () => (isUndoKept = false);
+    $('finishMark').onclick = () => {
+      deselectMark();
+      renderAtlasPanel();
+    };
+    $('dropMark').onclick = dropMark;
+  });
+}
+
+/* ---------- actions ---------- */
+
+/** The outline the camera shows: of the settlement, or a square around an object. */
+function selectionOutline() {
+  const {town, object} = selection();
+  if (town?.outline) return town.outline;
+  const {x, y} = object || town;
+  const reach = Math.max(object?.d || 0, 400) / mppNow();
+  return [
+    [x - reach, y - reach],
+    [x + reach, y - reach],
+    [x + reach, y + reach],
+    [x - reach, y + reach],
+  ];
+}
+$('townFocus').onclick = () => frameFeature(selectionOutline());
+$('townScene').onclick = () => inspectScene(selectionOutline());
+$('townPng').onclick = async () => {
+  const town = selectedTown();
+  offerFile(`${slug(town.name)}.png`, await mapPicture(town));
+};
+$('townFromPoi').onclick = () => {
+  const object = pois[selectedPoi];
+  setTool('town');
+  townClick(object.x, object.y);
+};

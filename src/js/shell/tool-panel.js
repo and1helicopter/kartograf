@@ -1,6 +1,6 @@
-/* ================= Dock: the armed tool and its main controls ================= */
+/* ================= «Свойства», tab «Инструмент»: the armed tool and its settings ================= */
 // The parts stay the same elements while the tool stays the same: a slider being dragged is never replaced.
-const dockRows = new Map(); // id → {row, box, input, field}
+const toolRows = new Map(); // id → {row, box, input, field}
 
 function setText(element, text) {
   if (element.textContent !== text) element.textContent = text;
@@ -60,14 +60,14 @@ function bindTypedField(part) {
   };
 }
 
-function makeDockRow(row) {
+function makeToolRow(row) {
   const box = document.createElement('div');
-  box.className = 'dockrow';
+  box.className = 'toolrow';
   const isTyped = Object.hasOwn(TYPED_ROWS, row.id);
   const value = isTyped
     ? `<input type="text" inputmode="decimal" class="value" id="${row.id}-v" aria-label="${row.label}: значение" autocomplete="off">`
     : `<output class="value" for="${row.id}" id="${row.id}-v"></output>`;
-  box.innerHTML = `<label for="${row.id}" title="${row.label}">${DOCK_LABELS[row.id] || row.label}</label>${value}<input type="range" id="${row.id}">`;
+  box.innerHTML = `<label for="${row.id}" title="${row.label}">${ROW_LABELS[row.id] || row.label}</label>${value}<input type="range" id="${row.id}">`;
   const part = {
     row,
     box,
@@ -80,20 +80,20 @@ function makeDockRow(row) {
 }
 
 /** Takes the rows of renderToolBody: known ones are brought up to date in place. */
-function fillDockRows(rows) {
+function fillToolRows(rows) {
   const ids = rows.map((row) => row.id);
-  for (const [id, part] of dockRows)
+  for (const [id, part] of toolRows)
     if (!ids.includes(id)) {
       part.box.remove();
-      dockRows.delete(id);
+      toolRows.delete(id);
     }
   for (const row of rows) {
-    if (!dockRows.has(row.id)) {
-      const part = makeDockRow(row);
-      dockRows.set(row.id, part);
-      $('dockRows').append(part.box);
+    if (!toolRows.has(row.id)) {
+      const part = makeToolRow(row);
+      toolRows.set(row.id, part);
+      $('toolRows').append(part.box);
     }
-    const part = dockRows.get(row.id);
+    const part = toolRows.get(row.id);
     part.row = row;
     for (const name of ['min', 'max', 'step']) {
       if (part.input[name] !== String(row[name])) part.input[name] = row[name];
@@ -106,63 +106,64 @@ function fillDockRows(rows) {
 
 /* ---------- target: chips and menu ---------- */
 
-// Terrain types stand in a row where the dock has room for them: without the quick tools, which Studio keeps in its
-// palette, a narrower dock is enough.
-const CHIP_SPACE = {map: 1180, studio: 660, modes: 180};
-const areChipsShown = () =>
-  tool === 'terrain' &&
-  $('dockWrap').clientWidth >=
-    (isPaletteShown() ? CHIP_SPACE.studio : CHIP_SPACE.map) +
-      (isSculpting() ? CHIP_SPACE.modes : 0);
+const CHIP_TOOLS = ['terrain', 'erase', 'town']; // the few targets of these stand side by side, without a menu
 
-function syncDockTarget() {
-  const target = dockTarget();
-  const hasChips = !!target && areChipsShown();
-  setHidden($('dockChips'), !hasChips);
-  setHidden($('dockTarget'), !target);
+function chipButton(target, {id, name, sign, value}) {
+  const chip = document.createElement('button');
+  chip.className = 'chip';
+  chip.setAttribute(target.attribute, id);
+  chip.innerHTML = `${sign || ''}<b>${name}</b>${value ? `<small>${value}</small>` : ''}`;
+  chip.onclick = () => chooseTarget(id);
+  return chip;
+}
+
+function syncChips(target, items, current) {
+  const box = $('toolChips');
+  const key = `${tool}:${items.length}`;
+  if (box.dataset.shown !== key) {
+    box.dataset.shown = key;
+    box.replaceChildren(...items.map((item) => chipButton(target, item)));
+    box.setAttribute('aria-label', target.label);
+  }
+  for (const chip of box.children) {
+    const isChosen = chip.getAttribute(target.attribute) === String(current);
+    chip.setAttribute('aria-pressed', String(isChosen));
+  }
+}
+
+function syncToolTarget() {
+  const target = toolTarget();
+  const hasChips = !!target && CHIP_TOOLS.includes(tool);
+  setHidden($('toolChips'), !hasChips);
+  setHidden($('toolTarget'), !target || hasChips);
   if (!target) return;
   const items = target.items();
   const current = target.current();
+  if (hasChips) {
+    syncChips(target, items, current);
+    return;
+  }
   const item = items.find(({id}) => id === current) || items[0];
-  const button = $('dockTarget');
-  button.classList.toggle('plain-name', hasChips);
+  const button = $('toolTarget');
   button.title = target.label;
   const key = `${tool}:${current}:${lang()}`;
-  if (button.dataset.shown !== key) {
-    button.dataset.shown = key;
-    $('dockTargetSign').innerHTML = item.sign || '';
-    paintGlyphs($('dockTargetSign'));
-    setText($('dockTargetName'), item.name);
-    setText($('dockTargetValue'), item.value || '');
-  }
-  if (!hasChips) return;
-  if (!$('dockChips').children.length)
-    $('dockChips').innerHTML = items
-      .map(
-        ({id, name, sign, value}) =>
-          `<button class="chip" ${target.attribute}="${id}" title="${name}, ${value}" aria-label="${name}, ${value}">${sign}</button>`,
-      )
-      .join('');
-  for (const chip of $('dockChips').children)
-    chip.setAttribute(
-      'aria-pressed',
-      String(chip.getAttribute(target.attribute) === String(current)),
-    );
+  if (button.dataset.shown === key) return;
+  button.dataset.shown = key;
+  $('toolTargetSign').innerHTML = item.sign || '';
+  paintGlyphs($('toolTargetSign'));
+  setText($('toolTargetName'), item.name);
+  setText($('toolTargetValue'), item.value || '');
 }
 
 function chooseTarget(id) {
-  dockTarget().choose(id);
+  toolTarget().choose(id);
   renderToolBody();
   needsDraw = true;
 }
-$('dockChips').onclick = ({target}) => {
-  const chip = target.closest('.chip');
-  if (chip) chooseTarget(chip.getAttribute(DOCK_TARGETS.terrain.attribute));
-};
 
 function fillTargetMenu() {
-  const {label, attribute, items, current} = dockTarget();
-  const menu = $('dockMenu');
+  const {label, attribute, items, current} = toolTarget();
+  const menu = $('targetMenu');
   const chosen = String(current());
   let group = '';
   menu.innerHTML = items()
@@ -182,20 +183,20 @@ function fillTargetMenu() {
     };
   return {focus: menu.querySelector('[aria-checked="true"]')};
 }
-$('dockTarget').onclick = () => {
-  if (isPopoverOpen($('dockMenu'))) {
+$('toolTarget').onclick = () => {
+  if (isPopoverOpen($('targetMenu'))) {
     closePopover(true);
     return;
   }
   const {focus} = fillTargetMenu();
-  showPopover($('dockMenu'), $('dockTarget'), {focus});
+  showPopover($('targetMenu'), $('toolTarget'), {focus});
 };
 
 /* ---------- the parts that are always in the page ---------- */
 
-function syncDockHeight() {
-  const isFlatten = hasTools() && tool === 'flatten';
-  setHidden($('dockHeight'), !isFlatten);
+function syncFlattenHeight() {
+  const isFlatten = armedTool() === 'flatten';
+  setHidden($('flattenHeight'), !isFlatten);
   if (document.activeElement !== $('fH')) $('fH').value = Math.round(brush.flatH);
   $('fPick').setAttribute('aria-pressed', String(pickArmed));
 }
@@ -224,7 +225,7 @@ $('fH').onkeydown = (e) => {
 };
 $('fPick').onclick = () => {
   pickArmed = !pickArmed;
-  syncDockHeight();
+  syncFlattenHeight();
   if (pickArmed) toast('Щёлкните по карте — возьму высоту этой точки');
 };
 
@@ -235,71 +236,60 @@ for (const [id, side] of [
   $(id).onclick = () => {
     brush.cliffSide = side;
     needsDraw = true;
-    syncDock();
+    syncToolPanel();
   };
 
-/** «Завершить» and «Отменить линию» stand in the dock while a line or an outline is being drawn. */
-function syncDraftActions() {
-  const isDrawing = !!draft && space === 'map';
-  if ($('dockDraft').hidden === !isDrawing) return;
-  $('dockDraft').hidden = !isDrawing;
-  $('dock').classList.toggle('drawing', isDrawing);
+/* ---------- the actions of a started line, on the map ---------- */
+
+const isTrailDrawn = () => space === 'atlas' && drawingTrail;
+
+/** «Завершить» and «Отменить линию» stand on the map while a line or an outline is being drawn. */
+function syncLineActions() {
+  setHidden($('lineActions'), !(draft && space === 'map') && !isTrailDrawn());
 }
 $('draftDone').onclick = () => {
-  finishDraft();
-  syncDraftActions();
+  endPause();
+  if (isTrailDrawn()) {
+    deselectMark();
+    renderAtlasPanel();
+  } else finishDraft();
+  syncLineActions();
 };
 $('draftDrop').onclick = () => {
+  if (isTrailDrawn()) dropMark();
   draft = null;
   needsDraw = true;
-  syncDraftActions();
+  syncLineActions();
 };
 
-$('skNext').onclick = () => setSkStage('points');
-$('skBuild').onclick = () => setSkStage('model');
+/* ---------- the whole tab ---------- */
 
-$('dockAction').onclick = () => {
-  const {source} = DOCK_ACTIONS[tool];
-  $(source).click();
-};
-
-/* ---------- the whole dock ---------- */
-
-function syncDock() {
-  if (!active) return; // the page is still starting
-  const isWalking = WALK.isOn || WALK.isAiming;
-  setHidden($('dockWrap'), WALK.isOn);
-  if (isWalking && openPopover) closePopover();
-  const isArmed = hasTools();
-  const note = isArmed ? dockNote() : '';
-  const action = isArmed && DOCK_ACTIONS[tool];
-  $('dock').dataset.tool = isArmed ? tool : '';
-  setHidden($('dockTools'), !isArmed);
-  setHidden($('dockParams'), !isArmed || ['select', 'hand'].includes(tool));
-  setHidden($('dockSide'), !isArmed || tool !== 'cliff');
-  $('cL').setAttribute('aria-pressed', String(brush.cliffSide === 1));
-  $('cRt').setAttribute('aria-pressed', String(brush.cliffSide === -1));
-  setHidden($('dockNote'), !note);
-  setText($('dockNote'), note);
-  setHidden($('dockAction'), !action);
-  if (action) setText($('dockAction'), action.label);
-  setHidden($('dockScene'), space !== 'scene');
-  setHidden($('dockOrbit'), isSculpting());
-  setHidden($('dockSketch'), !inSketch());
-  setHidden($('skNext'), sketch?.stage !== 'sketch');
-  setHidden($('skBuild'), sketch?.stage !== 'points');
-  setHidden($('dockAtlas'), space !== 'atlas');
-  setHidden($('dockCaves'), space !== 'caves');
-  syncDockHeight();
-  syncDockTarget();
-  syncDraftActions();
-  syncBarSpace(!WALK.isOn);
+/** Whether the open view and the tool have anything to set. */
+function hasToolSettings() {
+  if (space === 'atlas' || space === 'caves' || space === 'sketch') return true;
+  return armedTool() !== 'select' || !$('propCard').hidden;
 }
 
-// Enter and Space press a button of the dock that the keyboard has reached. After a click of the mouse they belong to
-// the map again: Space moves it and Enter finishes a line.
-$('dockWrap').addEventListener('keydown', (e) => {
-  if (e.target.tagName !== 'BUTTON' || !['Enter', ' '].includes(e.key)) return;
-  const isOwnKey = e.key === ' ' || !draft || $('dockDraft').contains(e.target);
-  if (isOwnKey && e.target.matches(':focus-visible')) e.stopPropagation();
-});
+function toolTitleText() {
+  if (space === 'atlas') return 'Схема';
+  if (space === 'caves') return 'Пещеры и туннели';
+  const id = armedTool();
+  if (id === 'select') return $('propCard').hidden ? 'Свойства' : 'Поселения';
+  return `${groupById(COMMANDS.get(id).group).name} · ${toolLabel(toolById(id))}`;
+}
+
+function syncToolPanel() {
+  if (!active) return; // the page is still starting
+  const armed = armedTool();
+  const hasTool = !!armed && armed !== 'select';
+  setHidden($('toolParams'), !hasTool);
+  setHidden($('toolCard'), !hasTool);
+  setHidden($('cliffSide'), armed !== 'cliff');
+  $('cL').setAttribute('aria-pressed', String(brush.cliffSide === 1));
+  $('cRt').setAttribute('aria-pressed', String(brush.cliffSide === -1));
+  setHidden($('markPanel'), space !== 'atlas');
+  setHidden($('cavePanel'), space !== 'caves');
+  syncFlattenHeight();
+  syncToolTarget();
+  syncLineActions();
+}

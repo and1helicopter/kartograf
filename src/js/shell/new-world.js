@@ -53,14 +53,22 @@ $('imgMode').onchange = () => {
   document.querySelectorAll('.hmOnly').forEach((el) => (el.hidden = !hm));
   $('imgHint').hidden = hm;
 };
-$('newBtn').onclick = () => {
+/** @param {{isKeptShown?: boolean}} [options] whether to go straight to the maps kept earlier */
+async function openNewWorld({isKeptShown = false} = {}) {
   $('newName').value = tr('Новый мир');
   $('newKm').value = docs.world ? docs.world.km : 40;
   $('prevRow').hidden = true;
   chooseTemplate(newTpl);
   openModal('newModal');
-  renderKept();
-};
+  await renderKept();
+  if (!isKeptShown) return;
+  const isEmpty = $('prevRow').hidden;
+  if (isEmpty) toast('Прошлых карт пока нет');
+  else {
+    $('prevRow').scrollIntoView();
+    $('keptList').querySelector('button').focus();
+  }
+}
 // the maps replaced earlier and kept in this browser: open one (the current map takes its place) or drop it
 async function renderKept() {
   const list = await keptList(),

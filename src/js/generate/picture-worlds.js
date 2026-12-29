@@ -48,5 +48,6 @@ async function runColorImage(file, size, km, seed, name){
 }
 // overlay of the source picture over the map
 let refOn = false, refImg = null, refImgSrc = '';
-function syncRefBtn(){ const has = !!(active && active.ref && active.ref.src); $('zRef').hidden = !has; $('zRef').setAttribute('aria-pressed', String(has && refOn)); }
+const hasReference = () => !!active?.ref?.src;
+const syncRefBtn = () => syncRibbon();
 

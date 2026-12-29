@@ -4,71 +4,130 @@
 
 /** Waits until the page can be worked with; the first fit is repeated when the fonts are ready. */
 async function whenReady(page) {
-  await page.waitForSelector('#launchBtn', {state: 'attached', timeout: 60000});
+  await page.waitForSelector('#groupList .group', {state: 'attached', timeout: 60000});
   await page.waitForTimeout(900);
 }
 
 const isShown = (page, selector) => page.isVisible(selector);
 
-async function openLauncher(page) {
-  if (!(await isShown(page, '#launcher'))) await page.click('#launchBtn');
-  await page.waitForSelector('#launcher', {state: 'visible'});
+/* ---------- groups, commands and menus ---------- */
+
+/** Every command of the page: {id, group, kind, name, keys, spaces, isTool, isPlanned}. */
+const listCommands = (page) => page.evaluate(() => window.__kartograf.commands());
+
+async function commandById(page, id) {
+  const command = (await listCommands(page)).find((item) => item.id === id);
+  if (!command) throw new Error(`no command "${id}"`);
+  return command;
 }
 
-const closeLauncher = (page) => page.keyboard.press('Escape');
+const openGroupOf = (page) => page.getAttribute('#groupList [aria-expanded="true"]', 'data-group');
 
-/** Ids of the tools the launcher offers, of one group or of all. The launcher is closed again. */
+/** Shows the tools of a group. This pauses the tool in hand, as it does for a person. */
+async function openGroup(page, group) {
+  if ((await openGroupOf(page)) !== group) await page.click(`#groupList [data-group="${group}"]`);
+}
+
+/** Presses a command in its strip. One that cannot run now takes the press too: it tells why. */
+async function runCommand(page, id) {
+  const {group} = await commandById(page, id);
+  await openGroup(page, group);
+  await page.click(`#toolList .cmds:not(.pins) [data-command="${id}"]`, {force: true});
+}
+
+/** Chooses a command in a menu of the header: `file`, `projectMenu`, `settings` or `help`. */
+async function runFromMenu(page, menu, id) {
+  const isWide = await isShown(page, '#menuBar');
+  await page.click(isWide ? `[data-menu="${menu}"]` : '#menuAll');
+  await page.click(`#menuPopover [data-command="${id}"]`);
+}
+
+/** Chooses an item of the open menu by its whole label. */
+const chooseItem = (page, label) => page.click(`#menuPopover >> text="${label}"`);
+
+/** Ids of the tools that can be taken now, of one group or of all of them. */
 async function listTools(page, group = '') {
-  await openLauncher(page);
-  if (group && !(await page.locator(`#launcherTools [data-group="${group}"]`).count())) {
-    throw new Error(`the launcher has no group "${group}"`);
+  const before = await openGroupOf(page);
+  const groups = group
+    ? [group]
+    : await page
+        .locator('#groupList .group')
+        .evaluateAll((buttons) => buttons.map((button) => button.dataset.group));
+  const ids = [];
+  for (const name of groups) {
+    await openGroup(page, name);
+    const shown = await page
+      .locator('#toolList .cmds:not(.pins) [data-tool][aria-disabled="false"]')
+      .evaluateAll((buttons) => buttons.map((button) => button.dataset.tool));
+    ids.push(...shown);
   }
-  const ids = await page
-    .locator(`#launcherTools ${group && `[data-group="${group}"]`} .tool`)
-    .evaluateAll((buttons) => buttons.map((button) => button.dataset.tool));
-  await closeLauncher(page);
+  await openGroup(page, before);
+  if (await isShown(page, '#statusTool.paused')) await page.keyboard.press('Escape');
   return ids;
 }
 
-/** Takes a tool from the launcher, or from the palette of Studio, which replaces it; `group` tells the two «Удалить» and the two «Объект» apart. */
-async function pickTool(page, id, group = '') {
-  const isPalette = await isShown(page, '#palette');
-  if (!isPalette) await openLauncher(page);
-  const list = isPalette ? '#paletteTools' : '#launcherTools';
-  const scope = group && `[data-group="${group}"] `;
-  await page.locator(`${list} ${scope}[data-tool="${id}"]`).first().click();
+const pickTool = runCommand;
+
+/** Shows the map in one of its ways: `map`, `relief`, `height` or `biome`. */
+const setMapMode = (page, mode) => runCommand(page, `view${mode[0].toUpperCase()}${mode.slice(1)}`);
+
+/** Goes to the 2D map, the 3D view, the sketch, the diagram or the caves. */
+async function openSpace(page, space) {
+  if (space === 'map') await page.click('#v2d');
+  else if (space === 'scene') await page.click('#v3d');
+  else if (space === 'caves') await runCommand(page, 'caves');
+  else {
+    await page.click('#modesBtn');
+    await page.click(`#menuPopover [data-command="${space}"]`);
+  }
 }
 
-async function openInspector(page) {
-  if (!(await isShown(page, '#inspector'))) await page.click('#dockSettings');
-  await page.waitForSelector('#inspector', {state: 'visible'});
+/* ---------- panels ---------- */
+
+async function openProps(page) {
+  if (!(await isShown(page, '#props'))) await page.click('#propsBtn');
+  await page.waitForSelector('#props', {state: 'visible'});
 }
 
-async function closeInspector(page) {
-  if (await isShown(page, '#inspectorClose')) await page.click('#inspectorClose');
+async function closeProps(page) {
+  if (await isShown(page, '#props')) await page.click('#props [data-panel-close]');
+}
+
+/** Brings one tab of «Свойства» forward: `tool` or `selection`. */
+async function openPropsTab(page, tab) {
+  await openProps(page);
+  if (await isShown(page, `#${tab}Tab`)) await page.click(`#${tab}Tab`);
 }
 
 async function openLayers(page) {
-  if (!(await isShown(page, '#mapOpts'))) await page.click('#layersToggle');
-  await page.waitForSelector('#mapOpts', {state: 'visible'});
+  if (!(await isShown(page, '#structure'))) await runFromMenu(page, 'projectMenu', 'layers');
+  await page.click('#layersTab');
 }
 
-async function closeLayers(page) {
-  if (await isShown(page, '#mapOpts')) await page.click('#layersToggle');
+/** Opens the list of the world and its regions. */
+async function openPlaces(page) {
+  if (!(await isShown(page, '#structure'))) await runFromMenu(page, 'projectMenu', 'places');
+  await page.click('#areasTab');
 }
 
-/** Chooses a target of the armed tool: a chip where they stand in the dock, else an item of its menu. */
+async function closeStructure(page) {
+  if (await isShown(page, '#structure')) await page.click('#structure [data-panel-close]');
+}
+
+/* ---------- values ---------- */
+
+/** Chooses a target of the armed tool: a chip where they stand side by side, else an item of its menu. */
 async function chooseTarget(page, attribute, value) {
-  const chip = page.locator(`#dockChips [${attribute}="${value}"]`);
+  const chip = page.locator(`#toolChips [${attribute}="${value}"]`);
   if (await chip.isVisible()) {
     await chip.click();
     return;
   }
-  await page.click('#dockTarget');
-  await page.click(`#dockMenu [${attribute}="${value}"]`);
+  await page.click('#toolTarget');
+  await page.click(`#targetMenu [${attribute}="${value}"]`);
 }
 
-/** Types a value into a field of the dock and applies it with Enter. */
+/** Types a value into a field of «Свойства» and applies it with Enter. */
 async function typeValue(page, id, text) {
   await page.fill(`#${id}-v`, text);
   await page.press(`#${id}-v`, 'Enter');
@@ -81,21 +140,30 @@ const setSlider = (page, id, value) =>
     slider.dispatchEvent(new Event('input', {bubbles: true}));
   }, value);
 
-/** Opens the settings at a section: `setLook`, `setStyle`, `setGrid`. */
-async function openSettings(page, section) {
-  if (!(await isShown(page, '#setModal'))) await page.click('#setBtn');
-  const tab = page.locator(`#setNav [data-section="${section}"]`);
-  if (section && (await tab.count())) await tab.click();
+/* ---------- dialogs ---------- */
+
+const SETTINGS = {
+  setLook: 'setGeneral',
+  setFrame: 'setInterface',
+  setKeys: 'setShortcuts',
+  setStyle: 'mapStyle',
+  setGrid: 'set3d',
+};
+
+/** Opens the settings at a section, a key of SETTINGS. */
+async function openSettings(page, section = 'setLook') {
+  if (await isShown(page, '#setModal')) await page.click(`#setNav [data-section="${section}"]`);
+  else await runFromMenu(page, 'settings', SETTINGS[section]);
 }
+
+const openNewWorld = (page) => runFromMenu(page, 'file', 'newWorld');
+const openProject = (page) => runFromMenu(page, 'projectMenu', 'project');
+const openGuide = (page) => runFromMenu(page, 'help', 'guide');
 
 /** Chooses a program in the export dialog; a second click on the same card applies its preset again. */
 const chooseExportTarget = (page, id) => page.click(`#exTargets [value="${id}"]`);
 
-/** Opens the list of the world and its regions beside the name of the map. */
-async function openPlaces(page) {
-  if (!(await isShown(page, '#places'))) await page.click('#placesBtn');
-  await page.waitForSelector('#places', {state: 'visible'});
-}
+/* ---------- the map ---------- */
 
 /** Where a named object of the open map stands on the page. */
 const placeOf = (page, name) =>
@@ -105,25 +173,35 @@ const placeOf = (page, name) =>
     return app.screenOf(x, y);
   }, name);
 
-/** Turns sculpting in 3D on or off: «Лепка» or «Осмотр». */
-const setSculpting = (page, isOn) => page.click(isOn ? '#v3Edit' : '#v3View');
+/** Turns sculpting in 3D on or off: a brush sculpts, «Выбор» gives the button back to the camera. */
+const setSculpting = (page, isOn) => runCommand(page, isOn ? 'raise' : 'select');
 
 module.exports = {
-  setSculpting,
   whenReady,
-  openLauncher,
-  closeLauncher,
+  listCommands,
+  openGroupOf,
+  openGroup,
+  runCommand,
+  runFromMenu,
+  chooseItem,
   listTools,
   pickTool,
-  openInspector,
-  closeInspector,
+  setMapMode,
+  openSpace,
+  openProps,
+  closeProps,
+  openPropsTab,
   openLayers,
-  closeLayers,
+  openPlaces,
+  closeStructure,
   chooseTarget,
   typeValue,
   setSlider,
   openSettings,
+  openNewWorld,
+  openProject,
+  openGuide,
   chooseExportTarget,
-  openPlaces,
   placeOf,
+  setSculpting,
 };

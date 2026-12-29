@@ -1,6 +1,15 @@
 // Workspace navigation and tool selection. Camera, history and document are shared.
 const studio = document.querySelector('.app');
 const glyphs = {
+  menu: 'M4 6h16M4 12h16M4 18h16',
+  undo: 'M8 4L3 9l5 5M3 9h11a6 6 0 010 12h-4',
+  redo: 'M16 4l5 5-5 5m5-5H10a6 6 0 000 12h4',
+  search: 'M10.5 3a7.5 7.5 0 100 15 7.5 7.5 0 000-15M16 16l5 5',
+  pair: 'M3 4h18v16H3zM12 4v16',
+  grip: 'M9 5v.01M15 5v.01M9 12v.01M15 12v.01M9 19v.01M15 19v.01',
+  dots: 'M5 12v.01M12 12v.01M19 12v.01',
+  left: 'M15 6l-6 6 6 6',
+  right: 'M9 6l6 6-6 6',
   down: 'M6 9l6 6 6-6',
   close: 'M6 6l12 12M18 6L6 18',
   pin: 'M9 3h6l-1 7 3 3v2H7v-2l3-3zM12 15v6',
@@ -46,74 +55,33 @@ document.querySelectorAll('[data-icon]').forEach((b) => {
   b.insertAdjacentHTML('afterbegin', studioIcon(b.dataset.icon));
   if (!b.textContent.trim()) b.setAttribute('aria-label', b.title);
 });
-const spaces = {map: 'v2d', scene: 'v3d', sketch: 'vSketch', atlas: 'vAtlas', caves: 'vCaves'};
 let space = 'map',
   savedMode = null;
-$('projectBtn').onclick = $('sizeBtn').onclick = () => {
-  closePopover(true);
+
+function openProjectDialog() {
   syncProjectDialog();
   openModal('projectModal', $('worldKm'));
-};
-
-// Small choices about the panels outlive the page.
-function rememberFlag(key, isOn) {
-  try {
-    localStorage.setItem(key, isOn ? '1' : '0');
-  } catch {
-    // storage is optional: the choice then lasts until the page closes
-  }
-}
-/** @returns {boolean|null} null when nothing was remembered */
-function rememberedFlag(key) {
-  try {
-    const value = localStorage.getItem(key);
-    return value === null ? null : value === '1';
-  } catch {
-    return null; // storage is optional
-  }
 }
 
-const PANEL_TITLES = {scene: '3D-вид', atlas: 'Схема', caves: 'Пещеры'};
 /** The parts of the page that belong to the open workspace. */
 function syncStudio() {
   overlayCanvas = null;
   studio.dataset.space = space;
-  for (const [k, id] of Object.entries(spaces))
-    $(id).setAttribute('aria-pressed', String(k === space));
-  $('vSketch').disabled = !!isRegion();
-  $('workspacePanel').hidden = space !== 'caves';
-  $('atlasHelp').hidden = space !== 'atlas';
   $('atlasCanvas').hidden = space !== 'atlas';
-  $('toolPane').hidden = !hasTools();
-  $('panel3d').hidden = space !== 'scene';
-  $('panelTitle').textContent = PANEL_TITLES[space] || '';
-  $('panelTitle').hidden = hasTools();
-  $('toolTitle').hidden = $('toolHelp').hidden = !hasTools();
-  const isEditing = space === 'map' || space === 'sketch' || space === 'atlas' || space === 'caves';
-  $('historyBar').hidden = !isEditing && !isSculpting();
-  $('zoomBar').hidden = !['map', 'sketch', 'atlas'].includes(space);
+  $('zoomBar').hidden = view === '3d';
   syncLayers();
   renderProps();
-  syncLayout();
-  $('hudHint').textContent =
-    space === 'atlas'
-      ? 'Щелчок — поставить знак, перетаскивание — переместить'
-      : space === 'caves'
-        ? 'Щелчок — точка, перетаскивание — поворот'
-        : view === '3d'
-          ? v3.edit
-            ? 'Левая кнопка — кисть, Alt + мышь — вращать'
-            : 'Перетаскивание — вращать, колёсико — масштаб'
-          : 'Колёсико — масштаб, пробел + мышь — сдвиг';
   if (space === 'atlas') renderAtlasPanel();
   if (space === 'caves') renderCavePanel();
+  syncInspector();
+  syncRibbon();
   needsDraw = true;
 }
 function switchSpace(next) {
-  if (!active || genBusy || eroding || stroke || !spaces[next] || (next === 'sketch' && isRegion()))
-    return;
+  if (!active || genBusy || eroding || stroke || (next === 'sketch' && isRegion())) return;
   if (next === space) return;
   closePopover();
+  isPaused = false;
   if (space === 'map') clearSelection();
   if (draft) finishDraft();
   $('banner').hidden = true;
@@ -129,7 +97,7 @@ function switchSpace(next) {
     savedMode = null;
   }
   space = next;
-  dropBrush3D();
+  v3.edit = false; // 3D and the caves begin with the camera on the left button
   if (next === 'sketch') {
     savedMode = mode2d;
     if (!sketch)
@@ -148,14 +116,8 @@ function switchSpace(next) {
   if (next === 'caves' && view === '3d' && built?.window) build3D();
   setView(target);
   if (view === '3d' && $('load3d').hidden) drawCaves3D();
-  if (next === 'scene' && v3.edit) armBrush3D();
-  renderRail();
+  syncRibbon();
 }
-Object.entries(spaces).forEach(([name, id], i) => {
-  const b = $(id);
-  b.onclick = () => switchSpace(name);
-  b.setAttribute('aria-keyshortcuts', String(i + 1));
-});
 $('waterOn').onchange = () => {
   for (const lake of lakes) lakeDirty(lake);
   needsDraw = true;
@@ -175,34 +137,11 @@ function resetStudio() {
   leaveWalk();
   closeAtlas();
   endCaveEdit();
+  isPaused = false; // another map opens with its tool ready
   savedMode = null;
   skUndoStack = [];
   skRedoStack = [];
   space = inSketch() ? 'sketch' : view === '3d' ? 'scene' : 'map';
   $('skOverlay').checked = $('overlayOn').checked = false;
   syncStudio();
-}
-function layerKey(e, key, cmd) {
-  if (!['atlas', 'caves'].includes(space)) return false;
-  if (space === 'atlas' && e.key === ' ') {
-    spaceDown = true;
-    e.preventDefault();
-    return true;
-  }
-  if (cmd && ['z', 'y'].includes(key)) {
-    e.preventDefault();
-    if (key === 'y' || e.shiftKey) redo();
-    else undo();
-  }
-  if (e.key === 'Escape' || (e.key === 'Enter' && e.target.tagName !== 'BUTTON')) {
-    if (space === 'atlas') deselectMark();
-    else endCaveEdit();
-    syncStudio();
-    drawCaves3D();
-  }
-  if (e.key === 'Delete') {
-    if (space === 'atlas') $('dropMark')?.click();
-    else $('dropCave')?.click();
-  }
-  return true;
 }

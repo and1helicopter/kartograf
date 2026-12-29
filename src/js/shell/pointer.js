@@ -22,7 +22,7 @@ cv.addEventListener('pointerdown', (e) => {
     else { if (!pinch) abortTouchAction(); const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; return; }
     if (pinch) return;
   }
-  const isPanOnly = e.button === 1 || spaceDown || tool === 'hand';
+  const isPanOnly = e.button === 1 || spaceDown || tool === 'hand' || isDrawingPaused();
   if (isPanOnly || tool === 'select') {
     // «Выбор» decides on release: a press that has not moved selects, a drag moves the map
     const pick = !isPanOnly && e.button === 0 ? [mx, my] : null;
@@ -129,6 +129,7 @@ cv.addEventListener('pointermove', (e) => {
     camMoved = true;
     return;
   }
+  if (isDrawingPaused()) return;
   if (tool === 'select') cv.style.cursor = toolCursor(hover);
   if (inSketch()) { skMove(e, mx, my); return; }
   if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
@@ -147,7 +148,7 @@ function endStroke() {
   const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
   const isOnMap = bb[2] >= bb[0];
   if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
-  if (isLastEdit && isOnMap) showStrokeNote(done);
+  if (isLastEdit && isOnMap) showLastEdit(done);
   scheduleSave();
 }
 function endPointer() {
@@ -189,7 +190,7 @@ cv.addEventListener('pointercancel', () => {
 cv.addEventListener('pointerup', liftTouch);
 cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
-cv.addEventListener('dblclick', () => { if (draft) finishDraft(); });
+cv.addEventListener('dblclick', () => { if (draft && !isDrawingPaused()) finishDraft(); });
 cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
 function zoomAt(sx, sy, f) {
   camMoved = true;

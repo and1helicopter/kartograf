@@ -1,0 +1,517 @@
+/* ================= The list of commands ================= */
+const FIX_TO_MAP = {fixLabel: 'Перейти на 2D-карту', fix: () => switchSpace('map')};
+const FIX_TO_3D = {fixLabel: 'Перейти в 3D', fix: () => switchSpace('scene')};
+const FIX_TO_WORLD = {fixLabel: 'Вернуться в мир', fix: () => activate(docs.world)};
+const PLURAL_TOOLS = ['veg', 'terrace', 'materials'];
+
+function blockOfTool({id, name}) {
+  const {worldOnly, tab: kind} = toolById(id);
+  if (worldOnly && isRegion())
+    return {reason: 'Регион выделяют на карте мира, а открыт другой регион', ...FIX_TO_WORLD};
+  if (kind === 'sketch') {
+    if (space === 'sketch') return null;
+    const fix = () => runCommand('sketch');
+    return {reason: `«${name}» — инструмент эскиза`, fixLabel: 'Открыть эскиз', fix};
+  }
+  const is3D = id === 'select' || BRUSH_TOOLS.includes(id);
+  if (space === 'map' || (is3D && ['scene', 'caves'].includes(space))) return null;
+  const isPlural = PLURAL_TOOLS.includes(id);
+  const reason = isPlural ? `${name} работают на 2D-карте` : `${name} работает на 2D-карте`;
+  return {reason, ...FIX_TO_MAP};
+}
+
+/** Takes a tool. In the caves a brush or «Выбор» leads back to the 3D view. */
+function armTool(id) {
+  if (space === 'caves') switchSpace('scene');
+  if (id === 'poi' && tool !== 'poi') setTab(poiKind);
+  setTool(id);
+}
+
+/** @returns {Command} */
+function toolCommand(id, group, extra = {}) {
+  const t = toolById(id);
+  const command = {
+    id,
+    group,
+    name: toolLabel(t),
+    fullName: t.name,
+    desc: t.desc,
+    keys: t.key ? [t.key] : [],
+    spaces: t.tab === 'sketch' ? ['sketch'] : ['map', 'scene', 'caves'],
+    isTool: true,
+    run: () => armTool(id),
+    isOn: () => armedTool() === id,
+    ...extra,
+  };
+  command.block = () => blockOfTool(command);
+  return command;
+}
+
+const planned = (group, names) =>
+  Object.entries(names).map(([id, name]) => ({id, group, name, isPlanned: true}));
+
+/* ---------- the map: twelve groups ---------- */
+
+addCommands([
+  toolCommand('select', 'edit', {isLarge: true}),
+  toolCommand('erase', 'edit'),
+  ...planned('edit', {
+    grouping: 'Группировка',
+    locking: 'Блокировка',
+    batch: 'Пакетная обработка',
+    macro: 'Запись действий',
+    versions: 'История и версии',
+  }),
+
+  toolCommand('raise', 'relief', {isLarge: true}),
+  ...[
+    'terrain',
+    'flatten',
+    'smooth',
+    'ridge',
+    'terrace',
+    'erode',
+    'rough',
+    'peak',
+    'rock',
+    'cliff',
+    'canyon',
+  ].map((id) => toolCommand(id, 'relief')),
+  ...planned('relief', {
+    stamp: 'Штамп',
+    clone: 'Клон',
+    profileTool: 'Профиль',
+    reliefMaker: 'Генерация рельефа',
+  }),
+
+  toolCommand('river', 'water', {isLarge: true}),
+  ...['lake', 'runoff', 'falls'].map((id) => toolCommand(id, 'water')),
+  ...planned('water', {
+    sea: 'Море',
+    spring: 'Источник',
+    swamp: 'Болото',
+    shore: 'Берег',
+    reservoir: 'Водохранилище',
+  }),
+
+  toolCommand('biome', 'nature', {isLarge: true}),
+  ...['veg', 'materials'].map((id) => toolCommand(id, 'nature')),
+  ...planned('nature', {
+    stones: 'Камни',
+    climate: 'Климат',
+    wind: 'Ветер',
+    snow: 'Снег и лёд',
+    resources: 'Ресурсы',
+  }),
+
+  {
+    id: 'caves',
+    group: 'caves',
+    isLarge: true,
+    name: 'Пещеры и туннели',
+    desc: 'Щелчок по рельефу ставит точку пещеры, следующие точки соединяются туннелем.',
+    keys: ['5'],
+    run: () => switchSpace('caves'),
+    isOn: () => space === 'caves',
+  },
+  ...planned('caves', {
+    volumeBrush: 'Объёмная кисть',
+    groundWater: 'Подземные воды',
+    caveRock: 'Порода',
+    formations: 'Образования',
+  }),
+
+  toolCommand('poi', 'objects', {isLarge: true}),
+  ...planned('objects', {
+    library: 'Библиотека',
+    linked: 'Связанные',
+    cutaway: 'Срез',
+    placement: 'Зоны расстановки',
+  }),
+
+  toolCommand('town', 'towns', {isLarge: true}),
+  toolCommand('plot', 'towns'),
+  {
+    id: 'proposals',
+    group: 'towns',
+    name: 'Предложения',
+    desc: 'Места для построек, которые разметил генератор: добавьте нужные на карту.',
+    run: openProposals,
+    isOn: () => !$('propCard').hidden,
+    block() {
+      if (!proposals.length) return {reason: 'Предложений генератора на этой карте нет'};
+      return space === 'map' ? null : {reason: 'Предложения видны на 2D-карте', ...FIX_TO_MAP};
+    },
+  },
+  ...planned('towns', {
+    district: 'Район',
+    quarter: 'Квартал',
+    streets: 'Улицы',
+    squares: 'Площади',
+    walls: 'Укрепления',
+    greenery: 'Озеленение',
+  }),
+
+  toolCommand('road', 'roads', {isLarge: true}),
+  ...planned('roads', {
+    railway: 'Железная дорога',
+    crossing: 'Перекрёсток',
+    bridge: 'Мост',
+    roadTunnel: 'Транспортный тоннель',
+    levelCrossing: 'Переезд',
+    route: 'Маршрут',
+  }),
+
+  toolCommand('region', 'areas', {isLarge: true}),
+  toolCommand('zone', 'areas'),
+  {
+    id: 'places',
+    group: 'areas',
+    name: 'Мир и регионы',
+    desc: 'Список мира и его регионов: открыть, удалить, вернуть удалённый.',
+    run: () => openStructure('places'),
+    isOn: () => isStructureShown('places'),
+  },
+  ...planned('areas', {hierarchy: 'Иерархия', outlines: 'Операции над контурами'}),
+]);
+
+/* ---------- the map: showing, instruments, generation ---------- */
+
+const viewMode = (id, mode, name, desc) => ({
+  id,
+  group: 'display',
+  name,
+  desc,
+  run() {
+    if (space !== 'map') switchSpace('map');
+    setView(mode);
+  },
+  isOn: () => space === 'map' && view === mode,
+});
+
+addCommands([
+  {
+    id: 'layers',
+    group: 'display',
+    isLarge: true,
+    name: 'Слои',
+    desc: 'Что показано на карте: объекты, реки, названия, горизонтали, сетка.',
+    run: () => openStructure('mapOpts'),
+    isOn: () => isStructureShown('mapOpts'),
+  },
+  viewMode('viewMap', 'map', 'Обычный', 'Обычный вид: цвета местности с тенями рельефа.'),
+  viewMode(
+    'viewRelief',
+    'relief',
+    'Тени рельефа',
+    'Только форма земли: тени и склоны без цвета биомов.',
+  ),
+  viewMode('viewHeight', 'height', 'Высоты', 'Окраска по высоте со шкалой.'),
+  viewMode('viewBiome', 'biome', 'Биомы', 'Только природные зоны: где какой биом.'),
+  {
+    id: 'mapStyle',
+    group: 'display',
+    name: 'Стиль карты',
+    desc: 'Под какую игру делается карта: цвета, текстуры, деревья, вода.',
+    run: () => openSettings('setStyle'),
+  },
+  {
+    id: 'reference',
+    group: 'display',
+    name: 'Подложка',
+    desc: 'Картинка, из которой сделана карта, поверх рельефа.',
+    run() {
+      refOn = !refOn;
+      needsDraw = true;
+    },
+    isOn: () => refOn && hasReference(),
+    block() {
+      if (!hasReference()) return {reason: 'Подложка есть у карт, созданных из картинки'};
+      return space === 'map' ? null : {reason: 'Подложка видна на 2D-карте', ...FIX_TO_MAP};
+    },
+  },
+  {
+    id: 'look3d',
+    group: 'display',
+    name: 'Покраска 3D',
+    desc: 'Природные текстуры или цвета обычной карты; подробный участок большой карты.',
+    run() {
+      openStructure('mapOpts');
+      $('v3Look').focus();
+    },
+    block: () => (space === 'scene' ? null : {reason: 'Покраска меняет 3D-вид', ...FIX_TO_3D}),
+  },
+  ...planned('display', {analysis: 'Анализ', guides: 'Направляющие'}),
+
+  {
+    id: 'walk',
+    group: 'instruments',
+    isLarge: true,
+    name: 'Спуститься на карту',
+    desc: 'Пройти по карте пешком или пролететь над ней, в настоящих метрах.',
+    run: askForWalk,
+    isOn: () => WALK.isAiming,
+    block: () =>
+      view === '3d' ? null : {reason: 'Спуститься на карту можно из 3D-вида', ...FIX_TO_3D},
+  },
+  {
+    id: 'topView',
+    group: 'instruments',
+    name: 'Вид сверху',
+    desc: 'Камера 3D смотрит прямо вниз.',
+    run: () => resetOrbit(true),
+    block: () => (view === '3d' ? null : {reason: 'Вид сверху есть у 3D-вида', ...FIX_TO_3D}),
+  },
+  {
+    id: 'wholeMap',
+    group: 'instruments',
+    name: 'Вся карта',
+    desc: 'Вернуть вид, в котором карта видна целиком.',
+    run: () => (view === '3d' ? resetOrbit(false) : fit()),
+  },
+  {
+    id: 'gridFormat',
+    group: 'instruments',
+    name: 'Настройка сетки',
+    desc: 'Шаг, начало координат и подписи координатной сетки.',
+    run: () => openSettings('setGrid'),
+  },
+  {
+    id: 'mapCheck',
+    group: 'instruments',
+    name: 'Проверка карты',
+    desc: 'Что может помешать в игре: затопленные дома, реки без стока.',
+    run: openExport,
+  },
+  ...planned('instruments', {measure: 'Измерения', drafting: 'Построения', snapping: 'Привязки'}),
+
+  {
+    id: 'newWorld',
+    group: 'generate',
+    isLarge: true,
+    name: 'Новая карта',
+    desc: 'Создать мир: заготовка, эскиз, готовый пример или картинка.',
+    run: () => openNewWorld(),
+  },
+  {
+    id: 'backToSketch',
+    group: 'generate',
+    name: 'Вернуться к эскизу',
+    desc: 'Открыть эскиз, по которому построена карта, на шаге «Точки».',
+    run: returnToSketch,
+    block() {
+      if (isRegion()) return {reason: 'Эскиз есть только у карты мира', ...FIX_TO_WORLD};
+      return sketch ? null : {reason: 'У этой карты нет эскиза'};
+    },
+  },
+  ...planned('generate', {algorithms: 'Алгоритмы', variants: 'Варианты'}),
+]);
+
+/* ---------- sketch and diagram ---------- */
+
+addCommands([
+  toolCommand('sk_land', 'skLand', {isLarge: true}),
+  toolCommand('sk_sea', 'skLand'),
+  toolCommand('sk_ridge', 'skForms', {isLarge: true}),
+  toolCommand('sk_valley', 'skForms'),
+  toolCommand('sk_gorge', 'skForms'),
+  toolCommand('sk_river', 'skLines', {isLarge: true}),
+  toolCommand('sk_road', 'skLines'),
+  toolCommand('sk_mark', 'skMarks', {isLarge: true}),
+  toolCommand('sk_erase', 'skMarks'),
+  toolCommand('hand', 'skMarks'),
+  ...Object.entries(markTypes).map(([type, name], i) => ({
+    id: `mark_${type}`,
+    group: 'signs',
+    isLarge: i === 0,
+    name,
+    desc: 'Выберите знак и щёлкните на карте. Готовые знаки можно перетаскивать.',
+    spaces: ['atlas'],
+    run: () => takeMark(type),
+    isOn: () => space === 'atlas' && markType === type,
+    block: () =>
+      space === 'atlas'
+        ? null
+        : {
+            reason: `Знак «${name}» ставят на схеме`,
+            fixLabel: 'Открыть схему',
+            fix: () => switchSpace('atlas'),
+          },
+  })),
+  {
+    id: 'paperLayers',
+    group: 'paper',
+    isLarge: true,
+    name: 'Слои схемы',
+    desc: 'Стиль бумаги, орнамент и названия с карты.',
+    run: () => openStructure('mapOpts'),
+    isOn: () => isStructureShown('mapOpts'),
+  },
+  {
+    id: 'paperPng',
+    group: 'paper',
+    name: 'Скачать схему (PNG)',
+    desc: 'Сохранить лист схемы картинкой 2000 × 2000.',
+    run: printAtlas,
+  },
+]);
+
+/* ---------- header and menus ---------- */
+
+const settingsCommand = (id, section, name, desc) => ({
+  id,
+  name,
+  desc,
+  run: () => openSettings(section),
+});
+
+addCommands([
+  {
+    id: 'openFile',
+    name: 'Открыть…',
+    desc: 'Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis.',
+    run: () => $('openFile').click(),
+  },
+  {
+    id: 'save',
+    name: 'Сохранить проект',
+    desc: 'Скачать проект файлом.',
+    keys: ['Ctrl+S'],
+    keepsPause: true,
+    run: saveProject,
+  },
+  {
+    id: 'keptMaps',
+    name: 'Прошлые карты…',
+    desc: 'Пять последних заменённых карт, которые хранит этот браузер.',
+    run: () => openNewWorld({isKeptShown: true}),
+  },
+  {
+    id: 'mapPicture',
+    name: 'Сохранить картинку карты (PNG)',
+    desc: 'Карта в том виде, который сейчас открыт; у схемы — её лист.',
+    run: saveMapPicture,
+  },
+  {id: 'export', name: 'Экспорт…', desc: 'Собрать архив для игрового движка.', run: openExport},
+  {
+    id: 'project',
+    name: 'Параметры проекта…',
+    desc: 'Название, размер, климат и сетка карты.',
+    run: openProjectDialog,
+  },
+  {
+    id: 'toWorld',
+    name: 'Вернуться в мир',
+    run: () => activate(docs.world),
+    block: () => (isRegion() ? null : {reason: 'Мир уже открыт'}),
+  },
+  settingsCommand('setGeneral', 'setLook', 'Общие', 'Язык, светлый и тёмный вид, оформление.'),
+  settingsCommand('setInterface', 'setFrame', 'Интерфейс', 'Плотность, значки, шрифты, раскладки.'),
+  settingsCommand('setShortcuts', 'setKeys', 'Сочетания клавиш', 'Назначить клавиши командам.'),
+  settingsCommand('set3d', 'setGrid', '3D и сетка', 'Вертикальный масштаб и координатная сетка.'),
+  {
+    id: 'arrange',
+    name: 'Настроить расположение',
+    desc: 'Перенести полосы инструментов к другому краю или в плавающее окно.',
+    run: startArranging,
+  },
+  {
+    id: 'toolGuide',
+    name: 'По текущему инструменту',
+    desc: 'Раздел гайда об инструменте в руке или об открытом режиме.',
+    keys: ['F1'],
+    keepsPause: true,
+    run: () => openGuide(guideSection()),
+  },
+  {id: 'guide', name: 'Гайд', keepsPause: true, run: () => openGuide()},
+  {id: 'guideKeysPage', name: 'Горячие клавиши', keepsPause: true, run: () => openGuide('keys')},
+  {
+    id: 'search',
+    name: 'Поиск',
+    desc: 'Найти команду, настройку, объект или раздел гайда.',
+    keys: ['Ctrl+K', '/'],
+    keepsPause: true,
+    run: openSearch,
+  },
+]);
+
+const spaceCommand = (id, target, name, key, desc) => ({
+  id,
+  name,
+  desc,
+  keys: [key],
+  run: () => switchSpace(target),
+  isOn: () => space === target,
+});
+
+addCommands([
+  spaceCommand('view2d', 'map', '2D-карта', '1', 'Карта сверху.'),
+  spaceCommand('view3d', 'scene', '3D-карта', '2', 'Объёмная карта.'),
+  {
+    ...spaceCommand('sketch', 'sketch', 'Эскиз', '3', 'Нарисовать мир от руки и построить карту.'),
+    group: 'generate',
+    block: () =>
+      isRegion() ? {reason: 'Эскиз рисуют для всего мира, а открыт регион', ...FIX_TO_WORLD} : null,
+  },
+  spaceCommand('atlas', 'atlas', 'Схема', '4', 'Лист со знаками и подписями поверх карты.'),
+  {
+    id: 'pairView',
+    name: 'Рядом',
+    desc: 'Два вида рядом.',
+    block: () => ({reason: 'Два вида рядом появятся на следующем этапе'}),
+  },
+  {
+    id: 'undo',
+    name: 'Отменить',
+    keys: ['Ctrl+Z'],
+    keepsPause: true,
+    run: undo,
+    block: () => ($('undoBtn').disabled ? {reason: 'Отменять пока нечего'} : null),
+  },
+  {
+    id: 'redo',
+    name: 'Повторить',
+    keys: ['Ctrl+Shift+Z', 'Ctrl+Y'],
+    keepsPause: true,
+    run: redo,
+    block: () => ($('redoBtn').disabled ? {reason: 'Повторять пока нечего'} : null),
+  },
+  {
+    id: 'mapGrid',
+    name: 'Координатная сетка',
+    desc: 'Показать или скрыть оси и линии координат.',
+    keys: ['Shift+G'],
+    spaces: ['map', 'scene', 'caves'],
+    keepsPause: true,
+    run: () => setMapGrid({on: !mapGrid.on}),
+    isOn: () => mapGrid.on,
+  },
+  ...[
+    ['zoomIn', 'Приблизить', '+', () => centerZoom(1.25)],
+    ['zoomOut', 'Отдалить', '-', () => centerZoom(0.8)],
+    ['zoomFit', 'Вписать карту', '0', () => fit()],
+  ].map(([id, name, key, run]) => ({
+    id,
+    name,
+    keys: [key],
+    spaces: ['map', 'sketch', 'atlas'],
+    keepsPause: true,
+    run,
+    block: () => (view === '3d' ? {reason: 'Масштаб 3D-вида меняет колёсико'} : null),
+  })),
+  ...[
+    ['brushSmaller', 'Кисть меньше', '[', -4],
+    ['brushBigger', 'Кисть больше', ']', 4],
+  ].map(([id, name, key, step]) => ({
+    id,
+    name,
+    keys: [key],
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run() {
+      brush.size = clamp(brush.size + step, 2, 220);
+      renderToolBody();
+      needsDraw = true;
+    },
+  })),
+]);

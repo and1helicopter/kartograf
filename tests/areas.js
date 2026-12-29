@@ -14,7 +14,10 @@ const QUICK = [
   'studio',
   'select',
   'panels',
-  'dock',
+  'ribbon',
+  'shell',
+  'shell-state',
+  'shell-focus',
   'layouts',
   'cards',
   'dialogs',
@@ -62,7 +65,7 @@ const LONG = ['relief3d-export', 'export-hires', 'hires-zoom', 'style-export'];
 const SPLIT = {
   tunnels3d: ['glb', 'shapes', 'narrow', 'wide', 'changed'],
   grid: ['map', 'view', 'walk'],
-  layouts: ['screen', 'start', 'fits1920', 'fits1440', 'fits1366', 'fits1280', 'fits1024'],
+  layouts: ['screen', 'start', 'fits1920', 'fits1440', 'fits1366', 'fits960', 'fits683'],
 };
 
 // Everything in `folder` belongs to the area. A case may be in several areas.
@@ -171,7 +174,10 @@ const AREAS = {
     cases: [
       'select',
       'panels',
-      'dock',
+      'shell',
+      'shell-state',
+      'shell-focus',
+      'ribbon',
       'layouts',
       'cards',
       'dialogs',
@@ -226,7 +232,7 @@ const RULES = {
   'tests/relief-page.js': {requiredBy: true},
   'tests/view3d-appearance.js': {requiredBy: true},
   'tests/session.js': {requiredBy: true},
-  'tests/ui.js': {cases: ['ui', 'dock', 'cards', 'dialogs', 'panels', 'tools']},
+  'tests/ui.js': {cases: ['ui', 'ribbon', 'cards', 'dialogs', 'panels', 'tools']},
   'tests/run.js': {cases: ['save']},
   'tests/areas.js': {cases: ['save']},
 

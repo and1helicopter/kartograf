@@ -7,7 +7,7 @@ const ui = require('../ui');
   await page.route('https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js', r => r.fulfill({path: threeLocal, contentType: 'application/javascript'}));
   const errors = []; page.on('pageerror', e => errors.push('pageerror: ' + e.message));
   await page.addInitScript(() => { try { localStorage.setItem('kartograf.lang', 'ru'); } catch {} });
-  await page.goto(require('url').pathToFileURL(require('path').join(dir, page_)).href); await page.waitForTimeout(1500); await page.click('#layersToggle');
+  await page.goto(require('url').pathToFileURL(require('path').join(dir, page_)).href); await page.waitForTimeout(1500);
   const K = (f, a) => page.evaluate(f, a); const o = {};
   await K(() => { document.getElementById('banner').hidden = true; });
   const n = await K(() => window.__kartograf.N());
@@ -37,7 +37,7 @@ const ui = require('../ui');
       await page.waitForTimeout(300);
     }
     // close-ups in the relief view and in 3D
-    await page.click('#vRelief'); await page.waitForTimeout(400);
+    await ui.setMapMode(page, 'relief'); await page.waitForTimeout(400);
     for (const [id, [u, v]] of Object.entries(spots)) { await page.click('#zFit'); const [sx, sy] = await K(([x, y]) => window.__kartograf.screenOf(x, y), [u * n, v * n]);
       for (let q = 0; q < (id === 'elbrus' ? 3 : 5); q++) { await page.mouse.move(sx, sy); await page.mouse.wheel(0, -240); await page.waitForTimeout(40); } await page.mouse.move(5, 5); await page.waitForTimeout(800);
       await page.locator('#stage').screenshot({path: `${dir}/${tag}_${id}.png`}); }

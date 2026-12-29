@@ -10,11 +10,6 @@ async function saveProject() {
   } // the browser copy remembers that a file holds these edits
   return ok;
 }
-$('saveBtn').onclick = saveProject;
-$('saveBtn').title = 'Скачать проект файлом (Ctrl+S)';
-$('openBtn').onclick = () => $('openFile').click();
-$('openBtn').title =
-  'Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis';
 $('openFile').onchange = async (e) => {
   const f = e.target.files[0];
   e.target.value = '';
