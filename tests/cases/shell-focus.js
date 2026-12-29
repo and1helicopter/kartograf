@@ -1,6 +1,7 @@
 // Whose key it is: after a real click of the mouse the next key belongs to the map, a control that the keyboard has
-// reached keeps its own. Also where the focus goes after a dialog, the ends of a long strip at the first look, and a
-// map that stands still while an edge shows its hidden parts.
+// reached keeps its own, and so does the button of a menu worked by keyboard until the mouse is used again. Also where
+// the focus goes after a dialog, the ends of a long strip at the first look, and a map that stands still while an edge
+// shows its hidden parts, with the kept panels in reach.
 const {startSession, settle, read} = require('../session');
 const ui = require('../ui');
 
@@ -13,9 +14,9 @@ const ui = require('../ui');
   const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
   const inRelief = (id) => `#toolList [data-command="${id}"]`;
   /** A press of the real mouse in the middle of a control: the page itself decides what gets the focus. */
-  const press = async (page, selector) => {
+  const press = async (page, selector, options) => {
     const box = await page.locator(selector).first().boundingBox();
-    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, options);
     await settle(page);
   };
   const focusOf = (page) =>
@@ -25,20 +26,30 @@ const ui = require('../ui');
     });
   const mapAt = (page) => read.screenOf(page, 256, 256);
   const zoomOf = async (page) => (await read.camera(page)).zoom;
-  const dragWithSpace = async (page) => {
-    await page.mouse.move(700, 450);
-    await page.keyboard.down('Space');
+  /** A drag from where the pointer is, at (700, 450), with Space held already. */
+  const dragHeld = async (page) => {
     await page.mouse.down();
     await page.mouse.move(740, 470, {steps: 4});
     await page.mouse.up();
     await page.keyboard.up('Space');
     await settle(page);
   };
+  const dragWithSpace = async (page) => {
+    await page.mouse.move(700, 450);
+    await page.keyboard.down('Space');
+    await dragHeld(page);
+  };
+  const dragAfterSpace = async (page) => {
+    await page.keyboard.down('Space');
+    await page.mouse.move(700, 450, {steps: 5});
+    await dragHeld(page);
+  };
+  const DRAGS = {'the pointer moves first': dragWithSpace, 'Space is held first': dragAfterSpace};
   /** Space and a drag move the map by the same way and edit nothing. */
-  const checkPan = async (page, name) => {
+  const checkPan = async (page, name, drag = dragWithSpace) => {
     const [x, y] = await mapAt(page);
     const undo = await read.undoN(page);
-    await dragWithSpace(page);
+    await drag(page);
     const [nowX, nowY] = await mapAt(page);
     const got = {moved: [nowX - x, nowY - y], edits: (await read.undoN(page)) - undo};
     const isMoved = Math.abs(got.moved[0] - 40) < 1 && Math.abs(got.moved[1] - 20) < 1;
@@ -100,12 +111,23 @@ const ui = require('../ui');
     check('the search stays closed', !(await page.isVisible('#search')));
   }
 
+  const drawRiver = async (page) => {
+    for (const at of [
+      [200, 200],
+      [230, 250],
+      [240, 300],
+    ])
+      await page.mouse.click(...(await read.screenOf(page, ...at)));
+    await settle(page);
+  };
+  const riversOf = (page) => page.evaluate(() => window.__kartograf.riversN());
+
   /** «Отменить» with the mouse, then Space: one step back, not two. */
   async function undo() {
     const page = await open();
     await page.keyboard.press('r');
     await paint(page, 3);
-    const {length: strokes} = Array(await read.undoN(page)).fill();
+    const strokes = await read.undoN(page);
     await press(page, '#undoBtn');
     await page.keyboard.press('Space');
     await settle(page);
@@ -124,16 +146,8 @@ const ui = require('../ui');
   /** A line in work: Enter finishes it once, whatever was clicked before. */
   async function enter() {
     const page = await open();
-    const rivers = () => page.evaluate(() => window.__kartograf.riversN());
-    const drawLine = async () => {
-      for (const at of [
-        [200, 200],
-        [230, 250],
-        [240, 300],
-      ])
-        await page.mouse.click(...(await read.screenOf(page, ...at)));
-      await settle(page);
-    };
+    const rivers = () => riversOf(page);
+    const drawLine = () => drawRiver(page);
     await press(page, '[data-group="water"]');
     await press(page, inRelief('river'));
     for (const clicks of [1, 2]) {
@@ -402,6 +416,428 @@ const ui = require('../ui');
     }
   };
 
+  const inMenu = (id) => `[data-menu="${id}"]`;
+  const isMenuOpen = (page) => page.isVisible('#menuPopover');
+  const pressKeys = async (page, ...keys) => {
+    for (const key of keys) await page.keyboard.press(key);
+    await settle(page);
+  };
+  /** The page with «Высота» in hand. */
+  const openWithBrush = async (options) => {
+    const page = await open(options);
+    await press(page, '[data-group="relief"]');
+    await press(page, inRelief('raise'));
+    return page;
+  };
+  const workOf = async (page) => [await read.undoN(page), await read.tool(page)];
+
+  /** A menu opened with either button of the mouse gives the focus back in the same way. */
+  async function rightClick() {
+    const page = await openWithBrush();
+    const work = await workOf(page);
+    const right = {button: 'right'};
+    for (const [name, selector, options] of [
+      ['right button', inRelief('smooth'), right],
+      ['left button', inMenu('file')],
+    ]) {
+      await press(page, selector, options);
+      check(`${name}: the menu is open`, await isMenuOpen(page));
+      await pressKeys(page, 'Escape');
+      const from = await focusOf(page);
+      await pressKeys(page, 'Tab');
+      const [isWhole, next] = [await page.isVisible('#header'), await focusOf(page)];
+      check(`${name}: Tab moves on in the frame`, isWhole && next !== from, [from, next]);
+      if (!isWhole) await pressKeys(page, 'Tab');
+      await press(page, selector, options);
+      await pressKeys(page, 'Escape');
+      await checkPan(page, name);
+    }
+    check('nothing is edited', same(await workOf(page), work), await workOf(page));
+
+    await press(page, '[data-group="water"]');
+    await press(page, inRelief('river'));
+    await drawRiver(page);
+    const count = await riversOf(page);
+    await press(page, inRelief('lake'), right);
+    await pressKeys(page, 'Escape', 'Enter', 'Enter');
+    await page.waitForTimeout(300);
+    const added = (await riversOf(page)) - count;
+    check('Enter finishes the line once', added === 1 && !(await isMenuOpen(page)), added);
+  }
+
+  /** A menu opened with the mouse and worked with the keyboard: its button answers to Enter and Space. */
+  async function navigated() {
+    for (const key of ['Enter', 'Space']) {
+      const page = await openWithBrush();
+      const work = await workOf(page);
+      const checkButton = async (name, menu) => {
+        const at = await focusOf(page);
+        await pressKeys(page, key);
+        const isOpen = await page.isVisible(`${inMenu(menu)}[aria-expanded="true"]`);
+        check(`${key}, ${name}`, at === menu && isOpen, at);
+        await pressKeys(page, 'Escape');
+      };
+      await press(page, inMenu('help'));
+      await pressKeys(page, 'ArrowDown', 'Enter');
+      check(`${key}: the guide is open`, await page.isVisible('#guideModal'));
+      await pressKeys(page, 'Escape');
+      await shot(page, `shell_focus_after_guide_${key}`);
+      await checkButton('after a dialog', 'help');
+      await checkButton('and once more', 'help');
+      await press(page, inMenu('file'));
+      await pressKeys(page, 'ArrowDown', 'Escape');
+      await checkButton('after an arrow', 'file');
+      await press(page, inMenu('projectMenu')); // the neighbour is one that the mouse has used
+      await pressKeys(page, 'Escape');
+      await press(page, inMenu('file'));
+      await pressKeys(page, 'ArrowRight', 'Escape');
+      await checkButton('after the neighbour menu', 'projectMenu');
+      await press(page, inMenu('file'));
+      await pressKeys(page, 'Tab', 'Escape');
+      await checkButton('after Tab in the menu', 'file');
+      check(`${key}: nothing is edited`, same(await workOf(page), work));
+      await page.context().close();
+    }
+  }
+
+  /** A busy page: the key comes before the end of the click has been noted. It is a key all the same. */
+  async function busy() {
+    const page = await openWithBrush();
+    await page.evaluate(() => {
+      const {setTimeout: later} = window;
+      window.setTimeout = (run, ms, ...rest) => later(run, ms || 3000, ...rest);
+    });
+    await press(page, inMenu('help'));
+    await pressKeys(page, 'ArrowDown', 'Escape', 'Enter');
+    check('an arrow at once: Enter opens the menu', await isMenuOpen(page), await focusOf(page));
+    await pressKeys(page, 'Escape');
+    await press(page, inMenu('file'));
+    await pressKeys(page, 'Escape', 'Tab');
+    check('Esc at once: Tab moves on in the frame', await page.isVisible('#header'));
+  }
+
+  /** As soon as the mouse is used again, Space moves the map and does not press the button of that menu. */
+  async function guard() {
+    const page = await openWithBrush();
+    const work = await workOf(page);
+    const checkGuard = async (name, drag) => {
+      await checkPan(page, name, drag);
+      check(`${name}: no menu opens`, !(await isMenuOpen(page)));
+    };
+    const navigate = async () => {
+      await press(page, inMenu('help'));
+      await pressKeys(page, 'ArrowDown', 'Escape');
+    };
+    for (const [name, drag] of Object.entries(DRAGS)) {
+      await navigate();
+      await checkGuard(name, drag);
+    }
+    await navigate();
+    await page.keyboard.down('Space');
+    await page.mouse.move(700, 450, {steps: 5});
+    await page.keyboard.up('Space');
+    await settle(page);
+    check('Space held on the way opens nothing', !(await isMenuOpen(page)));
+    await page.keyboard.press('Space');
+    check('nor does the next one', !(await isMenuOpen(page)));
+
+    await press(page, inMenu('help'));
+    await page.mouse.move(700, 450, {steps: 5});
+    await pressKeys(page, 'ArrowDown', 'Escape');
+    await checkGuard('the pointer rests on the map', async () => {
+      await page.keyboard.down('Space');
+      await dragHeld(page);
+    });
+    await press(page, inMenu('file'));
+    await pressKeys(page, 'Escape');
+    await checkGuard('no key has moved the focus');
+    await press(page, inMenu('file'));
+    await page.hover(inMenu('projectMenu'));
+    await pressKeys(page, 'Escape');
+    await checkGuard('the mouse has gone to the neighbour menu');
+    check('nothing is edited', same(await workOf(page), work), await workOf(page));
+
+    await press(page, inMenu('help'));
+    await pressKeys(page, 'ArrowDown');
+    await press(page, inMenu('help'));
+    await pressKeys(page, 'Tab');
+    check('closed with the mouse: Tab leaves only the map', !(await page.isVisible('#header')));
+  }
+
+  const isPinned = (page, id) => page.isVisible(`#toolList [data-pin][data-command="${id}"]`);
+
+  /** Pinning builds the strip again: the new button of the tool answers to the same keys as the one before it. */
+  async function pinned() {
+    const page = await openWithBrush();
+    const work = await workOf(page);
+    const right = {button: 'right'};
+    for (const [name, drag] of Object.entries(DRAGS))
+      for (const willPin of [true, false]) {
+        const at = `${willPin ? 'pinned' : 'unpinned'}, ${name}`;
+        await press(page, inRelief('smooth'), right);
+        await pressKeys(page, 'Enter');
+        check(`${at}: done`, (await isPinned(page, 'smooth')) === willPin);
+        check(`${at}: the new button has the focus`, (await focusOf(page)) === 'smooth');
+        await checkPan(page, at, drag);
+        check(`${at}: no edit, same tool`, same(await workOf(page), work), await workOf(page));
+      }
+    await press(page, inRelief('smooth'), right);
+    await press(page, '#menuPopover .menuitem');
+    await checkPan(page, 'pinned with the mouse');
+    check('pinned with the mouse: same tool', same(await workOf(page), work));
+
+    await press(page, '[data-group="water"]');
+    await press(page, inRelief('river'));
+    for (const name of ['pinned', 'unpinned']) {
+      await drawRiver(page);
+      const count = await riversOf(page);
+      await press(page, inRelief('lake'), right);
+      await pressKeys(page, 'Enter');
+      const isInWork = (await riversOf(page)) === count && (await page.isVisible('#lineActions'));
+      check(`${name}: the line is still in work`, isInWork);
+      await pressKeys(page, 'Enter', 'Enter');
+      await page.waitForTimeout(300);
+      const got = [(await riversOf(page)) - count, await read.tool(page)];
+      check(`${name}: Enter finishes the line once`, same(got, [1, 'river']), got);
+    }
+  }
+
+  /** The keyboard alone, with the pointer at rest on the map: every button that it has reached keeps its keys. */
+  async function resting() {
+    const page = await open();
+    await page.keyboard.press('r');
+    await page.mouse.move(700, 450);
+    const undo = await read.undoN(page);
+    // a browser repeats the last move when the page changes under the pointer
+    const rest = async () => {
+      await page.mouse.move(700, 450);
+      await page.waitForTimeout(300);
+    };
+    await pressKeys(page, 'F6', 'Tab');
+    const menu = await focusOf(page);
+    for (const key of ['Enter', 'Space']) {
+      await pressKeys(page, key);
+      check(`${key} opens the menu`, await isMenuOpen(page), menu);
+      await pressKeys(page, 'ArrowDown', 'Escape');
+      await rest();
+    }
+    await pressKeys(page, 'Enter');
+    check('and once more', await isMenuOpen(page));
+    await pressKeys(page, 'Escape', 'F6', 'F6');
+    for (let k = 0; k < 12 && (await focusOf(page)) !== 'smooth'; k++) await pressKeys(page, 'Tab');
+    for (const [key, willPin] of [
+      ['Enter', true],
+      ['Space', false],
+    ]) {
+      await page.keyboard.press('r');
+      await pressKeys(page, 'Shift+F10', 'Enter');
+      await rest();
+      const got = [await focusOf(page), await isPinned(page, 'smooth'), await read.tool(page)];
+      check(
+        `${key}: Shift+F10 and Enter pin or unpin`,
+        same(got, ['smooth', willPin, 'raise']),
+        got,
+      );
+      await pressKeys(page, key);
+      check(`${key} takes the tool`, (await read.tool(page)) === 'smooth', await read.tool(page));
+    }
+    check('nothing is edited', (await read.undoN(page)) === undo);
+  }
+
+  /** «Свойства» closed from its own menu: the button that opens it gets the focus, and the keys of the menu button. */
+  async function closedPanel() {
+    const page = await openWithBrush();
+    await ui.openProps(page);
+    const work = await workOf(page);
+    const isShown = () => page.isVisible('#props');
+    const closeByKeys = async () => {
+      if (!(await isShown())) await press(page, '#propsBtn');
+      await press(page, '#props [data-panel-menu]');
+      await pressKeys(page, 'End', 'Enter');
+      const got = [await isShown(), await focusOf(page)];
+      check('closed, its button has the focus', same(got, [false, 'propsBtn']), got);
+    };
+    for (const [name, drag] of Object.entries(DRAGS)) {
+      await closeByKeys();
+      await checkPan(page, name, drag);
+      check(`${name}: the panel stays closed`, !(await isShown()));
+    }
+    for (const key of ['Enter', 'Space']) {
+      await closeByKeys();
+      await pressKeys(page, key);
+      check(`${key} opens the panel again`, await isShown());
+    }
+    await press(page, '#props [data-panel-menu]');
+    await press(page, '#menuPopover .menuitem:last-child');
+    await checkPan(page, 'closed with the mouse');
+    check('nothing is edited', same(await workOf(page), work), await workOf(page));
+  }
+
+  /** A dialog that the mouse closes before its auto-hidden panel has hidden. */
+  async function quickClose() {
+    for (const ms of [0, 100, 200, 300, 500]) {
+      const page = await open({size: [960, 640]});
+      await ui.openLayers(page);
+      const closing = page.locator('#setModal [data-close]').first();
+      await press(page, '#gridSettings');
+      const box = await closing.boundingBox();
+      await page.waitForTimeout(ms);
+      await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+      await page.waitForTimeout(700);
+      const got = [await focusOf(page), await page.isVisible('#gridSettings')];
+      check(`${ms} ms: the opener has the focus`, same(got, ['gridSettings', true]), got);
+      if (!ms) await shot(page, 'shell_focus_quick_close');
+      await pressKeys(page, 'Tab');
+      check(`${ms} ms: Tab keeps the frame`, await page.isVisible('#header'));
+      await page.mouse.click(480, 300);
+      await page.waitForTimeout(700);
+      check(`${ms} ms: the panel hides`, !(await page.isVisible('#structure')));
+      await page.context().close();
+    }
+    const page = await open({size: [960, 640]});
+    await ui.openLayers(page);
+    await press(page, '#structure [data-panel-menu]');
+    await press(page, '#menuPopover >> text="Шире"');
+    check('the panel is out after its menu', await page.isVisible('#structure'));
+    await page.mouse.move(600, 300, {steps: 4});
+    await page.waitForTimeout(700);
+    check('and hides without the pointer', !(await page.isVisible('#structure')));
+  }
+
+  /** A page that starts with this layout. */
+  const openLayout = (layout, options) =>
+    open({...options, stored: {layout: JSON.stringify({layout})}});
+
+  /** Only the map, and the opener of a dialog in a panel that is not shown there: the panel goes back. */
+  async function putBack() {
+    for (const ms of [800, 0]) {
+      const page = await openLayout({
+        panels: {structure: {isOpen: true, place: 'left', isAuto: true}, props: {isOpen: false}},
+      });
+      await page.keyboard.press('r');
+      const work = await workOf(page);
+      await page.mouse.move(600, 400);
+      await page.focus('#view');
+      await pressKeys(page, 'Tab');
+      await page.mouse.move(2, 400, {steps: 3});
+      await page.hover('[data-edge-tab="structure"]');
+      await settle(page);
+      await press(page, '#gridSettings');
+      await page.mouse.move(683, 384, {steps: 2});
+      if (ms) await page.waitForTimeout(ms);
+      await page.keyboard.press('Escape');
+      check(`${ms} ms: the map has the focus`, (await focusOf(page)) === 'view');
+      await page.keyboard.press('Tab');
+      const now = await page.isVisible('#structure');
+      await page.waitForTimeout(1000);
+      const later = await page.isVisible('#structure');
+      check(`${ms} ms: the panel is hidden`, !now && !later, [now, later]);
+      if (ms) await shot(page, 'shell_focus_put_back');
+      const isWhole = await page.isVisible('#header');
+      check(`${ms} ms: the frame has its tab`, isWhole && (await page.isVisible('.edgetab')));
+      check(`${ms} ms: nothing is edited`, same(await workOf(page), work));
+      await page.context().close();
+    }
+  }
+
+  /** What must not change while an edge is shown. */
+  const probeMap = (page) =>
+    page.evaluate(() => {
+      const app = window.__kartograf;
+      const {x, y, width, height} = document.getElementById('stage').getBoundingClientRect();
+      const panel = document.getElementById('structure').getBoundingClientRect();
+      return {
+        still: [x, y, width, height, ...app.screenOf(256, 256), app.camera().zoom],
+        panelWidth: panel.width,
+        panelTop: panel.top - y,
+      };
+    });
+  /** Which of the parts something else lies over, at their first or last pixels. */
+  const coveredParts = (page, selectors) =>
+    page.evaluate((parts) => {
+      const isOpenAt = (box, x, y) => box.contains(document.elementFromPoint(x, y));
+      return parts.filter((selector) => {
+        const box = document.querySelector(selector);
+        const {left, right, top, bottom} = box.getBoundingClientRect();
+        const x = (left + right) / 2;
+        return !isOpenAt(box, x, top + 2) || !isOpenAt(box, x, bottom - 2);
+      });
+    }, selectors);
+
+  const EDGE_TAB = '[data-edge-tab="structure"]';
+
+  /** One edge with strips and kept panels; `isTab`: the window is narrow, so the panel is a tab at its edge. */
+  async function checkKeptPanels({size, lang = 'ru', isRow = false, isTab = false}, edge, keeps) {
+    const [width, height] = size;
+    const layout = {
+      strips: {groups: {place: edge}, tools: {place: edge}},
+      panels: {
+        structure: {isOpen: true, place: 'left'},
+        props: {isOpen: isRow, place: isRow ? 'left' : 'float'},
+      },
+      sides: {left: {mode: isRow ? 'row' : 'stack'}},
+      options: {bareKeeps: keeps},
+    };
+    const page = await openLayout(layout, {size, lang});
+    const name = `${lang} ${width}${isRow ? ' in a row' : ''}, ${edge}, ${keeps} kept`;
+    const picture = `${width}${isRow ? '_row' : ''}_${edge}_${keeps.length}`;
+    const middle = [width * 0.7, height / 2];
+    const edgeY = edge === 'top' ? 1 : height - 2;
+    await page.mouse.move(...middle);
+    await page.focus('#view');
+    await pressKeys(page, 'Tab');
+    const rest = await probeMap(page);
+    await page.mouse.move(middle[0], edgeY, {steps: 3});
+    await settle(page);
+    await settle(page);
+    const {still, panelWidth} = await probeMap(page);
+    const isStill = same([still, panelWidth], [rest.still, rest.panelWidth]);
+    check(`${name}: the map stands still`, isStill, [still, panelWidth]);
+    const parts = isTab ? [EDGE_TAB] : ['#structure .panelhead', '#structureTabs', '#areasTab'];
+    const covered = await coveredParts(page, parts);
+    check(`${name}: nothing is covered`, !covered.length, covered);
+    await shot(page, `shell_focus_kept_panels_${picture}`);
+    if (isTab) {
+      const box = await page.locator(EDGE_TAB).boundingBox();
+      const x = box.x + box.width / 2;
+      // along the strip first: on the map the pointer would let the edge go
+      await page.mouse.move(x, edgeY, {steps: 4});
+      await page.mouse.move(x, box.y + box.height / 2, {steps: 8});
+      await page.waitForTimeout(300);
+      check(`${name}: the tab brings the panel out`, await page.isVisible('#structure'));
+      check(`${name}: over a still map`, same((await probeMap(page)).still, rest.still));
+      await shot(page, `shell_focus_kept_peek_${picture}`);
+    }
+    const boxes = await partsOf(page);
+    check(`${name}: side by side`, !overlapping(boxes).length, [overlapping(boxes), boxes]);
+    await press(page, '#areasTab');
+    const isChosen = (await page.getAttribute('#areasTab', 'aria-selected')) === 'true';
+    check(`${name}: its tabs answer`, isChosen);
+    await page.mouse.move(...middle, {steps: 3});
+    await page.waitForTimeout(400);
+    const last = await probeMap(page);
+    check(`${name}: and still after it`, same(last.still, rest.still));
+    if (!isTab) check(`${name}: the panel is back in its place`, same(last, rest), last);
+    await page.context().close();
+  }
+
+  /** Only the map with kept panels: what comes out at the top or the bottom leaves them in view and in reach. */
+  async function keptPanels() {
+    const windows = [
+      {size: [1366, 768]},
+      {size: [1366, 768], isRow: true},
+      {size: [960, 640], lang: 'en', isTab: true},
+      {size: [683, 768], lang: 'en', isTab: true},
+    ];
+    for (const window of windows)
+      for (const [edge, part] of [
+        ['top', 'header'],
+        ['bottom', 'status'],
+      ])
+        for (const keeps of [['panels'], ['panels', part]])
+          await checkKeptPanels(window, edge, keeps);
+  }
+
   await run({
     space,
     undo,
@@ -412,5 +848,15 @@ const ui = require('../ui');
     strips,
     keptFitted: kept(false),
     keptMoved: kept(true),
+    rightClick,
+    navigated,
+    busy,
+    guard,
+    pinned,
+    resting,
+    closedPanel,
+    quickClose,
+    putBack,
+    keptPanels,
   });
 })();

@@ -106,8 +106,10 @@ function moveAlongMenus(e) {
   e.preventDefault();
   e.stopPropagation();
   const next = buttons.at((at + step) % buttons.length);
-  if (openPopover) next.click();
-  else next.focus();
+  if (openPopover) {
+    openPopover.isNavigated = true;
+    next.click();
+  } else next.focus();
 }
 
 for (const menu of MENUS) {
@@ -120,7 +122,10 @@ for (const menu of MENUS) {
   button.onclick = () => toggleMenu(button, menuItems(menu));
   button.onpointerenter = () => {
     const isNeighbourOpen = openPopover && $('menuBar').contains(openPopover.button);
-    if (isNeighbourOpen && openPopover.button !== button) button.click();
+    if (!isNeighbourOpen || openPopover.button === button) return;
+    openPopover.isNavigated = false;
+    focusNotes.set(button, 'click'); // the mouse has chosen this menu
+    button.click();
   };
   button.onkeydown = (e) => {
     if (e.key === 'ArrowDown') button.click();

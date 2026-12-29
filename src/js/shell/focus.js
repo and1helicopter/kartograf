@@ -86,15 +86,46 @@ window.addEventListener('pointermove', (e) => {
 // `:focus-visible` cannot tell it: the browser sets it for any control as soon as a key goes down. So it is noted when
 // the focus arrives, or when a control that has it is pressed again. No note: the keyboard has reached it.
 const focusNotes = new WeakMap(); // control → 'click', or 'return' when a closed dialog or menu gave the focus back
+// the button of a menu that was worked with the keyboard: it keeps its keys until the mouse is used again
+let menuButtonInUse = null;
 let isPointerPress = false; // from the press of the pointer to the end of its click
+let pointerAt = null; // where the pointer was last seen in the window
 let awayFrom = null; // what had the focus when the window lost it
 
 /** Whether the mouse chose the control: Enter and Space then belong to the map. */
 const isClicked = (control) => focusNotes.has(control);
+/** Whether Enter and Space belong to the map while the control has the focus. */
+const isMapInWork = (control) =>
+  control === document.body || control.matches(MAP_SURFACES) || isClicked(control);
+
+/** The mouse is in use again: the button gives Enter and Space back to the map, a Space that is held included. */
+function releaseMenuButton() {
+  if (!menuButtonInUse) return;
+  focusNotes.set(menuButtonInUse, 'return');
+  menuButtonInUse = null;
+  if (isSpaceHeld && view !== '3d' && !isDialogOpen()) holdSpace();
+}
+
+/** Whether the pointer has really moved: the browser also sends the event when the page changes under it. */
+function hasPointerMoved({clientX: x, clientY: y}) {
+  const last = pointerAt;
+  pointerAt = {x, y};
+  return !!last && (last.x !== x || last.y !== y);
+}
 
 window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (hasPointerMoved(e) && e.target.closest?.(MAP_SURFACES)) releaseMenuButton();
+  },
+  true,
+);
+window.addEventListener(
   'pointerdown',
-  ({target}) => {
+  ({target, clientX: x, clientY: y}) => {
+    pointerAt = {x, y};
+    releaseMenuButton();
+    if (openPopover) openPopover.isNavigated = false; // the last input wins
     isPointerPress = true;
     const at = document.activeElement;
     if (at !== document.body && (at.contains(target) || target.closest?.('label')?.control === at))
@@ -103,7 +134,9 @@ window.addEventListener(
   true,
 );
 // what the click itself does with the focus still belongs to it
-window.addEventListener('click', () => setTimeout(() => (isPointerPress = false)), true);
+const endPointerPress = () => setTimeout(() => (isPointerPress = false));
+window.addEventListener('click', endPointerPress, true);
+window.addEventListener('contextmenu', endPointerPress, true); // the right button sends no click
 window.addEventListener('keydown', () => (isPointerPress = false), true);
 window.addEventListener('blur', ({target}) => {
   if (target === window) awayFrom = document.activeElement;
@@ -113,17 +146,27 @@ window.addEventListener(
   ({target}) => {
     const isBack = target === awayFrom; // the browser gives the focus back with the window: nothing new
     awayFrom = null;
+    // a menu or a dialog only borrows the focus of the button
+    const isInFrame = !target.closest?.('.popover, .modal');
+    if (isInFrame && target !== menuButtonInUse) menuButtonInUse = null;
     if (isPointerPress) focusNotes.set(target, 'click');
-    else if (!isBack) focusNotes.delete(target);
+    else if (!isBack) {
+      focusNotes.delete(target);
+      if (openPopover?.panel.contains(target)) openPopover.isNavigated = true;
+    }
   },
   true,
 );
 
 /**
  * Gives the focus back to what had it before a dialog or a menu. An auto-hidden panel comes out with its control and
- * stays while the focus is there; when the control cannot be shown any more, the map gets the focus.
+ * stays while the focus is there; when the control cannot be shown any more, the panel goes back and the map gets the
+ * focus.
+ * @param {?HTMLElement} control
+ * @param {{isFromDialog?: boolean, isNavigated?: boolean}} [how] `isNavigated`: the control is the button of a menu
+ *   that the keyboard has moved through
  */
-function returnFocus(control) {
+function returnFocus(control, {isFromDialog = false, isNavigated = false} = {}) {
   if (!control || control === document.body) return;
   const wasClicked = isClicked(control);
   const panel = control.closest('.panel.peek');
@@ -131,9 +174,35 @@ function returnFocus(control) {
   if (isBehind) showPeek(panel.id);
   const place = control.offsetParent ? control : mapSurface();
   place?.focus({preventScroll: true});
+  if (place !== control) {
+    if (panel) hidePeek();
+    return;
+  }
+  if (isNavigated) {
+    focusNotes.delete(control);
+    menuButtonInUse = control;
+    return;
+  }
+  // the panel would hide under a control that only a click holds, and a dialog may close before the panel has hidden
+  const isHeldByDialog = !!panel && isFromDialog && isClicked(control);
   // the next Tab goes on from here, but Space still moves the map of a person who works with the mouse
-  if (place === control && wasClicked && (isBehind || !isPointerPress))
+  if (isHeldByDialog || (wasClicked && (isBehind || !isPointerPress)))
     focusNotes.set(control, 'return');
+}
+
+/**
+ * Moves the focus to the control that stands in for another one, which a command of a menu has rebuilt or hidden: it
+ * answers to the same keys.
+ * @param {HTMLElement} control
+ * @param {HTMLElement} from had the focus before the command
+ */
+function passFocus(control, from) {
+  const isFromMap = isMapInWork(from);
+  const isMenuButton = from === menuButtonInUse;
+  control.focus({preventScroll: true});
+  if (document.activeElement !== control) return;
+  if (isMenuButton) menuButtonInUse = control;
+  else if (isFromMap && !isClicked(control)) focusNotes.set(control, 'return');
 }
 
 /* ---------- Tab ---------- */
