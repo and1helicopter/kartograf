@@ -1197,3 +1197,22 @@
 .app.bare[data-peek='right'] .stage > .panel.floatingpanel:not([hidden]) {
   display: flex;
 }
+/* kept panels stand under what comes out at the top or the bottom: their content makes room, the map does not */
+.app.bare[data-peek='top'] .side {
+  padding-top: var(--bare-inner);
+}
+.app.bare[data-peek='bottom'] .side {
+  padding-bottom: var(--bare-inner);
+}
+.app.bare[data-peek='top'] .edgetabs {
+  padding-top: calc(var(--bare-inner) + 6px);
+}
+.app.bare[data-peek='bottom'] .edgetabs {
+  padding-bottom: calc(var(--bare-inner) + 6px);
+}
+.app.bare[data-peek='top'] .stage > .panel.peek {
+  top: var(--bare-inner);
+}
+.app.bare[data-peek='bottom'] .stage > .panel.peek {
+  bottom: var(--bare-inner);
+}

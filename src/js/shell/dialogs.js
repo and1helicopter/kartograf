@@ -22,7 +22,7 @@ function closeModals(){
   DIALOGS.forEach(id => $(id).hidden = true);
   pendingRect = null;
   if (askRes) askDone(false);
-  if (wasOpen) returnFocus(dialogOpener);
+  if (wasOpen) returnFocus(dialogOpener, {isFromDialog: true});
   if (wasOpen) dialogOpener = null;
 }
 /** Esc and a press beside the dialog: a question lies above another dialog and closes alone. */
@@ -51,7 +51,7 @@ let askRes = null;
 let askOpener = null;
 function askDone(v){
   const r = askRes; askRes = null; $('askModal').hidden = true;
-  returnFocus(askOpener);
+  returnFocus(askOpener, {isFromDialog: true});
   askOpener = null; if (r) r(v);
 }
 // one box for every question: a title, a text, an optional note, the name of the confirming button

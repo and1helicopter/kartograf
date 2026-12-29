@@ -59,6 +59,18 @@ function stepBack() {
 
 /* ---------- Enter, Space, Delete ---------- */
 
+// Space is down, whoever has got the key: the map can take it over from a button (`releaseMenuButton`)
+let isSpaceHeld = false;
+window.addEventListener(
+  'keydown',
+  (e) => {
+    if (e.key === ' ') isSpaceHeld = !(e.ctrlKey || e.metaKey || e.altKey);
+  },
+  true,
+);
+window.addEventListener('keyup', (e) => e.key === ' ' && (isSpaceHeld = false), true);
+window.addEventListener('blur', () => (isSpaceHeld = false));
+
 function finishWork() {
   if (isDrawingPaused()) return;
   if (space === 'atlas' || space === 'caves') escapeSpace();

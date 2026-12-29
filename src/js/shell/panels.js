@@ -223,6 +223,13 @@ function showPeek(id) {
   syncPanels();
 }
 
+function hidePeek() {
+  clearTimeout(peekTimer);
+  if (!peekPanel) return;
+  peekPanel = '';
+  syncPanels();
+}
+
 function isPeekHeld() {
   const box = panelBox(peekPanel);
   if (box.matches(':hover') || document.querySelector('.edgetab:hover')) return true;
@@ -238,8 +245,7 @@ function leavePeek() {
   peekTimer = setTimeout(() => {
     if (!peekPanel) return;
     if (isPeekHeld()) return leavePeek();
-    peekPanel = '';
-    syncPanels();
+    hidePeek();
   }, PEEK_DELAY);
 }
 
@@ -257,10 +263,12 @@ function openPanel(id) {
 const openProps = () => openPanel('props');
 
 function closePanel(id) {
+  const from = document.activeElement;
   if (peekPanel === id) peekPanel = '';
   setPanel(id, {isOpen: false});
   syncRibbon();
-  $(id === 'props' ? 'propsBtn' : 'view').focus({preventScroll: true});
+  if (id === 'props') passFocus($('propsBtn'), from);
+  else $('view').focus({preventScroll: true});
 }
 
 /** @param {'mapOpts'|'places'} pane */

@@ -201,12 +201,14 @@ for (const strip of [$('groupStrip'), $('toolStrip')]) {
 /* ---------- the context menu of a command: pins ---------- */
 
 function setPinned(id, isPinned) {
+  const from = document.activeElement;
   const others = frameLayout.pins.filter((pin) => pin !== id);
   frameLayout.pins = isPinned ? [...others, id] : others;
   saveLayout();
   syncRibbon();
   // the strip has been built again: the focus goes to the new button of the same command
-  $('toolList').querySelector(`[data-command="${id}"]`)?.focus({preventScroll: true});
+  const button = $('toolList').querySelector(`[data-command="${id}"]`);
+  if (button) passFocus(button, from);
 }
 
 /** @param {HTMLElement} target a button of a strip or an item of a menu that stands for a command */

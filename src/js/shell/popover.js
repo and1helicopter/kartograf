@@ -2,7 +2,9 @@
 // One is open at a time. The press that closes a popover ends there: on the map it neither draws nor selects.
 const MAP_SURFACES = '#view, #view3d, #atlasCanvas';
 const POPOVER_ITEMS = 'button, input, select, a[href]';
-let openPopover = null; // {panel, button, from, isColumn, onClose}; `from` had the focus before
+// {panel, button, from, isColumn, isNavigated, onClose}; `from` had the focus before, `isNavigated`: a key has moved the
+// focus inside
+let openPopover = null;
 let isPressSwallowed = false;
 
 const isPopoverOpen = (panel) => openPopover?.panel === panel;
@@ -20,25 +22,29 @@ const popoverItems = () =>
  */
 function showPopover(panel, button, {focus, at, isColumn = false, onClose} = {}) {
   const from = openPopover ? button : document.activeElement; // not an item of the menu before this one
+  // a menu that takes the place of another goes on with whoever has worked that one
+  const isNavigated = !!openPopover?.isNavigated;
+  if (openPopover && isClicked(openPopover.from)) focusNotes.set(button, 'click');
   closePopover();
   openPopover = {panel, button, from, isColumn, onClose};
   panel.hidden = false;
   button.setAttribute('aria-expanded', 'true');
   placePopover(panel, button, at);
   (focus || popoverItems()[0])?.focus();
+  openPopover.isNavigated = isNavigated; // the first focus is not a move of the person
 }
 
 function closePopover(isFocusReturned = false) {
   if (!openPopover) return;
-  const {panel, button, from, onClose} = openPopover;
+  const {panel, button, from, isNavigated, onClose} = openPopover;
   openPopover = null;
   panel.hidden = true;
   button.setAttribute('aria-expanded', 'false');
   onClose?.();
   if (!isFocusReturned) return;
   // opened with a key from the map, or after a click that has left the map in work, it leaves its button alone
-  const isFromMap = from === document.body || from.matches(MAP_SURFACES) || isClicked(from);
-  returnFocus(isFromMap ? from : button);
+  const control = isMapInWork(from) ? from : button;
+  returnFocus(control, {isNavigated: isNavigated && control === button});
 }
 
 const POPOVER_GAP = 4;
@@ -100,6 +106,7 @@ window.addEventListener(
   'keydown',
   (e) => {
     if (!openPopover) return;
+    isPointerPress = false; // this listener comes before the one in focus.js, and what follows is the key's work
     if (e.key === 'Escape') {
       closePopover(true);
     } else {
