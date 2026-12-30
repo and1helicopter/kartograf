@@ -96,8 +96,7 @@ const tabPoiTypes = () => POI_TYPES.filter(t => tab === 'nature' ? NATURE_POI.ha
 const poiInTab = (p) => tab === 'nature' ? !isStructPoi(p) : isStructPoi(p);
 function setTab(tb){
   if (tb === tab) return;
-  if (draft && !mayEdit('map')) return; // the line would be finished
-  if (draft) finishDraft();
+  setDraftAside();
   tab = tb;
   if (selectedPoi >= 0 && pois[selectedPoi] && !poiInTab(pois[selectedPoi])) selectedPoi = -1;
   if (!availTools().some((t) => t.id === tool)) tool = 'select';
@@ -105,14 +104,13 @@ function setTab(tb){
   cv.style.cursor = toolCursor();
 }
 function setTool(id){
-  if (draft && id !== tool && !mayEdit('map')) return;
-  if (draft && id !== tool) finishDraft();
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space === 'scene') {
     // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
     if (!BRUSH_TOOLS.includes(id) && id !== 'select') return;
   }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
+  if (id !== tool) setDraftAside();
   const last = armedTool();
   if (last !== id && last !== 'select') previousTool = last;
   // the card belongs to what was selected; a drawing tool starts without it
@@ -186,10 +184,9 @@ function renderToolBody(){
     parts.push('<button class="btn primary" id="eAll">Размыть всю карту</button><p class="hint mono" id="eroProg" aria-live="polite"></p>');
     add(sliderRow('Долины рек', 'eFl', 0.1, 1, 0.05, ero.fluvial ?? 0.6, v => v < 0.4 ? 'мягкие' : v < 0.75 ? 'глубокие' : 'ущелья', v => ero.fluvial = v));
     parts.push('<button class="btn" id="eFluv">Прорезать речные долины</button>');
-    binds.push(() => { $('eFluv').onclick = () => { if (eroding) return; pushUndo(); $('eFluv').disabled = true; $('eroProg').textContent = 'Реки режут долины…';
-      setTimeout(() => { try { fluvialCarve(elev, N, mppNow(), ero.fluvial ?? 0.6); markDirty(0, 0, N, N); scheduleSave(); $('eroProg').textContent = 'Готово. Отменить — Ctrl+Z.'; } finally { const b = $('eFluv'); if (b) b.disabled = false; } }, 30); }; });
+    binds.push(() => { $('eFluv').onclick = carveValleys; });
     parts.push('<p class="hint">Капли дождя стекают по склонам, прорезают овраги и русла, а внизу откладывают осадок. Кистью — на выбранном месте, кнопкой — по всей карте. «Прорезать речные долины» работает крупнее: реки всей карты врезаются в горы сетью долин, между ними встают отроги, у выхода на равнину — ущелья.</p>');
-    binds.push(() => { $('eT').onchange = (e) => ero.talus = e.target.checked; $('eAll').onclick = async () => { $('eAll').disabled = true; await erodeAll(); $('eAll').disabled = false; }; });
+    binds.push(() => { $('eT').onchange = (e) => ero.talus = e.target.checked; $('eAll').onclick = () => erodeAll(); });
   }
   if (tool === 'terrace') {
     add(sliderRow('Ступень', 'tStep', 1, 500, 1, brush.terraceStep, v => v + ' м', v => { brush.terraceStep = v; brush.tsUser = true; needsDraw = true; }));
@@ -335,8 +332,8 @@ function renderToolBody(){
         };
       body.querySelectorAll('[data-lname]').forEach(el => el.oninput = () => { lakes[+el.dataset.lname].name = el.value; needsDraw = true; scheduleSave(); });
       // the level of a finished lake: the water follows at once; one undo step per edited field
-      body.querySelectorAll('[data-llevel]').forEach(el => { let armed = true;
-        el.oninput = () => { const v = parseFloat(el.value), l = lakes[+el.dataset.llevel]; if (!isFinite(v) || !l) return; if (armed) { pushUndo(); armed = false; } l.level = clamp(v, -H_MAX, H_MAX); rebuildLakes(); lakeDirty(l); scheduleSave(); };
+      body.querySelectorAll('[data-llevel]').forEach(el => { let step = null;
+        el.oninput = () => { const v = parseFloat(el.value), l = lakes[+el.dataset.llevel]; if (!isFinite(v) || !l) return; step = keepStep(step); l.level = clamp(v, -H_MAX, H_MAX); rebuildLakes(); lakeDirty(l); scheduleSave(); };
         el.onchange = () => { if (isSceneShown()) build3D(true); }; });
       body.querySelectorAll('[data-ldel]').forEach(el => el.onclick = () => { pushUndo(); const l = lakes.splice(+el.dataset.ldel, 1)[0]; rebuildLakes(); lakeDirty(l); renderToolBody(); scheduleSave(); });
     });
@@ -368,7 +365,7 @@ function renderToolBody(){
     parts.push('<p class="hint">Ставьте точки щелчками или ведите мышью — линия сама сглаживается в плавные повороты. Начните или закончите у существующей реки (появится кружок) — получится развилка: приток, если новая река течёт в неё, или рукав, если вытекает; направление определяется по высоте, рисовать можно с любого конца. Так строится целая сеть: главная река, притоки, притоки притоков. «Дельта» — у устья в море или озере река намоет веер низкой земли и ветвится на протоки, которые снова делятся, до заданного числа устьев; «Веер» — насколько дельта выдвинется в воду. Дельту можно добавить и к уже нарисованной реке кнопкой «Дельта у последней реки». Двойной щелчок или Enter — закончить, Esc — отменить, Ctrl+Z — убрать последнюю реку.</p>');
     riverList(parts, binds, esc);
     binds.push(() => { $('rCarve').onchange = (e) => brush.carve = e.target.checked; $('rAuto').onchange = (e) => brush.riverAutoW = e.target.checked; $('rKind').onchange = (e) => brush.riverKind = e.target.value;
-      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) undo(); else { scheduleSave(); renderToolBody(); } }; });
+      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights()) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
   }
   if (tool === 'road') {
     add(sliderRow('Ширина', 'dW', 2, 60, 1, brush.roadW, v => v + ' м', v => brush.roadW = v));
@@ -423,3 +420,14 @@ function tidyToolBody(body){
   });
 }
 
+// Names and densities in the lists are typed into the newest step of undo; a step begins only where none is open
+const STEPLESS_FIELDS = ['pname', 'lname', 'zname', 'vzname', 'vzh', 'vzg', 'vbh', 'vbg']
+  .map((name) => `[data-${name}]`)
+  .join();
+$('toolBody').addEventListener(
+  'input',
+  (e) => {
+    if (e.target.matches(STEPLESS_FIELDS)) ensureOpenStep();
+  },
+  true,
+);

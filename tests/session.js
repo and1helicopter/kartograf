@@ -27,21 +27,31 @@ async function startSession(dir) {
   const errors = [];
   const report = {};
 
-  /** A page with a new profile. `stored` goes to localStorage under `kartograf.` before the first start. */
-  async function open({size = [1440, 900], lang = 'ru', stored = {}, isBlocked, ...context} = {}) {
+  /**
+   * A page with a new profile. `stored` goes to localStorage under `kartograf.` before the first start; `prepare` runs
+   * in the page before its scripts, for a browser that lacks something.
+   */
+  async function open(options = {}) {
+    const {size = [1440, 900], lang = 'ru', stored = {}, isBlocked, prepare, ...context} = options;
     const profile = await browser.newContext({
       locale: 'ru-RU',
       viewport: {width: size[0], height: size[1]},
       acceptDownloads: true,
       ...context,
     });
-    const values = Object.entries({lang, ...stored}).map(([key, v]) => [`kartograf.${key}`, v]);
+    // the start page would lie over the map in every case; its own case asks for it
+    const values = Object.entries({lang, startup: 'last', ...stored}).map(([key, v]) => [
+      `kartograf.${key}`,
+      v,
+    ]);
     await profile.addInitScript(prepareStorage, {stored: Object.fromEntries(values), isBlocked});
+    if (prepare) await profile.addInitScript(prepare);
     const page = await profile.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
     await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
     await ui.whenReady(page);
+    if (isBlocked) await page.keyboard.press('Escape'); // nothing is remembered, so the start page has opened
     return page;
   }
 
@@ -96,4 +106,16 @@ const read = {
   focus: (page) => page.evaluate(() => document.activeElement.id),
 };
 
-module.exports = {startSession, settle, read};
+/** Fingers on the map, in cells. @param {string} type touchStart, touchMove or touchEnd */
+async function touchMap(page, type, places) {
+  page.touchClient ||= await page.context().newCDPSession(page);
+  const touchPoints = [];
+  for (const place of places) {
+    const [x, y] = await read.screenOf(page, ...place);
+    touchPoints.push({x, y, id: touchPoints.length});
+  }
+  await page.touchClient.send('Input.dispatchTouchEvent', {type, touchPoints});
+  await settle(page);
+}
+
+module.exports = {startSession, settle, read, touchMap};

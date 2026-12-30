@@ -215,19 +215,16 @@ const fs = require('node:fs');
     check('focusKept', focused === 'river' && (await state()).tool === 'river', focused);
     await ui.pickTool(page, 'smooth');
 
-    // the browser copy is no file; Ctrl+S gives one that opens again
+    // the browser copy is no save; Ctrl+S asks for a place, and the downloaded file opens again
     await page.mouse.click(...astera);
     const edited = await state();
     await page.waitForFunction(() => window.__kartograf.saveInfo().state === 'saved');
-    check(
-      'browserCopy',
-      (await state()).mark === 'Сохранено в браузере' && !downloads.length,
-      downloads,
-    );
+    check('browserCopy', (await state()).mark === 'Изменён' && !downloads.length, downloads);
     await page.evaluate(() => document.activeElement.blur());
+    await page.keyboard.press('Control+s');
     const [file] = await Promise.all([
       page.waitForEvent('download'),
-      page.keyboard.press('Control+s'),
+      page.click('#saveWays [data-way="download"]'),
     ]);
     const saved = fs.readFileSync(await file.path());
     check('fileName', /\.kartograf\.json$/.test(file.suggestedFilename()), downloads);

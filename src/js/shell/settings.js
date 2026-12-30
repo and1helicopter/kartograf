@@ -42,7 +42,7 @@ function styleCards(){
     const nm = document.createElement('b'); nm.textContent = styleName(st); nm.setAttribute('data-noi18n', '');
     const bl = document.createElement('span'); bl.setAttribute('data-noi18n', ''); bl.textContent = st.blurb ? (st.blurb[lang()] || st.blurb.ru || '') : (lang() === 'en' ? 'Custom style based on ' : 'Свой стиль на основе: ') + styleName(STYLE_PRESETS[st.base]);
     b.append(cv, nm, bl);
-    b.onclick = () => { applyStyle(STYLE_PRESETS[st.id] ? {id: st.id} : st, {custom: !STYLE_PRESETS[st.id]}); styleCards(); if (!$('stEditor').hidden) styleEditor(); toast(tr('Стиль карты') + ': ' + styleName(STYLE)); };
+    b.onclick = () => { if (!mayEditProject()) return; applyStyle(STYLE_PRESETS[st.id] ? {id: st.id} : st, {custom: !STYLE_PRESETS[st.id]}); styleCards(); if (!$('stEditor').hidden) styleEditor(); toast(tr('Стиль карты') + ': ' + styleName(STYLE)); };
     box.appendChild(b);
   }
   $('stDel').hidden = !lib.some(s => s.id === cur);
@@ -54,7 +54,7 @@ function styleEditor(){
   const nameRow = document.createElement('div'); nameRow.className = 'field';
   nameRow.innerHTML = '<label for="stName">Название стиля</label><input id="stName" maxlength="60" data-noi18n>';
   box.appendChild(nameRow); $('stName').value = styleName(STYLE);
-  $('stName').oninput = () => { ownStyle(); STYLE.name = {ru: $('stName').value, en: $('stName').value}; styleLibPut(STYLE); if (docs.world) docs.world.style = styleDiff(STYLE); clearTimeout(stEditTimer); stEditTimer = setTimeout(styleCards, 400); };
+  $('stName').oninput = () => { if (!mayEditProject(() => { $('stName').value = styleName(STYLE); })) return; ownStyle(); STYLE.name = {ru: $('stName').value, en: $('stName').value}; styleLibPut(STYLE); if (docs.world) docs.world.style = styleDiff(STYLE); clearTimeout(stEditTimer); stEditTimer = setTimeout(styleCards, 400); };
   let sec = null, body = null;
   for (const [s, path, kind, label, ex] of STYLE_FIELDS) {
     if (s !== sec) { sec = s; const d = document.createElement('details'); d.className = 'stsec'; if (s === 'Карта в редакторе') d.open = true; const sm = document.createElement('summary'); sm.textContent = s; d.appendChild(sm); body = document.createElement('div'); body.className = 'stgrid'; d.appendChild(body); box.appendChild(d); }
@@ -66,7 +66,12 @@ function styleEditor(){
     else { inp = document.createElement('select'); for (const [val, t] of ex) { const o = document.createElement('option'); o.value = val; o.textContent = t; inp.appendChild(o); } inp.value = String(v); }
     inp.id = id; row.appendChild(inp);
     if (kind === 'range') { const o = document.createElement('output'); o.textContent = (+v).toFixed(ex[2] < 1 ? 2 : 0); row.appendChild(o); inp.oninput = () => { o.textContent = (+inp.value).toFixed(ex[2] < 1 ? 2 : 0); }; }
+    const showValue = () => {
+      inp.value = String(getPath(STYLE, path));
+      inp.oninput?.();
+    };
     inp.addEventListener(kind === 'range' ? 'change' : 'input', () => {
+      if (!mayEditProject(showValue)) return;
       ownStyle(); let val = inp.value; if (kind === 'range' || (kind === 'select' && typeof getPath(STYLE_PRESETS.realism, path) === 'number')) val = +val;
       setPath(STYLE, path, val); applyStyle(STYLE, {custom: true}); styleLibPut(STYLE);
       clearTimeout(stEditTimer); stEditTimer = setTimeout(styleCards, 250);
@@ -74,7 +79,7 @@ function styleEditor(){
     body.appendChild(row);
   }
   const reset = document.createElement('button'); reset.className = 'btn small'; reset.textContent = 'Сбросить к основе';
-  reset.onclick = () => { const keep = {id: STYLE.id, name: STYLE.name, base: STYLE.base}; applyStyle(STYLE_PRESETS[keep.id] ? {id: keep.id} : keep, {custom: !STYLE_PRESETS[keep.id]}); if (!STYLE_PRESETS[keep.id]) styleLibPut(STYLE); styleEditor(); styleCards(); };
+  reset.onclick = () => { if (!mayEditProject()) return; const keep = {id: STYLE.id, name: STYLE.name, base: STYLE.base}; applyStyle(STYLE_PRESETS[keep.id] ? {id: keep.id} : keep, {custom: !STYLE_PRESETS[keep.id]}); if (!STYLE_PRESETS[keep.id]) styleLibPut(STYLE); styleEditor(); styleCards(); };
   box.appendChild(reset);
 }
 // a built-in style turns into the user's own copy the moment it is edited
@@ -118,7 +123,7 @@ function uiCards(){
   $('setMode').value = uiMode;
 }
 $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
-const SETTINGS_SECTIONS = ['setLook', 'setFrame', 'setMouse', 'setWalk', 'setKeys', 'setStyle', 'setGrid'];
+const SETTINGS_SECTIONS = ['setLook', 'setFrame', 'setMouse', 'setWalk', 'setKeys', 'setStyle', 'setGrid', 'setSaving'];
 function showSettingsSection(section){
   SETTINGS_SECTIONS.forEach(id => $(id).hidden = id !== section);
   for (const button of $('setNav').children) button.setAttribute('aria-current', String(button.dataset.section === section));
@@ -133,6 +138,7 @@ function openSettings(section = 'setLook'){
   renderMouseSettings();
   renderWalkSettings();
   renderKeySettings();
+  renderSavingSettings();
   $('setLang').value = lang();
   $('setVscale').value = (active && active.vscale) || 1;
   styleCards();
@@ -144,7 +150,7 @@ function openSettings(section = 'setLook'){
 // the filled part of a slider is drawn from its value
 document.addEventListener('input', ({target}) => { if (target.type === 'range') target.style.setProperty('--filled', `${(target.value - target.min) / (target.max - target.min) * 100}%`); });
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
-$('setVscale').onchange = (e) => { if (!active) return; const before = vExag(); active.vscale = clamp(+e.target.value || 1, 0.1, 10); stretchWalk(vExag() / before); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
+$('setVscale').onchange = (e) => { if (!active || !mayEditProject(() => { e.target.value = active.vscale || 1; })) return; const before = vExag(); active.vscale = clamp(+e.target.value || 1, 0.1, 10); stretchWalk(vExag() / before); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
 $('stEdit').onclick = () => { const ed = $('stEditor'); ed.hidden = !ed.hidden; $('stEdit').textContent = ed.hidden ? 'Настроить стиль' : 'Скрыть параметры'; if (!ed.hidden) styleEditor(); };
 $('stSave').onclick = () => { const full = styleResolve(STYLE); full.format = 'kartograf-style/1'; offerFile(slug(styleName(STYLE)) + '.style.json', JSON.stringify(full, null, 2)); };
 $('stLoad').onclick = () => $('stFile').click();
@@ -152,11 +158,12 @@ $('stFile').onchange = async (e) => {
   const f = e.target.files[0]; e.target.value = ''; if (!f) return;
   try {
     const o = JSON.parse(await f.text()); if (!o || typeof o !== 'object' || (!o.base && !o.map && !o.palette && !STYLE_PRESETS[o.id])) throw new Error(tr('Это не файл стиля Картографа'));
+    if (!mayEditProject()) return; // asked only now: a task may have begun while the file was read
     if (!o.id || STYLE_PRESETS[o.id]) { o.base = o.base || o.id || 'realism'; o.id = 'custom-' + Date.now().toString(36); }
     if (!o.name) o.name = {ru: f.name.replace(/\.(style\.)?json$/i, ''), en: f.name.replace(/\.(style\.)?json$/i, '')};
     const st = styleResolve(o); styleLibPut(st); applyStyle(st, {custom: true}); styleCards(); toast(tr('Стиль загружен') + ': ' + styleName(st));
   } catch (err) { toast(tr('Не удалось загрузить стиль') + ': ' + (err.message || err)); }
 };
-$('stDel').onclick = () => { const id = STYLE.id; styleLibSave(styleLib().filter(s => s.id !== id)); applyStyle({id: STYLE.base || 'realism'}); styleCards(); if (!$('stEditor').hidden) styleEditor(); };
+$('stDel').onclick = () => { if (!mayEditProject()) return; const id = STYLE.id; styleLibSave(styleLib().filter(s => s.id !== id)); applyStyle({id: STYLE.base || 'realism'}); styleCards(); if (!$('stEditor').hidden) styleEditor(); };
 styleHooks.push(() => { needsDraw = true; if (isSceneShown() && typeof build3D === 'function' && T3) build3D(true); });
 

@@ -182,9 +182,10 @@ const TEMPLATES = 9;
     await page.click('#newCreate');
     await page.click('#askGo');
     await page.waitForFunction(() => window.__kartograf.state().name === 'Острова');
-    await ui.openNewWorld(page);
-    await page.waitForSelector('#prevRow', {state: 'visible'});
-    check('earlier maps', (await page.textContent('#keptList')).includes('Прежняя'));
+    await ui.runFromMenu(page, 'file', 'keptMaps');
+    const kept = page.locator('#recoveryList .projrow', {hasText: 'Заменённая карта'});
+    await kept.first().waitFor();
+    check('earlier maps', (await kept.first().textContent()).includes('Прежняя'));
     await shot(page, 'dialogs_new_earlier');
   }
 
@@ -291,8 +292,12 @@ const TEMPLATES = 9;
     await page.press('#worldKm', 'Tab');
     const {name, km} = await page.evaluate(() => window.__kartograf.state());
     check('the project dialog changes the map', name === 'Новое имя' && km === 50, {name, km});
-    check('the save state is told', (await page.textContent('#docSaved')).includes('нет в файле'));
-    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#docSave')]);
+    check('the save state is told', (await page.textContent('#docSaved')).includes('Изменён'));
+    await page.click('#docSave');
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.click('#saveWays [data-way="download"]'),
+    ]);
     check('the project file', file.suggestedFilename().endsWith('.kartograf.json'));
   }
 

@@ -87,6 +87,7 @@ function fillBasin(x, y) {
   toast(`Озеро на высоте ${Math.round(level)} м`);
 }
 function generateDrainage() {
+  if (hydro.incise && !mayChangeHeights()) return;
   const {bed, n, factor} = runoffGrid();
   const network = riverNetwork(bed, n, mppNow() * factor, {
     seed: meta.seed,
@@ -133,6 +134,7 @@ function traceSpring(x, y) {
   }
   const pts = thinPts(chaikin(path, 2), factor * 0.8);
   const r = {pts, width: brush.riverW, kind: drawnRiverKind(pts, brush.riverW), role: 'spring'};
+  if (hydro.incise && !mayChangeHeights()) return;
   pushUndo();
   if (hydro.incise) carveRiver(r);
   r.falls = findFalls(r);

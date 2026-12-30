@@ -51,7 +51,7 @@ function materialPanel(parts, binds, add, esc) {
   );
   binds.push(() => {
     function update(change) {
-      pushUndo(true);
+      pushUndo({name: 'Стиль карты', hasStyle: true});
       if (typeof change === 'function') {
         ownStyle();
         change();

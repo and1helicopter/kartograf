@@ -1,6 +1,6 @@
-/* ================= Panels «Свойства» and «Структура»: where they stand and what they show ================= */
-const PANEL_NAMES = {props: 'Свойства', structure: 'Структура'};
-const SIDE_ORDER = ['structure', 'props']; // two panels on one side: this one first
+/* ================= Panels: where they stand, and what «Свойства» and «Структура» show ================= */
+const PANEL_NAMES = {props: 'Свойства', structure: 'Структура', history: 'История и версии'};
+const SIDE_ORDER = ['structure', 'props', 'history']; // of several panels on one side
 const HEAD_HEIGHT = 34; // of a panel: at least this much stays in the stage
 const DOCK_REACH = 24; // px from the edge of the stage where a dragged panel docks
 const PANEL_MARGIN = 12;
@@ -24,7 +24,7 @@ function fittedPanels() {
   return panels;
 }
 const sideOf = (id) => fittedPanels()[id].place;
-/** Two panels share only the left and the right side. */
+/** Panels share only the left and the right side. */
 const sideModeOf = (side) => frameLayout.sides[side] || {mode: 'stack', active: 'props'};
 /** The bars of the views stay free under a floating panel or strip. */
 const barsHeight = () => (isPairShown() ? PANE_BARS.map.offsetHeight || 28 : 0);
@@ -139,7 +139,7 @@ function placePanel(id, fitted) {
   else Object.assign(box.style, {left: '', top: '', maxHeight: ''});
 }
 
-/** The row of tabs of a side whose two panels lie on top of each other. */
+/** The row of tabs of a side whose panels lie on top of each other. */
 function fillSideTabs(side, ids) {
   const row = document.createElement('div');
   row.className = 'paneltabs sidetabs';
@@ -169,10 +169,15 @@ function syncSide(side, fitted) {
   const shown = ids.includes(chosen) ? chosen : ids[0];
   box.dataset.mode = ids.length > 1 ? mode : 'stack';
   let tabs = box.querySelector('.sidetabs');
+  const shownTabs = tabs && [...tabs.children].map((tab) => tab.dataset.sideTab);
+  if (tabs && (!hasTabs || String(shownTabs) !== String(ids))) {
+    tabs.remove();
+    tabs = null;
+  }
   if (hasTabs && !tabs) {
     tabs = fillSideTabs(side, ids);
     box.prepend(tabs);
-  } else if (!hasTabs) tabs?.remove();
+  }
   if (hasTabs)
     for (const tab of tabs.children)
       setAttribute(tab, 'aria-selected', String(tab.dataset.sideTab === shown));
@@ -180,8 +185,8 @@ function syncSide(side, fitted) {
     moveTo(box, panelBox(id));
     setHidden(panelBox(id), hasTabs && id !== shown);
   }
-  if (ids.length > 1 && box.querySelector('.panel') !== panelBox(ids[0]))
-    box.append(panelBox(ids[1]));
+  const standing = [...box.querySelectorAll('.panel')].map(({id}) => id);
+  if (String(standing) !== String(ids)) box.append(...ids.map(panelBox));
 }
 
 /** An auto-hidden panel leaves a tab at its edge: hovering or focusing it brings the panel out. */
@@ -229,6 +234,7 @@ function syncPanels() {
   syncSide('right', fitted);
   syncSide('between', fitted);
   syncEdgeTabs(fitted);
+  renderHistorySoon();
   setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
 }
 
@@ -329,8 +335,9 @@ function placeItems(id) {
 
 function sideItems(id) {
   const side = sideOf(id);
-  const other = PANEL_IDS.find((name) => name !== id);
-  const isShared = frameLayout.panels[other].isOpen && sideOf(other) === side;
+  const isShared = PANEL_IDS.some(
+    (other) => other !== id && frameLayout.panels[other].isOpen && sideOf(other) === side,
+  );
   if (!frameLayout.sides[side] || !isShared) return [];
   const modes = [
     ['stack', 'Одна под другой'],
@@ -344,7 +351,7 @@ function sideItems(id) {
       setPanel(id, {});
     },
   }));
-  return ['Две панели на одной стороне', ...modes];
+  return ['Панели на одной стороне', ...modes];
 }
 
 function panelItems(id) {

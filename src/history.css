@@ -1,0 +1,316 @@
+/* ================= History, waiting lines and running tasks ================= */
+
+/* ---------- panel «История и версии» ---------- */
+#history .pane {
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  gap: 10px;
+  padding: 10px 12px 14px;
+  background: none;
+}
+#history [hidden] {
+  display: none;
+}
+#history h3 {
+  margin: 0;
+  color: var(--muted);
+  font: 650 1em var(--font-label);
+}
+#historyMain,
+#branchPart,
+#historyCard,
+#historyCardBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.steplist,
+.cardlist {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#stepList {
+  max-height: 46vh;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+.steplist li {
+  display: flex;
+  align-items: center;
+  border-radius: var(--r-sm);
+}
+.steplist li:hover {
+  background: var(--hover);
+}
+.steplist li > input {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+.steprow {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+  padding: 5px 8px;
+  border: 0;
+  border-left: 3px solid transparent;
+  background: none;
+  text-align: left;
+}
+.steprow[aria-current] {
+  border-color: var(--accent);
+  background: var(--tint);
+  font-weight: 600;
+}
+.steprow small {
+  flex: none;
+  color: var(--muted);
+  font-weight: 400;
+}
+.steplabel {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.steplist .ahead .steplabel {
+  color: var(--muted);
+}
+.steplist .gone .steplabel {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.steplist .fork {
+  margin-left: 18px;
+}
+.steplist .fork .steprow {
+  border-left: 1px dashed var(--edge);
+}
+.branchrow {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 1px;
+}
+.branchrow .about {
+  display: flex;
+  gap: 8px;
+  color: var(--muted);
+  font-size: max(12px, 0.92em);
+  font-weight: 400;
+}
+.historylimits {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.historylimits summary {
+  cursor: pointer;
+}
+.historylimits[open] summary {
+  margin-bottom: 6px;
+}
+.historylimits .field {
+  margin-bottom: 8px;
+}
+
+/* ---------- a preview ---------- */
+#historyCard h2 {
+  margin: 0;
+  outline: none;
+  font: 650 1.1em var(--font-label);
+}
+#historyOver .steplabel,
+#historyCardBody > .steplabel,
+.cardlist .steplabel {
+  overflow: visible;
+  white-space: normal;
+}
+#historyCardBody > .steplabel {
+  font-weight: 600;
+}
+.cardlist li {
+  padding: 3px 0 3px 10px;
+  border-left: 2px solid var(--line);
+}
+.sidebox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  margin: 0;
+  padding: 6px 10px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.sidebox .btn {
+  order: 1;
+}
+.historybuttons {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 0;
+  background: var(--panel);
+}
+.historybuttons .btn[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+/* ---------- a started line that waits ---------- */
+.draftoffer {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 6;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px 8px;
+  width: max-content;
+  max-width: calc(100% - 24px);
+  padding: 8px 10px;
+  font-size: 13px;
+  translate: -50%;
+}
+.draftoffer[hidden],
+.statusbtn[hidden] {
+  display: none;
+}
+.draftoffer p {
+  margin: 0 4px;
+}
+.draftoffer span {
+  color: var(--warn);
+}
+.stage:has(#draftOffer:not([hidden])) .blocked {
+  bottom: 104px;
+}
+.statusbtn {
+  max-width: 260px;
+  height: 22px;
+  padding: 0 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.statusbtn:hover {
+  border-color: var(--accent);
+}
+.statusbtn.news {
+  border-color: var(--warn);
+  color: var(--warn);
+}
+
+/* ---------- running tasks ---------- */
+#tasksBtn {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#tasksBtn[hidden] {
+  display: none;
+}
+.taskbar {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+#tasksBar {
+  width: 64px;
+}
+.taskbar i {
+  display: block;
+  width: 0;
+  height: 100%;
+  background: var(--accent);
+}
+.taskbar.ind i {
+  width: 35%;
+  animation: busyrun 1.1s linear infinite;
+}
+.popover.tasks {
+  width: 300px;
+  padding: 10px 12px;
+}
+#tasksList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#tasksList li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+#tasksList canvas {
+  align-self: center;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+}
+#tasksList .taskbar {
+  align-self: stretch;
+}
+.taskstage {
+  color: var(--muted);
+}
+
+/* ---------- saving ---------- */
+.saveways {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.saveway:hover {
+  border-color: var(--accent);
+}
+.saveway[aria-disabled='true'] {
+  opacity: 0.6;
+}
+#failModal .dialog {
+  width: min(680px, 100%);
+}
+.saveproblem {
+  margin: 0;
+  color: var(--warn);
+}
+.saveproblem:empty,
+#saveContents:empty {
+  display: none;
+}
+#saveNote,
+:is(#failModal, #unreadModal) p {
+  margin: 0;
+}
+.failcopy {
+  padding: 8px 12px;
+  border-left: 3px solid var(--accent);
+  background: var(--bg);
+}
+.failcopy.warn {
+  border-color: var(--warn);
+}

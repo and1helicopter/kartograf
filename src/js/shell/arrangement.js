@@ -80,6 +80,8 @@ function applyWindow() {
   studio.classList.toggle('shortbrand', !fitted.hasBrandName);
   $('menuBar').hidden = !fitted.hasMenuBar;
   $('menuAll').hidden = fitted.hasMenuBar;
+  studio.classList.toggle('iconbrand', !fitted.hasBrandWord);
+  if (active) syncSaveMarks();
 }
 
 /** Puts the whole frame in line with the layout. */

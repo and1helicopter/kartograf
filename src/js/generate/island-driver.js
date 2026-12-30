@@ -1,8 +1,8 @@
 /* ================= Example: detailed island (driver) ================= */
 // World 512 px over 4 km plus one 2048 px region covering it: 1.95 m per pixel, ready for a game terrain.
-async function makeIslandDemo(say){
+async function makeIslandDemo(task){
   const SEED = 2611; const it = islandGen(SEED); let r, last = 0;
-  while (!(r = it.next()).done) { if (performance.now() - last > 90) { say(r.value); await new Promise(res => setTimeout(res, 0)); last = performance.now(); if (busyStop) throw GEN_STOP; } }
+  while (!(r = it.next()).done) { if (performance.now() - last > 90) { task.show(r.value); await new Promise(res => setTimeout(res, 0)); last = performance.now(); if (task.isStopped) throw GEN_STOP; } }
   const o = r.value, n = o.n, F = n / 512, km = o.S / 1000;
   const sc = (p) => [+(p[0] / F).toFixed(2), +(p[1] / F).toFixed(2)];
   const R = newDoc('region');
@@ -18,13 +18,14 @@ async function makeIslandDemo(say){
   docs.world = W; docs.regions = [R]; active = null;
 }
 async function runIslandDemo(){
-  if (eroding || genBusy) return; genBusy = true; eroding = true; let ok = false;
-  const say = (m) => busyShow('Остров: ' + m + '…', null, true);
+  if (!mayStartProjectTask()) return;
+  const task = startTask({name: 'Остров', locks: 'project', canStop: true});
+  let ok = false;
   try {
-    say('начинаю'); await new Promise(res => setTimeout(res, 30));
-    await makeIslandDemo(say); ok = true;
+    await new Promise(res => setTimeout(res, 30));
+    await makeIslandDemo(task); ok = true;
   } catch (e) { if (e !== GEN_STOP) throw e; }
-  finally { genBusy = false; eroding = false; busyHide(); }
+  finally { task.end(); }
   if (!ok) { toast('Остановлено. Карта осталась как была.'); return; }
   activate(docs.regions[0]); scheduleSave(); toast('Остров готов');
   showBanner('Остров Ветров: 4 × 4 км, сетка 2048 (≈2 м на пиксель). Рельеф размыт эрозией в три прохода, по северному берегу и мысу обрывы, реки проложены по рельефу. Постройки на карту не поставлены: гавань с причалом, крепость, маяк, руины, поля и дороги ждут во вкладке «Структуры» — добавьте то, что нужно. Откройте «3D», чтобы рассмотреть вблизи.');

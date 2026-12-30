@@ -1,0 +1,234 @@
+/* ================= Start page and the lists of projects ================= */
+
+/* ---------- a list ---------- */
+.projlist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.projrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.projrow:hover,
+.projrow[aria-current='true'] {
+  border-color: var(--accent);
+}
+.projtext {
+  display: flex;
+  flex: 1 1 180px;
+  flex-direction: column;
+  min-width: 0;
+}
+.projtext b,
+.startcard b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.projtext small,
+.startcard small {
+  color: var(--muted);
+}
+.projpicture {
+  display: block;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--r-sm);
+  background: var(--bg);
+}
+.projpicture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.projproblem {
+  display: flex;
+  flex: 1 1 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 0;
+  color: var(--warn);
+}
+.btn.quiet {
+  padding-inline: 8px;
+  border-color: transparent;
+  background: none;
+}
+.btn.quiet:hover {
+  border-color: var(--edge);
+}
+.copydetails {
+  display: flex;
+  flex: 1 1 100%;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 4px 2px;
+  border-top: 1px solid var(--line);
+}
+.copydetails h3 {
+  margin: 4px 0 0;
+  font: 650 13px var(--font-label);
+}
+.copydetails p {
+  margin: 0;
+}
+.recoverysaved {
+  margin: 0;
+}
+.dialog.projects {
+  width: min(960px, 100%);
+  height: min(680px, 100%);
+}
+.projects section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.projects section[hidden] {
+  display: none;
+}
+
+/* ---------- start page ---------- */
+.modal.startpage {
+  display: block;
+  overflow: auto;
+  background: var(--bg);
+}
+.modal.startpage[hidden] {
+  display: none;
+}
+.startinner {
+  display: grid;
+  grid-template-columns: 300px minmax(0, 1fr);
+  gap: 24px 36px;
+  align-items: start;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: clamp(12px, 6vh, 64px) 8px;
+}
+.startinner h2 {
+  grid-column: 1 / -1;
+  margin: 0;
+  font: 700 26px var(--font-label);
+}
+.startinner h3 {
+  margin: 0;
+  font: 650 15px var(--font-label);
+}
+.startways {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.startways .btn {
+  justify-content: flex-start;
+  padding: 9px 12px;
+  text-align: left;
+}
+.startlists {
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+.starthead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+.startgoon {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  gap: 16px;
+  padding: 12px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+.startgoon[hidden],
+#startRecentPart[hidden] {
+  display: none;
+}
+.startgoon:hover,
+.startcard:hover {
+  background: var(--hover);
+}
+.startgoon .projpicture {
+  width: 96px;
+  height: 96px;
+}
+.startgoon b {
+  display: block;
+  font: 650 18px var(--font-label);
+}
+.startcards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+.startcard {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  text-align: left;
+  cursor: pointer;
+}
+.startcard .projpicture {
+  width: 100%;
+  height: 96px;
+  margin-bottom: 4px;
+}
+@media (max-width: 760px) {
+  .startinner {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* ---------- versions in the panel «История и версии» ---------- */
+.versionlist {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.versionlist li[data-version] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.versionrow {
+  flex: 1 1 0;
+  align-items: center;
+}
+.versionrow .about {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}

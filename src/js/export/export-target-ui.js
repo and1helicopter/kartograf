@@ -63,6 +63,7 @@ function applyExportTargetPreset(id) {
 
 /** Sets the export target of the open project, applies its preset to the dialog and schedules the save. */
 function setExportTarget(id) {
+  if (!mayEditProject(() => syncExportTargetControls(currentExportTarget()))) return;
   docs.world.exportTarget = normalizeExportTarget(id);
   applyExportTargetPreset(docs.world.exportTarget);
   scheduleSave();

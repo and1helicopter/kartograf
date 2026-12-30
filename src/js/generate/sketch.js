@@ -503,14 +503,23 @@ function* sketchGen(sk, opt){
   return {H: W.H, biome: B, rivers, roads, pois, zones};
 }
 async function buildFromSketch(){
-  if (!sketch || eroding || genBusy) return;
+  if (!sketch || !mayStartProjectTask()) return;
   if ((isManual()||sketch.fromMap) && !confirm('Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?')) return;
+  const isRebuilt = isManual() || sketch.fromMap;
+  const {world} = docs;
+  const doc = active;
+  if (isRebuilt && !(await backupBefore('Модель по эскизу'))) return;
+  // another map may have been opened while the copy was being written
+  if (docs.world !== world || active !== doc) return;
+  if (isRebuilt && (!inSketch() || !mayStartProjectTask())) return;
   if (!sketch.land.some(l => !l.cut) && !sketch.lines.some(l => l.kind === 'ridge') && !sketch.marks.some(m => m.kind === 'mountains' || m.kind === 'highmtn')) { toast('В эскизе нет суши'); return; }
-  pushUndo(); genBusy = true; eroding = true; let o = null;
-  try { o = await runGen(sketchGen(sketch, {n: N, Nsk: N, S: meta.km * 1000, seed: sketch.opt.seed, hMul: sketch.opt.hMul}), 'Модель по эскизу'); }
+  const task = startTask({name: 'Модель по эскизу', locks: 'project', canStop: true});
+  let o = null;
+  try { o = await runGen(sketchGen(sketch, {n: N, Nsk: N, S: meta.km * 1000, seed: sketch.opt.seed, hMul: sketch.opt.hMul}), task); }
   catch (e) { if (e === GEN_STOP) toast('Остановлено. Эскиз остался как был.'); else { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); } }
-  finally { genBusy = false; eroding = false; busyHide(); }
-  if (!o) { undoStack.pop(); updUndo(); return; }
+  finally { task.end(); }
+  if (!o) return;
+  pushUndo({name: 'Модель по эскизу'});
   elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
   sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');

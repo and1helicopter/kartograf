@@ -1,7 +1,7 @@
 /* ================= The list of commands ================= */
 const FIX_TO_MAP = {fixLabel: 'Перейти на 2D-карту', fix: () => switchSpace('map')};
 const FIX_TO_3D = {fixLabel: 'Перейти в 3D', fix: () => switchSpace('scene')};
-const FIX_TO_WORLD = {fixLabel: 'Вернуться в мир', fix: () => activate(docs.world)};
+const FIX_TO_WORLD = {fixLabel: 'Вернуться в мир', fix: () => openDoc(docs.world)};
 const PLURAL_TOOLS = ['veg', 'terrace', 'materials'];
 
 function blockOfTool({id, name}) {
@@ -62,8 +62,16 @@ addCommands([
     locking: 'Блокировка',
     batch: 'Пакетная обработка',
     macro: 'Запись действий',
-    versions: 'История и версии',
   }),
+  {
+    id: 'versions',
+    group: 'edit',
+    name: 'История и версии',
+    desc: 'Список шагов: вернуться к любому, продолжить другой веткой, исключить один шаг, сравнить и объединить ветки.',
+    keepsPause: true,
+    run: openHistory,
+    isOn: () => isHistoryShown(),
+  },
 
   toolCommand('raise', 'relief', {isLarge: true}),
   ...[
@@ -379,21 +387,66 @@ addCommands([
     id: 'openFile',
     name: 'Открыть…',
     desc: 'Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis.',
-    run: () => $('openFile').click(),
+    run: () => openProjectFile(),
   },
   {
     id: 'save',
     name: 'Сохранить проект',
-    desc: 'Скачать проект файлом.',
+    desc: 'Записать проект туда же, куда он сохранён; в первый раз — выбрать место.',
     keys: ['Ctrl+S'],
     keepsPause: true,
-    run: saveProject,
+    run: () => saveProject(),
+  },
+  {
+    id: 'saveAs',
+    name: 'Сохранить как…',
+    desc: 'Сохранить проект в другое место и дальше работать с ним.',
+    keys: ['Ctrl+Shift+S'],
+    keepsPause: true,
+    run: () => saveProject('as'),
+  },
+  {
+    id: 'saveCopy',
+    name: 'Сохранить копию…',
+    desc: 'Записать копию отдельно; место проекта не изменится.',
+    keepsPause: true,
+    run: () => saveProject('copy'),
+  },
+  {
+    id: 'startPage',
+    name: 'Стартовая страница',
+    desc: 'Последний проект, недавние, новый мир и открытие файла. Открытая карта остаётся как есть.',
+    run: showStartPage,
+  },
+  {
+    id: 'recent',
+    name: 'Недавние…',
+    desc: 'Проекты, которые вы недавно сохраняли или открывали.',
+    run: () => openProjects('recent'),
+  },
+  {
+    id: 'projectLibrary',
+    name: 'Библиотека проектов…',
+    desc: 'Проекты, сохранённые в этом браузере.',
+    run: () => openProjects('library'),
+  },
+  {
+    id: 'closeProject',
+    name: 'Закрыть проект',
+    desc: 'Закрыть карту и вернуться на стартовую страницу.',
+    run: closeProject,
+  },
+  {
+    id: 'snapshot',
+    name: 'Создать снимок версии…',
+    desc: 'Весь проект под своим именем: с ним можно сравнить карту, открыть его копией или вернуться к нему.',
+    run: askVersion,
   },
   {
     id: 'keptMaps',
-    name: 'Прошлые карты…',
-    desc: 'Пять последних заменённых карт, которые хранит этот браузер.',
-    run: () => openNewWorld({isKeptShown: true}),
+    name: 'Восстановление…',
+    desc: 'Копии, которые Картограф делает сам: заменённые карты, копии по времени и после ошибок.',
+    run: () => openProjects('recovery'),
   },
   {
     id: 'mapPicture',
@@ -411,7 +464,7 @@ addCommands([
   {
     id: 'toWorld',
     name: 'Вернуться в мир',
-    run: () => activate(docs.world),
+    run: () => openDoc(docs.world),
     block: () => (isRegion() ? null : {reason: 'Мир уже открыт'}),
   },
   settingsCommand('setGeneral', 'setLook', 'Общие', 'Язык, светлый и тёмный вид, оформление.'),
@@ -430,6 +483,12 @@ addCommands([
   ),
   settingsCommand('setShortcuts', 'setKeys', 'Сочетания клавиш', 'Назначить клавиши командам.'),
   settingsCommand('set3d', 'setGrid', '3D и сетка', 'Вертикальный масштаб и координатная сетка.'),
+  settingsCommand(
+    'setSaving',
+    'setSaving',
+    'Сохранение и история',
+    'Что открывать при запуске, сколько шагов и копий хранить.',
+  ),
   {
     id: 'arrange',
     name: 'Настроить расположение',
@@ -627,4 +686,27 @@ addCommands([
       needsDraw = true;
     },
   })),
+]);
+
+addCommands([
+  {
+    id: 'tasks',
+    name: 'Задачи',
+    desc: 'Долгие задачи: ход, остановка и что они занимают.',
+    keepsPause: true,
+    run: openTasks,
+    block: () => (runningTasks.length ? null : {reason: 'Сейчас ничего не выполняется'}),
+  },
+]);
+
+/* ---------- the project: what the next parts of saving bring ---------- */
+
+const waiting = (id, name, plan) => ({id, name, plan, isPlanned: true});
+addCommands([
+  waiting(
+    'packProject',
+    'Упаковать проект…',
+    'У проекта пока нет связанных файлов: файл проекта уже полный',
+  ),
+  waiting('importData', 'Импорт…', 'Отдельного импорта пока нет. «Открыть…» читает карты и архивы'),
 ]);

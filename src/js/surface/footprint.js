@@ -63,7 +63,7 @@ function keepInFootprint({box, isInside, feather}, touchUp) {
  * @param {() => void} touchUp
  */
 function keepInLastEdit(box, touchUp) {
-  const before = undoStack.at(-1).elev;
+  const before = mapBeforeStep().elev;
   keepInFootprint({box, isInside: (i) => elev[i] !== before[i]}, touchUp);
 }
 
@@ -72,7 +72,7 @@ function touchUpStroke(box) {
   const isGrown = (tool === 'raise' || tool === 'terrain') && brush.natural !== false;
   keepInLastEdit(box, () => {
     // a new hill or range: its rivers cut valleys and spurs into it, then rain does the fine work
-    const hasValleys = isGrown && growReliefLocal(...box, undoStack.at(-1).elev);
+    const hasValleys = isGrown && growReliefLocal(...box, mapBeforeStep().elev);
     naturalize(...box, hasValleys ? ero.autoStr * 0.5 : ero.autoStr);
   });
 }

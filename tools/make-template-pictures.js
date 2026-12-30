@@ -44,7 +44,7 @@ async function createWorld(page, choice) {
   await page.click(`[data-tpl="${choice}"]`);
   await page.click('#newCreate');
   await page.waitForSelector('#newModal', {state: 'hidden'});
-  await page.waitForSelector('#busy', {state: 'hidden', timeout: GENERATION_MS});
+  await page.waitForSelector('#tasksBtn', {state: 'hidden', timeout: GENERATION_MS});
   await page.waitForTimeout(1500);
 }
 

@@ -964,7 +964,6 @@ ACES — киношная	ACES — filmic
 Браузер не дал сохранить карту: нет места или хранение запрещено. Сохраните проект в файл.	The browser refused to store the map: no space left or storage is blocked. Save the project to a file.
 Не удалось сохранить карту в браузере. Нажмите «Сохранить проект», чтобы не потерять работу.	Could not save the map in the browser. Press «Save project» so the work is not lost.
 Прошлая карта не найдена	The previous map was not found
-Прошлая карта возвращена	The previous map is back
 Обычный вид: цвета местности с тенями рельефа	The usual view: terrain colours with relief shading
 Только форма земли: тени и склоны без цвета биомов	The shape of the land only: shading and slopes without biome colours
 Окраска по высоте со шкалой	Coloured by height, with a scale
@@ -1095,12 +1094,10 @@ ACES — киношная	ACES — filmic
 Глубина озера вдали от берега	The depth of the lake away from the shore
 Насколько круто земля поднимается от воды: меньше — шире и положе берег	How steeply the ground rises from the water: lower means a wider, gentler bank
 Текущий мир и все его регионы будут заменены. Заменённая карта остаётся в этом браузере и появляется в списке ниже (хранится пять последних).	The current world and all its regions will be replaced. The replaced map stays in this browser and appears in the list below (the last five are kept).
-Прошлые карты	Earlier maps
 Из мира переносятся рельеф, биомы, реки, дороги, озёра, зоны, обрывы, каньоны, участки и объекты. Регион — отдельная копия: более поздние правки мира в него не попадут. Детализация добавляет мелкие холмы и неровности, которых на карте мира не видно.	Relief, biomes, rivers, roads, lakes, zones, cliffs, canyons, plots and objects are carried over from the world. A region is a separate copy: later edits to the world will not reach it. Detail adds small hills and bumps that the world map is too coarse to show.
 Положить в архив и все регионы, каждый в своей папке	Put every region into the archive too, each in its own folder
 Картинка карты в том виде, который сейчас открыт: один пиксель карты — один пиксель картинки, реки и дороги нарисованы поверх	A picture of the map in the view that is open now: one map pixel is one picture pixel, rivers and roads are drawn on top
 Карта картинкой (PNG)	Map as a picture (PNG)
-Заменённая карта останется в этом браузере: «Новая карта» → «Прошлые карты».	The replaced map stays in this browser: «New map» → «Earlier maps».
 Обрыв {0} · {1}	Cliff {0} · {1}
 Каньон {0} · глубина {1}	Canyon {0} · depth {1}
 Название участка	Plot name
@@ -1110,7 +1107,7 @@ ACES — киношная	ACES — filmic
 Удвоить сетку?	Double the grid?
 Карта станет {0} × {1} точек. Рельеф по всей карте получит мелкие детали и эрозию — в том числе там, где вы правили его вручную.	The map will be {0} × {1} points. The relief of the whole map gets fine detail and erosion — including the places you shaped by hand.
 Удвоить	Double
-Отменить это нельзя: история отмены мира очистится. Надёжнее сначала сохранить проект в файл.	This cannot be undone: the world's undo history is cleared. It is safer to save the project to a file first.
+Отменить это нельзя: шаги и ветки мира пропадут. Надёжнее сначала сохранить проект в файл.	This cannot be undone: the steps and branches of the world will be lost. It is safer to save the project to a file first.
 Пиксель {0}. Регион вырезан из мира «{1}»: смещение {2} на восток и {3} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.	Pixel {0}. The region is cut out of the world «{1}»: offset {2} east and {3} south of the north-west corner. Size and climate come from the world. A region is a separate copy: later edits to the world do not reach it.
 открыт	open
 Вернуть	Bring back
@@ -1371,8 +1368,6 @@ Esc — вернуться к выбору	Esc — back to Select
 Скачивание отменено	Download cancelled
 Не удалось скачать файл	Could not download the file
 Сохраняю в браузере…	Saving in the browser…
-Сохранено в браузере	Saved in the browser
-Не сохранено в браузере	Not saved in the browser
 Карта сохранена в этом браузере и откроется при следующем запуске. Это не файл: чтобы скачать проект, нажмите Ctrl+S.	The map is saved in this browser and will open again next time. This is not a file: press Ctrl+S to download the project.
 Браузер не дал сохранить карту: нет места или хранение запрещено. Скачайте проект файлом (Ctrl+S).	The browser refused to save the map: no space left or storage is blocked. Download the project as a file (Ctrl+S).
 Не удалось сохранить карту в браузере. Скачайте проект файлом (Ctrl+S), чтобы не потерять работу.	Could not save the map in the browser. Download the project as a file (Ctrl+S) so the work is not lost.
@@ -1631,7 +1626,6 @@ Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначи�
 Открыть…	Open…
 Открыть проект Картографа (файл .kartograf.json или архив экспорта) или город из Magna Urbis.	Open a Kartograf project (a .kartograf.json file or an export archive) or a city from Magna Urbis.
 Скачать проект файлом.	Download the project as a file.
-Прошлые карты…	Earlier maps…
 Пять последних заменённых карт, которые хранит этот браузер.	The last five replaced maps kept by this browser.
 Сохранить картинку карты (PNG)	Save map picture (PNG)
 Карта в том виде, который сейчас открыт; у схемы — её лист.	The map as it is shown now; for the diagram, its sheet.
@@ -1695,7 +1689,7 @@ Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначи�
 Одна под другой	One below the other
 Рядом друг с другом	Side by side
 Вкладками	As tabs
-Две панели на одной стороне	Two panels on one side
+Панели на одной стороне	Panels on one side
 Место панели	Panel place
 Скрывать автоматически	Hide automatically
 Шире	Wider
@@ -2063,3 +2057,375 @@ P — настройки	P — settings
 Отменить ввод	Cancel
 Вернуть координаты камеры (Esc)	Bring back the coordinates of the camera (Esc)
 Такого места на карте нет: координаты — от 0 до {0} км	There is no such place on the map: coordinates go from 0 to {0} km
+поселение	settlement
+предложение	proposal
+пещера	cave
+знак схемы	diagram sign
+растения биома	biome plants
+оформление схемы	diagram look
+Добавлено:	Added:
+Удалено:	Deleted:
+Изменено:	Changed:
+Правка карты	Map edit
+Список шагов: вернуться к любому, продолжить другой веткой, исключить один шаг, сравнить и объединить ветки.	The list of steps: go back to any of them, go on in another branch, take one step out, compare and merge branches.
+Стартовая страница	Start page
+Стартовая страница ещё не сделана: открывается последняя карта	The start page is not made yet: the last map opens
+Недавние…	Recent…
+Библиотека проектов…	Project library…
+Сохранить как…	Save as…
+Сохранить копию…	Save a copy…
+Создать снимок версии…	Save a version…
+Закрыть проект	Close project
+Закрыть проект можно будет на стартовую страницу	Closing a project will lead to the start page, which is not made yet
+Упаковать проект…	Package project…
+У проекта пока нет связанных файлов: файл проекта уже полный	A project has no linked files yet: the project file is already complete
+Импорт…	Import…
+Отдельного импорта пока нет. «Открыть…» читает карты и архивы	There is no separate import yet. “Open…” reads maps and archives
+Сохранение и история	Saving and history
+Настройки сохранения ещё не сделаны. Память истории меняется в панели «История и версии»	Saving settings are not made yet. The memory of the history is set in the “History and versions” panel
+В эскизе свой список шагов	The sketch has its own list of steps
+Сначала закончите мазок	Finish the stroke first
+Прежнее продолжение	Earlier continuation
+Этот шаг уже исключён	This step is already excluded
+Шаг впереди: сначала перейдите к нему	This step is ahead: go to it first
+Перейти к шагу	Go to this step
+Карта сейчас на этом шаге	The map is at this step now
+Исключить…	Exclude…
+Начало	Beginning
+исключён	excluded
+Действия с шагом	Step actions
+шагов: {0}	steps: {0}
+Открыть ветку	Open the branch
+Шаг эскиза {0}	Sketch step {0}
+Это открытая ветка	This branch is open
+Сравнить	Compare
+Объединить…	Merge…
+Удалить…	Delete…
+Шаги, которые есть только в ветке «{0}», пропадут. Открытая карта не изменится.	The steps that are only in the branch “{0}” will be lost. The open map will not change.
+Удалить ветку?	Delete the branch?
+Название ветки	Branch name
+открыта, шагов: {0}	open, steps: {0}
+после:	after:
+Действия с веткой	Branch actions
+Занято {0} МБ из {1} МБ	{0} MB of {1} MB used
+На этой карте всегда хранится не меньше {0} шагов.	This map always keeps at least {0} steps.
+Карта изменилась, предпросмотр закрыт	The map has changed, so the preview was closed
+Места отмечены на 2D-карте.	The places are marked on the 2D map.
+Исключить шаг	Exclude a step
+Вместе с ним	Together with it
+Эти шаги изменили то же место или тот же объект. Отдельно их не убрать.	These steps changed the same place or the same object. They cannot be left without it.
+Другие шаги от него не зависят.	No other step depends on it.
+Стоят на этом месте	Standing on this place
+Отмеченные уйдут вместе с шагом, остальные останутся на карте.	The checked ones go with the step, the others stay on the map.
+Исключить шаги: {0}	Exclude steps: {0}
+Исключить	Exclude
+Исключено:	Excluded:
+Сравнение веток	Branch comparison
+ещё {0}	{0} more
+нет {0}	{0} missing
+другие {0}	{0} different
+меньше 0,1	less than 0.1
+Земля отличается на {0} % карты.	The ground differs on {0} % of the map.
+Земля одинаковая.	The ground is the same.
+В ветке, если сравнить с картой	In the branch, compared with the map
+Объекты одинаковые.	The objects are the same.
+Объединение	Merge
+Земля, место {0}, точек: {1}	Ground, place {0}, points: {1}
+Остальные места: {0}, точек: {1}	Other places: {0}, points: {1}
+Взять с собой:	Bring in:
+Войдёт без вопросов: точек земли {0}, изменений объектов {1}.	Taken without a question: points of the ground {0}, object changes {1}.
+Изменено с обеих сторон	Changed on both sides
+Выберите, что оставить.	Choose what to keep.
+Пересечений нет.	Nothing overlaps.
+Объединить	Merge
+Выберите сторону для каждого пересечения	Choose a side for every overlap
+Как сейчас	As now
+Из ветки	From the branch
+Везде как сейчас	As now everywhere
+Везде из ветки	From the branch everywhere
+Показать	Show
+Место видно на 2D-карте	The place can be seen on the 2D map
+Объединено:	Merged:
+Основная	Main
+Версии	Versions
+Сценарии	Scenarios
+Ветки	Branches
+История	History
+У эскиза свой список шагов, без веток и исключения. История карты на месте: она вернётся вместе с картой.	The sketch has its own list of steps, without branches or excluding. The history of the map is kept and comes back with the map.
+Шаги, новые сверху	Steps, the newest on top
+Память для истории	Memory for the history
+Наибольшее число шагов	Largest number of steps
+Без ограничения	No limit
+Предел общий для мира и регионов. Когда места не хватает, первыми уходят ветки, которым вы не дали имени, затем самые старые шаги. Ветки с вашим именем остаются.	The world and its regions share the limit. When there is no room, the branches that you have not named go first, then the oldest steps. Branches that you have named stay.
+Сценарии появятся вместе с вариантами генерации. Сейчас попробовать другой ход можно веткой: вернитесь к шагу и продолжайте.	Scenarios will come together with variants of generation. For now a branch lets you try another way: go back to a step and go on from there.
+обрыв	cliff
+каньон	canyon
+зона	zone
+озеро	lake
+растительность	vegetation
+Сначала решите, что делать с начатой линией	First decide what to do with the started line
+изменился уклон: отрезков {0} из {1}	the slope has changed: {0} of {1} stretches
+под водой точек: {0}	points under water: {0}
+река для слияния удалена	the river it joins is deleted
+каньон для слияния удалён	the canyon it joins is deleted
+{0}: начато, точек {1}	{0}: started, points: {1}
+Начато: {0}	Started: {0}
+{0}, точек: {1}	{0}, points: {1}
+Продолжить линию	Go on with the line
+Удалить и начать заново	Delete and start again
+Начатые линии	Started lines
+Проверьте начатое: {0}	Check the started: {0}
+Задачи	Tasks
+Идёт задача «{0}»: до её конца карту можно только смотреть	The task “{0}” is running: until it ends the map can only be looked at
+Показать задачи	Show the tasks
+Отменить задачу	Cancel the task
+Высоты заняты задачей «{0}». Объекты, биомы и названия менять можно	The task “{0}” has the heights. Objects, biomes and names can be changed
+Сначала дождитесь конца задачи «{0}» или отмените её	First wait for the task “{0}” to end, or cancel it
+Задача «{0}» ещё не закончена. Вместе с картой пропадёт и она.	The task “{0}” has not finished. It goes together with the map.
+Прервать задачу?	Break off the task?
+Прервать	Break off
+Дождь размывает карту	Rain wears the map
+Осыпи на склонах	Scree on the slopes
+Сглаживание	Smoothing
+Эрозия всей карты	Erosion of the whole map
+Эрозия закончена. Отменить — Ctrl+Z	Erosion has finished. Undo: Ctrl+Z
+Эрозия остановлена, рельеф не изменился	Erosion has been stopped, the relief has not changed
+Речные долины	River valleys
+Реки режут долины	Rivers are cutting valleys
+Добавляю детали	Adding detail
+Задача ещё идёт: её результата в сохранённой карте нет	A task is still running: its result is not in the saved map
+Остров	Island
+Читаю карту	Reading the map
+Читаю картинку	Reading the picture
+Долгие задачи: ход, остановка и что они занимают.	Long tasks: their progress, stopping and what they lock.
+Сейчас ничего не выполняется	Nothing is running now
+Высоты заняты, остальное можно править. Итог станет одним шагом.	The heights are locked, the rest can be edited. The result becomes one step.
+До конца задачи карту можно только смотреть.	Until the task ends the map can only be looked at.
+Эту задачу остановить нельзя.	This task cannot be stopped.
+Рельеф сейчас	The relief now
+Выбор касается только мест, отмеченных ярко. Остальные правки обеих сторон останутся, даже вплотную к ним.	The choice is only about the brightly marked places. All other edits of both sides stay, even right beside them.
+порядок объектов	order of objects
+История больше предела:	The history is over its limit:
+последние шаги, до {0}, хранятся всегда.	the latest steps, up to {0}, are always kept.
+История больше предела: её держат ветки с именем, они сами не удаляются:	The history is over its limit: named branches hold it, and they are never deleted by themselves:
+Удалите лишние или поднимите предел.	Delete the ones you do not need or raise the limit.
+История больше предела: её держат ветки с именем. Подробности — «История и версии»	The history is over its limit: named branches hold it. See “History and versions”
+Открыта другая карта, предпросмотр закрыт	Another map is open, the preview is closed
+Версия хранит весь проект, вместе с регионами. Лимиты её не удаляют.	A version keeps the whole project together with its regions. Limits never remove it.
+Создать мир	Create a world
+Восстановление	Recovery
+Недавние	Recent
+Все недавние…	All recent…
+Текущий мир и все его регионы будут заменены. Несохранённая карта останется в «Восстановлении»: там лежат пять последних заменённых.	The current world and all its regions will be replaced. An unsaved map stays in «Recovery», which keeps the last five replaced ones.
+Проекты	Projects
+Списки проектов	Lists of projects
+Ссылки на проекты, которые вы сохраняли или открывали. Если убрать ссылку, сам проект останется на месте.	Links to projects that you saved or opened. If you remove a link, the project itself stays where it is.
+Проекты, сохранённые в этом браузере. Они пропадут, если очистить данные сайта: важное сохраняйте и в файл.	Projects saved in this browser. They go when the site data is cleared: save important ones to a file too.
+Копии, которые Картограф делает сам. Открытая копия становится отдельным проектом, а сама остаётся в списке.	Copies that Kartograf makes by itself. An opened copy becomes a separate project, and the copy stays in the list.
+Продолжить работу	Go on working
+Скачать файл	Download the file
+Выбрать другое место	Choose another place
+Удаление региона	Deleting a region
+Скачивание запущено: {0}	Download started: {0}
+Не удалось скачать файл: {0}	The file could not be downloaded: {0}
+Если не сохранять, прежняя карта останется в «Восстановлении»: там лежат пять последних заменённых.	If you do not save, the earlier map stays in «Recovery», which keeps the last five replaced ones.
+В проекте есть правки, которых нет в сохранённой версии.	The project has edits that the saved version does not have.
+Открыт другой шаг истории, в сохранённой версии его нет.	Another step of the history is open, and the saved version does not have it.
+Сохранить проект?	Save the project?
+Не сохранять	Do not save
+Файл скачался?	Has the file arrived?
+Браузер не сообщает, чем закончилось скачивание. Проверьте, что файл лежит в загрузках.	The browser does not tell how the download ended. Check that the file is in your downloads.
+Файл на месте	The file is there
+Если файла нет, нажмите «Отмена»: проект останется открытым.	If there is no file, press «Cancel»: the project stays open.
+Нет разрешения на запись. Браузер или система не дали доступ к этому месту.	No permission to write. The browser or the system gave no access to this place.
+Файла или папки больше нет на прежнем месте: их переместили, переименовали или удалили.	The file or folder is no longer in its place: it was moved, renamed or deleted.
+Не хватает места на диске или в хранилище браузера.	There is not enough room on the disk or in the browser storage.
+Браузер не даёт сайту хранить данные: хранилище выключено или недоступно.	The browser does not let the site keep data: its storage is off or not available.
+Записать не получилось.	The write did not succeed.
+{0} МБ	{0} MB
+Браузер не даёт сайту хранить данные, поэтому списка нет	The browser does not let the site keep data, so there is no list
+регионов	regions
+Убрать	Remove
+Здесь появятся проекты, которые вы сохраните или откроете. Скачанные файлы сюда не попадают.	Projects that you save or open will appear here. Downloaded files do not.
+Браузер не дал прочитать этот файл.	The browser did not let the page read this file.
+Не удалось прочитать проект.	The project could not be read.
+Проекта больше нет в библиотеке.	The project is no longer in the library.
+Найти файл…	Find the file…
+Библиотека пуста. Проект попадает сюда, если при сохранении выбрать «Библиотека этого браузера».	The library is empty. A project gets here when you choose «Library of this browser» while saving.
+Картограф занимает в браузере {0} из {1}	Kartograf takes {0} of {1} in the browser
+Проект «{0}» пропадёт из этого браузера. Файлы на диске останутся.	The project «{0}» will go from this browser. Files on the disk stay.
+Удалить проект из библиотеки?	Delete the project from the library?
+Автоматическая копия	Automatic copy
+Копия перед операцией	Copy before an operation
+Аварийная копия	Emergency copy
+Из другой вкладки	From another tab
+Старый проект до преобразования	Old project before the conversion
+Заменённая карта	Replaced map
+Проект закрыт	The project is closed
+Последнее сохранение проекта	Last save of the project
+ещё не сохраняли	has not been saved yet
+Открыть копией	Open as a copy
+Перезаписать исходный проект?	Overwrite the original project?
+Историю в нём записала более новая версия Картографа, и здесь она не прочитана. Если перезаписать проект, его прежние шаги, ветки и версии пропадут, вернуть их будет нельзя.	Its history was written by a newer version of Kartograf and could not be read here. If you overwrite the project, its earlier steps, branches and versions will be lost and cannot be brought back.
+Чтобы исходный проект остался как есть, сохраните этот в другое место.	To leave the original as it is, save this project to another place.
+Перезаписать	Overwrite
+Перезаписать файл?	Overwrite the file?
+Этот файл не удалось прочитать. Возможно, это исходный проект с историей из более новой версии Картографа. Если перезаписать его, вернуть прежнее содержимое будет нельзя.	This file could not be read. It may be the original project with the history of a newer version of Kartograf. If you overwrite it, its earlier contents cannot be brought back.
+Сначала папка, потом имя файла. Окно «Сохранить» могло бы очистить исходный проект с непрочитанной историей.	First the folder, then the file name. The «Save» window of the browser could empty the original project with the unread history.
+Окно «Сохранить» могло бы очистить исходный проект с непрочитанной историей, а выбирать папки этот браузер не даёт. Выберите библиотеку или скачивание.	The «Save» window of the browser could empty the original project with the unread history, and this browser does not let you choose folders. Choose the library or a download.
+Имя файла в папке	File name in the folder
+Других копий пока нет	No other copies yet
+В копии, если сравнить с открытой картой	In the copy, compared with the open map
+В копии, если сравнить с последним сохранением	In the copy, compared with the last save
+Сетка другая: {0}² вместо {1}², землю не сравнить.	Another grid: {0}² instead of {1}², the ground cannot be compared.
+Этого региона там нет.	This region is not there.
+Нет регионов:	Missing regions:
+— задача не закончена, начните её заново	— the task did not finish, start it again
+Не закончено	Not finished
+Сравниваю…	Comparing…
+Копия повреждена, открыть её нельзя.	The copy is damaged and cannot be opened.
+Последнее сохранение этого проекта недоступно, сравнить не с чем.	The last save of this project is not available, there is nothing to compare with.
+Открыть вместо текущего	Open instead of the current one
+Копию не удалось прочитать. Она осталась в списке	The copy could not be read. It is still in the list
+Проект открыт из копии	The project was opened from the copy
+(копия)	(copy)
+Открыта копия. Прежнее сохранение не изменилось	The copy is open. The earlier save has not changed
+Копия «{0}» пропадёт из этого браузера. Проекты и сохранённые файлы останутся.	The copy «{0}» will go from this browser. Projects and saved files stay.
+Удалить копию?	Delete the copy?
+Последний проект	The last project
+Браузер не даёт запомнить настройку	The browser does not let the page remember the setting
+Посмотреть пример	Look at the example
+Проект закрыт. Откройте другой или создайте новый	The project is closed. Open another one or create a new one
+Сохранить как	Save as
+Сохранить копию	Save a copy
+Место запомнится: следующий Ctrl+S запишет туда же без вопросов.	The place is remembered: the next Ctrl+S writes there without questions.
+Проект переедет на новое место. Прежний файл останется как есть.	The project moves to the new place. The earlier file stays as it is.
+Копия ляжет отдельно. Место, название и метка проекта не изменятся.	The copy is written apart. The place, the name and the mark of the project do not change.
+Файл на диске	File on the disk
+Вы выбираете имя и папку. Картограф увидит, что запись закончена.	You choose the name and the folder. Kartograf sees that the write has finished.
+Папка	Folder
+Файл с названием карты в выбранной папке.	A file with the name of the map in the chosen folder.
+Библиотека этого браузера	Library of this browser
+Проект останется в этом браузере. Если очистить данные сайта, он пропадёт.	The project stays in this browser. If the site data is cleared, it goes.
+Файл уйдёт в загрузки. Чем закончилось скачивание, браузер не сообщает.	The file goes to your downloads. The browser does not tell how the download ended.
+Этот браузер не даёт страницам писать в файлы и папки: это умеют Chrome и Edge	This browser does not let pages write to files and folders: Chrome and Edge can
+Браузер не разрешил этой странице выбирать файлы. Выберите другой способ.	The browser did not let this page choose files. Choose another way.
+Копию не удалось сохранить	The copy could not be saved
+Не удалось сохранить проект	The project could not be saved
+Аварийная копия сохранена в этом браузере, {0}. Она лежит в «Восстановлении».	An emergency copy is saved in this browser, {0}. It is in «Recovery».
+Аварийную копию тоже сохранить не удалось: правки есть только в открытой карте. Скачайте файл и не закрывайте страницу.	The emergency copy could not be saved either: the edits are only in the open map. Download the file and do not close the page.
+Копия для восстановления от {0} лежит в этом браузере.	The copy for recovery of {0} lies in this browser.
+Последняя копия для восстановления: {0}. Новые правки войдут в следующую.	The last copy for recovery: {0}. New edits go into the next one.
+Это не сохранение проекта: сохранить его можно через Ctrl+S.	It is not a save of the project: use Ctrl+S to save it.
+Аварийную копию тоже сохранить не удалось. Последняя известная копия для восстановления: {0}, более поздних правок в ней нет. Скачайте файл и не закрывайте страницу.	The emergency copy could not be saved either. The last known copy for recovery: {0}; later edits are not in it. Download the file and do not close the page.
+Копии для восстановления нет	No copy for recovery
+Есть копия для восстановления, {0}	There is a copy for recovery, {0}
+Есть копия, {0}	Recovery copy, {0}
+Новой копии нет, прежняя: {0}	No new copy, the last one: {0}
+Прежняя копия, {0}	Earlier copy, {0}
+Копии нет	No copy
+Не удалось записать копию для восстановления. Сохраните проект (Ctrl+S), чтобы не потерять работу.	The copy for recovery could not be written. Save the project (Ctrl+S) so that your work is not lost.
+Старых шагов истории не войдёт: {0}. Для истории в файле есть 64 МБ.	Old history steps left out: {0}. A file has 64 MB for the history.
+В файл не войдут: {0}.	The file will not have: {0}.
+Не всё помещается в файл	Not everything fits into the file
+Для истории в файле есть 64 МБ. Не поместились или не прочитались версии и ветки: {0}.	A file has 64 MB for the history. These versions and branches did not fit or could not be read: {0}.
+Сохранить без них	Save without them
+В открытом проекте они останутся, и он будет считаться изменённым. Чтобы сохранить всё, нажмите «Отмена» и удалите лишние версии или ветки.	They stay in the open project, and it still counts as changed. To save everything, press «Cancel» and delete versions or branches you do not need.
+Заменить файл	Replace the file
+Прежнее содержимое файла вернуть будет нельзя.	The earlier contents of the file cannot be brought back.
+Файл изменился вне Картографа	The file was changed outside Kartograf
+После последнего чтения или записи этот проект изменили в другом месте. Чтобы оставить оба, нажмите «Отмена» и сохраните проект через «Сохранить как…».	This project was changed somewhere else after it was last read or written. To keep both, press «Cancel» and use «Save as…».
+В этой папке уже есть файл с таким именем.	There is already a file with this name in the folder.
+Заменить файл в папке?	Replace the file in the folder?
+Проект закрыт: сохранять нечего	The project is closed: there is nothing to save
+Проект ещё сохраняется	The project is still being saved
+Копия сохранена: {0}	The copy is saved: {0}
+Файл в папке	File in a folder
+Скачанный файл	Downloaded file
+Не удалось сохранить	Could not be saved
+Скачивание запущено	Download started
+Изменён	Changed
+Открыт другой шаг	Another step is open
+Сохранён	Saved
+Проект записывается	The project is being written
+Последняя запись не удалась. Прежний файл не изменился	The last write failed. The earlier file has not changed
+Браузер не сообщает, чем закончилось скачивание. Проверьте файл и нажмите «Файл на месте»	The browser does not tell how the download ended. Check the file and press «The file is there»
+Есть правки, которых нет в сохранённом проекте. Сохранить: Ctrl+S	There are edits that the saved project does not have. To save: Ctrl+S
+В сохранённом проекте открыт другой шаг истории. Правок после сохранения нет	The saved project is at another step of the history. There are no edits after the save
+Все правки записаны	All edits are written
+Места пока нет	No place yet
+Место последнего сохранения	Place of the last save
+Автоматическую копию записать не удалось: браузер не дал места	The automatic copy could not be written: the browser had no room
+Копию перед операцией сделать не удалось	The copy before the operation could not be made
+Браузер не дал её записать: нет места или хранение запрещено. Вернуть карту такой, как сейчас, будет нельзя.	The browser did not let the page write it: there is no room or storage is forbidden. The map as it is now cannot be brought back later.
+Продолжить без копии	Go on without a copy
+Историю записала другая версия Картографа: она не открыта. Сама карта цела	Another version of Kartograf wrote the history: it was left out. The map itself is whole
+Версий уже {0}. Удалите лишние.	There are {0} versions already. Delete the ones you do not need.
+Браузер не дал сохранить версию. Она есть, пока открыта страница: сохраните проект	The browser did not let the page keep the version. It lasts while the page is open: save the project
+Возврат к версии:	Return to the version:
+Записать проект туда же, куда он сохранён; в первый раз — выбрать место.	Write the project to the place it was saved to; the first time, choose the place.
+Сохранить проект в другое место и дальше работать с ним.	Save the project to another place and go on working there.
+Записать копию отдельно; место проекта не изменится.	Write a separate copy; the place of the project does not change.
+Последний проект, недавние, новый мир и открытие файла. Открытая карта остаётся как есть.	The last project, recent ones, a new world and opening a file. The open map stays as it is.
+Проекты, которые вы недавно сохраняли или открывали.	Projects that you saved or opened recently.
+Проекты, сохранённые в этом браузере.	Projects saved in this browser.
+Закрыть карту и вернуться на стартовую страницу.	Close the map and return to the start page.
+Весь проект под своим именем: с ним можно сравнить карту, открыть его копией или вернуться к нему.	The whole project under its own name: compare the map with it, open it as a copy or return to it.
+Восстановление…	Recovery…
+Копии, которые Картограф делает сам: заменённые карты, копии по времени и после ошибок.	Copies that Kartograf makes by itself: replaced maps, copies by time and after errors.
+Что открывать при запуске, сколько шагов и копий хранить.	What to open at the start, how many steps and copies to keep.
+Версия	Version
+Снимок версии	Snapshot of a version
+Версия создана: {0}	The version is created: {0}
+Сравнить с открытой картой	Compare with the open map
+сделана сама перед возвратом	made by itself before a return
+Действия с версией	Actions with the version
+Версий пока нет	No versions yet
+Вернуться к версии…	Return to the version…
+Переименовать…	Rename…
+Версию не удалось прочитать. В списке она осталась	The version could not be read. It is still in the list
+В версии, если сравнить с открытой картой	In the version, compared with the open map
+Возврат к версии	Return to a version
+До возврата	Before the return
+Название версии	Name of the version
+Версия «{0}» пропадёт из проекта. Открытая карта не изменится.	The version «{0}» will go from the project. The open map does not change.
+Удалить версию?	Delete the version?
+Инструменты и их значения	Tools and their values
+Камеры	Cameras
+Открытые виды	Open views
+Выбранное	What is selected
+Сохранять последних шагов	Last steps to save
+На каждую карту, вместе с проектом. 0 — не сохранять. Версии и ветки с именем сохраняются всегда.	For every map, together with the project. 0 — save none. Versions and named branches are always saved.
+Полная копия раз в столько минут	A full copy every so many minutes
+0 — не делать.	0 — make none.
+Автоматических копий, не больше	Automatic copies, at most
+Хранить копии, дней	Keep copies, days
+Место для копий, МБ	Room for copies, MB
+Самая новая копия остаётся всегда.	The newest copy always stays.
+При запуске	At the start
+История в проекте	History in the project
+Копии для восстановления	Copies for recovery
+Возвращать вместе с картой	Bring back together with the map
+После перезапуска и при открытии копии.	After a restart and when a copy is opened.
+стартовая страница последний проект	start page last project
+Повторить запись	Try again
+не вся история шагов	not the whole history of steps
+только карта, без истории и веток	the map only, without its history and branches
+Проект открыт из копии. Она сделана не для нынешнего места проекта, поэтому Ctrl+S спросит, куда сохранить	The project is open from a copy. The copy was not made for the present place of the project, so Ctrl+S will ask where to save
+Копия осталась в списке. {0}	The copy is still in the list. {0}
+В аварийную копию, {0}, вошла только карта: на историю и ветки браузеру не хватило места. Скачайте файл и не закрывайте страницу.	The emergency copy, {0}, holds the map only: the browser had no room for the history and the branches. Download the file and do not close the page.
+Копию старого проекта сделать не удалось	The old project could not be copied
+Этот проект записан в первом формате и при открытии преобразуется. Браузер не дал сохранить его прежний вид: нет места или хранение запрещено. Сам файл не изменится.	This project is written in the first format and is converted when it opens. The browser refused to store it as it was: there is no room, or storage is not allowed. The file itself will not change.
+Открыть без копии	Open without a copy
+Браузер не дал записать копию для восстановления: нет места или хранение запрещено. Сохраните проект (Ctrl+S).	The browser refused to write the copy for recovery: there is no room, or storage is not allowed. Save the project (Ctrl+S).
+Браузер не дал записать новую копию для восстановления: нет места или хранение запрещено. Последняя известная копия: {0}, более поздних правок в ней нет. Сохраните проект (Ctrl+S).	The browser refused to write a new copy for recovery: there is no room, or storage is not allowed. The last known copy: {0}; later edits are not in it. Save the project (Ctrl+S).
+В копию для восстановления вошла не вся история шагов: браузеру не хватило места	The copy for recovery does not hold the whole history of steps: the browser had no room for it
+Проект закрывается или заменяется: пока его можно только смотреть	The project is being closed or replaced: for now it can only be looked at
+Прошлая карта сохранена не целиком	The previous map was not kept whole
+Для именованных веток или версий заменяемой карты в браузере не хватило места. Сама карта лежит в «Восстановлении».	The browser had no room for the named branches or versions of the map that is being replaced. The map itself is under “Recovery”.
+Часть истории проекта повреждена или не подходит к карте: она не открыта. Сама карта цела.	A part of the project's history is damaged or does not fit the map, so it was not opened. The map itself is whole.
+Версий в файле {0}: открыты первые {1}.	The file has {0} versions: the first {1} are open.
+Не прочитались версии: {0}. Сама карта цела.	These versions could not be read: {0}. The map itself is whole.
+Карта вернулась к версии. Отмена вернёт землю и объекты, а прежние название, размеры и виды — в версии «До возврата»	The map is back at the version. Undo brings back the ground and the objects; the earlier name, sizes and views are in the version “Before the return”
+После последнего чтения в этот файл записали другое содержимое. Чтобы оставить его, нажмите «Отмена» и выберите другое имя или место.	Other contents were written to this file after it was last read. To keep them, press «Cancel» and choose another name or place.
+Проект открыт из копии. На его прежнем месте теперь другой проект, поэтому Ctrl+S спросит, куда сохранить	The project is opened from the copy. Another project now lies at its earlier place, so Ctrl+S will ask where to save

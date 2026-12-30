@@ -36,8 +36,16 @@ function cleanPts(pts, tolerance = 0.75) {
   }
   return out;
 }
+/** Whether finishing a line with the values in hand changes the heights. */
+function cutsGround(kind) {
+  if (kind === 'river') return brush.carve || brush.deltaArms > 0;
+  if (kind === 'road') return brush.roadBed && mppNow() <= 12;
+  if (kind === 'lake') return !brush.lakeFlood;
+  return kind === 'plot' ? brush.flatten : ['cliff', 'canyon'].includes(kind);
+}
 function finishDraft(){
   if (!draft || !mayEdit('map')) return;
+  if (cutsGround(draft.kind) && !mayChangeHeights()) return; // the line stays in hand
   const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
   const kind = draft.kind;
   draft = null;

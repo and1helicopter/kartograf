@@ -2,7 +2,7 @@
 const REPEATING = ['undo', 'redo', 'zoomIn', 'zoomOut', 'brushSmaller', 'brushBigger'];
 const isDialogOpen = () => !!document.querySelector('.modal:not([hidden])');
 
-/** Whether a field is being typed in: it keeps every key but Ctrl+S, F1 and Esc of its dialog. */
+/** Whether a field is being typed in: it keeps every key but Ctrl+S, Ctrl+Shift+S, F1 and Esc of its dialog. */
 function isTextField({tagName, type}) {
   if (tagName === 'SELECT' || tagName === 'TEXTAREA') return true;
   return tagName === 'INPUT' && !['checkbox', 'radio', 'range'].includes(type);
@@ -78,6 +78,10 @@ function finishWork() {
 }
 
 function deleteSelected() {
+  if (isProjectBusy()) {
+    mayEdit();
+    return;
+  }
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
   else if (space === 'sketch') $('skDel')?.click();
@@ -111,13 +115,14 @@ function pressFixedKey(e) {
 
 /* ---------- the listener ---------- */
 
-/** Saving and the guide work from anywhere, a text field or a dialog included. */
+/** Saving (also «Сохранить как…») and the guide work from anywhere, a text field or a dialog included. */
 function pressEverywhereKey(e, command) {
-  const isSave = command?.id === 'save' && (e.ctrlKey || e.metaKey);
+  const isSave = ['save', 'saveAs'].includes(command?.id) && (e.ctrlKey || e.metaKey);
   const isGuide = command?.id === 'toolGuide' && /^F\d/.test(e.key);
   if (!isSave && !isGuide) return false;
   e.preventDefault();
-  if (!e.repeat) runCommand(command.id, {keepsGroup: true});
+  const isAsked = isGuide && topQuestion(); // the guide would open below the question
+  if (!e.repeat && !isAsked) runCommand(command.id, {keepsGroup: true});
   return true;
 }
 

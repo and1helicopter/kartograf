@@ -169,7 +169,8 @@ function hoverTerrain3D(event) {
 // cell, and the vertices follow the heights during the stroke; the normals and the erosion touch-up come at the end.
 function start3DStroke(e) {
   if (!T3 || !T3.terrain || !built) return;
-  pushUndo();
+  if (tool !== 'biome' && !mayChangeHeights()) return;
+  const step = pushUndo();
   stroke = {
     last: [0, 0],
     cur: [0, 0],
@@ -177,7 +178,7 @@ function start3DStroke(e) {
     bb: [Infinity, Infinity, -Infinity, -Infinity],
     is3D: true,
     tool,
-    undoEntry: undoStack.at(-1),
+    step,
   };
   orbit.mode = null;
   paint3D(e);

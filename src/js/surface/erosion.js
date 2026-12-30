@@ -1,29 +1,88 @@
 /* ================= Erosion (editor) ================= */
 const ero = {strength: 1, depth: 0.5, talus: true, auto: true, autoStr: 0.5};
-let eroding = false, genBusy = false;
 function erodeDroplets(count, area){ const bb = erodeCore(elev, N, mppNow(), count, area, Math.random, {depth: ero.depth}); if (bb) markDirty(bb[0] - 4, bb[1] - 4, bb[2] + 5, bb[3] + 5); }
 function thermalPass(iter, x0 = 0, y0 = 0, x1 = N - 1, y1 = N - 1){ thermalCore(elev, N, mppNow(), iter, x0, y0, x1, y1); markDirty(x0, y0, x1 + 1, y1 + 1); }
-function softenPass(k){ softenCore(elev, N, k); }
-async function erodeAll(progressEl){
-  if (eroding) return; eroding = true; pushUndo();
-  const total = Math.round(N * N * 0.32 * ero.strength); const chunk = Math.max(2000, Math.round(N * N / 120)); let done = 0;
-  const say = (t) => { const el = progressEl || $('eroProg'); if (el) el.textContent = t; };
-  let stopped = false;
+/** The three stages of rain over a whole map, on a copy of its heights. @returns {Promise<boolean>} false: stopped */
+async function rainOverMap(task, heights) {
+  const {doc} = task;
+  const {N: n} = doc;
+  const mpp = (doc.km * 1000) / n;
+  const {depth, talus, strength} = ero; // the sliders may be moved meanwhile
+  const say = (text) => $('eroProg') && setText($('eroProg'), text);
+  let drawnAt = -Infinity;
+  const show = (stage, from, size) => (share) => {
+    task.show(stage, from + share * size);
+    say(`${tr(stage)}: ${Math.round((from + share * size) * 100)}%`);
+    if (performance.now() - drawnAt < PREVIEW_MS) return;
+    drawTaskPreview(task, heights, n);
+    drawnAt = performance.now();
+  };
+  const isRained = await runInSlices(task, {
+    total: Math.round(n * n * 0.32 * strength),
+    chunk: 200,
+    work: (from, to) => erodeCore(heights, n, mpp, to - from, null, Math.random, {depth}),
+    show: show('Дождь размывает карту', 0, 0.9),
+  });
+  if (!isRained) return false;
+  for (let pass = 0; talus && pass < 3; pass++) {
+    const isDone = await runInSlices(task, {
+      total: n - 1,
+      chunk: 8,
+      work: (from, to) => thermalCore(heights, n, mpp, 1, 0, from, n - 1, to),
+      show: show('Осыпи на склонах', 0.9 + pass * 0.03, 0.03),
+    });
+    if (!isDone) return false;
+  }
+  const source = heights.slice();
+  return runInSlices(task, {
+    total: n - 1,
+    chunk: 8,
+    work: (from, to) => softenRows(heights, source, n, 0.3, from, to),
+    show: show('Сглаживание', 0.99, 0.01),
+  });
+}
+const PREVIEW_MS = 700;
+
+/**
+ * Rain over the whole open map. The map itself is not touched until the end.
+ * @param {boolean} [isStep] see `commitHeights`
+ * @returns {Promise<boolean>} whether the map has got the new heights
+ */
+async function erodeAll(isStep = true) {
+  if (!mayChangeHeights()) return false;
+  saveActive();
+  const {elev: before} = active;
+  const heights = before.slice();
+  const task = startTask({name: 'Эрозия всей карты', locks: 'heights', canStop: true});
+  let isKept = false;
   try {
-    while (done < total) {
-      const c = Math.min(chunk, total - done); erodeDroplets(c, null); done += c; say(`Капель: ${Math.round(done / 1000)} тыс. из ${Math.round(total / 1000)} тыс.`);
-      busyShow('Эрозия: дождь размывает карту', done / total, true); await new Promise(r => setTimeout(r, 0));
-      if (busyStop) { stopped = true; break; }
-    }
-    if (!stopped) {
-      if (ero.talus) { say('Осыпи…'); busyShow('Эрозия: осыпи на склонах', 1, false); await new Promise(r => setTimeout(r, 0)); thermalPass(3); }
-      softenPass(0.3);
-      say('Готово. Отменить — Ctrl+Z.');
-    }
-  } finally { eroding = false; busyHide(); markDirty(0, 0, N, N); scheduleSave(); }
-  // stopping gives the relief back as it was before the rain
-  if (stopped) { undo(); redoStack.pop(); updUndo(); say('Остановлено, рельеф возвращён.'); toast('Эрозия остановлена, рельеф возвращён'); }
-  return !stopped;
+    isKept = (await rainOverMap(task, heights)) && (await commitHeights(task, heights, isStep));
+  } finally {
+    task.end();
+  }
+  const text = isKept ? 'Эрозия закончена. Отменить — Ctrl+Z' : 'Эрозия остановлена, рельеф не изменился';
+  if ($('eroProg')) setText($('eroProg'), text);
+  if (isStep) toast(text);
+  return isKept;
+}
+
+/** Valleys of rivers over the whole map: one long step, so it only gives the page a moment to say so. */
+async function carveValleys() {
+  if (!mayChangeHeights()) return;
+  saveActive();
+  const {N: n, km, elev: before} = active;
+  const heights = before.slice();
+  const task = startTask({name: 'Речные долины', locks: 'heights'});
+  task.show('Реки режут долины');
+  let isKept = false;
+  try {
+    await taskPause(50);
+    fluvialCarve(heights, n, (km * 1000) / n, ero.fluvial ?? 0.6);
+    isKept = await commitHeights(task, heights);
+  } finally {
+    task.end();
+  }
+  if (isKept && $('eroProg')) setText($('eroProg'), 'Готово. Отменить — Ctrl+Z.');
 }
 
 let shapeGN = null, shapeGNseed = -1;

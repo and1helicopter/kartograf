@@ -53,51 +53,11 @@ $('imgMode').onchange = () => {
   document.querySelectorAll('.hmOnly').forEach((el) => (el.hidden = !hm));
   $('imgHint').hidden = hm;
 };
-/** @param {{isKeptShown?: boolean}} [options] whether to go straight to the maps kept earlier */
-async function openNewWorld({isKeptShown = false} = {}) {
+function openNewWorld() {
   $('newName').value = tr('Новый мир');
   $('newKm').value = docs.world ? docs.world.km : 40;
-  $('prevRow').hidden = true;
   chooseTemplate(newTpl);
   openModal('newModal');
-  await renderKept();
-  if (!isKeptShown) return;
-  const isEmpty = $('prevRow').hidden;
-  if (isEmpty) toast('Прошлых карт пока нет');
-  else {
-    $('prevRow').scrollIntoView();
-    $('keptList').querySelector('button').focus();
-  }
-}
-// the maps replaced earlier and kept in this browser: open one (the current map takes its place) or drop it
-async function renderKept() {
-  const list = await keptList(),
-    box = $('keptList');
-  box.innerHTML = '';
-  $('prevRow').hidden = !list.length;
-  for (const e of list) {
-    const el = document.createElement('div');
-    el.className = 'reg';
-    el.innerHTML =
-      '<b data-noi18n></b><button class="btn small" data-kopen>Открыть</button><button class="btn small danger" data-kdel aria-label="Удалить из списка">✕</button><small data-noi18n></small>';
-    el.querySelector('b').textContent = e.name;
-    el.querySelector('small').textContent =
-      new Date(e.at).toLocaleString(lang() === 'en' ? 'en-GB' : 'ru-RU', {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-      }) + (e.N ? ` · ${e.N}²` : '');
-    el.querySelector('[data-kopen]').onclick = async () => {
-      closeModals();
-      await openKept(e.key);
-    };
-    el.querySelector('[data-kdel]').onclick = async () => {
-      await dropKept(e.key);
-      renderKept();
-    };
-    box.appendChild(el);
-  }
 }
 $('newCreate').onclick = async () => {
   const size = +$('newSize').value,

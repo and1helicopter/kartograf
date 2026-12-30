@@ -62,6 +62,13 @@ function subjectItems(place) {
 }
 
 function draftItems() {
+  const offered = offeredDraft();
+  if (offered && space === 'map')
+    return [
+      {label: 'Продолжить линию', run: () => continueDraft(offered.kind)},
+      {label: 'Удалить и начать заново', run: () => dropWaitingDraft(offered.kind)},
+      '',
+    ];
   if (!draft) return [];
   const line = {blocked: editBlock()?.reason, run: finishDraft};
   return [

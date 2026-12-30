@@ -66,6 +66,7 @@ const SETTINGS_FOUND = [
   ['setGrid', 'gridStep', 'Шаг координатной сетки', 'размер'],
   ['setGrid', 'gridOrigin', 'Начало координат', 'сетка'],
   ['setGrid', 'setVscale', 'Масштаб по вертикали', 'высота 3D'],
+  ['setSaving', 'startupChoice', 'При запуске', 'стартовая страница последний проект'],
 ];
 
 /**
@@ -178,7 +179,7 @@ function foundOnMap() {
   const regions = docs.regions.map((region) => ({
     name: region.name,
     kind: 'Регион',
-    run: () => activate(region),
+    run: () => openDoc(region),
   }));
   return [...named, ...settled, ...regions]
     .filter(({name}) => name)

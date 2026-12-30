@@ -148,6 +148,7 @@ const SETTINGS = {
   setKeys: 'setShortcuts',
   setStyle: 'mapStyle',
   setGrid: 'set3d',
+  setSaving: 'setSaving',
   setMouse: 'setControls',
   setWalk: 'setWalking',
 };

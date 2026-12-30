@@ -247,6 +247,7 @@ const isTrailDrawn = () => space === 'atlas' && drawingTrail;
 function syncLineActions() {
   const isLineDrawn = isHome() && isFlatShown() && !!flatDraft();
   setHidden($('lineActions'), !isLineDrawn && !isTrailDrawn());
+  syncWaitingDrafts();
 }
 /**
  * The line belongs to the 2D map, which a walk leaves its camera only.

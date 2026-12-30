@@ -5,6 +5,8 @@
 @include frame.css
 @include studio.css
 @include views.css
+@include history.css
+@include projects.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -19,7 +21,7 @@
     <div class="headplace">
       <button class="headbtn" id="backWorld" title="Вернуться на карту мира" hidden>← Мир</button>
       <input id="mapName" class="mapname" value="Новый мир" aria-label="Название карты" maxlength="60">
-      <p class="savestates" aria-live="polite"><span class="savestate" id="saveState" hidden></span><span class="savestate" id="fileState" title="Последние правки есть только в браузере. Скачайте проект файлом, чтобы перенести его или сохранить копию" hidden>нет в файле</span></p>
+      <p class="savestates" aria-live="polite"><button class="savestate" id="saveState" aria-haspopup="menu" aria-expanded="false" hidden></button><span class="savestate" id="fileState" hidden></span></p>
     </div>
     <span class="grow"></span>
     <button class="headbtn searchbtn" id="searchBtn" data-icon="search" title="Найти команду, настройку, объект или раздел гайда" aria-haspopup="dialog" aria-expanded="false"><span class="n" data-noi18n>Ctrl+K</span></button>
@@ -61,6 +63,11 @@
           <div class="lineactions floating" id="lineActions" role="group" aria-label="Начатая линия" hidden>
             <button class="btn primary" id="draftDone" title="Завершить линию (Enter)">Завершить</button>
             <button class="btn" id="draftDrop" title="Убрать начатую линию (Esc)">Отменить линию</button>
+          </div>
+          <div class="draftoffer floating" id="draftOffer" role="group" aria-label="Начатая линия" hidden>
+            <p><b id="draftOfferName"></b> <span id="draftOfferNews" role="status"></span></p>
+            <button class="btn small primary" id="draftGoOn">Продолжить</button>
+            <button class="btn small" id="draftAnew">Удалить и начать заново</button>
           </div>
           <aside class="navpanel floating" id="navPanel" aria-label="Навигация" hidden>
             <div class="navmaps">
@@ -150,11 +157,6 @@
         </div>
         <button class="btn" id="bannerClose" aria-label="Скрыть подсказку">Понятно</button>
       </div>
-      <div class="busy" id="busy" hidden role="status" aria-live="polite">
-        <span id="busyText"></span>
-        <div class="bar" id="busyBox"><i id="busyBar"></i></div>
-        <button class="btn small" id="busyStop" hidden>Остановить</button>
-      </div>
       <div class="blocked floating" id="blocked" role="status" aria-live="polite" hidden><span id="blockedText"></span><button class="btn small primary" id="blockedFix"></button><button class="plain" id="blockedClose" data-icon="close" title="Закрыть"></button></div>
       <div class="arranging floating" id="arrangeBar" role="group" aria-label="Расположение панелей" hidden><span>Перетащите полосы за ручки или выберите место в меню ручки</span><button class="btn small" id="arrangeReset">Стандартная раскладка</button><button class="btn small primary" id="arrangeDone">Готово</button></div>
     </div>
@@ -168,6 +170,8 @@
     <span id="hudManual" hidden>Ручной режим</span>
     <span class="statustool" id="statusTool"><span class="statusicon" id="statusIcon"></span><b id="statusName"></b><span id="hudHint"></span></span>
     <span class="lastedit" id="lastEdit" role="status" aria-live="polite" hidden></span>
+    <button class="statusbtn" id="draftsBtn" title="Начатые линии" aria-haspopup="menu" aria-expanded="false" hidden></button>
+    <button class="statusbtn" id="tasksBtn" title="Задачи" aria-haspopup="dialog" aria-expanded="false" hidden><span id="tasksName"></span><span id="tasksShare"></span><span class="taskbar" id="tasksBar"><i></i></span></button>
     <span class="grow"></span>
     <dl class="readout">
       <dt>Точка</dt><dd id="roXY">—</dd>
@@ -345,12 +349,79 @@
     </div>
   </aside>
 
+  <aside class="panel" id="history" data-panel="history" tabindex="-1" aria-label="История и версии">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>История и версии</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody">
+      <div class="paneltabs" id="historyTabs" role="tablist" aria-label="История и версии">
+        <button role="tab" id="stepsTab" aria-controls="historySteps" aria-selected="true">История</button>
+        <button role="tab" id="versionsTab" aria-controls="historyVersions" aria-selected="false">Версии</button>
+        <button role="tab" id="scenariosTab" aria-controls="historyScenarios" aria-selected="false">Сценарии</button>
+      </div>
+      <div class="pane" id="historySteps" role="tabpanel" aria-labelledby="stepsTab">
+        <div id="historyMain">
+          <p class="hint" id="historySketch" hidden>У эскиза свой список шагов, без веток и исключения. История карты на месте: она вернётся вместе с картой.</p>
+          <ol class="steplist" id="stepList" aria-label="Шаги, новые сверху"></ol>
+          <div id="branchPart">
+            <h3>Ветки</h3>
+            <ul class="steplist" id="branchList" aria-label="Ветки"></ul>
+            <p class="hint" id="historyOver" role="status" hidden></p>
+            <details class="historylimits">
+              <summary id="historyUsed"></summary>
+              <label class="field">Память для истории<select id="historyMemory"><option value="128">128 МБ</option><option value="256">256 МБ</option><option value="512">512 МБ</option><option value="1024">1024 МБ</option></select></label>
+              <label class="field">Наибольшее число шагов<input type="number" id="historyDepth" min="0" max="1000" placeholder="Без ограничения"></label>
+              <p class="hint" id="historyLeast"></p>
+              <p class="hint">Предел общий для мира и регионов. Когда места не хватает, первыми уходят ветки, которым вы не дали имени, затем самые старые шаги. Ветки с вашим именем остаются.</p>
+            </details>
+          </div>
+        </div>
+        <div id="historyCard" role="group" aria-labelledby="historyCardTitle" hidden>
+          <h2 id="historyCardTitle" tabindex="-1"></h2>
+          <div id="historyCardBody"></div>
+          <div class="historybuttons"><button class="btn small primary" id="historyGo"></button><button class="btn small" id="historyCancel"></button></div>
+        </div>
+      </div>
+      <div class="pane" id="historyVersions" role="tabpanel" aria-labelledby="versionsTab" hidden>
+        <button class="btn small" id="versionNew">Создать снимок версии…</button>
+        <p class="hint">Версия хранит весь проект, вместе с регионами. Лимиты её не удаляют.</p>
+        <ul class="versionlist" id="versionList" aria-label="Версии"></ul>
+      </div>
+      <div class="pane" id="historyScenarios" role="tabpanel" aria-labelledby="scenariosTab" hidden>
+        <p class="hint">Сценарии появятся вместе с вариантами генерации. Сейчас попробовать другой ход можно веткой: вернитесь к шагу и продолжайте.</p>
+      </div>
+    </div>
+  </aside>
+
   <div class="popover menu" id="menuPopover" role="menu" hidden></div>
+  <div class="popover tasks" id="tasksPopover" role="dialog" aria-label="Задачи" tabindex="-1" hidden><ul id="tasksList"></ul></div>
   <div class="popover menu" id="targetMenu" role="menu" hidden></div>
   <div class="popover search" id="search" role="dialog" aria-label="Поиск" hidden>
     <input type="search" id="searchInput" role="combobox" aria-expanded="true" aria-controls="searchList" aria-autocomplete="list" autocomplete="off" placeholder="Команда, настройка, параметр, объект или раздел гайда" aria-label="Поиск">
     <div class="searchlist" id="searchList" role="listbox" aria-label="Найденное"></div>
     <p class="hint" id="searchEmpty" hidden>Ничего не нашлось. Попробуйте другое слово.</p>
+  </div>
+</div>
+<div class="modal startpage" id="startPage" hidden role="dialog" aria-modal="true" aria-labelledby="startTitle">
+  <div class="startinner">
+    <h2 id="startTitle">Картограф</h2>
+    <div class="startways">
+      <button class="btn primary" id="startNew">Создать мир</button>
+      <button class="btn" id="startOpen">Открыть…</button>
+      <button class="btn" id="startLibrary">Библиотека</button>
+      <button class="btn" id="startRecovery">Восстановление</button>
+    </div>
+    <div class="startlists">
+      <button class="startgoon" id="startGoOn"><span id="startGoOnPicture"></span><span><b id="startGoOnTitle"></b><span id="startGoOnName" data-noi18n></span></span></button>
+      <section id="startRecentPart" hidden>
+        <div class="starthead"><h3>Недавние</h3><button class="btn small quiet" id="startRecentAll">Все недавние…</button></div>
+        <div class="startcards" id="startRecent"></div>
+      </section>
+    </div>
   </div>
 </div>
 <div class="modal" id="projectModal" hidden role="dialog" aria-modal="true" aria-labelledby="docTitle">
@@ -359,7 +430,7 @@
     <div class="dlgbody">
       <section class="projectfile">
         <div class="field"><label for="docName">Название</label><input id="docName" maxlength="60" data-noi18n></div>
-        <div class="row wrap"><p class="hint grow" id="docSaved"></p><button class="btn primary" id="docSave" data-icon="save">Скачать файл проекта</button></div>
+        <div class="row wrap"><p class="hint grow" id="docSaved"></p><button class="btn primary" id="docSave" data-icon="save">Сохранить проект</button></div>
       </section>
       <div class="grid2">
         <div class="field" title="Сколько километров от западного края карты до восточного"><label for="worldKm" id="kmLabel">Ширина мира, км</label><input id="worldKm" type="number" min="0.1" max="5000" step="0.1" value="40"></div>
@@ -392,7 +463,6 @@
           <button class="opt worldcard" data-tpl="rings" aria-pressed="false" title="Готовый пример: континент 100 км, ~15 с"><img alt="" width="400" height="400"><b>Мир «Кольца»</b></button>
           <button class="opt worldcard" data-tpl="georgia" aria-pressed="false" title="Пример: Кавказ, долины, ущелья, нагорья — 480 км"><img alt="" width="400" height="400"><b>Эскиз: Грузия</b></button>
         </div>
-        <section class="earlier" id="prevRow" hidden><h4 class="optcap">Прошлые карты</h4><div class="reglist" id="keptList"></div></section>
       </div>
       <div class="worldsetup">
         <figure class="worldpicture"><img id="newPicture" alt="" width="400" height="400"><figcaption id="newAbout"></figcaption></figure>
@@ -420,7 +490,7 @@
       </div>
     </div>
     <footer class="actions">
-      <p class="hint grow">Текущий мир и все его регионы будут заменены. Заменённая карта останется в этом браузере, в «Прошлых картах»: там хранятся пять последних.</p>
+      <p class="hint grow">Текущий мир и все его регионы будут заменены. Несохранённая карта останется в «Восстановлении»: там лежат пять последних заменённых.</p>
       <button class="btn" data-close>Отмена</button>
       <button class="btn primary" id="newCreate">Создать</button>
     </footer>
@@ -538,6 +608,7 @@
         <button data-section="setKeys">Сочетания клавиш</button>
         <button data-section="setStyle">Стиль карты</button>
         <button data-section="setGrid">3D и сетка</button>
+        <button data-section="setSaving">Сохранение и история</button>
       </nav>
       <div class="dlgbody">
         <section class="stack" id="setLook">
@@ -558,6 +629,7 @@
       <div class="row wrap"><button class="btn small" id="stEdit">Настроить стиль</button><button class="btn small" id="stLoad">Загрузить стиль (.json)</button><button class="btn small" id="stSave">Сохранить стиль в файл</button><button class="btn small danger" id="stDel" hidden>Удалить из списка</button><input type="file" id="stFile" accept=".json,application/json" hidden></div>
       <div id="stEditor" class="steditor" hidden></div>
         </section>
+        <section class="stack" id="setSaving" hidden></section>
         <section class="stack" id="setGrid" hidden>
           <h4>Координатная сетка</h4>
       <p class="hint">Включается в «Структуре», на вкладке «Слои», или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.</p>
@@ -590,17 +662,99 @@
   </div>
 </div>
 
+<div class="modal" id="projectsModal" hidden role="dialog" aria-modal="true" aria-labelledby="projectsTitle">
+  <div class="dialog projects">
+    <header class="dlghead"><h3 id="projectsTitle">Проекты</h3><button class="btn" data-close>Закрыть</button></header>
+    <div class="sections">
+      <nav class="sectionnav" id="projectsNav" aria-label="Списки проектов">
+        <button data-pane="recent">Недавние</button>
+        <button data-pane="library">Библиотека</button>
+        <button data-pane="recovery">Восстановление</button>
+      </nav>
+      <div class="dlgbody">
+        <section id="recentPane" aria-label="Недавние">
+          <p class="hint">Ссылки на проекты, которые вы сохраняли или открывали. Если убрать ссылку, сам проект останется на месте.</p>
+          <ul class="projlist" id="recentList" aria-label="Недавние"></ul>
+        </section>
+        <section id="libraryPane" aria-label="Библиотека" hidden>
+          <p class="hint">Проекты, сохранённые в этом браузере. Они пропадут, если очистить данные сайта: важное сохраняйте и в файл.</p>
+          <ul class="projlist" id="libraryList" aria-label="Библиотека"></ul>
+          <p class="hint" id="libraryUsed" hidden></p>
+        </section>
+        <section id="recoveryPane" aria-label="Восстановление" hidden>
+          <p class="hint">Копии, которые Картограф делает сам. Открытая копия становится отдельным проектом, а сама остаётся в списке.</p>
+          <p class="recoverysaved" id="recoverySaved" data-noi18n></p>
+          <p class="recoverysaved" id="recoveryCopy" data-noi18n hidden></p>
+          <ul class="projlist" id="recoveryList" aria-label="Восстановление"></ul>
+        </section>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="modal" id="nameModal" hidden role="dialog" aria-modal="true" aria-labelledby="nameTitle">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="nameTitle"></h3></header>
+    <form class="dlgbody" id="nameForm">
+      <div class="field"><label for="nameText">Название</label><input type="text" id="nameText" autocomplete="off"></div>
+    </form>
+    <footer class="actions"><button class="btn" id="nameCancel">Отмена</button><button class="btn primary" id="nameGo" form="nameForm"></button></footer>
+  </div>
+</div>
+<div class="modal" id="saveModal" hidden role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="saveTitle"></h3></header>
+    <div class="dlgbody">
+      <p id="saveNote"></p>
+      <div class="saveways" id="saveWays" role="group" aria-labelledby="saveTitle"></div>
+      <p class="saveproblem" id="saveProblem" role="status"></p>
+      <div id="saveContents"></div>
+    </div>
+    <footer class="actions"><button class="btn" id="saveCancel">Отмена</button></footer>
+  </div>
+</div>
+<div class="modal" id="failModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="failTitle" aria-describedby="failCause">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="failTitle"></h3></header>
+    <div class="dlgbody">
+      <p class="hint" id="failPlace" data-noi18n></p>
+      <p id="failCause"></p>
+      <p class="hint" id="failDetail" hidden></p>
+      <p class="failcopy" id="failCopy"></p>
+    </div>
+    <footer class="actions">
+      <button class="btn" id="failGoOn">Продолжить работу</button>
+      <button class="btn" id="failDownload">Скачать файл</button>
+      <button class="btn" id="failOther">Выбрать другое место</button>
+      <button class="btn primary" id="failRetry">Повторить запись</button>
+    </footer>
+  </div>
+</div>
+<div class="modal" id="unreadModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="unreadTitle" aria-describedby="unreadText">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="unreadTitle">Перезаписать исходный проект?</h3></header>
+    <div class="dlgbody">
+      <p class="hint" id="unreadPlace" data-noi18n></p>
+      <p id="unreadText">Историю в нём записала более новая версия Картографа, и здесь она не прочитана. Если перезаписать проект, его прежние шаги, ветки и версии пропадут, вернуть их будет нельзя.</p>
+      <p class="hint">Чтобы исходный проект остался как есть, сохраните этот в другое место.</p>
+    </div>
+    <footer class="actions">
+      <button class="btn" id="unreadCancel">Отмена</button>
+      <button class="btn" id="unreadGo">Перезаписать</button>
+      <button class="btn primary" id="unreadOther">Сохранить как…</button>
+    </footer>
+  </div>
+</div>
 <div class="modal" id="askModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="dialog">
-    <header class="dlghead"><h3 id="askTitle">Заменить текущую карту?</h3></header>
+    <header class="dlghead"><h3 id="askTitle"></h3></header>
     <div class="dlgbody">
-    <p id="askText">В текущей карте есть правки, которых нет в файле проекта. Она будет заменена вместе со всеми регионами.</p>
-    <p class="hint" id="askHint">Заменённая карта останется в этом браузере: «Новая карта» → «Прошлые карты».</p>
+    <p id="askText"></p>
+    <p class="hint" id="askHint"></p>
     </div>
     <footer class="actions">
       <button class="btn" id="askCancel">Отмена</button>
-      <button class="btn" id="askSave">Скачать проект и заменить</button>
-      <button class="btn primary" id="askGo">Заменить</button>
+      <button class="btn" id="askGo">Заменить</button>
+      <button class="btn primary" id="askSave">Сохранить</button>
     </footer>
   </div>
 </div>
@@ -639,12 +793,15 @@
 @include js/core/i18n.js
 @include js/core/noise.js
 @include js/core/documents.js
+@include js/core/tasks.js
 @include js/surface/climate-biome.js
 @include js/map2d/colors.js
 @include js/map2d/map-styles.js
 @include js/map2d/rendering.js
 @include js/map2d/grid.js
 @include js/towns/structures-view.js
+@include js/core/history.js
+@include js/core/history-links.js
 @include js/core/undo.js
 @include js/surface/brushes.js
 @include js/surface/terrain-cores.js
@@ -655,6 +812,7 @@
 @include js/surface/erosion.js
 @include js/surface/peaks.js
 @include js/surface/geometry-tools.js
+@include js/surface/drafts.js
 @include js/project/regions.js
 @include js/shell/tools-ui.js
 @include js/shell/tool-options.js
@@ -713,15 +871,34 @@
 @include js/relief/amp-field.js
 @include js/export/downloads.js
 @include js/shell/dialogs.js
+@include js/shell/questions.js
+@include js/project/storage.js
 @include js/shell/settings.js
 @include js/view3d/view3d-window.js
 @include js/shell/guide.js
 @include js/shell/new-world.js
+@include js/shell/project-lists.js
+@include js/shell/recovery-list.js
+@include js/shell/start-page.js
+@include js/shell/save-dialog.js
+@include js/shell/save-marks.js
 @include js/project/project-file.js
 @include js/export/export-dialog.js
 @include js/export/export-summary.js
 @include js/export/export-target-ui.js
 @include js/project/autosave.js
+@include js/project/kept-maps.js
+@include js/project/leaving.js
+@include js/project/save.js
+@include js/project/unread-original.js
+@include js/project/destination.js
+@include js/project/record-forms.js
+@include js/project/recovery.js
+@include js/project/session-record.js
+@include js/project/history-pack.js
+@include js/project/history-read.js
+@include js/project/versions.js
+@include js/project/library.js
 @include js/generate/sample-world.js
 @include js/generate/island-driver.js
 @include js/generate/picture-worlds.js
@@ -752,10 +929,14 @@
 @include js/shell/ribbon.js
 @include js/shell/menus.js
 @include js/shell/status-bar.js
+@include js/shell/task-list.js
 @include js/shell/tool-panel.js
 @include js/shell/selection-panel.js
 @include js/shell/layers.js
 @include js/shell/panels.js
+@include js/shell/history-panel.js
+@include js/shell/history-preview.js
+@include js/shell/version-list.js
 @include js/shell/arrangement.js
 @include js/shell/panes.js
 @include js/shell/detached.js
@@ -768,6 +949,8 @@
 @include js/shell/camera-path.js
 @include js/shell/interface-settings.js
 @include js/shell/mouse-settings.js
+@include js/project/save-options.js
+@include js/shell/saving-settings.js
 @include js/walk/walk-settings.js
 @include js/walk/walk-editing.js
 @include js/shell/key-settings.js
