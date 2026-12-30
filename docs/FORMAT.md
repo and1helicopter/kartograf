@@ -127,6 +127,26 @@ steps), `biome_u8_b64`, `vscale`, `manual`, `style`, **`exportTarget`** (the exp
 world's is used; missing or unknown means `unity`), and the drawn objects `rivers`, `roads`, `pois`, `cliffs`, `canyons`,
 `plots`, `zones`, `lakes`, `vegZones`, `vegBiome`, `towns`, `proposals`, `sketch`, `ref`.
 
+`savedViews` is an optional list (at most 40) of named camera places, used by the editor only: a file without it is
+valid, the archive for a game (`world.json`, masks, models) never holds it, and importers must ignore it. A record is
+dropped when the file is read if its name or `view` is missing, or a number is missing or far out: `x` or `y` beyond ±10,
+`span` not above 0 or over 100, `altitude` beyond ±100 000, `theta` beyond ±10 000, `phi` beyond ±10. Numbers nearer to
+the bounds of the table are brought back into them. An `id` that is not such a string, or is repeated, gets a new value.
+
+| Field | Meaning |
+|---|---|
+| `id` | short id, `a-z0-9`, unique in the list |
+| `name` | 1-60 characters |
+| `view` | `map` (2D) or `scene` (3D) |
+| `x`, `y` | centre of the view as a fraction of the map, from the north-west corner, -0.2 to 1.2 |
+| `span` | visible ground across the smaller side of the picture as a fraction of the map side, 1e-7 to 10 |
+| `altitude`, `theta`, `phi` | 3D only: height of the point looked at in metres above the sea, direction and tilt in radians |
+| `projection` | 3D only: `perspective` or `parallel` |
+| `mode`, `isFitted` | 2D only: colouring of the map; whether the whole map is fitted to the screen |
+| `layers` | object `{switch id: boolean}` of the layers that were on; unknown ids are ignored |
+| `key` | key combination that shows the view, or an empty string |
+| `isSkipped` | `true`: left out of the flight through the views |
+
 Native towns retain `outline` and `options` including the layout seed, alongside the generated geometry. A town is a snapshot of a site. Later terrain edits never silently rebuild the plan. River `falls` contains segment indices. Rebuilding the network replaces only reaches flagged with `runoff: true`. An explicitly traced spring uses `role: "spring"`.
 
 The project file is the only complete record of a map: the archive loses the editing grid and the drawing history of the

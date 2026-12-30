@@ -107,8 +107,7 @@ $('view3d').addEventListener('pointerdown', (e) => {
     !WALK.isOn &&
     !isDrawingPaused() &&
     space === 'caves' &&
-    e.button === 0 &&
-    !e.shiftKey &&
+    pressAction(e, 'caves') === 'tool' &&
     orbit.ptrs.size === 0
       ? [e.clientX, e.clientY]
       : null;
@@ -126,11 +125,10 @@ $('view3d').addEventListener('pointerup', (e) => {
   )
     return;
   const r = $('view3d').getBoundingClientRect(),
-    rc = new T3.THREE.Raycaster();
-  rc.setFromCamera(
-    {x: ((e.clientX - r.left) * 2) / r.width - 1, y: 1 - ((e.clientY - r.top) * 2) / r.height},
-    T3.camera,
-  );
+    rc = rayThrough3D({
+      x: ((e.clientX - r.left) * 2) / r.width - 1,
+      y: 1 - ((e.clientY - r.top) * 2) / r.height,
+    });
   const hit = rc.intersectObjects(T3.caverns.children.filter((o) => o.userData.station))[0];
   if (hit && !caveDrawing && !relocating) {
     selectStation(...hit.object.userData.station);

@@ -8,6 +8,7 @@ function openModal(id, focus){
   const dialog = $(id);
   if (dialog.hidden) dialogOpener = focusedControl();
   dialog.hidden = false;
+  bringPageForward();
   (focus || dialog.querySelector('button.primary'))?.focus({preventScroll: true});
 }
 function focusedControl(){
@@ -57,6 +58,7 @@ function askDone(v){
 // one box for every question: a title, a text, an optional note, the name of the confirming button
 function askBox(title, text, okLabel, hint, withSave){
   $('askTitle').textContent = title; $('askText').textContent = text; $('askHint').textContent = hint || ''; $('askHint').hidden = !hint; $('askGo').textContent = okLabel; $('askSave').hidden = !withSave;
+  bringPageForward();
   return new Promise(res => { askRes = res; askOpener = document.activeElement; $('askModal').hidden = false; $('askCancel').focus(); });
 }
 async function replaceOk(){

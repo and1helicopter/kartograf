@@ -6,7 +6,7 @@
  */
 function selection() {
   const nothing = {town: null, object: null, label: null, sign: null};
-  if (space === 'map' && ['select', 'poi', 'town'].includes(tool))
+  if (isHome() && ['select', 'poi', 'town'].includes(armedTool()))
     return {...nothing, town: selectedTown(), object: pois[selectedPoi] || null};
   if (space === 'sketch') return {...nothing, label: sketch?.marks[skSel] || null};
   if (space === 'atlas') return {...nothing, sign: active.atlas.marks[markIndex] || null};
@@ -240,7 +240,8 @@ function selectionOutline() {
     [x - reach, y + reach],
   ];
 }
-$('townFocus').onclick = () => frameFeature(selectionOutline());
+$('townFocus').onclick = () =>
+  space === 'scene' ? inspectScene(selectionOutline()) : frameFeature(selectionOutline());
 $('townScene').onclick = () => inspectScene(selectionOutline());
 $('townPng').onclick = async () => {
   const town = selectedTown();

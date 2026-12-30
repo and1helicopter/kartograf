@@ -1813,3 +1813,253 @@ Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначи�
 Настройка	Setting
 Закрепить	Pin
 Открепить	Unpin
+Только просмотр	View only
+Расположение вида	Place of the view
+Навигация	Navigation
+Щёлкните, чтобы показать это место	Click to show this place
+Обзорная карта	Overview map
+Камера	Camera
+Предыдущий вид	Previous view
+Следующий вид	Next view
+Закрепить центр вращения	Pin the turning centre
+С севера	From the north
+С	N
+С востока	From the east
+В	E
+С юга	From the south
+Ю	S
+С запада	From the west
+З	W
+Километры от северо-западного угла карты	Kilometres from the north-western corner of the map
+X, км на восток	X, km east
+Y, км на юг	Y, km south
+Перейти	Go
+Скрыть панель навигации	Hide the navigation panel
+Разрешить правку	Allow editing
+Граница между видами	Border between the views
+Перетащите границу; двойной щелчок — поровну	Drag the border; a double click makes the views equal
+Для обоих видов	For both views
+Вернуть вид из отдельного окна	Bring the view back from its window
+Сквозное редактирование	Cross editing
+Связать камеры	Link the cameras
+Управление	Controls
+Поднимает рельеф под кистью, пока держите кнопку. С {0} — опускает.	Raises the relief under the brush while you hold the button. With {0} it lowers.
+Кисть поднимает цепь гребней и отрогов, как у горного хребта. С {0} — опускает.	The brush raises a chain of crests and spurs, as in a mountain ridge. With {0} it lowers.
+Кисть поднимает скалы: острые выступы вместо гладкого холма. С {0} — срезает.	The brush raises rocks: sharp outcrops instead of a smooth hill. With {0} it cuts them down.
+Перетаскивает карту. В любом инструменте то же: пробел с мышью или {0}.	Drags the map. Any tool can do the same: Space with the mouse or {0}.
+Перетаскивает карту. В любом инструменте то же делает пробел с мышью.	Drags the map. Space with the mouse does the same in any tool.
+Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. С {0} кисть опускает. В центре кисти примерно {1} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Авто-эрозия» в блоке «После мазка»). Точную высоту удобнее ставить «Выровнять до высоты» (F).	Hold the button in place — the mountain grows while you hold; drag — you get a ridge. With {0} the brush lowers. About {1} m per dab at the brush centre. With «Natural shape» the mountain grows unevenly, and when you release the button rivers cut valleys and spurs into it (this needs «Auto-erosion» in the «After the stroke» block). An exact height is easier to set with «Flatten to height» (F).
+Вид «{0}» открыт только для просмотра	The «{0}» view is open for viewing only
+Мышь: чем двигать камеру, колёсико, кисть наоборот.	The mouse: what moves the camera, the wheel, the reversed brush.
+Нужны два вида сразу	Two views at once are needed
+Открыть рядом	Open side by side
+2D- и 3D-карта сразу. У каждого вида своя камера, свой инструмент и своё выделение.	The 2D and the 3D map at once. Each view has its own camera, tool and selection.
+Виды колонками	Views in columns
+Два вида слева и справа.	Two views, left and right.
+Виды строками	Views in rows
+Два вида один под другим.	Two views, one under the other.
+Плавающий вид	Floating view
+Активный вид становится окном поверх другого.	The active view becomes a window over the other one.
+Вид в отдельном окне	View in its own window
+Активный вид переходит в своё окно браузера: его можно перенести на другой монитор.	The active view moves to a browser window of its own, which can be taken to another monitor.
+Поменять виды местами	Swap the views
+Первый вид становится вторым.	The first view becomes the second.
+Только активный вид	Only the active view
+Закрыть второй вид. Его инструмент и камера сохранятся.	Close the second view. Its tool and camera are kept.
+Перейти в другой вид	Go to the other view
+Сделать активным второй из двух открытых видов.	Make the other of the two open views active.
+Инструмент неактивного вида работает с первого нажатия. Без этого первое нажатие только переключает вид.	The tool of the inactive view works from the first press. Without this the first press only switches the view.
+Оба вида смотрят на одно место. Первым ведёт активный вид.	Both views look at the same place. The active view leads first.
+Из активного вида карту нельзя изменить; камера и выделение работают.	The map cannot be changed from the active view; the camera and the selection work.
+Работает на 2D- и 3D-карте	Works on the 2D and the 3D map
+Вернуться к карте	Back to the map
+Средняя кнопка	Middle button
+Правая кнопка	Right button
+левая кнопка	left button
+средняя кнопка	middle button
+правая кнопка	right button
+сдвинуть	pan
+вращать	turn
+колёсико	wheel
+масштаб	zoom
+Щелчок — выбрать	Click — select
+наоборот	reversed
+Левая кнопка — кисть	Left button — brush
+Esc — закончить прогулку	Esc — end the walk
+Между видами	Between the views
+Нужны два вида колонками и место между ними	Two views in columns and room between them are needed
+Щелчок сделает этот вид активным. Камера слушается сразу.	A click makes this view active. The camera responds at once.
+активный вид	active view
+Разделить на колонки	Split into columns
+Разделить на строки	Split into rows
+Сделать плавающим	Make it float
+Открыть в отдельном окне	Open in its own window
+Один из видов стоит в отдельном окне	One of the views is in its own window
+Показать только этот вид	Show only this view
+Размер плавающего вида	Size of the floating view
+Потяните, чтобы изменить размер. Стрелки делают то же.	Drag to change the size. The arrow keys do the same.
+Браузер не дал открыть второе окно. Вид показан плавающим поверх другого.	The browser did not allow a second window. The view floats over the other one.
+Удалить поселение	Delete the settlement
+Завершить линию	Finish the line
+Сделать центром вида	Centre the view here
+Спуститься сюда	Go down here
+Завершить туннель	Finish the tunnel
+Удалить пещеру	Delete the cave
+Удалить знак	Delete the symbol
+Меню карты	Map menu
+К прежнему виду	Back to the previous view
+Сверху над этим местом	Above this place
+Смотреть туда же	Keep looking the same way
+Компас	Compass
+Куб	Cube
+Без указателя	No pointer
+Компас: север вверх	Compass: north up
+Куб направлений	Direction cube
+Впишите обе координаты числами, в километрах	Enter both coordinates as numbers, in kilometres
+На 2D-карте север всегда вверху, повернуть можно 3D-вид	North is always up on the 2D map; the 3D view can be turned
+Готовые ракурсы, центр вращения, история, прогулка, компас и панель навигации.	Standard views, the turning centre, history, walking, the compass and the navigation panel.
+Камера 3D смотрит с севера на юг.	The 3D camera looks from the north to the south.
+Камера 3D смотрит с юга на север.	The 3D camera looks from the south to the north.
+Камера 3D смотрит с востока на запад.	The 3D camera looks from the east to the west.
+Камера 3D смотрит с запада на восток.	The 3D camera looks from the west to the east.
+Север вверх	North up
+Повернуть 3D-вид так, чтобы север был впереди. Наклон не меняется.	Turn the 3D view so that north is ahead. The tilt does not change.
+На 2D-карте север уже вверху	North is already up on the 2D map
+Вращать 3D-вид вокруг выбранного места. Без этого центр сам встаёт на землю посреди вида.	Turn the 3D view round a chosen place. Without this the centre settles on the ground in the middle of the view.
+Центр вращения есть у 3D-вида	The 3D view has a turning centre
+Вернуть камеру туда, где она стояла до этого.	Take the camera back to where it was before.
+Раньше этого вида ничего не было	There was no view before this one
+Снова показать вид, с которого вернулись.	Show again the view you came back from.
+Это последний вид	This is the last view
+Перейти к координатам	Go to coordinates
+Вписать место в километрах от северо-западного угла карты.	Enter a place in kilometres from the north-western corner of the map.
+Панель навигации	Navigation panel
+Компас, обзорная карта, готовые ракурсы и координаты в активном виде.	The compass, the overview map, standard views and coordinates in the active view.
+Взлететь над местом, на которое смотрит 3D-вид.	Take off over the place the 3D view looks at.
+Полёт начинается из 3D-вида	A flight starts from the 3D view
+Показатели прогулки	Walk readings
+Скорость, высота, место и подсказки поверх вида во время прогулки.	Speed, height, place and hints over the view during a walk.
+Ракурс	Viewpoint
+После прогулки	After the walk
+Сдвинуть	Pan
+Вращать	Turn
+Не назначено	Not assigned
+Кисть наоборот	Reversed brush
+Кнопка занята	The button is taken
+{0}: сейчас это {1}. Отдать действию «{2}»?	{0}: now it is {1}. Give it to «{2}»?
+{0}: сейчас это {1}. Отдать кисти?	{0}: now it is {1}. Give it to the brush?
+Схема мыши	Mouse scheme
+Вернуть назначения схемы	Restore the scheme's assignments
+Мелкий	Fine
+Крупный	Coarse
+Короткий щелчок правой кнопкой в любой схеме открывает меню карты. Левая кнопка без клавиш всегда работает инструментом.	In any scheme a short right click opens the menu of the map. The left button without keys always works with the tool.
+Свои назначения	Your own assignments
+Кисть и колёсико	Brush and wheel
+Шаг масштаба	Zoom step
+Колёсико к себе — приблизить	Wheel towards you — zoom in
+камера кнопка средняя правая	camera button middle right
+опустить клавиша Alt Ctrl	lower key Alt Ctrl
+Шаг колёсика	Wheel step
+масштаб мышь	zoom mouse
+Направление колёсика	Wheel direction
+масштаб мышь перевернуть	zoom mouse flip
+Изометрия	Isometric
+Сохранённые виды	Saved views
+Скрыть сохранённые виды	Hide saved views
+Название вида	View name
+Запомнить камеру и слои активного вида	Remember the camera and the layers of the active view
+Сохранить	Save
+Наведите камеру, впишите название и нажмите «Сохранить».	Aim the camera, type a name and press “Save”.
+Пролёт по видам	Fly through views
+Сколько секунд камера идёт от вида к виду	How many seconds the camera takes from one view to the next
+От вида к виду	Between views
+Пройденная часть пути	Part of the path covered
+Начать пролёт	Start the flight
+Закончить пролёт (Esc)	End the flight (Esc)
+Стоп	Stop
+Правка на месте	Editing on the spot
+Продолжить прогулку с этого места (Esc)	Continue the walk from this place (Esc)
+Идти дальше	Walk on
+E — править на месте	E — edit on the spot
+H — спрятать подсказки	H — hide the hints
+P — настройки	P — settings
+Настройки прогулки	Walk settings
+Скорость, высота глаз, препятствия, подъёмы и показатели прогулки.	Speed, eye height, obstacles, slopes and readouts of the walk.
+Перспектива	Perspective
+Ортогональная	Orthographic
+Ортогональный вид с юго-востока: все три оси сокращены одинаково.	Orthographic view from the south-east: all three axes are foreshortened equally.
+Ортогональная проекция	Orthographic projection
+Показать 3D без перспективы: одинаковые расстояния выглядят одинаково. Место и охват не меняются.	Show 3D without perspective: equal distances look equal. The place and the extent stay the same.
+Проекцию меняет 3D-вид	The projection belongs to the 3D view
+Во время прогулки вид всегда в перспективе	During a walk the view is always in perspective
+В списке уже {0} видов. Удалите лишний.	The list already holds {0} views. Delete one you do not need.
+Вид сохранён	View saved
+Вид обновлён	View updated
+Удалить сохранённый вид?	Delete the saved view?
+Карта не изменится. Отменить удаление нельзя.	The map will not change. The deletion cannot be undone.
+Обновить по текущему виду	Update from the current view
+Назначить клавишу	Assign a key
+Убрать клавишу	Remove the key
+Клавиша не назначена	No key assigned
+Выше	Move up
+Это первый вид	This is the first view
+Ниже	Move down
+Включить в пролёт	Include in the flight
+Клавишу сейчас занимает команда «{0}»	The key is now taken by the command “{0}”
+Клавиша этого вида. Щёлкните, чтобы назначить	Key of this view. Click to assign
+Действия с видом	View actions
+Запомнить место, ракурс и слои под своим названием, вернуться к ним из списка или клавишей.	Remember the place, the angle and the layers under a name; return to them from the list or with a key.
+Сначала закончите прогулку	End the walk first
+Для пролёта нужны хотя бы два отмеченных вида, сейчас {0}	A flight needs at least two ticked views, now {0}
+Пролёт остановлен	The flight is stopped
+Пролёт закончен	The flight is over
+Пауза: камера свободна. «Продолжить» вернёт её на путь.	Paused: the camera is free. “Resume” returns it to the path.
+Вид {0} из {1}	View {0} of {1}
+Пауза	Pause
+Продолжить	Resume
+Провести камеру по сохранённым видам в порядке списка. Второй вызов ставит на паузу.	Take the camera through the saved views in the order of the list. Calling it again pauses.
+С препятствиями	With obstacles
+Свободно, сквозь стены	Free, through walls
+Скорость	Speed
+Прицел	Aim
+Подсказки клавиш	Key hints
+{0} м/с	{0} m/s
+любой	any
+до {0}°	up to {0}°
+Вернуть обычные значения	Restore the usual values
+Движение	Movement
+Стены и постройки	Walls and buildings
+Высота глаз	Eye height
+Скорость шага	Walking speed
+Во время прогулки её меняет колёсико. Shift — в 6 раз быстрее.	The wheel changes it during a walk. Shift is 6 times faster.
+Скорость полёта	Flying speed
+Во время полёта её меняет колёсико. Shift — в 4 раза быстрее.	The wheel changes it while flying. Shift is 4 times faster.
+Предел подъёма	Steepest climb
+Круче этого склон не пускает вверх. Вниз можно всегда.	A steeper slope does not let you up. You can always go down.
+На такую высоту можно шагнуть без прыжка: на стену, постройку, мост или уступ склона.	You can step this high without a jump: onto a wall, a building, a bridge or a ledge of a slope.
+Поверх вида	Over the view
+Показывать подсказки и показатели	Show hints and readouts
+Клавиша H во время прогулки прячет и возвращает всё сразу, P открывает эти настройки.	During a walk the H key hides and returns everything at once, P opens these settings.
+Остановиться во время прогулки и править карту с этого места. Esc — идти дальше.	Stop during a walk and edit the map from this place. Esc — walk on.
+Сначала спуститесь на карту	Go down to the map first
+прогулка препятствия свободно столкновения	walk obstacles free collisions
+прогулка рост	walk height
+прогулка бег	walk run
+прогулка	walk
+прогулка склон уклон	walk slope grade
+прицел подсказки спрятать	aim hints hide
+Сохранённый вид	Saved view
+Вид «{0}» открыт только для просмотра: клавиши сохранённых видов не меняются	The “{0}” view is for viewing only: the keys of saved views stay as they are
+Во время прогулки 3D-вид показывает то, что видит идущий	During a walk the 3D view shows what the walker sees
+Закончить прогулку	End the walk
+Линия ждёт на 2D-карте, пока идёт прогулка	The line waits on the 2D map while the walk goes on
+Высота ступени	Step height
+«Высота ступени» действует у построек, стен и мостов и на склоне с пределом подъёма. В свободном режиме стены и склоны не держат, поэтому предел и ступень выключены. Полёт включает и выключает клавиша F.	“Step height” works at buildings, walls and bridges, and on a slope when a climb limit is set. In free mode walls and slopes do not hold you, so the limit and the step are off. F turns flight on and off.
+Взять высоту для «Выровнять»	Pick the height for “Flatten”
+{0}: сейчас это «{1}». В этой схеме это {2}. Кисть наоборот тогда вернётся на Alt.	{0} is now “{1}”. In this scheme it is {2}. The reversed brush will then go back to Alt.
+Сменить схему	Change the scheme
+прогулка порог стена мост уступ	walk threshold wall bridge ledge
+Сброс возвращает и те обычные клавиши, которые заняты сохранёнными видами. Тогда сработает команда, а вид и его запись останутся.	A reset also brings back the usual keys that saved views have taken. The command then answers, while the view and its record stay.
+Отменить ввод	Cancel
+Вернуть координаты камеры (Esc)	Bring back the coordinates of the camera (Esc)
+Такого места на карте нет: координаты — от 0 до {0} км	There is no such place on the map: coordinates go from 0 to {0} km

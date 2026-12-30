@@ -114,22 +114,23 @@ function intersectSurface3D(ray) {
 /** @returns {[number, number]|null} map pixels under a point of the screen */
 function terrainHit3D(clientX, clientY) {
   if (!T3?.terrain || !built || !$('load3d').hidden) return null;
-  const {renderer, camera, THREE, group} = T3;
+  const {renderer, group} = T3;
   const bounds = renderer.domElement.getBoundingClientRect();
   const ndc = {
     x: (2 * (clientX - bounds.left)) / bounds.width - 1,
     y: 1 - (2 * (clientY - bounds.top)) / bounds.height,
   };
-  camera.updateMatrixWorld();
   group.updateWorldMatrix(true, false);
-  const caster = new THREE.Raycaster();
-  caster.setFromCamera(ndc, camera);
-  const hit = intersectSurface3D(caster.ray.applyMatrix4(group.matrixWorld.clone().invert()));
+  const hit = intersectSurface3D(
+    rayThrough3D(ndc).ray.applyMatrix4(group.matrixWorld.clone().invert()),
+  );
   if (!hit) return null;
   const coordinate = (value) => clamp((value / 1000 + 0.5) * N, 0, N - 1e-6);
   return [coordinate(hit.x), coordinate(hit.z)];
 }
 
+/** The status bar reads the ground of the 3D view under the pointer, whichever view is active. */
+const isGroundRead = () => isSceneShown() && space !== 'caves';
 let pendingHover3D = null;
 let restingHover3D = null; // the last place of the pointer over the view, to read the ground again after an edit
 let hoverVersion3D = -1; // `editVer` of the ground read there
@@ -139,8 +140,8 @@ function clearHover3D() {
 }
 /** Reads the changed ground under a pointer that stands still, once the view shows that ground. */
 function refreshHover3D() {
-  if (!restingHover3D || hoverVersion3D === editVer || space !== 'scene') return;
-  if (WALK.isOn || stroke || orbit.ptrs.size || !built || !$('load3d').hidden) return;
+  if (!restingHover3D || hoverVersion3D === editVer || !isGroundRead()) return;
+  if (isWalkMoving() || stroke || orbit.ptrs.size || !built || !$('load3d').hidden) return;
   readTerrain3D(restingHover3D);
 }
 function readTerrain3D({clientX, clientY}) {
@@ -151,7 +152,7 @@ function readTerrain3D({clientX, clientY}) {
 }
 
 function hoverTerrain3D(event) {
-  if (WALK.isOn || space !== 'scene' || event.buttons || orbit.ptrs.size) return;
+  if (isWalkMoving() || !isGroundRead() || event.buttons || orbit.ptrs.size) return;
   restingHover3D = {clientX: event.clientX, clientY: event.clientY};
   const queued = !!pendingHover3D;
   pendingHover3D = event;
@@ -159,7 +160,7 @@ function hoverTerrain3D(event) {
   requestAnimationFrame(() => {
     const pointer = pendingHover3D;
     pendingHover3D = null;
-    if (!pointer || space !== 'scene' || orbit.ptrs.size) return;
+    if (!pointer || !isGroundRead() || orbit.ptrs.size) return;
     readTerrain3D(pointer);
   });
 }
@@ -172,13 +173,15 @@ function start3DStroke(e) {
   stroke = {
     last: [0, 0],
     cur: [0, 0],
-    sign: e.ctrlKey ? -1 : 1,
+    sign: isReversed(e) ? -1 : 1,
     bb: [Infinity, Infinity, -Infinity, -Infinity],
     is3D: true,
+    tool,
     undoEntry: undoStack.at(-1),
   };
   orbit.mode = null;
   paint3D(e);
+  if (stroke.isOnGround) holdStroke();
 }
 function paint3D(e) {
   const hit = terrainHit3D(e.clientX, e.clientY);
@@ -186,19 +189,84 @@ function paint3D(e) {
   const [px, py] = hit;
   dab(px, py, stroke.sign);
   stroke.cur = [px, py];
-  if (!paint3D.queued) {
-    paint3D.queued = true;
-    requestAnimationFrame(() => {
-      paint3D.queued = false;
-      refresh3DHeights();
-    });
-  }
+  stroke.isOnGround = true;
+  follow3DStroke();
+}
+/** The 3D ground takes the change of the stroke over once a frame. */
+function follow3DStroke() {
+  if (follow3DStroke.queued) return;
+  follow3DStroke.queued = true;
+  requestAnimationFrame(() => {
+    follow3DStroke.queued = false;
+    refresh3DHeights();
+  });
 }
 function end3DStroke() {
   if (!stroke || !stroke.is3D) return;
   endPointer();
   build3D(true);
   need3D = true;
+}
+
+/* ---------- the pointer over the 3D view ---------- */
+
+/** A click on the ground reaches an object as far as on the 2D map, measured in pixels of this view. */
+function withSceneReach(find) {
+  const {zoom} = cam;
+  cam.zoom = mppNow() / gridScale3D();
+  try {
+    return find();
+  } finally {
+    cam.zoom = zoom;
+  }
+}
+
+function clickScene({clientX, clientY}) {
+  const place = terrainHit3D(clientX, clientY);
+  if (place) withSceneReach(() => selectAt(...place));
+  else clearSelection();
+}
+
+/** Whether the left button works with a brush now, and not with the camera. */
+const isSculpting = () =>
+  space !== 'caves' && v3.edit && !isDrawingPaused() && !WALK.isAiming && orbit.ptrs.size === 1;
+
+function pressScene(e) {
+  if (isWalkMoving()) return;
+  const canvas = e.currentTarget;
+  startMenuPress(e);
+  clearHover3D();
+  canvas.setPointerCapture(e.pointerId);
+  orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
+  orbit.press = null;
+  const action = pressAction(e, 'scene');
+  if (orbit.ptrs.size === 2) {
+    const [a, b] = [...orbit.ptrs.values()];
+    orbit.mode = 'pinch';
+    orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y);
+  } else if (action === 'tool' && isSculpting()) {
+    orbit.mode = null;
+    if (mayEdit('scene')) start3DStroke(e);
+  } else {
+    orbit.mode = {pan: 'pan', orbit: 'rot', tool: 'rot'}[action] || null;
+    if (action === 'tool' && space === 'scene') orbit.press = {x: e.clientX, y: e.clientY};
+  }
+  if (orbit.mode === 'rot') startOrbit();
+  canvas.style.cursor = 'grabbing';
+}
+
+function releaseScene(e) {
+  const canvas = e.currentTarget;
+  const isClick = !!orbit.press && e.type === 'pointerup';
+  const isMenu = endMenuPress(e) && e.type === 'pointerup';
+  orbit.press = null;
+  if (stroke?.is3D) end3DStroke();
+  orbit.ptrs.delete(e.pointerId);
+  if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot';
+  if (!orbit.ptrs.size) canvas.style.cursor = 'grab';
+  if (isWalkMoving()) return;
+  if (isMenu) openMenuAt(space === 'caves' ? 'caves' : 'scene', e);
+  else if (isClick && !WALK.isAiming && !isDrawingPaused()) clickScene(e);
 }
 
 function bindView3D(canvas) {
@@ -208,53 +276,35 @@ function bindView3D(canvas) {
     restingHover3D = null;
     clearHover3D();
   });
-  canvas.addEventListener('pointerdown', (e) => {
-    if (WALK.isOn) return;
-    clearHover3D();
-    canvas.setPointerCapture(e.pointerId);
-    orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
-    if (orbit.ptrs.size === 2) {
-      const [a, b] = [...orbit.ptrs.values()];
-      orbit.mode = 'pinch';
-      orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y);
-    } else orbit.mode = e.button === 2 || e.shiftKey ? 'pan' : 'rot';
-    if (
-      space !== 'caves' &&
-      v3.edit &&
-      !isDrawingPaused() &&
-      !WALK.isAiming &&
-      e.button === 0 &&
-      !e.shiftKey &&
-      !e.altKey &&
-      orbit.ptrs.size === 1
-    )
-      start3DStroke(e);
-    canvas.style.cursor = 'grabbing';
-  });
+  canvas.addEventListener('pointerdown', pressScene);
   canvas.addEventListener('pointermove', dragView3D);
-  const up = (e) => {
-    if (stroke && stroke.is3D) end3DStroke();
-    orbit.ptrs.delete(e.pointerId);
-    if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot';
-    if (!orbit.ptrs.size) canvas.style.cursor = 'grab';
-  };
-  canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('pointerup', releaseScene);
+  canvas.addEventListener('pointercancel', releaseScene);
   canvas.addEventListener(
     'wheel',
     (e) => {
       e.preventDefault();
-      if (WALK.isOn) return;
-      orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.0012), minOrbit(), R_MAX);
-      applyOrbit();
+      if (!WALK.isOn) zoomScene(Math.exp(-wheelZoom(e, WHEEL_3D)));
     },
     {passive: false},
   );
 }
 
+/** @param {number} factor of the distance: above one is farther */
+function zoomScene(factor) {
+  orbit.r = clamp(orbit.r * factor, minOrbit(), R_MAX);
+  applyOrbit();
+}
+
 function dragView3D(e) {
+  followMenuPress(e);
+  followReverse(e);
   const p = orbit.ptrs.get(e.pointerId);
   if (!p) return;
+  // a press that has hardly moved is still a click
+  if (orbit.press && Math.hypot(e.clientX - orbit.press.x, e.clientY - orbit.press.y) <= CLICK_SLOP)
+    return;
+  orbit.press = null;
   const dx = e.clientX - p.x,
     dy = e.clientY - p.y;
   p.x = e.clientX;
@@ -263,22 +313,28 @@ function dragView3D(e) {
     paint3D(e);
     return;
   }
+  if (WALK.isOn) {
+    // the eyes stay where they are during an edit: the camera only looks around
+    if (orbit.mode === 'rot') turnWalker(dx, dy);
+    return;
+  }
   if (orbit.mode === 'pinch' && orbit.ptrs.size === 2) {
     const [a, b] = [...orbit.ptrs.values()];
     const d = Math.hypot(a.x - b.x, a.y - b.y);
     if (orbit.pinch > 0) orbit.r = clamp((orbit.r * orbit.pinch) / d, minOrbit(), R_MAX);
     orbit.pinch = d;
   } else if (orbit.mode === 'rot') {
-    orbit.theta -= dx * 0.006;
-    orbit.phi = clamp(orbit.phi - dy * 0.006, 0.06, 1.5);
+    turnOrbit(-dx * 0.006, -dy * 0.006);
   } else if (orbit.mode === 'pan') {
-    const k = orbit.r * 0.0016;
+    // the ground follows the pointer exactly where every place has the same scale
+    const k = isParallel3D() ? pixelAt3D(1) : orbit.r * 0.0016;
+    const deep = isParallel3D() ? k / Math.max(0.2, Math.cos(orbit.phi)) : k;
     const rx = Math.cos(orbit.theta),
       rz = -Math.sin(orbit.theta);
     const fx = -Math.sin(orbit.theta),
       fz = -Math.cos(orbit.theta);
-    orbit.tx += -rx * dx * k + fx * dy * k;
-    orbit.tz += -rz * dx * k + fz * dy * k;
+    orbit.tx += -rx * dx * k + fx * dy * deep;
+    orbit.tz += -rz * dx * k + fz * dy * deep;
     orbit.tx = clamp(orbit.tx, -700, 700);
     orbit.tz = clamp(orbit.tz, -700, 700);
   }

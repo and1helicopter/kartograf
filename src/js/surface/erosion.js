@@ -30,11 +30,14 @@ let shapeGN = null, shapeGNseed = -1;
 /** Widens the box of changed cells of the current stroke. */
 function growStrokeBox(x0, y0, x1, y1) {
   if (!stroke?.bb) return;
-  const b = stroke.bb;
-  b[0] = Math.min(b[0], x0);
-  b[1] = Math.min(b[1], y0);
-  b[2] = Math.max(b[2], x1);
-  b[3] = Math.max(b[3], y1);
+  // `fresh`: what the colours of the 3D ground have not taken over yet
+  stroke.fresh ||= [Infinity, Infinity, -Infinity, -Infinity];
+  for (const box of [stroke.bb, stroke.fresh]) {
+    box[0] = Math.min(box[0], x0);
+    box[1] = Math.min(box[1], y0);
+    box[2] = Math.max(box[2], x1);
+    box[3] = Math.max(box[3], y1);
+  }
 }
 // One dab of the erosion brush: rain and scree inside its circle.
 function erodeDab(cx, cy) {

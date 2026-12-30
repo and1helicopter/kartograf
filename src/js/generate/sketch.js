@@ -41,7 +41,13 @@ function skCountText(){
 
 function syncSketchUI(){
   const sk = inSketch();
-  if(sk)space='sketch';else if(space==='sketch')space='map';
+  if (sk) space = 'sketch';
+  else if (space === 'sketch') {
+    space = 'map';
+    homeSpace = 'map';
+    parkedViews.map = null;
+    workspaceReturn = null;
+  }
   if (sk !== (tab === 'sketch')) isPaused = false; // the tool changes with the set of groups
   if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
   else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; }

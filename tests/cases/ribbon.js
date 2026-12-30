@@ -412,8 +412,6 @@ const CONTROLS = '#toolParams :is(input[type=range],#fH,#fPick,#cL,#cRt,#toolChi
       (await page.getAttribute('[data-command="stamp"]', 'title')).includes('Ещё не сделано'),
     );
     check('and changes nothing', (await ground(page)) === before);
-    await page.click('#vPair', {force: true});
-    check('two views side by side', /следующем этапе/.test(await page.textContent('#blockedText')));
     await page.evaluate(() =>
       window.__kartograf.createRegion({x: 100, y: 100, size: 60}, 'Регион', 256, 0),
     );

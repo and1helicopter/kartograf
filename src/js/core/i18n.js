@@ -112,11 +112,18 @@ for (const P of [window.CanvasRenderingContext2D, window.OffscreenCanvasRenderin
   for (const f of ['fillText', 'strokeText', 'measureText']) { const o = P[f]; P[f] = function(t, ...a){ return o.call(this, I18N.lang === 'ru' ? t : tr(String(t)), ...a); }; }
 }
 const i18nHooks = [];
+const I18N_WATCH = {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS};
+/** Translates a page and what appears in it later: this one, or a view in a window of its own. */
+function i18nObserve(root) {
+  trTree(root);
+  if (I18N.lang !== 'ru') i18nObs.observe(root, I18N_WATCH);
+}
 function setLang(l){
   if (!LANGS.some(q => q.id === l)) l = 'ru';
   I18N.lang = l; I18N.cache.clear(); document.documentElement.lang = l;
-  i18nObs.disconnect(); trTree(document.documentElement);
-  if (l !== 'ru') i18nObs.observe(document.documentElement, {subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: I18N_ATTRS});
+  i18nObs.disconnect();
+  i18nObserve(document.documentElement);
+  for (const page of viewWindows) i18nObserve(page.document.documentElement);
   for (const h of i18nHooks) try { h(l); } catch (e) { console.warn(e); }
 }
 

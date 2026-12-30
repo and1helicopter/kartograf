@@ -1,5 +1,6 @@
 /* ================= Pointer input ================= */
 let panning = null, spaceDown = false, poiDrag = null;
+const HOLD_MS = 60; // between two dabs of a held brush
 let camMoved = false; // the user has panned or zoomed since the page opened
 // Touch screens: two fingers pinch to zoom and drag to pan. What the first finger began (a dab, a point, an object)
 // is taken back when the second one lands.
@@ -12,7 +13,8 @@ function abortTouchAction(){
   needsDraw = true;
 }
 const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = null; };
-cv.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('contextmenu', (e) => e.target.matches?.(PANE_SURFACES) && e.preventDefault());
+cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
@@ -22,21 +24,35 @@ cv.addEventListener('pointerdown', (e) => {
     else { if (!pinch) abortTouchAction(); const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; return; }
     if (pinch) return;
   }
-  const isPanOnly = e.button === 1 || spaceDown || tool === 'hand' || isDrawingPaused();
+  startMenuPress(e);
+  const action = pressAction(e, inSketch() ? 'sketch' : 'map');
+  if (action === 'none') return; // the right button only opens the menu, when it goes up
+  const isCameraOnly = isDrawingPaused() || isWalkMoving() || (isHome() && space !== 'map');
+  const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
   if (isPanOnly || tool === 'select') {
     // «Выбор» decides on release: a press that has not moved selects, a drag moves the map
-    const pick = !isPanOnly && e.button === 0 ? [mx, my] : null;
+    const pick = !isPanOnly ? [mx, my] : null;
     panning = {sx, sy, cx: cam.x, cy: cam.y, pick};
     if (!pick) cv.style.cursor = 'grabbing';
     return;
   }
   if (eroding) { toast(genBusy ? 'Подождите, карта строится' : 'Подождите, идёт эрозия'); return; }
-  if (inSketch()) { if (e.button === 0) skDown(e, mx, my); return; }
+  if (inSketch()) {
+    skDown(e, mx, my);
+    return;
+  }
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
-  if (tool === 'peak') { if (e.button === 0 && mx >= 0 && my >= 0 && mx < N && my < N) { placePeak(mx, my); peakHoverPlan = null; } return; }
+  if (!mayEdit('map')) return;
+  if (tool === 'peak') {
+    if (mx >= 0 && my >= 0 && mx < N && my < N) {
+      placePeak(mx, my);
+      peakHoverPlan = null;
+    }
+    return;
+  }
   if (BRUSH_TOOLS.includes(tool)) {
     pushUndo();
-    const sign = e.button === 2 || e.altKey || e.ctrlKey ? -1 : 1;
+    const sign = isReversed(e) ? -1 : 1;
     stroke = {
       last: [mx, my],
       cur: [mx, my],
@@ -47,27 +63,25 @@ cv.addEventListener('pointerdown', (e) => {
     };
     dab(mx, my, sign);
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
-    if (tool !== 'biome') stroke.timer = setInterval(() => { if (!stroke || stroke.tool !== tool) return; dab(stroke.cur[0], stroke.cur[1], stroke.sign, tool === 'erode' ? 0.5 : 0.35); }, 60);
-    return; }
+    holdStroke();
+    return;
+  }
   if (tool === 'lake' && hydro.basin) {
-    if (e.button === 0) fillBasin(mx, my);
+    fillBasin(mx, my);
     return;
   }
   if (LINE_TOOLS.includes(tool)) {
-    if (e.button === 2) { finishDraft(); return; }
     if (!draft) draft = {kind: tool, pts: []};
     if ((draft.kind === 'plot' || draft.kind === 'zone' || draft.kind === 'lake' || draft.kind === 'veg') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
     draft.pts.push([mx, my]); draft.dragging = true; needsDraw = true; return;
   }
   if (tool === 'runoff' || tool === 'falls') {
-    if (e.button === 0) {
-      if (tool === 'runoff') traceSpring(mx, my);
-      else toggleFall(mx, my);
-    }
+    if (tool === 'runoff') traceSpring(mx, my);
+    else toggleFall(mx, my);
     return;
   }
   if (tool === 'town') {
-    if (e.button === 0) townClick(mx, my);
+    townClick(mx, my);
     return;
   }
   if (tool === 'region') {
@@ -100,7 +114,7 @@ cv.addEventListener('pointerdown', (e) => {
       else if ($('townsOn').checked && (k = hitTown(mx, my)) >= 0) {
         pushUndo();
         towns.splice(k, 1);
-        if (view === '3d' && T3) placePois3D();
+        if (isSceneShown() && T3) placePois3D();
       }
       else if ((k = hitPlot(mx, my)) >= 0) { pushUndo(); plots.splice(k, 1); }
       else return;
@@ -119,6 +133,8 @@ cv.addEventListener('pointermove', (e) => {
     }
     if (pinch) return; // one finger is still down after a pinch: it does not draw
   }
+  followMenuPress(e);
+  followReverse(e);
   hover = [mx, my]; needsDraw = true; updateReadout(mx, my);
   if (panning) {
     if (panning.pick && Math.hypot(sx - panning.sx, sy - panning.sy) <= CLICK_SLOP) return;
@@ -129,7 +145,12 @@ cv.addEventListener('pointermove', (e) => {
     camMoved = true;
     return;
   }
-  if (isDrawingPaused()) return;
+  const isOnlySelecting = space === 'map' && tool === 'select';
+  if (isHome() && !isToolReady('map') && !isOnlySelecting) {
+    cv.style.cursor = 'default'; // the title says what a press does
+    return;
+  }
+  if (space === 'scene' || isDrawingPaused()) return;
   if (tool === 'select') cv.style.cursor = toolCursor(hover);
   if (inSketch()) { skMove(e, mx, my); return; }
   if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
@@ -137,6 +158,17 @@ cv.addEventListener('pointermove', (e) => {
   if (draft && draft.dragging && (e.buttons & 1)) { const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 9) draft.pts.push([mx, my]); return; }
   if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
 });
+/** Holding the button keeps working on the spot, on the 2D map and on the 3D ground. */
+function holdStroke() {
+  if (tool === 'biome') return; // a painted biome does not grow
+  const share = tool === 'erode' ? 0.5 : 0.35;
+  stroke.timer = setInterval(() => {
+    if (!stroke || stroke.tool !== tool) return;
+    dab(...stroke.cur, stroke.sign, share);
+    if (stroke.is3D) follow3DStroke();
+  }, HOLD_MS);
+}
+
 function endStroke() {
   const done = stroke;
   const {timer, bb, undoEntry} = done;
@@ -182,16 +214,32 @@ function endPointer() {
     openRegionDialog(q);
   }
 }
-cv.addEventListener('pointerup', endPointer);
+cv.addEventListener('pointerup', (e) => {
+  const isMenu = endMenuPress(e);
+  endPointer();
+  if (isMenu) openMenuAt('map', e);
+});
 cv.addEventListener('pointercancel', () => {
+  menuPress = null;
   if (panning) panning.pick = null; // a press the system took away is not a click
   endPointer();
 });
 cv.addEventListener('pointerup', liftTouch);
 cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
-cv.addEventListener('dblclick', () => { if (draft && !isDrawingPaused()) finishDraft(); });
-cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(-e.deltaY * 0.0015)); }, {passive: false});
+/** The second press of a double click has put a point next to the first one: it ends the line and is no point of it. */
+function dropRepeatedPoint() {
+  const [before, last] = draft.pts.slice(-2);
+  if (last && Math.hypot(last[0] - before[0], last[1] - before[1]) * cam.zoom <= CLICK_SLOP * 2)
+    draft.pts.pop();
+}
+cv.addEventListener('dblclick', (e) => {
+  if (e.button || !draft || space !== 'map' || isDrawingPaused() || !isWholeDoubleClick()) return;
+  if (!mayEdit()) return;
+  dropRepeatedPoint();
+  finishDraft();
+});
+cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(wheelZoom(e, WHEEL_2D))); }, {passive: false});
 function zoomAt(sx, sy, f) {
   camMoved = true;
   const nz = clamp(cam.zoom * f, 0.1, maxMapZoom());

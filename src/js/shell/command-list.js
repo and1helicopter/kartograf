@@ -35,14 +35,16 @@ function toolCommand(id, group, extra = {}) {
     group,
     name: toolLabel(t),
     fullName: t.name,
-    desc: t.desc,
+    get desc() {
+      return t.desc; // names the key of the brush as it is set now
+    },
     keys: t.key ? [t.key] : [],
     spaces: t.tab === 'sketch' ? ['sketch'] : ['map', 'scene', 'caves'],
     isTool: true,
     run: () => armTool(id),
     isOn: () => armedTool() === id,
-    ...extra,
   };
+  Object.assign(command, extra);
   command.block = () => blockOfTool(command);
   return command;
 }
@@ -186,7 +188,7 @@ const viewMode = (id, mode, name, desc) => ({
     if (space !== 'map') switchSpace('map');
     setView(mode);
   },
-  isOn: () => space === 'map' && view === mode,
+  isOn: () => isHome() && isFlatShown() && mode2d === mode,
 });
 
 addCommands([
@@ -227,7 +229,9 @@ addCommands([
     isOn: () => refOn && hasReference(),
     block() {
       if (!hasReference()) return {reason: 'Подложка есть у карт, созданных из картинки'};
-      return space === 'map' ? null : {reason: 'Подложка видна на 2D-карте', ...FIX_TO_MAP};
+      return isHome() && isFlatShown()
+        ? null
+        : {reason: 'Подложка видна на 2D-карте', ...FIX_TO_MAP};
     },
   },
   {
@@ -239,7 +243,8 @@ addCommands([
       openStructure('mapOpts');
       $('v3Look').focus();
     },
-    block: () => (space === 'scene' ? null : {reason: 'Покраска меняет 3D-вид', ...FIX_TO_3D}),
+    block: () =>
+      isHome() && isSceneShown() ? null : {reason: 'Покраска меняет 3D-вид', ...FIX_TO_3D},
   },
   ...planned('display', {analysis: 'Анализ', guides: 'Направляющие'}),
 
@@ -259,15 +264,19 @@ addCommands([
     group: 'instruments',
     name: 'Вид сверху',
     desc: 'Камера 3D смотрит прямо вниз.',
+    keepsPause: true,
     run: () => resetOrbit(true),
-    block: () => (view === '3d' ? null : {reason: 'Вид сверху есть у 3D-вида', ...FIX_TO_3D}),
+    block: () =>
+      view === '3d' ? blockOfWalk() : {reason: 'Вид сверху есть у 3D-вида', ...FIX_TO_3D},
   },
   {
     id: 'wholeMap',
     group: 'instruments',
     name: 'Вся карта',
     desc: 'Вернуть вид, в котором карта видна целиком.',
-    run: () => (view === '3d' ? resetOrbit(false) : fit()),
+    keepsPause: true,
+    run: showWholeMap,
+    block: () => blockOfWalk(),
   },
   {
     id: 'gridFormat',
@@ -407,6 +416,18 @@ addCommands([
   },
   settingsCommand('setGeneral', 'setLook', 'Общие', 'Язык, светлый и тёмный вид, оформление.'),
   settingsCommand('setInterface', 'setFrame', 'Интерфейс', 'Плотность, значки, шрифты, раскладки.'),
+  settingsCommand(
+    'setControls',
+    'setMouse',
+    'Управление',
+    'Мышь: чем двигать камеру, колёсико, кисть наоборот.',
+  ),
+  settingsCommand(
+    'setWalking',
+    'setWalk',
+    'Настройки прогулки',
+    'Скорость, высота глаз, препятствия, подъёмы и показатели прогулки.',
+  ),
   settingsCommand('setShortcuts', 'setKeys', 'Сочетания клавиш', 'Назначить клавиши командам.'),
   settingsCommand('set3d', 'setGrid', '3D и сетка', 'Вертикальный масштаб и координатная сетка.'),
   {
@@ -444,9 +465,22 @@ const spaceCommand = (id, target, name, key, desc) => ({
   isOn: () => space === target,
 });
 
+/** One view alone. In «Рядом» the other one closes and keeps its state. */
+const aloneCommand = (id, target, name, key, desc) => ({
+  ...spaceCommand(id, target, name, key, desc),
+  run: () => showAlone(target),
+  isOn: () => space === target && !isPair,
+});
+
+const PAIR_BLOCK = {reason: 'Нужны два вида сразу', fixLabel: 'Открыть рядом', fix: showPair};
+const blockWithoutPair = () => (isPairShown() ? null : PAIR_BLOCK);
+
+/** An arrangement of the two views; it opens the second one when it is needed. */
+const paneCommand = (id, name, desc, run, isOn) => ({id, name, desc, keepsPause: true, run, isOn});
+
 addCommands([
-  spaceCommand('view2d', 'map', '2D-карта', '1', 'Карта сверху.'),
-  spaceCommand('view3d', 'scene', '3D-карта', '2', 'Объёмная карта.'),
+  aloneCommand('view2d', 'map', '2D-карта', '1', 'Карта сверху.'),
+  aloneCommand('view3d', 'scene', '3D-карта', '2', 'Объёмная карта.'),
   {
     ...spaceCommand('sketch', 'sketch', 'Эскиз', '3', 'Нарисовать мир от руки и построить карту.'),
     group: 'generate',
@@ -456,9 +490,89 @@ addCommands([
   spaceCommand('atlas', 'atlas', 'Схема', '4', 'Лист со знаками и подписями поверх карты.'),
   {
     id: 'pairView',
+    group: 'display',
     name: 'Рядом',
-    desc: 'Два вида рядом.',
-    block: () => ({reason: 'Два вида рядом появятся на следующем этапе'}),
+    desc: '2D- и 3D-карта сразу. У каждого вида своя камера, свой инструмент и своё выделение.',
+    keys: ['6'],
+    run: showPair,
+    isOn: isPairShown,
+  },
+  paneCommand(
+    'splitColumns',
+    'Виды колонками',
+    'Два вида слева и справа.',
+    () => splitViews('columns'),
+    () => hasColumns(),
+  ),
+  paneCommand(
+    'splitRows',
+    'Виды строками',
+    'Два вида один под другим.',
+    () => splitViews('rows'),
+    () => shownArrangement() === 'rows',
+  ),
+  paneCommand(
+    'floatView',
+    'Плавающий вид',
+    'Активный вид становится окном поверх другого.',
+    () => floatView(isHome() ? space : homeSpace),
+    () => shownArrangement() === 'float',
+  ),
+  paneCommand(
+    'detachView',
+    'Вид в отдельном окне',
+    'Активный вид переходит в своё окно браузера: его можно перенести на другой монитор.',
+    () => (awayView ? returnView() : detachView(isHome() ? space : homeSpace)),
+    () => !!awayView,
+  ),
+  paneCommand('swapViews', 'Поменять виды местами', 'Первый вид становится вторым.', swapViews),
+  {
+    id: 'aloneView',
+    name: 'Только активный вид',
+    desc: 'Закрыть второй вид. Его инструмент и камера сохранятся.',
+    keepsPause: true,
+    run: () => showAlone(space),
+    block: blockWithoutPair,
+  },
+  {
+    id: 'otherView',
+    name: 'Перейти в другой вид',
+    desc: 'Сделать активным второй из двух открытых видов.',
+    keepsPause: true,
+    run() {
+      activateView(otherView(space));
+      focusMap();
+    },
+    block: blockWithoutPair,
+  },
+  {
+    id: 'crossEdit',
+    name: 'Сквозное редактирование',
+    desc: 'Инструмент неактивного вида работает с первого нажатия. Без этого первое нажатие только переключает вид.',
+    keepsPause: true,
+    run: () => setPaneOptions({isCrossEdit: !paneOptions.isCrossEdit}),
+    isOn: () => paneOptions.isCrossEdit,
+  },
+  {
+    id: 'linkViews',
+    name: 'Связать камеры',
+    desc: 'Оба вида смотрят на одно место. Первым ведёт активный вид.',
+    keepsPause: true,
+    run: () => setLinked(!isLinked),
+    isOn: () => isLinked,
+    block: blockWithoutPair,
+  },
+  {
+    id: 'lockView',
+    name: 'Только просмотр',
+    desc: 'Из активного вида карту нельзя изменить; камера и выделение работают.',
+    keepsPause: true,
+    run: () => setLocked(space, !lockedViews.has(space)),
+    isOn: () => lockedViews.has(space),
+    block: () =>
+      isHome()
+        ? null
+        : {reason: 'Работает на 2D- и 3D-карте', fixLabel: 'Вернуться к карте', fix: returnToMap},
   },
   {
     id: 'undo',
@@ -487,17 +601,16 @@ addCommands([
     isOn: () => mapGrid.on,
   },
   ...[
-    ['zoomIn', 'Приблизить', '+', () => centerZoom(1.25)],
-    ['zoomOut', 'Отдалить', '-', () => centerZoom(0.8)],
-    ['zoomFit', 'Вписать карту', '0', () => fit()],
+    ['zoomIn', 'Приблизить', '+', () => zoomView(1.25)],
+    ['zoomOut', 'Отдалить', '-', () => zoomView(0.8)],
+    ['zoomFit', 'Вписать карту', '0', showWholeMap],
   ].map(([id, name, key, run]) => ({
     id,
     name,
     keys: [key],
-    spaces: ['map', 'sketch', 'atlas'],
     keepsPause: true,
     run,
-    block: () => (view === '3d' ? {reason: 'Масштаб 3D-вида меняет колёсико'} : null),
+    block: () => blockOfWalk(),
   })),
   ...[
     ['brushSmaller', 'Кисть меньше', '[', -4],

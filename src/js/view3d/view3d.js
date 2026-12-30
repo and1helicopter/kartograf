@@ -13,19 +13,21 @@ const orbit = {
   theta: 0.65,
   phi: 0.92,
   ptrs: new Map(),
-  mode: null,
+  mode: null, // 'rot', 'pan', 'pinch'
   pinch: 0,
+  press: null, // {x, y} of a press that is a click until it moves
 };
 const orbitTarget3D = {x: 0, y: 0, z: 0}; // world point the camera looks at
 const minOrbit = () => Math.min(10, 20 / meta.km, built?.window ? built.step : Infinity);
 const R_MAX = 6000;
 const FIRST_PICTURE_MS = 500; // for the chunks of the first picture; the rest follows frame by frame
 function enter3D() {
-  $('view').hidden = true;
-  $('view3d').hidden = false;
   try {
     init3D(window.THREE);
-    scheduleView3D();
+    resizeScene();
+    // the view comes back with its own camera, unless it is asked for a place
+    const keepView = built?.doc === active && !focusScene;
+    scheduleView3D({keepView, selection: keepView ? built.window : null});
   } catch (e) {
     showError3D(e);
   }
@@ -40,8 +42,6 @@ function exit3D() {
   closeBores3D();
   closePlants3D();
   $('scale3d').hidden = true;
-  $('view').hidden = false;
-  $('view3d').hidden = true;
   $('load3d').hidden = true;
   needsDraw = true;
 }
@@ -56,7 +56,7 @@ function init3D(THREE) {
   const scene = new THREE.Scene();
   const sky = new THREE.Color('#b9cfd9');
   scene.background = sky;
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.8, 20000);
+  const lenses = newLenses3D(THREE);
   const hemi = new THREE.HemisphereLight(0xe8f1f6, 0x4a4036, 0.62);
   scene.add(hemi);
   const dir = new THREE.DirectionalLight(0xfff3e0, 1.05);
@@ -86,7 +86,8 @@ function init3D(THREE) {
     THREE,
     renderer,
     scene,
-    camera,
+    lenses,
+    camera: lenses.wide,
     group,
     poiGroup,
     structGroup,
@@ -95,26 +96,55 @@ function init3D(THREE) {
     hemi,
     water: null,
   };
-  const resize = () => {
-    const r = $('stage').getBoundingClientRect();
-    renderer.setSize(Math.max(1, r.width), Math.max(1, r.height), false);
-    camera.aspect = Math.max(1, r.width) / Math.max(1, r.height);
-    camera.updateProjectionMatrix();
-    CHUNKS.needsVisit = true;
-    need3D = true;
-    refreshGrid3D(); // its steps and labels are measured in pixels
-  };
-  new ResizeObserver(resize).observe($('stage'));
-  resize();
+  chooseLens3D();
+  resizeScene();
   bindView3D(canvas);
   watchContext3D(canvas);
   renderView3D();
 }
 
+/** A view that has been closed keeps its camera but not its ground. */
+const hasGround3D = () => !!T3 && !!built && !!(CHUNKS.root || T3.terrainGeo);
+
+/** The lens takes the proportions of the pane. */
+function fitLens3D() {
+  const {width, height} = $('view3d').parentElement.getBoundingClientRect();
+  if (!width || !height) return;
+  for (const camera of Object.values(T3.lenses)) {
+    camera.aspect = width / height;
+    camera.updateProjectionMatrix();
+  }
+  if (hasGround3D()) applyOrbit();
+}
+
+/** The picture takes the size of its own pane. */
+function resizeScene() {
+  if (!T3) return;
+  const {width, height} = $('view3d').parentElement.getBoundingClientRect();
+  if (!width || !height) return; // the pane is not shown
+  const {renderer} = T3;
+  const canvas = renderer.domElement;
+  const ratio = renderer.getPixelRatio();
+  const isSame =
+    canvas.width === Math.floor(width * ratio) && canvas.height === Math.floor(height * ratio);
+  if (isSame) return;
+  renderer.setSize(width, height, false);
+  fitLens3D();
+  CHUNKS.needsVisit = true;
+  need3D = true;
+  panesResized();
+  refreshGrid3D(); // its steps and labels are measured in pixels
+  // the browser shows a canvas of a new size empty until something is drawn on it
+  if (hasGround3D() && !WALK.isOn && $('load3d').hidden) {
+    layoutLabels3D();
+    renderer.render(T3.scene, T3.camera);
+  }
+}
+
 // The graphics card may drop everything it holds. What was drawn on it has to be drawn again.
 function watchContext3D(canvas) {
   canvas.addEventListener('webglcontextlost', () => {
-    if (view !== '3d') return;
+    if (!isSceneShown()) return;
     $('load3d').hidden = false;
     $('load3d').textContent = 'Видеокарта перезапускается…';
   });
@@ -127,14 +157,13 @@ function watchContext3D(canvas) {
     closeBores3D();
     closePlants3D();
     boreUniforms.uBores.value = null;
-    if (view === '3d') scheduleView3D({keepView: true});
+    if (isSceneShown()) scheduleView3D({keepView: true});
   });
 }
 
 function renderView3D() {
-  const TIER_DIST = [0, Infinity, 420, 200];
   (function tick() {
-    if (view === '3d' && T3) {
+    if (isSceneShown() && T3) {
       const started = performance.now();
       stepSurface3D();
       stepReliefMap3D(performance.now() - started);
@@ -142,20 +171,11 @@ function renderView3D() {
       stepPlants3D(started);
       if (hasMovingWater3D()) need3D = true;
     }
-    if (view === '3d' && T3) refreshHover3D();
-    if (view === '3d' && need3D && T3) {
+    if (isSceneShown() && T3) refreshHover3D();
+    if (isSceneShown() && need3D && T3) {
       need3D = false;
       measureFrame3D(performance.now());
-      if (T3.poiGroup.visible) {
-        const cp = T3.camera.position;
-        for (const o of T3.poiGroup.children) {
-          if (!o.isSprite || !o.userData.tier) continue;
-          const v =
-            !WALK.isOn && orbit.r > 110 && cp.distanceTo(o.position) < TIER_DIST[o.userData.tier];
-          o.visible = v;
-          if (o.userData.pin) o.userData.pin.visible = v;
-        }
-      }
+      layoutLabels3D();
       if (WALK.isOn) renderWalk3D();
       else T3.renderer.render(T3.scene, T3.camera);
     } else restFrame3D();
@@ -236,7 +256,8 @@ function applyOrbit() {
   }
   const {r, theta, phi, tx, tz} = orbit;
   const {camera} = T3;
-  const track = space === 'scene' && built && r < 110 ? smooth((110 - r) / 75) : 0;
+  // near the ground the camera follows it, unless it turns round a place that was chosen
+  const track = space !== 'caves' && built && !orbitPin && r < 110 ? smooth((110 - r) / 75) : 0;
   let ty = orbit.ty * vExag();
   if (track) ty = lerp(ty, closeViewHeight(tx, tz), track);
   camera.position.set(
@@ -244,14 +265,16 @@ function applyOrbit() {
     ty + r * Math.cos(phi),
     tz + r * Math.sin(phi) * Math.cos(theta),
   );
-  if (track)
+  // among parallel rays the camera may stand inside a hill: what is behind it is drawn as well
+  if (track && !isParallel3D())
     camera.position.y = Math.max(
       camera.position.y,
       closeViewHeight(camera.position.x, camera.position.z) + r * 0.03,
     );
   camera.lookAt(tx, ty, tz);
   Object.assign(orbitTarget3D, {x: tx, y: ty, z: tz});
-  camera.near = orbitNear3D();
+  if (isParallel3D() && built) fitParallel3D(camera);
+  else camera.near = orbitNear3D();
   camera.updateProjectionMatrix();
   lookFromHere3D();
   // far shadows of the relief come from its shade map, see view3d-light.js
@@ -277,7 +300,7 @@ function resetOrbit(top) {
   const distance = Math.max((top ? 1.4 : 1.82) * span, built.window ? relief * 1.6 : 0);
   orbit.r = clamp(distance / Math.min(1, T3.camera.aspect || 1), minOrbit(), R_MAX);
   orbit.theta = top ? 0 : 0.65;
-  orbit.phi = top ? 0.06 : 0.92;
+  orbit.phi = top ? (isParallel3D() ? SQUARE_TILT : 0.06) : 0.92;
   applyOrbit();
 }
 function heightGrid(G) {
@@ -395,6 +418,7 @@ function build3D(
   changeArea = false,
 ) {
   if (!T3) return;
+  editsAreBuilt();
   if (!keepView || selection || built?.doc !== active) endWalk();
   clearHover3D();
   if (keepView && !selection && refreshChunks3D()) return;
@@ -406,7 +430,7 @@ function build3D(
   disposeGroup(T3.poiGroup);
   if (T3.terrainMaterial) disposeMaterial3D(T3.terrainMaterial);
   T3.water = T3.ocean = null;
-  if (space !== 'scene' || N <= MAX_GRID_3D || (keepView && built?.doc !== active))
+  if (space === 'caves' || N <= MAX_GRID_3D || (keepView && built?.doc !== active))
     selection = null;
   built = terrainGrid3D(selection);
   built.doc = active;
@@ -432,7 +456,7 @@ function build3D(
 function aimView3D(keepView) {
   const {baseH, upm} = built;
   if (keepView) applyOrbit();
-  else if (space === 'scene' && focusScene) {
+  else if (space !== 'caves' && focusScene) {
     const {x, y, span} = focusScene;
     focusScene = null;
     orbit.tx = (x / N - 0.5) * 1000;

@@ -46,7 +46,7 @@ function serDoc(d){
   const q = new Int16Array(d.N * d.N); for (let i = 0; i < q.length; i++) q[i] = clamp(Math.round(d.elev[i] * 2), -32768, 32767);
   return {kind: d.kind, id: d.id, name: d.name, style: d.kind === 'world' ? d.style || null : undefined, size: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp,
     elevation_q05_int16_b64: b64(new Uint8Array(q.buffer)), vscale: d.vscale || 1, manual: !!d.manual,
-    exportTarget: normalizeExportTarget(d.exportTarget), biome_u8_b64: b64(d.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null};
+    exportTarget: normalizeExportTarget(d.exportTarget), biome_u8_b64: b64(d.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null, savedViews: d.savedViews || []};
 }
 function deDoc(o){
   const n = o.size | 0; if (!(n >= 64 && n <= 4096)) throw new Error('Неподдерживаемый размер сетки');
@@ -55,7 +55,7 @@ function deDoc(o){
   const d = newDoc(o.kind === 'region' ? 'region' : 'world');
   if (o.id) d.id = String(o.id);
   Object.assign(d, {vscale: +o.vscale > 0 ? +o.vscale : 1, manual: !!o.manual, exportTarget: normalizeExportTarget(o.exportTarget), style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: o.blend || 0, rect: o.rect || null, detailAmp: o.detailAmp || 0,
-    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], atlas:o.atlas,caves:o.caves,sketch: o.sketch || null, ref: o.ref || null});
+    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], atlas:o.atlas,caves:o.caves,sketch: o.sketch || null, ref: o.ref || null, savedViews: readSavedViews(o.savedViews)});
   return d;
 }
 function serializeProject(){ saveActive(); return {format: 'kartograf/2', world: serDoc(docs.world), regions: docs.regions.map(serDoc), savedAt: new Date().toISOString()}; }

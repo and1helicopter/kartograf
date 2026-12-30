@@ -52,6 +52,7 @@ function stepBack() {
   hideBlock();
   if (isDialogOpen()) closeTopModal();
   else if (isArranging) stopArranging();
+  else if (travel) stopTravel();
   else if (isDrawingPaused()) resumeDrawing();
   else if (['sketch', 'atlas', 'caves'].includes(space)) escapeSpace();
   else escapeTool();
@@ -69,7 +70,6 @@ window.addEventListener(
   true,
 );
 window.addEventListener('keyup', (e) => e.key === ' ' && (isSpaceHeld = false), true);
-window.addEventListener('blur', () => (isSpaceHeld = false));
 
 function finishWork() {
   if (isDrawingPaused()) return;
@@ -81,7 +81,8 @@ function deleteSelected() {
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
   else if (space === 'sketch') $('skDel')?.click();
-  else if (['poi', 'select'].includes(tool) && !selectedTown() && pois[selectedPoi]) {
+  else if (['poi', 'select'].includes(armedTool()) && !selectedTown() && pois[selectedPoi]) {
+    if (!mayEdit()) return;
     pushUndo();
     pois.splice(selectedPoi, 1);
     selectedPoi = -1;

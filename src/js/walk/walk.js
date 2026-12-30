@@ -32,7 +32,8 @@ const WALK = {
   dug: [], // all bores of the map as they were in the last step
   boresFrom: null, // the place both were looked up at
 };
-const WALK_EYE_M = 1.7;
+/** The eye above the feet of somebody who stands upright, m. */
+const walkEye = () => walkOptions.eye;
 const WALK_TICK = 1 / 60; // longest step of the simulation, s
 const WALK_RUN = 6; // times faster with Shift, as in KartografWalker.cs
 const WALK_FLY_RUN = 4;
@@ -184,8 +185,28 @@ const isInHole = () => WALK.isInside || WALK.isInPit;
  */
 const feetAltitude = () => toAltitude(WALK.y - (isInHole() ? 0 : driftNow()));
 
+/** Feet on open ground: neither in the air, on a bridge nor in a tunnel. */
+const isOnGround = () => !WALK.isFlying && WALK.deck === null && !isInHole();
+
+const SLOPE_LOOKS_M = [0.5, 2]; // the ground is measured so far ahead
+
+/** Whether the ground ahead rises more than the settings let the walker climb; down one may always go. */
+function isTooSteep(x, z, way) {
+  const {slope, step} = walkOptions;
+  const length = Math.hypot(...way);
+  if (slope >= WALK_RANGES.slope.to || !isOnGround() || !length) return false;
+  const from = toShown(groundAtM(x, z));
+  const grade = Math.tan((slope * Math.PI) / 180);
+  return SLOPE_LOOKS_M.some((ahead) => {
+    const [east, south] = way.map((part) => (part / length) * ahead);
+    return toShown(groundAtM(x + east, z + south)) - from > step + ahead * grade;
+  });
+}
+
 /** Whether a step ends in the wall of a tunnel or of a building. */
 function isWalled(x, z, way) {
+  if (walkOptions.passage === 'free') return false;
+  if (isTooSteep(x, z, way)) return true;
   if (!isInHole()) return isBuiltUp(x, z, way);
   const length = Math.hypot(...way) || 1;
   return walkRoom(
@@ -364,17 +385,17 @@ function tickWalk(dt) {
 
 /** Under a ceiling the walker comes to a stop, and stoops where it is low. */
 function keepHead(ceiling) {
-  WALK.eye = WALK_EYE_M;
+  WALK.eye = walkEye();
   if (!Number.isFinite(ceiling)) return;
   const room = ceiling - 0.2 - WALK.y;
-  if (room >= WALK_EYE_M) return;
+  if (room >= walkEye()) return;
   const isLeaping = WALK.isFlying || !WALK.isStanding;
   if (isLeaping) {
     const floor = toShown(roomHere().floor);
-    WALK.y = Math.max(floor, WALK.y - (WALK_EYE_M - room));
+    WALK.y = Math.max(floor, WALK.y - (walkEye() - room));
     WALK.speedY = Math.min(0, WALK.speedY);
   }
-  WALK.eye = clamp(ceiling - 0.2 - WALK.y, 0.4, WALK_EYE_M);
+  WALK.eye = clamp(ceiling - 0.2 - WALK.y, 0.4, walkEye());
 }
 
 function lookUpBores(run = 0) {
@@ -441,14 +462,14 @@ function stepWalk(seconds) {
  * @param {number} [height] shown height of what was pointed at: a bridge or the ground under it
  */
 function placeWalker(east, south, height = Infinity) {
+  Object.assign(WALK, {isFlying: false, deck: null, ground: null}); // nothing of the last place helps up here
   const half = walkHalf(),
     deck = placeOnDeck(east, south, height),
     [x, z] = deck ? [deck.x, deck.z] : freePlace(east, south);
   Object.assign(WALK, {x: clamp(x, -half, half), z: clamp(z, -half, half)});
-  Object.assign(WALK, {speedX: 0, speedY: 0, speedZ: 0, drift: 0, eye: WALK_EYE_M});
+  Object.assign(WALK, {speedX: 0, speedY: 0, speedZ: 0, drift: 0, eye: walkEye()});
   Object.assign(WALK, {isInPit: false, isBeforePortal: false, deck: deck?.level ?? null});
   lookUpBores();
-  WALK.ground = null;
   const ground = groundAtM(WALK.x, WALK.z),
     water = waterAtM(WALK.x, WALK.z, ground),
     cut = boreAround(WALK.bores, WALK.x, ground, WALK.z);
@@ -468,7 +489,7 @@ const FACING_M = [2, 3.5, 5, 7, 9]; // ground at these distances may hide the vi
 function faceOpenGround(yaw) {
   WALK.yaw = yaw;
   if (WALK.isInside || WALK.isFlying) return;
-  const eye = WALK.y + WALK_EYE_M;
+  const eye = WALK.y + walkEye();
   const isOpen = (turn) => {
     const [east, , south] = turnedBy(((yaw + turn - 90) * Math.PI) / 180, 1);
     return FACING_M.every((m) => toShown(groundAtM(WALK.x + east * m, WALK.z + south * m)) < eye);
@@ -494,6 +515,7 @@ function switchFlight() {
 function changePace(isFaster) {
   if (WALK.isFlying) WALK.flySpeed = clamp(WALK.flySpeed * (isFaster ? 1.25 : 0.8), 5, 3000);
   else WALK.walkSpeed = clamp(WALK.walkSpeed * (isFaster ? 1.2 : 0.83), 1, 60);
+  keepWalkSpeeds();
 }
 
 function turnWalker(dx, dy) {

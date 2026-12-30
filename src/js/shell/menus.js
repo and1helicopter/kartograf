@@ -9,12 +9,22 @@ const MENUS = [
   {
     id: 'settings',
     name: 'Настройки',
-    commands: ['setGeneral', 'setInterface', 'setShortcuts', 'mapStyle', 'set3d', '', 'arrange'],
+    commands: [
+      'setGeneral',
+      'setInterface',
+      'setControls',
+      'setWalking',
+      'setShortcuts',
+      'mapStyle',
+      'set3d',
+      '',
+      'arrange',
+    ],
   },
   {id: 'help', name: 'Справка', commands: ['toolGuide', 'guide', 'guideKeysPage']},
 ];
 const MODES = [
-  {space: 'map', name: 'Карта', command: 'view2d'},
+  {space: 'map', name: 'Карта', command: 'view2d', open: returnToMap},
   {space: 'sketch', name: 'Эскиз', command: 'sketch'},
   {space: 'atlas', name: 'Схема', command: 'atlas'},
 ];
@@ -67,14 +77,15 @@ function menuRow(item) {
 }
 
 /** Opens a menu at a button, or at a place of the page for a right click. */
-function openMenu(button, items, {at, label} = {}) {
+function openMenu(button, items, {at, label, isWide = false} = {}) {
   const menu = $('menuPopover');
   menu.replaceChildren(...items.map(menuRow));
+  menu.classList.toggle('wide', isWide);
   menu.setAttribute('aria-label', label || button.title || button.textContent.trim());
   showPopover(menu, button, {
     at,
     isColumn: true,
-    focus: menu.querySelector('[aria-checked="true"]'),
+    focus: isWide ? null : menu.querySelector('[aria-checked="true"]'),
   });
 }
 
@@ -147,13 +158,15 @@ $('menuAll').onclick = () =>
 $('modesBtn').onclick = () =>
   toggleMenu(
     $('modesBtn'),
-    MODES.map(({name, command, space: target}) => ({
+    MODES.map(({name, command, space: target, open}) => ({
       command,
       label: name,
       isChecked: openMode().space === target,
       blocked: blockOf(COMMANDS.get(command))?.reason,
       run() {
-        if (openMode().space !== target) runCommand(command);
+        if (openMode().space === target) return;
+        if (open) open();
+        else runCommand(command);
       },
     })),
   );
@@ -195,6 +208,7 @@ function syncHeader() {
     const key = shownKey(command);
     setAttribute($(id), 'title', tr(command.name) + (key ? ` (${key})` : ''));
   }
+  setHidden($('hudZoom'), view === '3d'); // the scale of a 3D picture is not one number
   const mode = openMode();
   setText($('modesName'), mode.space === 'map' ? 'Режимы' : mode.name);
   $('modesBtn').classList.toggle('on', mode.space !== 'map');

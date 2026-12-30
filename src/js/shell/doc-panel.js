@@ -1,6 +1,6 @@
 /* ================= Doc panel ================= */
 function syncBlendUI(){ const el = $('blendM'); el.value = meta.blend ? meta.blend : ''; el.placeholder = 'авто ≈ ' + fmtLen(blendPx() * mppNow()); }
-function setBlend(v){ meta.blend = clamp(Math.round(+v || 0), 0, 20000); saveActive(); syncBlendUI(); markDirty(0, 0, N, N); scheduleSave(); if (view === '3d') build3D(true); }
+function setBlend(v){ meta.blend = clamp(Math.round(+v || 0), 0, 20000); saveActive(); syncBlendUI(); markDirty(0, 0, N, N); scheduleSave(); if (isSceneShown()) build3D(true); }
 $('blendM').onchange = (e) => setBlend(e.target.value);
 $('upBtn').onclick = async () => {
   if (!(await askBox('Удвоить сетку?', `Карта станет ${N * 2} × ${N * 2} точек. Рельеф по всей карте получит мелкие детали и эрозию — в том числе там, где вы правили его вручную.`, 'Удвоить', 'Отменить это нельзя: история отмены мира очистится. Надёжнее сначала сохранить проект в файл.'))) return;
@@ -90,7 +90,7 @@ $('docSave').onclick = async () => {
   syncProjectDialog();
 };
 $('mapName').oninput = (e) => { meta.name = e.target.value || 'Без названия'; saveActive(); renderRegionList(); needsDraw = true; scheduleSave(); };
-$('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); if(view==='3d')build3D(true); scheduleSave(); };
+$('worldKm').onchange = (e) => { if (isRegion()) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); if(isSceneShown())build3D(true); scheduleSave(); };
 $('latN').onchange = (e) => { if (isRegion()) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 $('latS').onchange = (e) => { if (isRegion()) return; meta.latS = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 
@@ -126,33 +126,30 @@ function rememberMode2d(mode) {
   }
 }
 
-// Switches the view to a 2D mode (map | relief | height | biome) or '3d'; ignores other values.
+// Shows the 2D map in a mode (map | relief | height | biome), or the 3D view for '3d'; ignores other values.
 function setView(nextView) {
-  const is3d = nextView === '3d';
-  if (!is3d && !isMode2d(nextView)) return;
+  if (nextView === '3d') {
+    switchSpace('scene');
+    return;
+  }
+  if (!isMode2d(nextView)) return;
   if (inSketch() && nextView !== 'map') {
     toast('Сначала постройте модель — шаг 3');
     return;
   }
-  const previousView = view;
+  if (view === '3d') switchSpace('map');
+  if (view === '3d') return; // a long job is running
   view = nextView;
-  if (!is3d) rememberMode2d(nextView);
-  if (space==='scene'||space==='map') space=is3d?'scene':'map';
+  rememberMode2d(nextView);
   if (nextView === 'height') updHRange();
   syncMapOpts();
-  if (is3d) {
-    if (previousView !== '3d') enter3D();
-    syncStudio();
-    return;
-  }
-  if (previousView === '3d') exit3D();
   syncStudio();
   markDirty(0, 0, N, N);
 }
 function syncMapOpts(){
   syncLayers();
   $('dpOn').checked = CT.detail !== false; $('flatOn').checked = !!CT.flat; $('flatLeg').hidden = !CT.flat; $('ctOn').checked = CT.on; $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('ctLbl').disabled = !CT.on; $('hMode').value = CT.hmode;
-  const hv = view === 'height' && space === 'map'; $('hLegend').hidden = !hv; if (hv) drawHLegend();
+  const hv = mode2d === 'height' && isFlatShown() && isHome(); $('hLegend').hidden = !hv; if (hv) drawHLegend();
 }
 function drawHLegend(){
   const c = $('hLegCv'), g = c.getContext('2d'), W = c.width, Hh = c.height; g.clearRect(0, 0, W, Hh);
@@ -164,7 +161,7 @@ function drawHLegend(){
   lbl(2, '−' + HR.deep, 'left'); lbl(sea, '0', 'center'); lbl(sea + land / 2, String(HR.top / 2), 'center'); lbl(W - 2, HR.top + ' м', 'right');
 }
 $('ctOn').onchange = (e) => { CT.on = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
-$('ctStep').onchange = (e) => { CT.step = +e.target.value; saveCT(); if (view === 'height') { markDirty(0, 0, N, N); drawHLegend(); } needsDraw = true; };
+$('ctStep').onchange = (e) => { CT.step = +e.target.value; saveCT(); if (mode2d === 'height') { markDirty(0, 0, N, N); drawHLegend(); } needsDraw = true; };
 $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw = true; };
 $('dpOn').onchange = (e) => { CT.detail = e.target.checked; saveCT(); DP.img = null; needsDraw = true; };
 $('flatOn').onchange = (e) => { CT.flat = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };

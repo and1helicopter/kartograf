@@ -56,7 +56,7 @@ function setBare(isOn) {
   bareEdge = '';
   if (isOn) {
     peekPanel = '';
-    cv.focus({preventScroll: true});
+    focusMap();
   }
   syncBare();
   fitStrips();
@@ -217,16 +217,20 @@ function isTabForMap({target}) {
 
 /* ---------- F6 ---------- */
 
-/** The canvas of the open view. */
-const mapSurface = () => [$('atlasCanvas'), $('view3d'), cv].find((part) => part.offsetParent);
+/** The canvas of the active view; it may stand in another window. */
+function mapSurface() {
+  if (space === 'atlas') return $('atlasCanvas');
+  return view === '3d' ? $('view3d') : cv;
+}
+const focusMap = () => mapSurface().focus({preventScroll: true});
 
 /** The regions in their order; the panels one by one. */
 function focusRegions() {
   const regions = ['header', 'groupStrip', 'toolStrip', 'structure', 'props'].map($);
   const edgeTabs = [...document.querySelectorAll('.edgetab')];
-  return [...regions, ...edgeTabs, $('statusBar'), mapSurface()].filter(
-    (part) => part?.offsetParent,
-  );
+  const bars = isPairShown() ? Object.values(PANE_BARS) : [];
+  const parts = [...regions, ...edgeTabs, ...bars, $('statusBar'), mapSurface()];
+  return parts.filter((part) => part?.offsetParent && part.ownerDocument === document);
 }
 
 function goToRegion(step) {

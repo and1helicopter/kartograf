@@ -45,7 +45,8 @@ function keepStripsInside() {
     const {place, x, y} = frameLayout.strips[name];
     if (place !== 'float') continue;
     const left = clamp(x, 0, Math.max(0, stage.width - box.offsetWidth));
-    const top = clamp(y, 0, Math.max(0, stage.height - box.offsetHeight));
+    const free = barsHeight();
+    const top = clamp(y, free, Math.max(free, stage.height - box.offsetHeight));
     box.style.translate = `${left}px ${top}px`;
   }
 }
@@ -132,7 +133,7 @@ function stopArranging() {
   closePopover();
   isArranging = false;
   syncArranging();
-  cv.focus({preventScroll: true});
+  focusMap();
 }
 $('arrangeDone').onclick = stopArranging;
 $('arrangeReset').onclick = () => useLayout(defaultLayout());
@@ -195,27 +196,3 @@ function bindStrip(name) {
 }
 bindStrip('groups');
 bindStrip('tools');
-
-/* ---------- the stage ---------- */
-
-/** The room for a fitted map or a framed object. */
-function stageFree() {
-  const {width, height} = $('stage').getBoundingClientRect();
-  return {width, height};
-}
-
-/** Follows the size of the stage: an untouched map is fitted, a moved one keeps its zoom and its centre. */
-function watchStage() {
-  let last = $('stage').getBoundingClientRect();
-  new ResizeObserver(() => {
-    const now = $('stage').getBoundingClientRect();
-    if (camMoved) {
-      cam.x += (now.width - last.width) / 2;
-      cam.y += (now.height - last.height) / 2;
-    } else fit();
-    last = now;
-    needsDraw = true;
-    for (const id of PANEL_IDS) if (frameLayout.panels[id].place === 'float') placeFloating(id);
-    keepStripsInside();
-  }).observe($('stage'));
-}

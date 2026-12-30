@@ -1,9 +1,9 @@
 /* ================= Status bar: what the pointer does now, and the last edit ================= */
-const CAMERA_HINT_2D = 'Колёсико — масштаб, пробел + мышь — сдвиг';
-const CAMERA_HINT_3D = 'Перетаскивание — вращать, Shift — сдвигать, колёсико — масштаб';
+/** These brushes work the other way round while the key is held. */
+const REVERSED_TOOLS = ['raise', 'ridge', 'rock'];
 /** What a press on the map does with a tool that is not a brush. */
 const TOOL_HINTS = {
-  select: 'Щелчок — выбрать, перетаскивание — сдвинуть карту',
+  select: 'Щелчок — выбрать',
   erase: 'Щелчок — удалить',
   peak: 'Щелчок — поставить вершину',
   runoff: 'Щёлкните по истоку реки',
@@ -22,38 +22,34 @@ const TOOL_HINTS = {
 
 function toolStatus() {
   const id = armedTool();
-  const isBrush = BRUSH_TOOLS.includes(id);
+  const context = space === 'scene' || space === 'sketch' ? space : 'map';
   const own = LINE_TOOLS.includes(id)
     ? 'Щелчки — точки, Enter — завершить, Esc — отменить'
     : TOOL_HINTS[id] || (inSketch() ? 'Проведите линию одним движением' : '');
-  if (space === 'scene') {
-    return {
-      icon: id,
-      name: toolLabel(toolById(id)),
-      hint: isBrush
-        ? 'Левая кнопка — кисть, Ctrl — наоборот, Alt + мышь — вращать'
-        : CAMERA_HINT_3D,
-    };
-  }
-  const brushHint = 'Левая кнопка — кисть, правая — наоборот, колёсико — масштаб';
+  const reverse = REVERSED_TOOLS.includes(id) ? `${reverseName()} — ${tr('наоборот')}` : '';
+  const work = tr(BRUSH_TOOLS.includes(id) ? 'Левая кнопка — кисть' : own);
   return {
     icon: id,
     name: toolLabel(toolById(id)),
-    hint: isBrush ? brushHint : own || CAMERA_HINT_2D,
+    hint: [work, reverse, cameraHint(context)].filter(Boolean).join(', '),
   };
 }
 
 /** @returns {{icon: string, name: string, hint: string}} */
 function statusNow() {
-  if (WALK.isOn) return {icon: 'walk', name: 'Прогулка', hint: 'Esc — вернуться к виду сверху'};
+  if (isWalkMoving()) return {icon: 'walk', name: 'Прогулка', hint: 'Esc — закончить прогулку'};
   if (space === 'atlas')
     return {
       icon: `mark_${markType}`,
       name: markTypes[markType],
-      hint: 'Щелчок — поставить знак, перетаскивание — переместить',
+      hint: `${tr('Щелчок — поставить знак, перетаскивание — переместить')}, ${cameraHint('atlas')}`,
     };
   if (space === 'caves')
-    return {icon: 'caves', name: 'Пещеры', hint: 'Щелчок — точка, перетаскивание — поворот'};
+    return {
+      icon: 'caves',
+      name: 'Пещеры',
+      hint: `${tr('Щелчок — точка, перетаскивание — поворот')}, ${cameraHint('scene')}`,
+    };
   return toolStatus();
 }
 
@@ -66,7 +62,7 @@ function syncStatus() {
     $('statusIcon').innerHTML = ribbonIcon(icon);
   }
   $('statusTool').classList.toggle('paused', paused);
-  setText($('statusName'), name);
+  setText($('statusName'), isPairShown() ? `${tr(VIEW_NAMES[space])}: ${tr(name)}` : name);
   setText($('hudHint'), paused ? 'Рисование на паузе, Esc — продолжить' : hint);
 }
 

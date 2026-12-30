@@ -5,6 +5,7 @@ const POPOVER_ITEMS = 'button, input, select, a[href]';
 // {panel, button, from, isColumn, isNavigated, onClose}; `from` had the focus before, `isNavigated`: a key has moved the
 // focus inside
 let openPopover = null;
+const popoverHomes = new WeakMap(); // panel → its place in the page, while it is out in the window of a detached view
 let isPressSwallowed = false;
 
 const isPopoverOpen = (panel) => openPopover?.panel === panel;
@@ -21,11 +22,12 @@ const popoverItems = () =>
  *   the window for a right click; a column leaves the left and right arrows to its owner
  */
 function showPopover(panel, button, {focus, at, isColumn = false, onClose} = {}) {
-  const from = openPopover ? button : document.activeElement; // not an item of the menu before this one
+  const from = openPopover ? button : button.ownerDocument.activeElement; // not an item of the menu before this one
   // a menu that takes the place of another goes on with whoever has worked that one
   const isNavigated = !!openPopover?.isNavigated;
   if (openPopover && isClicked(openPopover.from)) focusNotes.set(button, 'click');
   closePopover();
+  bringPopover(panel, button);
   openPopover = {panel, button, from, isColumn, onClose};
   panel.hidden = false;
   button.setAttribute('aria-expanded', 'true');
@@ -34,11 +36,20 @@ function showPopover(panel, button, {focus, at, isColumn = false, onClose} = {})
   openPopover.isNavigated = isNavigated; // the first focus is not a move of the person
 }
 
+/** A menu opens in the window of its button. */
+function bringPopover(panel, button) {
+  if (panel.ownerDocument === button.ownerDocument) return;
+  if (!popoverHomes.has(panel)) popoverHomes.set(panel, panel.parentElement);
+  const isBack = button.ownerDocument === document;
+  (isBack ? popoverHomes.get(panel) : button.closest('.awayroot')).append(panel);
+}
+
 function closePopover(isFocusReturned = false) {
   if (!openPopover) return;
   const {panel, button, from, isNavigated, onClose} = openPopover;
   openPopover = null;
   panel.hidden = true;
+  popoverHomes.get(panel)?.append(panel);
   button.setAttribute('aria-expanded', 'false');
   onClose?.();
   if (!isFocusReturned) return;
@@ -53,7 +64,7 @@ const POPOVER_GAP = 4;
 function placePopover(panel, button, at) {
   const point = at && {left: at[0], top: at[1], bottom: at[1]};
   const box = point || button.getBoundingClientRect();
-  const {innerWidth: width, innerHeight: height} = window;
+  const {innerWidth: width, innerHeight: height} = panel.ownerDocument.defaultView;
   const below = height - box.bottom - POPOVER_GAP * 2;
   const above = box.top - POPOVER_GAP * 2;
   const {style} = panel;
@@ -89,7 +100,7 @@ function itemInDirection(from, [dx, dy], items) {
 
 /** @returns {HTMLElement|null} where the key moves the focus; null when the key is not one of the popover's */
 function nextPopoverItem(e) {
-  const at = document.activeElement;
+  const at = openPopover.panel.ownerDocument.activeElement;
   // a list or a slider keeps the arrows for its own value
   if (!openPopover.panel.contains(at) || at.matches('select, input')) {
     return null;
@@ -102,54 +113,52 @@ function nextPopoverItem(e) {
 }
 
 // Before the map sees a key: Escape closes the popover and does not give the tool up.
-window.addEventListener(
-  'keydown',
-  (e) => {
-    if (!openPopover) return;
-    isPointerPress = false; // this listener comes before the one in focus.js, and what follows is the key's work
-    if (e.key === 'Escape') {
-      closePopover(true);
-    } else {
-      const next = nextPopoverItem(e);
-      if (!next) return;
-      next.focus();
-    }
-    e.preventDefault();
-    e.stopPropagation();
-  },
-  true,
-);
+function pressPopoverKey(e) {
+  if (!openPopover) return;
+  isPointerPress = false; // this listener comes before the one in focus.js, and what follows is the key's work
+  if (e.key === 'Escape') {
+    closePopover(true);
+  } else {
+    const next = nextPopoverItem(e);
+    if (!next) return;
+    next.focus();
+  }
+  e.preventDefault();
+  e.stopPropagation();
+}
+
 // Tab leaves the popover like any other part of the page; behind the focus it does not stay open.
-window.addEventListener('focusin', ({target}) => {
+function leavePopover({target}) {
   if (openPopover && ![openPopover.panel, openPopover.button].some((part) => part.contains(target)))
     closePopover();
-});
+}
 
 /** Closes the popover for a press outside it. @returns {boolean} whether the press was on the map */
 function dismissPopover({target}) {
-  if (!openPopover || openPopover.panel.contains(target) || openPopover.button.contains(target))
-    return false;
+  if (!openPopover || openPopover.panel.contains(target)) return false;
+  // the menu of the map names the map itself as its button, and a press there is still one outside
+  const {button} = openPopover;
+  if (button.contains(target) && !button.matches(MAP_SURFACES)) return false;
   closePopover();
   return !!target.closest?.(MAP_SURFACES);
 }
-for (const type of [
-  'pointerdown',
-  'mousedown',
-  'touchstart',
-  'pointerup',
-  'mouseup',
-  'touchend',
-  'click',
-])
-  window.addEventListener(
-    type,
-    (e) => {
-      if (type === 'pointerdown') isPressSwallowed = dismissPopover(e);
-      // Enter, Space and element.click() also end in a click, but no press came before it (detail is 0)
-      const isFromPress = type !== 'click' || e.detail > 0;
-      if (isPressSwallowed && isFromPress) e.stopPropagation();
-      if (type === 'click') isPressSwallowed = false;
-    },
-    true,
-  );
-window.addEventListener('resize', () => closePopover());
+function swallowPress(e) {
+  const {type} = e;
+  if (type === 'pointerdown') isPressSwallowed = dismissPopover(e);
+  // Enter, Space and element.click() also end in a click, but no press came before it (detail is 0)
+  const isFromPress = type !== 'click' || e.detail > 0;
+  if (isPressSwallowed && isFromPress) e.stopPropagation();
+  if (type === 'click') isPressSwallowed = false;
+}
+
+const PRESS_EVENTS =
+  'pointerdown mousedown touchstart pointerup mouseup touchend click dblclick'.split(' ');
+
+/** The rules of popovers for this window, or for the one of a detached view. */
+function bindPopoverWindow(page) {
+  page.addEventListener('keydown', pressPopoverKey, true);
+  page.addEventListener('focusin', leavePopover);
+  for (const type of PRESS_EVENTS) page.addEventListener(type, swallowPress, true);
+  page.addEventListener('resize', () => closePopover());
+}
+bindPopoverWindow(window);

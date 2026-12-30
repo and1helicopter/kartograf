@@ -1,0 +1,495 @@
+/* ================= Views: the 2D map and the 3D view on the stage, their bars and the navigation panel ================= */
+.panes {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+}
+.panes[data-arrange='rows'] {
+  flex-direction: column;
+}
+.pane {
+  position: relative;
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  background: var(--stage);
+}
+.pane[hidden],
+.navpanel[hidden] {
+  display: none;
+}
+.panebody {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+}
+.pane.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border: 2px solid var(--accent);
+  pointer-events: none;
+}
+
+/* ---------- the bar of a view ---------- */
+.panebar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 4px 0 10px;
+  overflow: hidden;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+  user-select: none;
+}
+.panebar[hidden] {
+  display: none;
+}
+.panebar .grow {
+  flex: 1 1 0;
+}
+.panestate {
+  overflow: hidden;
+  color: var(--muted);
+  text-overflow: ellipsis;
+}
+.pane.active .panestate {
+  color: var(--accent);
+}
+.paneshared {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  padding-right: 4px;
+  border-right: 1px solid var(--line);
+}
+.paneshared[hidden] {
+  display: none;
+}
+.panebtn {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--ink);
+}
+.panebtn[hidden] {
+  display: none;
+}
+.panebtn svg {
+  width: 15px;
+  height: 15px;
+}
+.panebtn:hover {
+  background: var(--hover);
+}
+.panebtn:focus-visible,
+.pane canvas:focus-visible {
+  outline-offset: -2px;
+}
+.panebtn[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+
+/* ---------- the border between two views ---------- */
+.panedivider {
+  position: relative;
+  z-index: 5;
+  flex: none;
+  order: 2;
+  width: 6px;
+  background: var(--line);
+  cursor: col-resize;
+  touch-action: none;
+}
+.panes[data-arrange='rows'] .panedivider {
+  width: auto;
+  height: 6px;
+  cursor: row-resize;
+}
+.panedivider:is(:hover, :focus-visible) {
+  background: var(--accent);
+}
+.panedivider[hidden] {
+  display: none;
+}
+#sideBetween {
+  order: 3;
+}
+#sideBetween[hidden] {
+  display: none;
+}
+/* on foot everything over the picture can be put away, the point in the middle too */
+.plainhud > :is(.walkdata, .walkkeys, .walknote, .walkaim),
+.walk [data-mark][hidden],
+.walk .walkdata[hidden] {
+  display: none;
+}
+/* while the walker stands still and the map is being edited */
+.walk.editing > * {
+  display: none;
+}
+.walkeditbar.floating {
+  position: absolute;
+  top: 12px;
+  left: 12px; /* the panels float on the other side */
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px 6px 12px;
+  white-space: nowrap;
+}
+.walkeditbar.floating[hidden] {
+  display: none;
+}
+.walkslider {
+  display: grid;
+  grid-template-columns: 1fr auto;
+}
+.walkslider input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+#sideBetween .panel {
+  border-right: 1px solid var(--line);
+}
+
+/* ---------- a floating view ---------- */
+.pane.panefloat {
+  position: absolute;
+  z-index: 5;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-2);
+}
+.panefloat .panebar {
+  cursor: move;
+  touch-action: none;
+}
+.panecorner {
+  display: none;
+}
+.panefloat .panecorner {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  z-index: 6;
+  display: block;
+  width: 18px;
+  height: 18px;
+  background: linear-gradient(135deg, transparent 50%, var(--edge) 50%);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+.panecorner:is(:hover, :focus-visible) {
+  background: linear-gradient(135deg, transparent 50%, var(--accent) 50%);
+}
+
+/* ---------- a view in its own window ---------- */
+.app.awayroot {
+  display: flex;
+  height: 100vh;
+}
+
+/* ---------- «Только просмотр» of a view that stands alone ---------- */
+.viewlock.floating {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  gap: 7px;
+  padding: 5px 12px 5px 9px;
+  translate: -50%;
+  color: var(--warn);
+  font-size: 13px;
+}
+.viewlock[hidden] {
+  display: none;
+}
+
+/* ---------- the navigation panel ---------- */
+.navpanel.floating {
+  position: absolute;
+  bottom: 12px;
+  left: 12px;
+  z-index: 5;
+  display: grid;
+  gap: 6px;
+  padding: 7px;
+  font-size: 12px;
+}
+.navmaps {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+#navOverview {
+  width: 116px;
+  height: 116px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  cursor: crosshair;
+  touch-action: none;
+}
+.app .navpanel .navsign {
+  width: 92px;
+  height: 92px;
+  cursor: pointer;
+}
+.navsign[hidden] {
+  display: none;
+}
+.navsign text {
+  fill: var(--ink);
+  font: 600 12px var(--font-label);
+  pointer-events: none;
+}
+.navring {
+  fill: none;
+  stroke: var(--edge);
+}
+.navneedle {
+  fill: var(--danger);
+}
+.navtail {
+  fill: var(--muted);
+}
+.navface polygon {
+  fill: var(--bg);
+  stroke: var(--edge);
+  stroke-linejoin: round;
+}
+.navface:is(:hover, :focus-visible) polygon {
+  fill: var(--tint);
+  stroke: var(--accent);
+}
+.navkeys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  max-width: 224px;
+}
+.navkeys button {
+  min-width: 26px;
+  font-weight: 600;
+}
+.navkeys [aria-disabled='true'] {
+  color: var(--muted);
+  opacity: 0.55;
+}
+.navgo {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+}
+.navgo input {
+  width: 66px;
+  height: 26px;
+  padding: 0 5px;
+}
+.navgo.typed input {
+  border-color: var(--accent);
+}
+/* over the free end of the row of buttons: the form does not move under the pointer */
+#navCancel {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 6px);
+}
+#navClose {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  background: var(--panel);
+}
+/* the still compass and the scale of heights give their corner to the panel */
+.panebody:has(> .navpanel:not([hidden])) .hleg:not([hidden]) {
+  display: flex;
+  left: 252px;
+}
+.panebody:has(> .navpanel:not([hidden])) .north {
+  display: none;
+}
+
+/* ---------- saved views ---------- */
+.viewspanel.floating {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 250px;
+  max-height: calc(100% - 24px);
+  padding: 7px;
+  overflow: hidden;
+  font-size: 12px;
+}
+.viewspanel.floating[hidden] {
+  display: none;
+}
+/* with the navigation panel in the same view the list takes what is left above it, or stands beside it */
+.panebody:has(> .navpanel:not([hidden])) > .viewspanel {
+  max-height: max(170px, calc(100% - 262px));
+}
+.panes[data-arrange='rows'] .panebody:has(> .navpanel:not([hidden])) > .viewspanel {
+  left: 256px;
+  max-height: calc(100% - 24px);
+}
+.viewspanel :is(p, ol, form) {
+  margin: 0;
+}
+.viewspanel header b {
+  flex: 1 1 0;
+  text-align: left;
+}
+.viewspanel header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+}
+.viewspanel form {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.viewspanel input:not([type]) {
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+  padding: 0 6px;
+}
+.viewspanel ol {
+  min-height: 0;
+  padding: 0;
+  overflow: auto;
+  list-style: none;
+}
+.viewspanel li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 28px;
+  border-radius: var(--r-sm);
+}
+.viewspanel li.next {
+  background: var(--tint);
+}
+.travel {
+  display: grid;
+  flex: none;
+  gap: 5px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.travel label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.travel input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.travel progress {
+  width: 100%;
+  height: 6px;
+  accent-color: var(--accent);
+}
+.travelkeys {
+  display: flex;
+  gap: 4px;
+}
+.viewspanel li:hover {
+  background: var(--hover);
+}
+.viewspanel li small {
+  flex: none;
+  color: var(--muted);
+}
+.viewname {
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 6px;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.viewkey {
+  flex: none;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--bg);
+  color: var(--muted);
+}
+.viewkey.taken {
+  text-decoration: line-through;
+}
+.viewkey.capturing {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ---------- a long menu in two columns ---------- */
+.popover.menu.wide {
+  display: block;
+  width: min(560px, calc(100vw - 8px));
+  columns: 2;
+  column-gap: 8px;
+}
+.popover.menu.wide .menuitem {
+  width: 100%;
+}
+.popover.menu.wide :is(h3, .menuitem) {
+  break-inside: avoid;
+}
+.popover.menu.wide h3 {
+  break-after: avoid;
+}
+.popover.menu[hidden] {
+  display: none;
+}
+
+/* ---------- notes ---------- */
+
+.pane > .blocked {
+  padding-left: 14px; /* as over the stage: the note stands here while its view has a window of its own */
+}
+/* the list of the keys is long: the answer to a press far down in it must be seen */
+#keyNote {
+  position: sticky;
+  top: -18px; /* the edge of the dialog, over its padding */
+  z-index: 1;
+  box-shadow: var(--shadow-1);
+}

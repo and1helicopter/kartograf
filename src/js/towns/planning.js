@@ -14,8 +14,13 @@ function inspectScene(pts, width = 0) {
   }
   focusDirection =
     pts.length === 2 ? Math.atan2(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) + 0.44 : null;
+  const wasShown = isSceneShown() && isSceneReady();
   switchSpace('scene');
   if (space !== 'scene') focusScene = null;
+  else if (wasShown) {
+    leaveWalk();
+    aimView3D(false); // the view is open already: only its camera goes there
+  }
 }
 const townMarker = (p) => ['city', 'village', 'castle', 'port', 'outpost'].includes(p.type);
 const maxMapZoom = () => Math.max(60, mppNow() * 3);

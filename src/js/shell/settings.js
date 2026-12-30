@@ -118,7 +118,7 @@ function uiCards(){
   $('setMode').value = uiMode;
 }
 $('setMode').onchange = () => { applyUi(uiTheme, $('setMode').value); try { localStorage.setItem(MODE_KEY, uiMode); } catch {} };
-const SETTINGS_SECTIONS = ['setLook', 'setFrame', 'setKeys', 'setStyle', 'setGrid'];
+const SETTINGS_SECTIONS = ['setLook', 'setFrame', 'setMouse', 'setWalk', 'setKeys', 'setStyle', 'setGrid'];
 function showSettingsSection(section){
   SETTINGS_SECTIONS.forEach(id => $(id).hidden = id !== section);
   for (const button of $('setNav').children) button.setAttribute('aria-current', String(button.dataset.section === section));
@@ -130,6 +130,8 @@ function openSettings(section = 'setLook'){
   uiCards();
   syncMapGrid();
   renderInterfaceSettings();
+  renderMouseSettings();
+  renderWalkSettings();
   renderKeySettings();
   $('setLang').value = lang();
   $('setVscale').value = (active && active.vscale) || 1;
@@ -156,5 +158,5 @@ $('stFile').onchange = async (e) => {
   } catch (err) { toast(tr('Не удалось загрузить стиль') + ': ' + (err.message || err)); }
 };
 $('stDel').onclick = () => { const id = STYLE.id; styleLibSave(styleLib().filter(s => s.id !== id)); applyStyle({id: STYLE.base || 'realism'}); styleCards(); if (!$('stEditor').hidden) styleEditor(); };
-styleHooks.push(() => { needsDraw = true; if (view === '3d' && typeof build3D === 'function' && T3) build3D(true); });
+styleHooks.push(() => { needsDraw = true; if (isSceneShown() && typeof build3D === 'function' && T3) build3D(true); });
 

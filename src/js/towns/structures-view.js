@@ -31,7 +31,7 @@ function renderProps(){
 }
 function itemPts(pr){ return pr.kind === 'poi' ? [[pr.item.x, pr.item.y]] : pr.item.pts; }
 function focusItems(items){
-  if (view === '3d') setView(mode2d);
+  if (view === '3d') switchSpace('map');
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const pr of items) for (const [x, y] of itemPts(pr)) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
   const r = cv.getBoundingClientRect(), pad = Math.max(12, (c - a + d - b) * 0.15);
   const z = clamp(Math.min(r.width / (c - a + pad * 2), r.height / (d - b + pad * 2)), 0.1, 60);
@@ -59,7 +59,7 @@ function addProposals(filter){
   const set = new Set(take); proposals = proposals.filter(pr => !set.has(pr));
   if (!showStruct) setShowStruct(true);
   propHover = null; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave();
-  if (view === '3d' && T3) build3D(true);
+  if (isSceneShown() && T3) build3D(true);
   return take.length;
 }
 function hitProposalPoi(mx, my){ const tol = 11 / cam.zoom; for (let k = proposals.length - 1; k >= 0; k--) { const q = proposals[k]; if (q.kind === 'poi' && Math.hypot(q.item.x - mx, q.item.y - my) <= tol) return q; } return null; }
@@ -102,7 +102,13 @@ function setShowStruct(isShown) {
 }
 $('hiddenNote').hidden = showStruct;
 $('hiddenNote').onclick = () => $('showStruct').click();
-$('showStruct').onchange = (e) => { setShowStruct(e.target.checked); if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1; needsDraw = true; renderToolBody(); if (view === '3d' && T3) build3D(true); };
+$('showStruct').onchange = (e) => {
+  setShowStruct(e.target.checked);
+  if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1;
+  needsDraw = true;
+  renderToolBody();
+  if (isSceneShown() && T3) build3D(true);
+};
 $('showProps').onchange = (e) => { showProps = e.target.checked; needsDraw = true; renderToolBody(); };
 $('propAll').onclick = () => { const k = addProposals(() => true); toast(`На карте: ${k} ${plural(k, 'структура', 'структуры', 'структур')}`); };
 $('propDrop').onclick = () => { if (!proposals.length) return; pushUndo(); proposals = []; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave(); toast('Предложения убраны. Вернуть — Ctrl+Z'); };
@@ -131,7 +137,11 @@ function importMagnaUrbis(doc){
     nb += t.buildings.length; towns.push(t);
   }
   for (const r of W.roads || []) if (r.path && r.path.length > 1) roads.push({pts: thinPts(r.path.map(P), 2), width: 6});
-  saveActive(); markDirty(0, 0, N, N); renderToolBody(); scheduleSave(); if (view === '3d' && T3) placePois3D();
+  saveActive();
+  markDirty(0, 0, N, N);
+  renderToolBody();
+  scheduleSave();
+  if (isSceneShown() && T3) placePois3D();
   return {towns: layers.length, buildings: nb, scaled: !same, size};
 }
 function drawRegions(){
@@ -147,12 +157,14 @@ function drawRegions(){
   ctx.restore();
 }
 function loop() {
-  if (needsDraw && view !== '3d' && !genBusy) {
+  if (needsDraw && isFlatShown() && !genBusy) {
     needsDraw = false;
     if (isReadoutStale()) refreshReadout();
     resizeCanvas();
-    draw();
+    runInView('map', draw);
   }
+  followStroke3D();
+  watchCameras(performance.now());
   requestAnimationFrame(loop);
 }
 

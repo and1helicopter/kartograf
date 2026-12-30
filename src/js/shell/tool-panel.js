@@ -245,9 +245,28 @@ const isTrailDrawn = () => space === 'atlas' && drawingTrail;
 
 /** «Завершить» and «Отменить линию» stand on the map while a line or an outline is being drawn. */
 function syncLineActions() {
-  setHidden($('lineActions'), !(draft && space === 'map') && !isTrailDrawn());
+  const isLineDrawn = isHome() && isFlatShown() && !!flatDraft();
+  setHidden($('lineActions'), !isLineDrawn && !isTrailDrawn());
 }
-$('draftDone').onclick = () => {
+/**
+ * The line belongs to the 2D map, which a walk leaves its camera only.
+ * @returns {boolean} false after the reason has been given
+ */
+function takeFlatDraft(button) {
+  if (!flatDraft() || activateView('map')) return true;
+  if (isWalkMoving())
+    showBlock(null, {
+      reason: 'Линия ждёт на 2D-карте, пока идёт прогулка',
+      fixLabel: 'Закончить прогулку',
+      fix() {
+        leaveWalk();
+        button.click();
+      },
+    });
+  return false;
+}
+$('draftDone').onclick = (e) => {
+  if (!takeFlatDraft(e.currentTarget)) return;
   endPause();
   if (isTrailDrawn()) {
     deselectMark();
@@ -255,7 +274,8 @@ $('draftDone').onclick = () => {
   } else finishDraft();
   syncLineActions();
 };
-$('draftDrop').onclick = () => {
+$('draftDrop').onclick = (e) => {
+  if (!takeFlatDraft(e.currentTarget)) return;
   if (isTrailDrawn()) dropMark();
   draft = null;
   needsDraw = true;

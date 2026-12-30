@@ -6,7 +6,7 @@ let isPaused = false;
 const isDrawingPaused = () => isPaused;
 
 /** The place under the pointer for everything a tool draws there: nothing during a pause. */
-const toolHover = () => (isPaused ? null : hover);
+const toolHover = () => (isPaused || !isToolReady('map') ? null : hover);
 
 /** The tool in hand as the open view has it: in 3D the left button is the camera's until a brush is taken. */
 function armedTool() {
@@ -16,7 +16,7 @@ function armedTool() {
 
 /** Whether a press on the map would change something. */
 function canPause() {
-  if (WALK.isOn || WALK.isAiming) return false;
+  if (isWalkMoving() || WALK.isAiming) return false;
   return !['select', 'hand'].includes(armedTool());
 }
 

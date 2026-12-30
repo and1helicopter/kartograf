@@ -23,10 +23,10 @@ const ICONS = {
 // desc: one line on what the tool does — the tooltip in the strip and the first line of the settings
 const TOOLS = [
   {id:'terrain', name:'Местность', key:'B', group:'shape', tab:'nature', desc:'Красит тип местности: кисть плавно приводит высоту к морю, равнине, холмам или горам.'},
-  {id:'raise', name:'Поднять / опустить', key:'R', group:'shape', tab:'nature', desc:'Поднимает рельеф под кистью, пока держите кнопку. С Alt или правой кнопкой — опускает.'},
+  {id:'raise', name:'Поднять / опустить', key:'R', group:'shape', tab:'nature', get desc() { return `Поднимает рельеф под кистью, пока держите кнопку. С ${reverseName()} — опускает.`; }},
   {id:'peak', name:'Вершина', key:'Y', group:'shape', tab:'nature', desc:'Ставит щелчком отдельную гору заданной высоты и формы.'},
-  {id:'ridge', name:'Хребет', key:'X', group:'shape', tab:'nature', desc:'Кисть поднимает цепь гребней и отрогов, как у горного хребта. С Alt — опускает.'},
-  {id:'rock', name:'Скала', key:'J', group:'shape', tab:'nature', desc:'Кисть поднимает скалы: острые выступы вместо гладкого холма. С Alt — срезает.'},
+  {id:'ridge', name:'Хребет', key:'X', group:'shape', tab:'nature', get desc() { return `Кисть поднимает цепь гребней и отрогов, как у горного хребта. С ${reverseName()} — опускает.`; }},
+  {id:'rock', name:'Скала', key:'J', group:'shape', tab:'nature', get desc() { return `Кисть поднимает скалы: острые выступы вместо гладкого холма. С ${reverseName()} — срезает.`; }},
   {id:'flatten', name:'Выровнять до высоты', short:'Выровнять', key:'F', group:'shape', tab:'nature', desc:'Приводит рельеф к заданной высоте: плато, полка на склоне, площадка под город.'},
   {id:'smooth', name:'Сгладить', key:'S', group:'finish', tab:'nature', desc:'Сглаживает резкие перепады и швы между мазками.'},
   {id:'rough', name:'Неровность', key:'U', group:'finish', tab:'nature', desc:'Добавляет мелкие неровности, чтобы рельеф не выглядел пластиковым.'},
@@ -58,7 +58,10 @@ const TOOLS = [
   {id:'sk_erase', name:'Ластик', key:'E', group:'sk4', tab:'sketch', desc:'Щелчок стирает метку, линию или контур суши под курсором.'},
   {id:'region', name:'Регион', key:'M', group:'nav', worldOnly:true, desc:'Выделяете квадрат на карте мира — открывается его отдельная детальная карта.'},
   {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и показывает его в «Свойствах», перетаскивание двигает карту. Рельеф не меняется.'},
-  {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', desc:'Перетаскивает карту. В любом инструменте то же делают пробел с мышью или средняя кнопка.'},
+  {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', get desc() {
+    const name = mouseName('sketch', 'pan');
+    return name ? `Перетаскивает карту. В любом инструменте то же: пробел с мышью или ${name}.` : 'Перетаскивает карту. В любом инструменте то же делает пробел с мышью.';
+  }},
 ];
 Object.assign(ICONS, {
   sk_land: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 15c-1-3 1-7 5-8 3-.7 4 1 6 .3s5 .7 5 4-2 6-6 6.5-8-.3-10-2.8z"/><path d="M8 12c2-1 3 1 5 0" stroke-dasharray="2 2"/></svg>',
@@ -86,12 +89,14 @@ ICONS.zone = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 // two tabs: «Природа» (relief, water, biomes, zones, natural places) and «Структуры» (plots, roads, settlements, megastructures)
 let tab = 'nature';
 const lastTool = {sketch: 'sk_land'};
+let previousTool = ''; // the last one in hand that was not «Выбор»: the menu of the map gives it back
 const inTab = (t, tb) => tb === 'sketch' ? t.tab === 'sketch' : !t.tab || t.tab === tb;
 function availTools(){ return TOOLS.filter(t => !(t.worldOnly && isRegion()) && inTab(t, tab)); }
 const tabPoiTypes = () => POI_TYPES.filter(t => tab === 'nature' ? NATURE_POI.has(t.id) : !NATURE_POI.has(t.id));
 const poiInTab = (p) => tab === 'nature' ? !isStructPoi(p) : isStructPoi(p);
 function setTab(tb){
   if (tb === tab) return;
+  if (draft && !mayEdit('map')) return; // the line would be finished
   if (draft) finishDraft();
   tab = tb;
   if (selectedPoi >= 0 && pois[selectedPoi] && !poiInTab(pois[selectedPoi])) selectedPoi = -1;
@@ -100,19 +105,22 @@ function setTab(tb){
   cv.style.cursor = toolCursor();
 }
 function setTool(id){
+  if (draft && id !== tool && !mayEdit('map')) return;
   if (draft && id !== tool) finishDraft();
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space === 'scene') {
     // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
     if (!BRUSH_TOOLS.includes(id) && id !== 'select') return;
-    v3.edit = id !== 'select';
   }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
+  const last = armedTool();
+  if (last !== id && last !== 'select') previousTool = last;
   // the card belongs to what was selected; a drawing tool starts without it
   const isDrawingTool = id !== tool && id !== 'select' && !inSketch();
   if (id !== tool) areProposalsOpen = false;
   if (!inTab(t, tab)) { tool = id; setTab(t.tab); }
   tool = id;
+  if (space === 'scene') v3.edit = id !== 'select';
   propsTab = 'tool';
   endPause();
   if (t.tab === 'sketch') lastTool.sketch = id;
@@ -158,7 +166,7 @@ function renderToolBody(){
     binds.push(syncTerrainScale);
   }
   if (tool === 'raise' || tool === 'terrain') { parts.push(`<label class="check"><input type="checkbox" id="bNat" ${brush.natural !== false ? 'checked' : ''}> Естественная форма: отроги, седловины, долины</label>`); binds.push(() => $('bNat').onchange = (e) => brush.natural = e.target.checked); }
-  if (tool === 'raise') parts.push(`<p class="hint">Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. Правая кнопка (или Alt) опускает. В центре кисти примерно ${Math.max(1, Math.round(brush.strength * 70 * clamp(mpp / 78, 0.03, 4)))} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Авто-эрозия» в блоке «После мазка»). Точную высоту удобнее ставить «Выровнять до высоты» (F).</p>`);
+  if (tool === 'raise') parts.push(`<p class="hint">Зажмите кнопку на месте — гора растёт, пока держите; ведите — получится хребет. С ${reverseName()} кисть опускает. В центре кисти примерно ${Math.max(1, Math.round(brush.strength * 70 * clamp(mpp / 78, 0.03, 4)))} м за мазок. С «Естественной формой» гора растёт неровно, а когда отпускаете кнопку, реки прорезают на ней долины и отроги (нужна «Авто-эрозия» в блоке «После мазка»). Точную высоту удобнее ставить «Выровнять до высоты» (F).</p>`);
   if (tool === 'flatten') {
     parts.push(`<div class="seg" role="group" aria-label="Что делать с рельефом"><button data-fm="both" aria-pressed="${brush.flatMode === 'both'}">Поднять и срезать</button><button data-fm="up" aria-pressed="${brush.flatMode === 'up'}">Только поднять</button><button data-fm="down" aria-pressed="${brush.flatMode === 'down'}">Только срезать</button></div>`);
     fold(tool, 'Тонкая настройка');
@@ -329,7 +337,7 @@ function renderToolBody(){
       // the level of a finished lake: the water follows at once; one undo step per edited field
       body.querySelectorAll('[data-llevel]').forEach(el => { let armed = true;
         el.oninput = () => { const v = parseFloat(el.value), l = lakes[+el.dataset.llevel]; if (!isFinite(v) || !l) return; if (armed) { pushUndo(); armed = false; } l.level = clamp(v, -H_MAX, H_MAX); rebuildLakes(); lakeDirty(l); scheduleSave(); };
-        el.onchange = () => { if (view === '3d') build3D(true); }; });
+        el.onchange = () => { if (isSceneShown()) build3D(true); }; });
       body.querySelectorAll('[data-ldel]').forEach(el => el.onclick = () => { pushUndo(); const l = lakes.splice(+el.dataset.ldel, 1)[0]; rebuildLakes(); lakeDirty(l); renderToolBody(); scheduleSave(); });
     });
   }

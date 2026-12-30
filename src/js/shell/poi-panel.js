@@ -15,7 +15,7 @@ function poiSettings(parts, binds, add, esc) {
     }
     needsDraw = true;
     scheduleSave();
-    if (view === '3d' && T3) placePois3D();
+    if (isSceneShown() && T3) placePois3D();
   };
   const deg = (v) => v + '°';
   if (pd) {

@@ -37,17 +37,17 @@ function updateRefineInfo3D(isDone) {
 
 /** The export dialog chose another grid or another relief: 3D shows it too. */
 function followExportGrid3D() {
-  if (view === '3d' && CHUNKS.root && $('load3d').hidden) build3D(true);
+  if (isSceneShown() && CHUNKS.root && $('load3d').hidden) build3D(true);
 }
 for (const id of ['exTile', 'exTiles', 'exDet', 'exEro'])
   $(id).addEventListener('change', followExportGrid3D);
 
 // Listen after Settings has applied the document scale.
 $('setVscale').addEventListener('change', () => {
-  if (view === '3d') updateGridInfo3D();
+  if (isSceneShown()) updateGridInfo3D();
 });
 i18nHooks.push(() => {
-  if (view === '3d') updateGridInfo3D();
+  if (isSceneShown()) updateGridInfo3D();
 });
 
 function syncWindow3D() {
@@ -67,12 +67,12 @@ function scheduleView3D({keepView = false, selection = null, changeArea = false}
   $('load3d').hidden = false;
   $('load3d').textContent = 'Строю 3D…';
   pending3D = setTimeout(() => {
-    if (active !== doc || view !== '3d') {
+    if (active !== doc || !isSceneShown()) {
       $('load3d').hidden = true;
       return;
     }
     try {
-      build3D(keepView && space === 'scene', selection, changeArea && space === 'scene');
+      build3D(keepView && space !== 'caves', selection, changeArea && space !== 'caves');
       $('load3d').hidden = true;
     } catch (error) {
       showError3D(error);

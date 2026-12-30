@@ -4,6 +4,7 @@
 @include styles.css
 @include frame.css
 @include studio.css
+@include views.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -37,28 +38,112 @@
     <div class="edgetabs" id="tabsLeft" hidden></div>
     <div class="side" id="sideLeft"></div>
     <div class="stage" id="stage">
-      <div class="stagenotes">
-        <div class="floating stagenote" id="propNote" hidden><span id="propText"></span><button class="btn small" id="propOpen">Посмотреть</button></div>
-        <button class="floating stagenote linknote" id="hiddenNote" title="Показать значки объектов" hidden>Скрыто: значки объектов</button>
+      <div class="panes" id="panes">
+        <section class="pane" id="paneMap" data-view="map" aria-label="2D-карта">
+          <header class="panebar" data-pane-bar="map" hidden>
+            <b>2D-карта</b><span class="panestate" data-pane-state></span>
+            <span class="grow"></span>
+            <button class="panebtn" data-pane-lock data-icon="lock" title="Только просмотр" aria-pressed="false"></button>
+            <button class="panebtn" data-pane-menu data-icon="dots" title="Расположение вида" aria-haspopup="menu" aria-expanded="false"></button>
+          </header>
+          <div class="panebody" id="mapBody">
+          <div class="stagenotes">
+            <div class="floating stagenote" id="propNote" hidden><span id="propText"></span><button class="btn small" id="propOpen">Посмотреть</button></div>
+            <button class="floating stagenote linknote" id="hiddenNote" title="Показать значки объектов" hidden>Скрыто: значки объектов</button>
+          </div>
+          <div id="atlasCanvas" hidden></div>
+          <canvas id="view" tabindex="-1" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
+          <div class="hleg floating" id="hLegend" hidden>
+            <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
+            <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
+          </div>
+          <div class="north" aria-hidden="true"><svg viewBox="0 0 60 76" fill="none" stroke="currentColor"><text x="30" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="600">N</text><circle cx="30" cy="45" r="20"/><circle cx="30" cy="45" r="23" stroke-dasharray="1 5"/><path d="M3 45h54M30 16l7 36-7-6-7 6z" /><path d="M30 16v30l-7 6z" fill="currentColor"/><path d="M30 46v26"/></svg></div>
+          <div class="lineactions floating" id="lineActions" role="group" aria-label="Начатая линия" hidden>
+            <button class="btn primary" id="draftDone" title="Завершить линию (Enter)">Завершить</button>
+            <button class="btn" id="draftDrop" title="Убрать начатую линию (Esc)">Отменить линию</button>
+          </div>
+          <aside class="navpanel floating" id="navPanel" aria-label="Навигация" hidden>
+            <div class="navmaps">
+              <canvas id="navOverview" title="Щёлкните, чтобы показать это место" aria-label="Обзорная карта"></canvas>
+              <svg class="navsign" id="navSign" viewBox="0 0 80 80"></svg>
+            </div>
+            <div class="navkeys" role="group" aria-label="Камера">
+              <button class="plain" data-nav="cameraBack" data-icon="back" title="Предыдущий вид"></button>
+              <button class="plain" data-nav="cameraAhead" data-icon="ahead" title="Следующий вид"></button>
+              <button class="plain" data-nav="zoomOut" data-icon="minus" title="Отдалить"></button>
+              <button class="plain" data-nav="zoomIn" data-icon="plus" title="Приблизить"></button>
+              <button class="plain" data-nav="wholeMap" data-icon="fit" title="Вся карта"></button>
+              <button class="plain" data-nav="pinCentre" data-icon="target" title="Закрепить центр вращения"></button>
+              <button class="plain" data-nav="topView" data-icon="top" title="Вид сверху"></button>
+              <button class="plain" data-nav="isoView" data-icon="cube" title="Изометрия"></button>
+              <button class="plain" data-nav="northView" aria-label="С севера">С</button>
+              <button class="plain" data-nav="eastView" aria-label="С востока">В</button>
+              <button class="plain" data-nav="southView" aria-label="С юга">Ю</button>
+              <button class="plain" data-nav="westView" aria-label="С запада">З</button>
+            </div>
+            <form class="navgo" id="navGo" title="Километры от северо-западного угла карты" novalidate>
+              <label for="navX">X</label><input type="number" id="navX" step="any" aria-label="X, км на восток">
+              <label for="navY">Y</label><input type="number" id="navY" step="any" aria-label="Y, км на юг">
+              <button class="btn small">Перейти</button>
+              <button type="button" class="btn small" id="navCancel" title="Вернуть координаты камеры (Esc)" hidden>Отменить ввод</button>
+            </form>
+            <button class="plain" id="navClose" data-icon="close" title="Скрыть панель навигации"></button>
+          </aside>
+          <aside class="viewspanel floating" id="viewsPanel" aria-label="Сохранённые виды" hidden>
+            <header><b>Сохранённые виды</b><button class="plain" id="viewsClose" data-icon="close" title="Скрыть сохранённые виды"></button></header>
+            <form id="viewsAdd">
+              <input id="viewsName" maxlength="60" placeholder="Название вида" aria-label="Название вида" autocomplete="off">
+              <button class="btn small" title="Запомнить камеру и слои активного вида">Сохранить</button>
+            </form>
+            <p class="notice" id="viewsNote" role="status" hidden></p>
+            <p class="hint" id="viewsEmpty">Наведите камеру, впишите название и нажмите «Сохранить».</p>
+            <ol id="viewsList"></ol>
+            <div class="travel" role="group" aria-label="Пролёт по видам">
+              <label title="Сколько секунд камера идёт от вида к виду">От вида к виду<input type="range" id="travelSeconds" min="1" max="20" step="1"><output id="travelSecondsText"></output></label>
+              <progress id="travelBar" max="1" aria-label="Пройденная часть пути" hidden></progress>
+              <div class="travelkeys"><button class="btn small" id="travelPlay">Начать пролёт</button><button class="btn small" id="travelStop" title="Закончить пролёт (Esc)" hidden>Стоп</button></div>
+              <p class="hint" id="travelNote" role="status"></p>
+            </div>
+          </aside>
+            <button class="viewlock floating" data-view-lock="map" data-icon="lock" title="Разрешить правку" hidden><span class="n">Только просмотр</span></button>
+          </div>
+        </section>
+        <div class="panedivider" id="paneDivider" role="separator" tabindex="0" aria-label="Граница между видами" aria-valuemin="0" aria-valuemax="100" title="Перетащите границу; двойной щелчок — поровну" hidden></div>
+        <div class="side" id="sideBetween" hidden></div>
+        <section class="pane" id="paneScene" data-view="scene" aria-label="3D-карта" hidden>
+          <header class="panebar" data-pane-bar="scene" hidden>
+            <b>3D-карта</b><span class="panestate" data-pane-state></span>
+            <span class="grow"></span>
+            <button class="panebtn" data-pane-lock data-icon="lock" title="Только просмотр" aria-pressed="false"></button>
+            <button class="panebtn" data-pane-menu data-icon="dots" title="Расположение вида" aria-haspopup="menu" aria-expanded="false"></button>
+          </header>
+          <div class="panebody" id="sceneBody">
+          <canvas id="view3d" tabindex="-1" aria-label="Трёхмерный вид карты"></canvas>
+          <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
+          <p class="walkask" id="walkAsk" hidden>Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.</p>
+          <div class="walk" id="walkHud" hidden>
+            <i class="walkaim" data-mark="dot" aria-hidden="true"></i>
+            <p class="walkkeys" id="walkKeys" data-mark="keys"></p>
+            <dl class="walkdata">
+              <div data-mark="speed"><dt id="walkMode"></dt><dd id="walkSpeed"></dd></div>
+              <div data-mark="height"><dt>Высота над морем</dt><dd id="walkHeight"></dd></div>
+              <div data-mark="place"><dt>Место, км</dt><dd id="walkPlace"></dd></div>
+              <div data-mark="aim"><dt>До точки под прицелом</dt><dd id="walkAim"></dd></div>
+              <div data-mark="cross"><dt>Пересечь карту</dt><dd id="walkCross"></dd></div>
+            </dl>
+            <p class="walknote" id="walkStretch" hidden></p>
+          </div>
+          <div class="walkeditbar floating" id="walkEditBar" role="status" hidden><b>Правка на месте</b><button class="btn small" id="walkEditDone" title="Продолжить прогулку с этого места (Esc)">Идти дальше</button></div>
+          <div class="load3d" id="load3d" hidden>Строю 3D…</div>
+            <button class="viewlock floating" data-view-lock="scene" data-icon="lock" title="Разрешить правку" hidden><span class="n">Только просмотр</span></button>
+          </div>
+        </section>
+        <div class="paneshared" id="paneShared" role="group" aria-label="Для обоих видов" hidden>
+          <button class="panebtn" id="paneBack" data-icon="window" title="Вернуть вид из отдельного окна" hidden></button>
+          <button class="panebtn" id="crossEdit" data-icon="cross" title="Сквозное редактирование" aria-pressed="false"></button>
+          <button class="panebtn" id="linkViews" data-icon="link" title="Связать камеры" aria-pressed="false"></button>
+        </div>
       </div>
-      <div id="atlasCanvas" hidden></div>
-      <canvas id="view" tabindex="-1" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
-      <canvas id="view3d" tabindex="-1" hidden aria-label="Трёхмерный вид карты"></canvas>
-      <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
-      <p class="walkask" id="walkAsk" hidden>Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.</p>
-      <div class="walk" id="walkHud" hidden>
-        <i class="walkaim" aria-hidden="true"></i>
-        <p class="walkkeys" id="walkKeys"></p>
-        <dl class="walkdata">
-          <div><dt id="walkMode"></dt><dd id="walkSpeed"></dd></div>
-          <div><dt>Высота над морем</dt><dd id="walkHeight"></dd></div>
-          <div><dt>Место, км</dt><dd id="walkPlace"></dd></div>
-          <div><dt>До точки под прицелом</dt><dd id="walkAim"></dd></div>
-          <div><dt>Пересечь карту</dt><dd id="walkCross"></dd></div>
-        </dl>
-        <p class="walknote" id="walkStretch" hidden></p>
-      </div>
-      <div class="load3d" id="load3d" hidden>Строю 3D…</div>
       <div class="banner" id="banner" hidden>
         <div class="bannerbody">
           <p id="bannerText"></p>
@@ -69,15 +154,6 @@
         <span id="busyText"></span>
         <div class="bar" id="busyBox"><i id="busyBar"></i></div>
         <button class="btn small" id="busyStop" hidden>Остановить</button>
-      </div>
-      <div class="hleg floating" id="hLegend" hidden>
-        <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
-        <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
-      </div>
-      <div class="north" aria-hidden="true"><svg viewBox="0 0 60 76" fill="none" stroke="currentColor"><text x="30" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="600">N</text><circle cx="30" cy="45" r="20"/><circle cx="30" cy="45" r="23" stroke-dasharray="1 5"/><path d="M3 45h54M30 16l7 36-7-6-7 6z" /><path d="M30 16v30l-7 6z" fill="currentColor"/><path d="M30 46v26"/></svg></div>
-      <div class="lineactions floating" id="lineActions" role="group" aria-label="Начатая линия" hidden>
-        <button class="btn primary" id="draftDone" title="Завершить линию (Enter)">Завершить</button>
-        <button class="btn" id="draftDrop" title="Убрать начатую линию (Esc)">Отменить линию</button>
       </div>
       <div class="blocked floating" id="blocked" role="status" aria-live="polite" hidden><span id="blockedText"></span><button class="btn small primary" id="blockedFix"></button><button class="plain" id="blockedClose" data-icon="close" title="Закрыть"></button></div>
       <div class="arranging floating" id="arrangeBar" role="group" aria-label="Расположение панелей" hidden><span>Перетащите полосы за ручки или выберите место в меню ручки</span><button class="btn small" id="arrangeReset">Стандартная раскладка</button><button class="btn small primary" id="arrangeDone">Готово</button></div>
@@ -457,6 +533,8 @@
       <nav class="sectionnav" id="setNav" aria-label="Разделы настроек">
         <button data-section="setLook">Общие</button>
         <button data-section="setFrame">Интерфейс</button>
+        <button data-section="setMouse">Управление</button>
+        <button data-section="setWalk">Прогулка</button>
         <button data-section="setKeys">Сочетания клавиш</button>
         <button data-section="setStyle">Стиль карты</button>
         <button data-section="setGrid">3D и сетка</button>
@@ -471,6 +549,8 @@
           <div class="uicards" id="uiCards"></div>
         </section>
         <section class="stack" id="setFrame" hidden></section>
+        <section class="stack" id="setMouse" hidden></section>
+        <section class="stack" id="setWalk" hidden></section>
         <section class="stack" id="setKeys" hidden></section>
         <section class="stack" id="setStyle" hidden>
       <p class="hint">Стиль — под какую игру делается карта. Он меняет вид карты в редакторе, цвета земли и воды, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.</p>
@@ -595,8 +675,11 @@
 @include js/view3d/view3d-refine.js
 @include js/view3d/view3d-budget.js
 @include js/view3d/view3d-scale.js
+@include js/view3d/projection3d.js
+@include js/view3d/labels3d.js
 @include js/view3d/view3d-picking.js
 @include js/view3d/view3d-textures.js
+@include js/view3d/view3d-stroke-colour.js
 @include js/view3d/view3d-light.js
 @include js/view3d/view3d-relief-map.js
 @include js/view3d/view3d-ground-textures.js
@@ -658,11 +741,14 @@
 @include js/towns/settlements.js
 @include js/towns/planning.js
 @include js/shell/studio.js
+@include js/shell/views.js
 @include js/shell/popover.js
 @include js/shell/ribbon-icons.js
 @include js/shell/commands.js
 @include js/shell/command-list.js
 @include js/shell/layout-state.js
+@include js/shell/pane-layout.js
+@include js/shell/mouse-map.js
 @include js/shell/ribbon.js
 @include js/shell/menus.js
 @include js/shell/status-bar.js
@@ -671,7 +757,19 @@
 @include js/shell/layers.js
 @include js/shell/panels.js
 @include js/shell/arrangement.js
+@include js/shell/panes.js
+@include js/shell/detached.js
+@include js/shell/map-menu.js
+@include js/shell/camera.js
+@include js/shell/nav-panel.js
+@include js/shell/camera-menu.js
+@include js/shell/saved-views.js
+@include js/shell/saved-views-panel.js
+@include js/shell/camera-path.js
 @include js/shell/interface-settings.js
+@include js/shell/mouse-settings.js
+@include js/walk/walk-settings.js
+@include js/walk/walk-editing.js
 @include js/shell/key-settings.js
 @include js/shell/search.js
 @include js/shell/focus.js
