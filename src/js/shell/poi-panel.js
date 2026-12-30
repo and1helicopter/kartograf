@@ -7,12 +7,10 @@ function poiSettings(parts, binds, add, esc) {
     .join('')}</select></div>
 `);
   const pd = POI_DEFAULTS[p.type];
-  let armed = true;
-  const changed = () => {
-    if (armed) {
-      pushUndo();
-      armed = false;
-    }
+  let step = null; // one for all changes of these settings
+  const change = (key, value) => {
+    step = keepStep(step);
+    p[key] = value;
     needsDraw = true;
     scheduleSave();
     if (isSceneShown() && T3) placePois3D();
@@ -30,8 +28,7 @@ function poiSettings(parts, binds, add, esc) {
           p.d ?? pd.d,
           (v) => fmtLen(v),
           (v) => {
-            p.d = v;
-            changed();
+            change('d', v);
           },
         ),
       );
@@ -46,30 +43,26 @@ function poiSettings(parts, binds, add, esc) {
           p.t ?? pd.t,
           (v) => v + ' м',
           (v) => {
-            p.t = v;
-            changed();
+            change('t', v);
           },
         ),
       );
     if ('az' in pd)
       add(
         sliderRow('Направление', 'pAz', 0, 179, 1, p.az ?? pd.az, deg, (v) => {
-          p.az = v;
-          changed();
+          change('az', v);
         }),
       );
     if ('tilt' in pd)
       add(
         sliderRow('Наклон', 'pTi', -40, 40, 1, p.tilt ?? pd.tilt, deg, (v) => {
-          p.tilt = v;
-          changed();
+          change('tilt', v);
         }),
       );
     if ('arc' in pd)
       add(
         sliderRow('Целая дуга', 'pAr', 30, 360, 5, p.arc ?? pd.arc, deg, (v) => {
-          p.arc = v;
-          changed();
+          change('arc', v);
         }),
       );
     if ('bury' in pd)
@@ -83,8 +76,7 @@ function poiSettings(parts, binds, add, esc) {
           p.bury ?? pd.bury,
           (v) => v + '%',
           (v) => {
-            p.bury = v;
-            changed();
+            change('bury', v);
           },
         ),
       );
@@ -99,8 +91,7 @@ function poiSettings(parts, binds, add, esc) {
           p.alt ?? pd.alt,
           (v) => fmtLen(v),
           (v) => {
-            p.alt = v;
-            changed();
+            change('alt', v);
           },
         ),
       );
@@ -115,13 +106,11 @@ function poiSettings(parts, binds, add, esc) {
     binds.push(() => {
       if ($('pTop'))
         $('pTop').onchange = (e) => {
-          p.top = e.target.value;
-          changed();
+          change('top', e.target.value);
         };
       if ($('pFall'))
         $('pFall').onchange = (e) => {
-          p.fall = e.target.checked;
-          changed();
+          change('fall', e.target.checked);
         };
     });
     parts.push(

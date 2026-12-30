@@ -23,6 +23,10 @@ function syncLayers() {
 $('mapOpts').addEventListener('change', syncLayers);
 $('gridSettings').onclick = () => openSettings('setGrid');
 $('newRegionBtn').onclick = () => {
+  if (isProjectBusy()) {
+    mayEdit();
+    return;
+  }
   if (isRegion()) activate(docs.world);
   switchSpace('map');
   runCommand('region');

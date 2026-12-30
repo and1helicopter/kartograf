@@ -12,11 +12,11 @@ const ui = require('../ui');
   const K = (f, a) => page.evaluate(f, a);
   // a key press as a Russian layout sends it: the typed character is Cyrillic, the physical key is the same
   const ruKey = (key, code, mods) => K(([key, code, mods]) => { window.dispatchEvent(new KeyboardEvent('keydown', Object.assign({key, code, bubbles: true, cancelable: true}, mods || {}))); }, [key, code, mods]);
-  const info = () => K(() => { const k = window.__kartograf, m = document.getElementById('saveState'); return Object.assign({mark: m.hidden ? null : m.textContent, name: k.state().name, N: k.N(), tool: k.tool(), ask: !document.getElementById('askModal').hidden, toast: document.getElementById('toast').textContent}, k.saveInfo()); });
+  const info = () => K(() => { const k = window.__kartograf, textOf = id => { const m = document.getElementById(id); return m.hidden ? null : m.textContent; }; return Object.assign({mark: textOf('saveState'), copy: textOf('fileState'), name: k.state().name, N: k.N(), tool: k.tool(), ask: !document.getElementById('askModal').hidden, toast: document.getElementById('toast').textContent}, k.saveInfo()); });
   const scr = (x, y) => K(([x, y]) => window.__kartograf.screenOf(x, y), [x, y]);
   await page.goto(require('url').pathToFileURL(require('path').join(dir, 'test.html')).href); await page.waitForTimeout(1500);
 
-  let s = await info(); check('fresh', s.mark === null && s.dirty === false, s);
+  let s = await info(); check('fresh', s.mark === null && s.copy === null && s.dirty === false, s);
 
   // shortcuts on the Russian layout
   await ruKey('к', 'KeyR'); s = await info(); check('ruKeyR', s.tool === 'raise', s.tool);
@@ -29,15 +29,23 @@ const ui = require('../ui');
   const h0 = await K(() => window.__kartograf.elevAt(256, 256)); const [sx, sy] = await scr(256, 256);
   await page.mouse.move(sx, sy); await page.mouse.down(); await page.waitForTimeout(250); await page.mouse.up(); await page.waitForTimeout(2600);
   const h1 = await K(() => window.__kartograf.elevAt(256, 256));
-  s = await info(); check('markSaved', s.mark === 'Сохранено в браузере' && s.state === 'saved' && s.dirty === true, s);
+  s = await info(); check('markSaved', s.mark === 'Изменён' && /^Есть копия/.test(s.copy) && s.state === 'saved' && s.dirty === true, s);
   await ruKey('я', 'KeyZ', {ctrlKey: true}); await page.waitForTimeout(300);
   const h2 = await K(() => window.__kartograf.elevAt(256, 256));
   check('ruUndo', Math.abs(h1 - h0) > 1 && Math.abs(h2 - h0) < 0.01, [h0, h1, h2]);
   await page.locator('.strip').screenshot({path: `${dir}/safety_strip.png`});
 
-  // Ctrl+S saves the project file, and the map counts as kept in a file
-  const [dl] = await Promise.all([page.waitForEvent('download', {timeout: 15000}), ruKey('ы', 'KeyS', {ctrlKey: true})]);
-  await page.waitForTimeout(300); s = await info(); check('ctrlS', /\.kartograf\.json$/.test(dl.suggestedFilename()) && s.dirty === false, [dl.suggestedFilename(), s.dirty]);
+  // Ctrl+S asks for a place; a download is a request, and the map counts as saved after the person has seen the file
+  await ruKey('ы', 'KeyS', {ctrlKey: true});
+  const [dl] = await Promise.all([page.waitForEvent('download', {timeout: 15000}), page.click('#saveWays [data-way="download"]')]);
+  await page.waitForTimeout(300);
+  s = await info();
+  check('ctrlS', /\.kartograf\.json$/.test(dl.suggestedFilename()) && s.mark === 'Скачивание запущено' && s.dirty === true, [dl.suggestedFilename(), s]);
+  await page.click('#saveState');
+  await page.click('text="Файл на месте"');
+  await page.waitForTimeout(200);
+  s = await info();
+  check('fileArrived', s.mark === 'Сохранён' && s.dirty === false, s);
 
   // nothing unsaved: a new map is made without a question
   await ui.openNewWorld(page); await page.click('[data-tpl="plain"]'); await page.fill('#newName', 'Первая'); await page.click('#newCreate'); await page.waitForTimeout(600);
@@ -78,20 +86,35 @@ const ui = require('../ui');
   const second = await K(() => JSON.stringify(window.__kartograf.serializeProject()));
 
   // the replaced map comes back, and the two swap places
-  await ui.openNewWorld(page); await page.waitForTimeout(500);
-  const keptNames = () => K(() => [...document.querySelectorAll('#keptList .reg b')].map(e => e.textContent));
-  check('prevOffered', await page.isVisible('#prevRow') && (await keptNames())[0] === 'Первая', await keptNames());
-  await page.locator('#newModal .dialog').screenshot({path: `${dir}/safety_new.png`});
-  await page.click('#keptList [data-kopen]'); await page.waitForTimeout(900);
-  s = await info(); check('prevBack', s.name === 'Первая' && s.toast === 'Прошлая карта возвращена', s);
-  await ui.openNewWorld(page); await page.waitForTimeout(500); check('prevSwapped', (await keptNames()).join('|') === 'Вторая', await keptNames());
-  // a kept map can be dropped from the list
-  await page.click('#keptList [data-kdel]'); await page.waitForTimeout(400);
-  check('keptDropped', (await keptNames()).length === 0 && !(await page.isVisible('#prevRow')), await keptNames()); await page.keyboard.press('Escape');
+  const openRecovery = async () => {
+    await ui.runFromMenu(page, 'file', 'keptMaps');
+    await page.waitForTimeout(500);
+  };
+  const replaced = page.locator('#recoveryList .projrow', {hasText: 'Заменённая карта'});
+  const keptNames = () => replaced.locator('b').first().waitFor({timeout: 2000}).then(() => replaced.evaluateAll(rows => rows.map(row => row.querySelector('b').textContent)), () => []);
+  await openRecovery();
+  check('prevOffered', (await keptNames())[0] === 'Первая', await keptNames());
+  await page.locator('#projectsModal .dialog').screenshot({path: `${dir}/safety_new.png`});
+  await replaced.first().locator('text="Подробнее"').click();
+  await page.locator('.copydetails >> text="Открыть вместо текущего"').click();
+  await page.waitForTimeout(300);
+  if (await page.isVisible('#askModal')) await page.click('#askGo');
+  await page.waitForTimeout(900);
+  s = await info();
+  check('prevBack', s.name === 'Первая' && s.toast === 'Проект открыт из копии', s);
+  // the copy that was opened stays in the list, below the map that it has replaced
+  await openRecovery();
+  check('prevSwapped', (await keptNames()).join('|') === 'Вторая|Первая', await keptNames());
+  // a kept map can be dropped from the list, after a question
+  await replaced.first().locator('text="Подробнее"').click();
+  await page.locator('.copydetails >> text="Удалить…"').click();
+  await page.click('#askGo');
+  await page.waitForTimeout(400);
+  check('keptDropped', (await keptNames()).join('|') === 'Первая', await keptNames()); await page.keyboard.press('Escape');
 
   // the autosave survives a reload, mark included
   await page.waitForTimeout(1800); await page.reload(); await page.waitForTimeout(1800);
-  s = await info(); check('reload', s.name === 'Первая' && s.mark === 'Сохранено в браузере' && s.dirty === true, s);
+  s = await info(); check('reload', s.name === 'Первая' && s.mark === 'Изменён' && /^Есть копия/.test(s.copy) && s.dirty === true, s);
 
   // opening a file: a wrong one changes nothing, a good one asks first
   await page.setInputFiles('#openFile', {name: 'wrong.json', mimeType: 'application/json', buffer: Buffer.from('{"format":"something-else"}')}); await page.waitForTimeout(400);
@@ -104,11 +127,11 @@ const ui = require('../ui');
   // the browser refuses to store the map: the mark and a message say so
   await K(() => { IDBObjectStore.prototype.put = function(){ throw new DOMException('no space', 'QuotaExceededError'); }; });
   await page.fill('#mapName', 'Третья'); await page.waitForTimeout(1800);
-  s = await info(); check('saveFailed', s.state === 'failed' && s.mark === 'Не сохранено в браузере' && /Не удалось сохранить карту/.test(s.toast), s);
+  s = await info(); check('saveFailed', s.state === 'failed' && /^Новой копии нет, прежняя: |^Прежняя копия, /.test(s.copy) && /Не удалось записать копию для восстановления/.test(s.toast), s);
   await K(() => { document.getElementById('toast').textContent = ''; }); await page.fill('#mapName', 'Третья!'); await page.waitForTimeout(1800);
-  s = await info(); check('saveFailedOnce', s.state === 'failed' && s.mark === 'Не сохранено в браузере' && s.toast === '', s);
+  s = await info(); check('saveFailedOnce', s.state === 'failed' && /^Новой копии нет, прежняя: |^Прежняя копия, /.test(s.copy) && s.toast === '', s);
   await K(() => window.__kartograf.setLang('en')); await page.waitForTimeout(300);
-  s = await info(); check('markEn', s.mark === 'Not saved in the browser', s.mark);
+  s = await info(); check('markEn', /^No new copy, |^Earlier copy, /.test(s.copy), s.copy);
   await page.locator('.strip').screenshot({path: `${dir}/safety_strip_failed_en.png`});
 
   console.log(JSON.stringify(Object.assign(out, {errors}), null, 1));

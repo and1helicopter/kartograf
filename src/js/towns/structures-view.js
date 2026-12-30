@@ -49,6 +49,8 @@ function paintPolyBiome(pts, bi){
 function addProposals(filter){
   const order = {plot: 0, road: 1, poi: 2};
   const take = proposals.filter(filter).sort((p, q) => order[p.kind] - order[q.kind]); if (!take.length) return 0;
+  const isCut = (pr) => pr.kind === 'plot' || (pr.kind === 'road' && pr.bed && mppNow() <= 12);
+  if (take.some(isCut) && !mayChangeHeights()) return 0;
   pushUndo();
   for (const pr of take) {
     const it = pr.item;
@@ -157,7 +159,7 @@ function drawRegions(){
   ctx.restore();
 }
 function loop() {
-  if (needsDraw && isFlatShown() && !genBusy) {
+  if (needsDraw && isFlatShown()) {
     needsDraw = false;
     if (isReadoutStale()) refreshReadout();
     resizeCanvas();

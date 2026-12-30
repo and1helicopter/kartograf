@@ -66,8 +66,8 @@ function parseProject(o){
     const n = o.size | 0; const eb = unb64(o.elevation_m_int16_b64); const q = new Int16Array(eb.buffer, eb.byteOffset, n * n); const e = new Float32Array(n * n); for (let i = 0; i < q.length; i++) e[i] = q[i];
     W = newDoc('world'); Object.assign(W, {name: o.name, N: n, km: o.worldKm, latN: o.latN, latS: o.latS, seed: o.seed, elev: e, biome: unb64(o.biome_u8_b64), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || []});
   } else throw new Error('Это не файл проекта Картографа');
-  return {world: W, regions: regs};
+  return {world: W, regions: regs, history: o.history || null};
 }
-function openProject(p){ active = null; docs.world = p.world; docs.regions = p.regions; activate(p.world); }
+function openProject(p){ active = null; docs.world = p.world; docs.regions = p.regions; activate(p.world); return installHistory(p); }
 function loadProject(o){ openProject(parseProject(o)); }
 

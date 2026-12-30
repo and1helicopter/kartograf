@@ -3,7 +3,11 @@ const MENUS = [
   {
     id: 'file',
     name: 'Файл',
-    commands: ['newWorld', 'openFile', 'save', 'keptMaps', '', 'mapPicture', 'export'],
+    commands: [
+      ...['startPage', 'newWorld', 'openFile', 'recent', 'projectLibrary', ''],
+      ...['save', 'saveAs', 'saveCopy', 'snapshot', 'keptMaps', ''],
+      ...['mapPicture', 'export', 'packProject', 'importData', '', 'closeProject'],
+    ],
   },
   {id: 'projectMenu', name: 'Проект', commands: ['project', '', 'layers', 'places', 'toWorld']},
   {
@@ -17,6 +21,7 @@ const MENUS = [
       'setShortcuts',
       'mapStyle',
       'set3d',
+      'setSaving',
       '',
       'arrange',
     ],

@@ -1444,7 +1444,12 @@ const SHADE_SLICE = 25; // ms of colouring before the page may answer input
 // eslint-disable-next-line prefer-const -- assigned in rendering.js, which shares this scope
 let editVer = 0;
 function dpWanted() {
-  if (CT.detail === false || inSketch() || !['map', 'relief', 'height'].includes(view) || genBusy)
+  if (
+    CT.detail === false ||
+    inSketch() ||
+    !['map', 'relief', 'height'].includes(view) ||
+    isProjectBusy()
+  )
     return null;
   const dpr = flatRatio();
   if (cam.zoom * dpr < 2.2) return null;
@@ -1849,12 +1854,12 @@ function scaleFeatures(d, f) {
   }
 }
 async function upscaleGrid() {
-  if (isRegion() || N >= 4096 || genBusy) return;
+  if (isRegion() || N >= 4096 || !mayStartProjectTask()) return;
   const G = N * 2,
     m0 = mppNow(),
     mOut = m0 / 2,
     out = new Float32Array(G * G);
-  genBusy = true;
+  const task = startTask({name: 'Сетка ×2', locks: 'project'});
   const say = (t) => {
     const el = $('upProg');
     if (el) el.textContent = t;
@@ -1868,13 +1873,15 @@ async function upscaleGrid() {
       },
       onProgress: (k, K) => {
         say(`Детализация: ${Math.round((k / K) * 100)}%`);
-        busyShow('Сетка ×2: добавляю детали', k / K, false);
+        task.show('Добавляю детали', k / K);
       },
     });
     const b2 = new Uint8Array(G * G);
     for (let y = 0; y < G; y++)
       for (let x = 0; x < G; x++) b2[y * G + x] = biome[(y >> 1) * N + (x >> 1)];
     saveActive();
+    leaveDrafts(); // the line in hand waits too: another grid takes every tool out of the hand
+    scaleWaitingDrafts(active, 2);
     scaleFeatures(active, 2);
     for (const r of docs.regions) {
       r.rect.x *= 2;
@@ -1887,13 +1894,13 @@ async function upscaleGrid() {
     const d = active;
     active = null;
     activate(d);
+    surveyWaitingDrafts();
     scheduleSave();
     toast(`Сетка ${G} × ${G}: ${fmtLen(mppNow())} на пиксель`);
   } catch (e) {
     toast('Не удалось: ' + ((e && e.message) || e));
   } finally {
-    genBusy = false;
-    busyHide();
+    task.end();
     say('');
     needsDraw = true;
   }

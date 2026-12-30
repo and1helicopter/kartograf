@@ -68,17 +68,17 @@ function syncStatus() {
 
 /* ---------- the last edit ---------- */
 
-let lastEditEntry = null; // the undo entry of the stroke the text is about
+let lastEditStep = null; // the step of the stroke the text is about
 
 /** Names the finished stroke until it is undone or another edit follows. */
-function showLastEdit({undoEntry}) {
-  lastEditEntry = undoEntry;
+function showLastEdit({step}) {
+  lastEditStep = step;
   setText($('lastEdit'), `Правка: ${toolById(tool).name}`);
   $('lastEdit').hidden = false;
 }
 
 function syncLastEdit() {
-  if (lastEditEntry && undoStack.at(-1) === lastEditEntry) return;
-  lastEditEntry = null;
+  if (isStillNewest(lastEditStep)) return;
+  lastEditStep = null;
   $('lastEdit').hidden = true;
 }

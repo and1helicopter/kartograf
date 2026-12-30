@@ -335,7 +335,18 @@ try {
   process.exit(1);
 }
 fs.mkdirSync(OUT, {recursive: true});
-fs.writeFileSync(path.join(OUT, 'test.html'), res.standalone);
+// the start page would lie over the map in every case; its own case (start-page) sets another value
+const START_WITH_LAST = `<script>
+try {
+  if (!localStorage.getItem('kartograf.startup')) localStorage.setItem('kartograf.startup', 'last');
+} catch {
+  // a page without storage begins with the start page
+}
+</script>`;
+fs.writeFileSync(
+  path.join(OUT, 'test.html'),
+  res.standalone.replace('<body>', `<body>${START_WITH_LAST}`),
+);
 
 function runCase(name) {
   return new Promise((resolve) => {

@@ -7,7 +7,7 @@ const PANEL_PLACES = ['float', 'left', 'right'];
 const PROPS_PLACES = [...PANEL_PLACES, 'between']; // «Свойства» can also stand between the two views
 const PRESENTATIONS = ['map', 'scene', 'pair'];
 const SIDE_MODES = ['stack', 'row', 'tabs'];
-const PANEL_IDS = ['props', 'structure'];
+const PANEL_IDS = ['props', 'structure', 'history'];
 const MAX_NAMED_LAYOUTS = 20;
 
 const OPTION_CHOICES = {
@@ -51,6 +51,15 @@ function defaultLayout() {
         x: null,
         y: null,
         width: 280,
+        isFolded: false,
+        isAuto: false,
+      },
+      history: {
+        isOpen: false,
+        place: 'right',
+        x: null,
+        y: null,
+        width: 320,
         isFolded: false,
         isAuto: false,
       },
@@ -142,6 +151,7 @@ function readLayout(raw) {
     panels: {
       props: readPanel(asObject(panels).props, base.panels.props, PROPS_PLACES),
       structure: readPanel(asObject(panels).structure, base.panels.structure),
+      history: readPanel(asObject(panels).history, base.panels.history),
     },
     sides: {left: readSide('left'), right: readSide('right')},
     pins: pickList(pins, (id) => COMMANDS.has(id)),
@@ -253,7 +263,9 @@ function followPresentation() {
 
 /* ---------- what a window of this width shows ---------- */
 
-const FIT_WIDTH = {panels: 1100, headTexts: 1180, headMenus: 860, name: 760};
+// The widths of the header are for its standard font: a larger one needs a wider window for the same things.
+const STANDARD_FONT = 13;
+const FIT_WIDTH = {panels: 1100, headTexts: 1275, brandWord: 1050, headMenus: 860, name: 760};
 
 /**
  * What the saved layout becomes in a window: computed every time and never saved, so that widening the window brings
@@ -269,10 +281,12 @@ function fitLayout(layout, width) {
     const isDocked = place !== 'float';
     panels[id] = {isOpen, place, isTab: isDocked && (isAuto || isNarrow)};
   }
+  const headScale = Math.max(1, layout.options.fontMenu / STANDARD_FONT);
   return {
     panels,
-    hasHeadTexts: width >= FIT_WIDTH.headTexts,
-    hasMenuBar: width >= FIT_WIDTH.headMenus,
+    hasHeadTexts: width >= FIT_WIDTH.headTexts * headScale,
+    hasMenuBar: width >= FIT_WIDTH.headMenus * headScale,
+    hasBrandWord: width >= FIT_WIDTH.brandWord * headScale,
     hasBrandName: width >= FIT_WIDTH.name,
   };
 }

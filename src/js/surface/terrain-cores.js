@@ -81,8 +81,11 @@ function thermalCore(H, n, mpp, iter, x0 = 0, y0 = 0, x1 = n - 1, y1 = n - 1, ta
 }
 // light 3×3 blend that removes single-pixel spikes left by droplets
 function softenCore(H, n, k){
-  const src = H.slice();
-  for (let y = 1; y < n - 1; y++) for (let x = 1; x < n - 1; x++) {
+  softenRows(H, H.slice(), n, k, 0, n - 1);
+}
+/** The same for some of the rows; `src` holds the heights from before the first one. */
+function softenRows(H, src, n, k, y0, y1) {
+  for (let y = Math.max(1, y0); y < Math.min(n - 1, y1); y++) for (let x = 1; x < n - 1; x++) {
     const i = y * n + x;
     const avg = (src[i - 1] + src[i + 1] + src[i - n] + src[i + n]) * 0.125 + (src[i - n - 1] + src[i - n + 1] + src[i + n - 1] + src[i + n + 1]) * 0.0625 + src[i] * 0.25;
     H[i] = src[i] + (avg - src[i]) * k;

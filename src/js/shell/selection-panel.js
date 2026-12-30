@@ -103,8 +103,12 @@ function syncSelection() {
 
 /* ---------- the name ---------- */
 
-let isNameUndoKept = false; // one step of undo for one visit of the name field
-$('cardName').onfocus = () => (isNameUndoKept = false);
+let nameStep = null; // one step of undo for one visit of the name field
+let isLabelUndoKept = false; // the same for a label of the sketch, which has its own list of steps
+$('cardName').onfocus = () => {
+  nameStep = null;
+  isLabelUndoKept = false;
+};
 
 /** Writes the name to every thing that is selected: a city marker and its settlement share it. */
 function renameSelection(name) {
@@ -117,11 +121,9 @@ function renameSelection(name) {
 $('cardName').oninput = () => {
   const chosen = selection();
   if (!subjectOf(chosen)) return;
-  if (!isNameUndoKept) {
-    if (chosen.label) skPush();
-    else pushUndo();
-  }
-  isNameUndoKept = true;
+  if (!chosen.label) nameStep = keepStep(nameStep);
+  else if (!isLabelUndoKept) skPush();
+  isLabelUndoKept = !!chosen.label;
   renameSelection($('cardName').value);
   if (chosen.label) skChanged(true);
   else saveActive();
@@ -193,7 +195,7 @@ function sketchMarkSettings(mark, parts, binds, add) {
 
 /** A mark of the diagram. */
 function signSettings(sign, parts, binds, add) {
-  let isUndoKept = false;
+  let step = null; // one for one move of the slider
   add(
     sliderRow(
       sign.type === 'trail' ? 'Толщина' : 'Размер знака',
@@ -204,8 +206,7 @@ function signSettings(sign, parts, binds, add) {
       sign.size,
       String,
       (v) => {
-        if (!isUndoKept) pushUndo();
-        isUndoKept = true;
+        step = keepStep(step);
         sign.size = v;
         redrawArt();
         scheduleSave();
@@ -216,7 +217,7 @@ function signSettings(sign, parts, binds, add) {
     '<div class="props-actions"><button class="btn" id="finishMark">Готово</button><button class="btn danger" id="dropMark">Удалить</button></div>',
   );
   binds.push(() => {
-    $('signSize').onchange = () => (isUndoKept = false);
+    $('signSize').onchange = () => (step = null);
     $('finishMark').onclick = () => {
       deselectMark();
       renderAtlasPanel();

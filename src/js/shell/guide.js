@@ -16,7 +16,7 @@
 <li><b>Экспорт</b> → «Собрать .zip» → в Unity: Tools → Картограф → выбрать архив.</li>
 <li><b>Стиль игры</b> — по желанию: «Настройки» → «Стиль карты» (реализм, рисованный, low-poly, пиксель, аниме 90-х или свой). Его можно сменить в любой момент.</li>
 </ol>
-<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Работа сохраняется в браузере сама — об этом говорит метка у названия карты; файл проекта скачивает «Файл» → «Сохранить проект» или <kbd>Ctrl</kbd>+<kbd>S</kbd>.</p>`,
+<p class="tip">Правки карты отменяются <kbd>Ctrl</kbd>+<kbd>Z</kbd>. У мира и у каждого региона своя история отмены. Не отменяются новая карта и «Сетка ×2» — о них редактор сначала спросит. Чтобы сохранить проект, нажмите <kbd>Ctrl</kbd>+<kbd>S</kbd>; кроме того, в браузере сама пишется копия для восстановления.</p>`,
     ],
     [
       'screen',
@@ -33,11 +33,12 @@
 <li><b>Расположение.</b> «Настройки» → «Настроить расположение»: полосы групп и инструментов переносят к любому краю или в плавающее окно. Плотность, значки, шрифты и сохранённые раскладки — в «Настройки» → «Интерфейс».</li>
 <li><b>Только карта.</b> <kbd>Tab</kbd> убирает всё, кроме карты, и возвращает обратно; у края окна спрятанное показывается на время. <kbd>F6</kbd> переходит между частями экрана.</li>
 <li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина, у маршрута общий радиус. Enter завершает маршрут.</li>
-<li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу) показывают ход в середине карты. «Остановить» прерывает их, и карта остаётся как была.</li>
+<li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу, «Сетка ×2», экспорт) показывают ход в строке состояния. Щелчок по нему открывает список: чем занята задача, что она заняла и «Отменить задачу». Эрозия идёт на копии: объекты, зоны, биомы и названия можно править, ждут только высоты. Её итог станет одним шагом, а после отмены карта остаётся как была. Остальные операции занимают весь проект, но камера свободна.</li>
+<li><b>История и версии</b> — «Правка» или поиск. Там все шаги открытой карты; щелчок по шагу возвращает к нему. Если после возврата рисовать дальше, прежнее продолжение останется веткой: её можно открыть, назвать, сравнить и объединить. «Исключить» вынимает один шаг из-под более поздних и сначала показывает, что от него зависит. У мира и у каждого региона свои шаги. Последние десять шагов каждой карты, ветки с именем и версии сохраняются вместе с проектом. «Создать снимок версии…» запоминает весь проект под именем: с ним можно сравнить карту, открыть его копией или вернуться к нему. Возврат отменяется для земли и объектов; прежние название, размеры и виды остаются в версии «До возврата».</li>
 <li><b>Масштаб</b> — колёсико мыши или кнопки +/− в строке состояния, рядом — вписать карту. <b>Сдвиг</b> — пробел + мышь, {pan} или перетаскивание с инструментом «Выбор». Короткий щелчок правой кнопкой открывает меню карты.</li>
 <li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту показывает его в «Свойствах», карта остаётся на месте. Взятая кисть названа в строке состояния.</li>
 <li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, зоне, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
-<li><b>Линии.</b> Пока вы ведёте реку, дорогу или контур, внизу карты стоят «Завершить» и «Отменить линию».</li>
+<li><b>Линии.</b> Пока вы ведёте реку, дорогу или контур, внизу карты стоят «Завершить» и «Отменить линию». Другой инструмент линию не завершает: она ждёт бледной, а строка состояния её называет. Возьмите её инструмент снова, чтобы продолжить или начать заново. Если земля под ней изменилась, сначала будут отмечены изменённые отрезки.</li>
 <li><b>Списки нарисованного.</b> В «Свойствах» реки, дороги, обрыва, каньона, участка, озера и зоны внизу есть список уже нарисованного. Наведите на строку — объект подсветится на карте; ✕ удаляет его. У участков, озёр и зон там же меняется название.</li>
 </ul>`,
     ],
@@ -260,9 +261,15 @@
       'Сохранение и настройки',
       `
 <ul>
-<li>Работа сохраняется в браузере автоматически и откроется при следующем запуске. Метка у названия карты показывает состояние: «Сохраняю в браузере…», «Сохранено в браузере» или «Не сохранено в браузере». В последнем случае браузер не дал записать карту — скачайте проект файлом.</li>
-<li>«Новая карта», готовые примеры и «Открыть» заменяют текущую карту вместе с регионами. Если в ней есть правки, которых нет в файле проекта, редактор сначала спросит. Заменённая карта остаётся в браузере: «Новая карта» → «Прошлые карты» (хранится пять последних; открытая карта при этом сама уходит в список).</li>
-<li>«Скачать проект файлом» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — файл .kartograf.json с миром, всеми регионами и стилем. «Открыть» загружает его обратно — из файла проекта или прямо из архива экспорта.</li>
+<li><b>Стартовая страница</b> показывает последний проект, недавние, «Создать мир» и «Открыть…». Esc продолжает последний проект. Начинать сразу с него: «Настройки» → «Сохранение и история» → «При запуске».</li>
+<li><b>Сохранить</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>). В первый раз выберите место: файл, папку, библиотеку этого браузера или скачивание. Дальше <kbd>Ctrl</kbd>+<kbd>S</kbd> пишет туда же без вопросов. В файлы и папки страница пишет в Chrome и Edge. «Сохранить как…» (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) переносит проект на новое место, «Сохранить копию…» — нет.</li>
+<li><b>История из более новой версии.</b> Проект откроется, а её Картограф не прочитает и скажет об этом. Перед первой записью в тот же файл он предупредит, что такая история пропадёт: «Сохранить как…» оставит исходный проект как есть, «Перезаписать» заменит его. «Файл на диске» в таком проекте спрашивает сначала папку, потом имя: обычное окно «Сохранить» очистило бы выбранный файл ещё до вопроса.</li>
+<li><b>Метка у названия</b>: «Изменён», «Сохраняю…», «Сохранён», «Скачивание запущено» или «Не удалось сохранить». Чем закончилось скачивание, браузер не сообщает: проверьте файл и нажмите «Файл на месте». Щелчок по метке показывает место и время.</li>
+<li><b>Библиотека, недавние, восстановление</b> — разные списки. Недавние — только ссылки. Библиотека хранит проекты в этом браузере. «Восстановление» — копии, которые Картограф делает сам: раз в десять минут, перед «Сеткой ×2», пересборкой из эскиза, удалением региона и возвратом к версии, после ошибки записи, а ещё пять последних заменённых карт.</li>
+<li><b>Открыть копией.</b> Копия открывается отдельным проектом вместе с камерой, инструментом и начатой линией. Прежнее сохранение не меняется. «Подробнее» сравнивает её с последним сохранением. «Открыть вместо текущего» возвращает проект на его место; если там теперь другой проект, Ctrl+S спросит, куда сохранить.</li>
+<li><b>История в файле.</b> Шаги, ветки с именем и версии занимают в файле до 64 МБ. Если не помещаются шаги, самые старые не записываются, и Картограф пишет, сколько их; про версии и ветки он сначала спрашивает. Число шагов — в «Сохранение и история».</li>
+<li><b>Старые версии Картографа</b> открывают такой файл, но истории не видят. Если сохранить проект в старой версии, шаги, ветки и версии из файла пропадут.</li>
+<li>Данные браузера пропадут, если очистить данные сайта. Важное сохраняйте и в файл. «Открыть…» читает файл проекта и архив экспорта; в самом архиве истории нет.</li>
 <li><b>Настройки</b>: язык интерфейса (русский или английский), оформление (цвета, шрифты и форма кнопок на выбор; светлое, тёмное или как в системе), расположение панелей, сочетания клавиш и стиль карты. Всё, кроме стиля карты, запоминается в этом браузере.</li>
 </ul>`,
     ],
@@ -284,7 +291,7 @@
 <li><b>Export</b> → «Build .zip» → in Unity: Tools → Картограф → pick the archive.</li>
 <li><b>Game style</b> — optional: «Settings» → «Map style» (realism, hand-painted, low-poly, pixel, 90s anime or your own). It can be changed at any time.</li>
 </ol>
-<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Work is saved in the browser by itself — the mark beside the map name says so; «File» → «Save» or <kbd>Ctrl</kbd>+<kbd>S</kbd> downloads a project file.</p>`,
+<p class="tip">Map edits are undone with <kbd>Ctrl</kbd>+<kbd>Z</kbd>. The world and every region have their own undo history. A new map and «Grid ×2» are not undone — the editor asks before them. Press <kbd>Ctrl</kbd>+<kbd>S</kbd> to save the project; besides, a copy for recovery is written in the browser by itself.</p>`,
     ],
     [
       'screen',
@@ -301,11 +308,12 @@
 <li><b>Layout.</b> «Settings» → «Arrange the interface»: the group strip and the tool strip move to any edge or into a floating window. Density, icons, fonts and saved layouts are in «Settings» → «Interface».</li>
 <li><b>Only the map.</b> <kbd>Tab</kbd> hides everything but the map and brings it back; at an edge of the window the hidden part shows for a while. <kbd>F6</kbd> goes from one part of the screen to the next.</li>
 <li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and a shared radius. Enter finishes the route.</li>
-<li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch) show their progress in the middle of the map. «Stop» breaks them off, and the map stays as it was.</li>
+<li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch, «Grid ×2», export) show their progress in the status bar. Press it to see the list: what the task is doing, what it locks and «Cancel the task». Erosion works on a copy: meanwhile objects, zones, biomes and names can be edited, only the heights wait. Its result becomes one step; a cancelled task leaves the map as it was. The other jobs lock the whole project, but the camera is free.</li>
+<li><b>History and versions</b> — «Edit» or the search. Every step of the open map is listed; press a step to return to it. If you draw after returning, the earlier continuation is kept as a branch: it can be opened, named, compared and merged. «Exclude» takes one step out from under the later ones and first shows what depends on it. The world and every region have their own steps. The last ten steps of every map, named branches and versions are saved with the project. «Save a version…» keeps the whole project under a name: compare the map with it, open it as a copy or return to it. Undo takes a return back for the ground and the objects; the earlier name, sizes and views stay in the version «Before the return».</li>
 <li><b>Zoom</b> — the mouse wheel or the +/− buttons in the status bar, the one beside them fits the map. <b>Pan</b> — Space + mouse, the {pan} or a drag with the «Select» tool. A short right click opens the menu of the map.</li>
 <li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to see it in «Properties»; the map stays where it is. The armed brush is named in the status bar.</li>
 <li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, zone, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
-<li><b>Lines.</b> While you draw a river, a road or an outline, «Finish» and «Cancel line» stand at the bottom of the map.</li>
+<li><b>Lines.</b> While you draw a river, a road or an outline, «Finish» and «Cancel line» stand at the bottom of the map. Another tool does not finish the line: it waits, pale, and the status bar names it. Take its tool again to go on with it or to start anew. If the ground under it has changed, the changed stretches are marked first.</li>
 <li><b>Lists of what is drawn.</b> The «Properties» of the river, road, cliff, canyon, plot, lake and zone tools end with a list of what is already drawn. Rest the pointer on a row — the object is marked on the map; ✕ deletes it. Plots, lakes and zones are renamed there too.</li>
 </ul>`,
     ],
@@ -527,9 +535,15 @@
       'Saving and settings',
       `
 <ul>
-<li>Work is saved in the browser automatically and opens again next time. The mark beside the map name shows the state: «Saving in the browser…», «Saved in the browser» or «Not saved in the browser». The last one means the browser refused to store the map — download the project as a file.</li>
-<li>«New map», the ready examples and «Open» replace the current map together with its regions. If it has edits that are in no project file, the editor asks first. The replaced map stays in the browser: «New map» → «Earlier maps» (the last five are kept; the open map then goes into the list itself).</li>
-<li>«Download the project as a file» (<kbd>Ctrl</kbd>+<kbd>S</kbd>) — a .kartograf.json file with the world, all regions and the style. «Open» loads it back — from a project file or straight from an export archive.</li>
+<li><b>The start page</b> shows the last project, recent ones, «Create a world» and «Open…». Esc goes on with the last project. To begin with it at once: «Settings» → «Saving and history» → «At the start».</li>
+<li><b>Save</b> (<kbd>Ctrl</kbd>+<kbd>S</kbd>). The first time, choose the place: a file, a folder, the library of this browser or a download. After that <kbd>Ctrl</kbd>+<kbd>S</kbd> writes there without questions. The page can write to files and folders in Chrome and Edge. «Save as…» (<kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>) moves the project to a new place, «Save a copy…» does not.</li>
+<li><b>History of a newer version.</b> The project opens, but Kartograf cannot read that history and says so. Before the first write to the same file it warns that this history will be lost: «Save as…» leaves the original as it is, «Overwrite» replaces it. In such a project «File on the disk» asks for the folder first and then for the name: the usual «Save» window would empty the chosen file before the question.</li>
+<li><b>The mark beside the name</b>: «Changed», «Saving…», «Saved», «Download started» or «Could not be saved». The browser does not tell how a download ended: check the file and press «The file is there». Press the mark to see the place and the time.</li>
+<li><b>Library, recent and recovery</b> are different lists. Recent ones are only links. The library keeps projects in this browser. «Recovery» has the copies that Kartograf makes by itself: every ten minutes, before «Grid ×2», a rebuild from the sketch, deleting a region and a return to a version, after a failed write, and the last five replaced maps.</li>
+<li><b>Open as a copy.</b> The copy opens as a separate project with its camera, tool and started line. The earlier save does not change. «Show more» compares it with the last save. «Open instead of the current one» puts the project back at its place; if another project lies there now, Ctrl+S asks where to save.</li>
+<li><b>History in the file.</b> Steps, named branches and versions take up to 64 MB of a file. If steps do not fit, the oldest are left out and Kartograf says how many; it asks first about versions and branches. The number of steps is in «Saving and history».</li>
+<li><b>Older Kartograf versions</b> open such a file but do not see the history. If you save the project in an older version, the steps, branches and versions go from the file.</li>
+<li>Browser data goes when the site data is cleared. Save important projects to a file too. «Open…» reads a project file and an export archive; the archive itself has no history.</li>
 <li><b>Settings</b>: the interface language (Russian or English), the look (a choice of colours, fonts and button shapes; light, dark or as in the system), the places of the panels, the keyboard shortcuts and the map style. Everything but the map style is remembered in this browser.</li>
 </ul>`,
     ],

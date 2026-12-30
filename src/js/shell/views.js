@@ -108,11 +108,11 @@ function forgetViews() {
 }
 
 /** An undo gives new lists of objects: a parked selection follows by the same rule as the open one. */
-function followParkedSelection(oldPois, oldTowns) {
+function followParkedSelection(oldPois, oldTowns, follow) {
   for (const state of Object.values(parkedViews)) {
     if (!state) continue;
-    state.poi = pois[sameIndex(oldPois.indexOf(state.poi), oldPois, pois)] || null;
-    state.town = towns[sameIndex(oldTowns.indexOf(state.town), oldTowns, towns)] || null;
+    state.poi = pois[follow(oldPois.indexOf(state.poi), oldPois, pois)] || null;
+    state.town = towns[follow(oldTowns.indexOf(state.town), oldTowns, towns)] || null;
     state.subject = state.town || state.poi;
   }
 }
@@ -151,7 +151,7 @@ function runInView(id, work) {
 
 /* ---------- changing the presentation ---------- */
 
-const canChangeViews = () => !!active && !genBusy && !eroding && !stroke;
+const canChangeViews = () => !!active && !projectTask() && !stroke;
 
 /** A press that is under way in the 2D map belongs to the view that is being left. */
 function dropPress() {
@@ -184,6 +184,7 @@ function openViews(next, pair = isPair) {
   syncSketchUI(); // the whole page follows, the panes included
   syncMapOpts();
   if (isSceneShown() && $('load3d').hidden) drawCaves3D();
+  sessionViewsChanged();
 }
 
 const showAlone = (id) => openViews(id, false);
@@ -302,6 +303,7 @@ function setLocked(id, isLocked) {
 
 /** @returns {?Block} why the open view does not change the map */
 function editBlock(id = space) {
+  if (isProjectBusy()) return projectBlock();
   if (!lockedViews.has(id)) return null;
   return {
     reason: `Вид «${VIEW_NAMES[id]}» открыт только для просмотра`,
@@ -320,7 +322,8 @@ function mayEdit(id = space) {
 /** Whether the tool of a view would work on the next press there. */
 function isToolReady(id) {
   if (!isHome()) return true;
-  if (lockedViews.has(id) || (WALK.isOn && id === 'map' && !isWalkEditing())) return false;
+  if (lockedViews.has(id) || isProjectBusy() || (WALK.isOn && id === 'map' && !isWalkEditing()))
+    return false;
   // a view that is only drawn is still not the active one
   return (space === id && !isBorrowing) || paneOptions.isCrossEdit;
 }
@@ -357,9 +360,16 @@ function isEditingControl(target) {
   return !!control.closest('#toolBody') && control.matches(`${EDITING_SELECTOR}, .olist input`);
 }
 
+/** A task that has the whole project locks every control; the caves, the sketch and the diagram have their own ones. */
+function isGuarded(target) {
+  if (!isProjectBusy()) return isEditingControl(target);
+  return !!target.closest('#toolPane, #selectionPane')?.contains(target.closest(FOCUSABLE_FIELD));
+}
+const FOCUSABLE_FIELD = 'button, input, select, textarea';
+
 /** In a view for looking the controls that change the map say why they do not, and keep their value. */
 function guardControl(e) {
-  if (!lockedViews.has(space) || !isEditingControl(e.target)) return;
+  if (!editBlock() || !isGuarded(e.target)) return;
   if (e.type === 'keydown' && ['Tab', 'Escape', 'F6'].includes(e.key)) return;
   e.preventDefault();
   e.stopPropagation();
@@ -367,6 +377,17 @@ function guardControl(e) {
 }
 for (const type of ['pointerdown', 'click', 'keydown', 'beforeinput', 'input', 'change'])
   $('props').addEventListener(type, guardControl, true);
+
+// The signs of the diagram are dragged by its own library; moving the sheet stays free
+$('atlasCanvas').addEventListener(
+  'pointerdown',
+  (e) => {
+    if (!isProjectBusy() || pressAction(e, 'atlas') === 'pan') return;
+    e.stopPropagation();
+    mayEdit();
+  },
+  true,
+);
 
 /* ---------- one world in both views ---------- */
 
@@ -389,7 +410,7 @@ function followEdits3D() {
   sceneFollowTimer = 0;
   if (!isSceneShown() || !isHome() || editsBuilt === editsMade) return;
   if (!T3 || built?.doc !== active) return;
-  if (stroke || eroding || genBusy || !$('load3d').hidden) {
+  if (stroke || isProjectBusy() || !$('load3d').hidden) {
     sceneFollowTimer = setTimeout(followEdits3D, SCENE_FOLLOW_MS);
     return;
   }

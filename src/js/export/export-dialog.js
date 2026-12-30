@@ -187,6 +187,13 @@ $('exGo').onclick = async () => {
     $('exProgress').textContent = 'Строгость: нужно 5 положительных чисел через запятую.';
     return;
   }
+  if (!mayStartProjectTask()) return;
+  const task = startTask({
+    name: 'Экспорт',
+    locks: 'project',
+    canStop: !!opt.hires,
+    onStop: () => $('exStop').click(),
+  });
   const locked = ['exGo', 'exDet', 'exEro']; // the relief must not change under the export
   locked.forEach((id) => {
     $(id).disabled = true;
@@ -194,7 +201,10 @@ $('exGo').onclick = async () => {
   exportCancel = false;
   $('exStop').hidden = !opt.hires;
   try {
-    const out = await buildExport(opt, (msg) => ($('exProgress').textContent = msg));
+    const out = await buildExport(opt, (msg) => {
+      $('exProgress').textContent = msg;
+      task.show(msg);
+    });
     $('exProgress').textContent = `Готово: ${out.names.length} файлов, ${fmtMB(out.blob.size)}.`;
     await offerFile(out.filename, out.blob);
   } catch (e) {
@@ -206,6 +216,7 @@ $('exGo').onclick = async () => {
       $(id).disabled = false;
     });
     $('exStop').hidden = true;
+    task.end();
   }
 };
 let exportCancel = false;

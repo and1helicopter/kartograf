@@ -346,8 +346,9 @@ function stepCamera(step) {
 let shownCamera = ''; // the camera that the navigation panel shows
 
 function watchCameras(now) {
-  if (genBusy || !active) return;
+  if (!active) return;
   showAwaitedView();
+  showAwaitedCameras();
   stepTravel(now);
   followLinked();
   let hasNewStep = false;

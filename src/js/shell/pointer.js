@@ -4,23 +4,36 @@ const HOLD_MS = 60; // between two dabs of a held brush
 let camMoved = false; // the user has panned or zoomed since the page opened
 // Touch screens: two fingers pinch to zoom and drag to pan. What the first finger began (a dab, a point, an object)
 // is taken back when the second one lands.
-const touches = new Map(); let pinch = null, touchUndo = 0, touchDraft = -1;
+const touches = new Map(); let pinch = null, touchDraft = -1;
+// The step that the fingers on the map have made themselves. A task or a key may add steps meanwhile: those stay.
+let gestureStep = null, stepBeforePress = null;
+/** Whether something is being done to the map with a press that has not ended. */
+const isGestureOpen = () => !!(stroke || poiDrag || (gestureStep && touches.size));
+// The two listeners stand around the working ones of the same event
+const beforeGesture = (e) => {
+  if (e.pointerType === 'touch' && active) stepBeforePress = newestStep();
+};
+const afterGesture = (e) => {
+  if (e.pointerType === 'touch' && active && newestStep() !== stepBeforePress) gestureStep = newestStep();
+};
 function abortTouchAction(){
   panning = null; regionDrag = null; poiDrag = null; skStroke = null; skDrag = null;
-  if (stroke) { if (stroke.timer) clearInterval(stroke.timer); stroke = null; }
+  dropStroke();
   if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
-  if (!inSketch() && undoStack.length > touchUndo) { undo(); redoStack.pop(); updUndo(); }
+  if (!inSketch() && isStillNewest(gestureStep)) cancelStep();
+  gestureStep = null;
   needsDraw = true;
 }
-const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = null; };
+const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = gestureStep = null; };
 document.addEventListener('contextmenu', (e) => e.target.matches?.(PANE_SURFACES) && e.preventDefault());
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
+cv.addEventListener('pointerdown', beforeGesture);
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, [sx, sy]);
-    if (touches.size === 1) { touchUndo = undoStack.length; touchDraft = draft ? draft.pts.length : -1; }
+    if (touches.size === 1) { gestureStep = null; touchDraft = draft ? draft.pts.length : -1; }
     else { if (!pinch) abortTouchAction(); const [a, b] = [...touches.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), cx: (a[0] + b[0]) / 2, cy: (a[1] + b[1]) / 2}; return; }
     if (pinch) return;
   }
@@ -36,7 +49,10 @@ cv.addEventListener('pointerdown', (e) => {
     if (!pick) cv.style.cursor = 'grabbing';
     return;
   }
-  if (eroding) { toast(genBusy ? 'Подождите, карта строится' : 'Подождите, идёт эрозия'); return; }
+  if (isProjectBusy()) {
+    mayEdit();
+    return;
+  }
   if (inSketch()) {
     skDown(e, mx, my);
     return;
@@ -44,6 +60,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
   if (!mayEdit('map')) return;
   if (tool === 'peak') {
+    if (!mayChangeHeights()) return;
     if (mx >= 0 && my >= 0 && mx < N && my < N) {
       placePeak(mx, my);
       peakHoverPlan = null;
@@ -51,7 +68,8 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (BRUSH_TOOLS.includes(tool)) {
-    pushUndo();
+    if (tool !== 'biome' && !mayChangeHeights()) return;
+    const step = pushUndo();
     const sign = isReversed(e) ? -1 : 1;
     stroke = {
       last: [mx, my],
@@ -59,7 +77,7 @@ cv.addEventListener('pointerdown', (e) => {
       sign,
       bb: [Infinity, Infinity, -Infinity, -Infinity],
       tool,
-      undoEntry: undoStack.at(-1),
+      step,
     };
     dab(mx, my, sign);
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
@@ -71,6 +89,7 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (LINE_TOOLS.includes(tool)) {
+    if (isDraftOffered()) return;
     if (!draft) draft = {kind: tool, pts: []};
     if ((draft.kind === 'plot' || draft.kind === 'zone' || draft.kind === 'lake' || draft.kind === 'veg') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
     draft.pts.push([mx, my]); draft.dragging = true; needsDraw = true; return;
@@ -122,6 +141,8 @@ cv.addEventListener('pointerdown', (e) => {
     renderToolBody(); needsDraw = true; scheduleSave();
   }
 });
+cv.addEventListener('pointerdown', afterGesture);
+cv.addEventListener('pointermove', beforeGesture);
 cv.addEventListener('pointermove', (e) => {
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
   if (e.pointerType === 'touch' && touches.has(e.pointerId)) {
@@ -158,6 +179,7 @@ cv.addEventListener('pointermove', (e) => {
   if (draft && draft.dragging && (e.buttons & 1)) { const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 9) draft.pts.push([mx, my]); return; }
   if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
 });
+cv.addEventListener('pointermove', afterGesture);
 /** Holding the button keeps working on the spot, on the 2D map and on the 3D ground. */
 function holdStroke() {
   if (tool === 'biome') return; // a painted biome does not grow
@@ -169,14 +191,20 @@ function holdStroke() {
   }, HOLD_MS);
 }
 
+/** Ends a stroke at once, without its touch-up. */
+function dropStroke() {
+  if (stroke?.timer) clearInterval(stroke.timer);
+  stroke = null;
+}
+
 function endStroke() {
   const done = stroke;
-  const {timer, bb, undoEntry} = done;
+  const {timer, bb, step} = done;
   stroke = null;
   if (timer) clearInterval(timer);
-  // Ctrl+Z works while the button is held; then the last undo entry belongs to an earlier edit, and a touch-up would
-  // take that edit for the stroke
-  const isLastEdit = undoStack.at(-1) === undoEntry;
+  // Ctrl+Z works while the button is held; then the newest step is an earlier edit, and a touch-up would take
+  // that edit for the stroke
+  const isLastEdit = isStillNewest(step);
   const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
   const isOnMap = bb[2] >= bb[0];
   if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
@@ -203,7 +231,7 @@ function endPointer() {
     needsDraw = true;
     const moved = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * cam.zoom > 6;
     if (!moved) {
-      if (d.hit >= 0) activate(docs.regions[d.hit]);
+      if (d.hit >= 0) openDoc(docs.regions[d.hit]);
       return;
     }
     const q = squareRect(d.a, d.b);

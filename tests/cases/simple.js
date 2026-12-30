@@ -101,15 +101,15 @@ const ui = require('../ui');
   check('propsAtTheEdge', sides.props <= sides.stage && sides.stage - sides.props < 40, sides);
   await page.screenshot({path: `${dir}/simple_props.png`});
 
-  // erosion of the whole map: a bar, and stopping brings the relief back
+  // erosion of the whole map: progress in the status bar, and stopping leaves the relief as it was
   await page.keyboard.press('w'); await ui.openProps(page); await page.waitForTimeout(100);
   const sample = () => K(() => { const k = window.__kartograf; let s = 0; for (let y = 16; y < 512; y += 32) for (let x = 16; x < 512; x += 32) s += k.elevAt(x, y); return s; });
   // the strongest rain makes the run long enough to be stopped; the button is pressed from inside the page, as the
   // erosion holds the page between its steps
-  const sum0 = await sample(); await K(() => { window.__kartograf.ero().strength = 3; }); await page.click('#eAll'); await page.waitForSelector('#busy:not([hidden])', {timeout: 5000});
+  const sum0 = await sample(); await K(() => { window.__kartograf.ero().strength = 3; }); await page.click('#eAll'); await page.waitForSelector('#tasksBtn:not([hidden])', {timeout: 5000});
   await page.locator('#stage').screenshot({path: `${dir}/simple_busy.png`});
-  const barW = await K(() => document.getElementById('busyBar').style.width);
-  await page.waitForFunction(() => { const b = document.getElementById('busyStop'); if (document.getElementById('busy').hidden || b.hidden) return false; b.click(); return true; }, null, {timeout: 20000, polling: 50}); await page.waitForSelector('#busy', {state: 'hidden', timeout: 20000}); await page.waitForTimeout(200);
+  const barW = await K(() => document.querySelector('#tasksBar i').style.width);
+  await page.waitForFunction(() => { if (document.getElementById('tasksPopover').hidden) document.getElementById('tasksBtn').click(); const b = document.querySelector('#tasksList button'); if (!b) return false; b.click(); return true; }, null, {timeout: 20000, polling: 50}); await page.waitForSelector('#tasksBtn', {state: 'hidden', timeout: 20000}); await page.waitForTimeout(200);
   check('erosionStop', /%$/.test(barW) && (await sample()) === sum0 && /остановлена/.test(await toastText()), {barW, toast: await toastText()});
   await K(() => { window.__kartograf.ero().strength = 1; });
 
@@ -118,7 +118,7 @@ const ui = require('../ui');
   await ui.openNewWorld(page); await page.click('[data-tpl="rings"]'); await page.click('#newCreate');
   if (await vis('#askModal')) await page.click('#askGo');
   // the button is pressed from inside the page: the generator holds the page for long steps
-  await page.waitForFunction(() => { const b = document.getElementById('busyStop'); if (document.getElementById('busy').hidden || b.hidden) return false; b.click(); return true; }, null, {timeout: 30000, polling: 50}); await page.waitForSelector('#busy', {state: 'hidden', timeout: 30000}); await page.waitForTimeout(200);
+  await page.waitForFunction(() => { if (document.getElementById('tasksPopover').hidden) document.getElementById('tasksBtn').click(); const b = document.querySelector('#tasksList button'); if (!b) return false; b.click(); return true; }, null, {timeout: 30000, polling: 50}); await page.waitForSelector('#tasksBtn', {state: 'hidden', timeout: 30000}); await page.waitForTimeout(200);
   check('genStop', (await K(() => window.__kartograf.state().name)) === name0 && (await toastText()) === 'Остановлено. Карта осталась как была.', [name0, await toastText()]);
 
   // export: the engine package on top, the rest folded; Terrain Diffusion is off; strictness is five sliders

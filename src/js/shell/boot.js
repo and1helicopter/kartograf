@@ -18,12 +18,22 @@ async function boot() {
   }
   styleFx();
   const rec = await loadAutosave();
+  let isHistoryDamaged = false;
   if (rec) {
     docs.world = rec.world;
     docs.regions = rec.regions;
     active = null;
     activate(rec.active >= 0 && rec.regions[rec.active] ? rec.regions[rec.active] : rec.world);
+    const problem = installHistory(rec);
+    if (problem) toast(problem);
+    isHistoryDamaged = !!problem;
     fileDirty = rec.dirty;
+    projectState().place = rec.place;
+    projectState().unread = rec.unread || [];
+    if (rec.dirty) projectState().savedAt = rec.savedAt;
+    else noteAsWritten(rec.savedAt);
+    recoveryAt = rec.at;
+    noteCopy(docs.world, rec.at, projectRevision);
     setSaveState('saved');
   } else {
     makeSample();
@@ -31,12 +41,21 @@ async function boot() {
     activate(docs.world);
     fileDirty = false; // the untouched example is replaced without asking
   }
+  beginWithStart(!!rec);
+  // the record with the part that could not be read goes to «Восстановление» before anything replaces it
+  if (isHistoryDamaged) ownStamp = UNREAD;
+  if (rec?.session) projectState().sessionId = rec.session.id;
+  tidyVersions();
   syncMapOpts();
   applyLayout();
-  if (wasPair && isHome()) showPair();
+  if (rec?.session?.view) putSessionBack(rec.session);
+  else {
+    if (wasPair && isHome()) showPair();
+    putSessionBack(rec?.session);
+  }
   requestAnimationFrame(() => {
     resizeCanvas();
-    fit();
+    if (!camMoved) fit();
   });
   if (document.fonts && document.fonts.ready)
     document.fonts.ready.then(() =>
@@ -193,6 +212,12 @@ window.__kartograf = {
     },
   },
   upscale: () => upscaleGrid(),
+  // the end of a task of a test: the ground of the open map, higher by some metres, goes the way of a real result
+  finishTask: (task, rise) =>
+    commitHeights(
+      task,
+      elev.map((height) => height + rise),
+    ),
   elevAt: (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)],
   brush: () => brush,
   ero: () => ero,
@@ -415,7 +440,8 @@ window.__kartograf = {
     })),
   zoom: () => cam.zoom,
   camera: () => ({...cam}),
-  undoN: () => undoStack.length,
+  undoN: undoDepth,
+  startTask, // the tests run a task of their own through the real list and locks
   setUi: (id, mode) => applyUi(id, mode),
   ui: () => ({theme: uiTheme, mode: uiMode}),
   commands: () =>
@@ -436,9 +462,8 @@ window.__kartograf = {
   exportTarget: () => currentExportTarget(),
   setExportTarget,
   parseProject,
-  saveInfo: () => ({state: saveState, dirty: fileDirty}),
+  saveInfo: () => ({state: saveState, dirty: fileDirty, mark: saveMark()}),
   keptList,
-  openKept,
   mapPicture,
   hl: () => hlObj,
   tool: () => tool,

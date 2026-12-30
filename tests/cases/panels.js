@@ -30,7 +30,26 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
     await ui.whenReady(page);
     return page;
   };
+  /** A closed panel gives its room to the map a frame later: until then a place on the screen is the old one. */
+  const whenMapIsStill = (page) =>
+    page.evaluate(async () => {
+      const look = () => {
+        const {left, top, width, height} = document.getElementById('view').getBoundingClientRect();
+        const {x, y, zoom} = window.__kartograf.camera();
+        return [left, top, width, height, x, y, zoom].join();
+      };
+      const started = performance.now();
+      let [last, frames] = [look(), 0];
+      while (frames < 5) {
+        await new Promise(requestAnimationFrame);
+        const now = look();
+        frames = now === last ? frames + 1 : 0;
+        last = now;
+        if (performance.now() - started > 5000) throw new Error(`the map keeps moving: ${now}`);
+      }
+    });
   const clickAstera = async (page) => {
+    await whenMapIsStill(page);
     await page.mouse.click(...(await ui.placeOf(page, 'Астера')));
     await ui.openPropsTab(page, 'selection'); // a panel closed by hand stays closed
     await page.waitForSelector('#selectionPane', {state: 'visible'});

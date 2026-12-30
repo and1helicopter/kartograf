@@ -187,7 +187,7 @@ function draw(){
     if (refImg && refImg.complete && refImg.naturalWidth) { const rf = active.ref; ctx.save(); ctx.globalAlpha = 0.55; ctx.imageSmoothingEnabled = true; ctx.drawImage(refImg, cam.x + rf.x * cam.zoom, cam.y + rf.y * cam.zoom, rf.w * cam.zoom, rf.h * cam.zoom); ctx.restore(); }
   }
   drawDetail();
-  if(!stroke&&!eroding)drawWetness();
+  if (!stroke) drawWetness();
   drawFlat();
   ctx.strokeStyle = 'rgba(236,248,255,.15)'; ctx.lineWidth = 1; ctx.strokeRect(cam.x - 0.5, cam.y - 0.5, N * cam.zoom + 1, N * cam.zoom + 1);
   drawContours(r);
@@ -215,23 +215,15 @@ function draw(){
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach((q, j) => { const [sx, sy] = toScreen(q[0], q[1]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); if (closed) ctx.closePath();
       ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore(); }
   }
-  if (draft) {
-    const pts = draft.pts.concat(at ? [[at[0], at[1]]] : []);
-    if (draft.kind === 'zone') drawZone(pts, ZONE_TYPES[brush.zoneType], '', true);
-    if (draft.kind === 'lake') drawZone(pts, LAKE_TYPE, '', true);
-    if (draft.kind === 'veg') drawZone(pts, VEG_TYPE, '', true);
-    else if (draft.kind === 'plot') drawPlot(pts, PLOT_TYPES[brush.plotType], '', true);
-    else if (draft.kind === 'cliff') { drawCliff(smoothPath(pts), brush.cliffSide, false); drawVertices(pts); }
-    else if (draft.kind === 'canyon') { drawCanyonDraft(smoothPath(pts)); drawVertices(pts); drawJoins('canyon', pts); }
-    else if (draft.kind === 'river') { drawLine(smoothPath(pts), 'river', brush.riverW / mpp, false, 'river'); drawVertices(pts); drawJoins('river', pts); }
-    else drawLine(pts, draft.kind, brush.roadW / mpp, true);
-  }
+  drawWaitingDrafts();
+  if (draft) drawDraftLine(draft.kind, draft.pts.concat(at ? [[at[0], at[1]]] : []));
   else if ((tool === 'river' || tool === 'canyon') && at) drawJoins(tool, [at]);
   if (tab === 'struct' && showProps && proposals.length) drawProposals();
   pois.forEach((p, i) => { const st = isStructPoi(p); if (st && !showStruct) return; ctx.save(); ctx.globalAlpha = st ? dim : 1; drawPoiFootprint(p, i === selectedPoi); ctx.restore(); });
   if(tool==='town' && at && showStruct) drawTownDraft();
   drawPoisLayer();
   if (!isRegion()) drawRegions();
+  drawHistoryMarks();
   if (regionDrag) {
     const q = squareRect(regionDrag.a, regionDrag.b); const [sx, sy] = toScreen(q.x, q.y);
     ctx.save(); ctx.fillStyle = 'rgba(224,164,71,.18)'; ctx.fillRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
@@ -255,6 +247,26 @@ function draw(){
   }
   drawCursorHud();
   drawScaleBar(r);
+}
+/** A line or an outline that is not finished, with the values of the brush. */
+function drawDraftLine(kind, pts) {
+  const mpp = mppNow();
+  if (kind === 'zone') drawZone(pts, ZONE_TYPES[brush.zoneType], '', true);
+  if (kind === 'lake') drawZone(pts, LAKE_TYPE, '', true);
+  if (kind === 'veg') drawZone(pts, VEG_TYPE, '', true);
+  else if (kind === 'plot') drawPlot(pts, PLOT_TYPES[brush.plotType], '', true);
+  else if (kind === 'cliff') {
+    drawCliff(smoothPath(pts), brush.cliffSide, false);
+    drawVertices(pts);
+  } else if (kind === 'canyon') {
+    drawCanyonDraft(smoothPath(pts));
+    drawVertices(pts);
+    drawJoins('canyon', pts);
+  } else if (kind === 'river') {
+    drawLine(smoothPath(pts), 'river', brush.riverW / mpp, false, 'river');
+    drawVertices(pts);
+    drawJoins('river', pts);
+  } else drawLine(pts, kind, brush.roadW / mpp, true);
 }
 function drawScaleBar(r){
   const mpp = mppNow(); const meters = 110 / cam.zoom * mpp;

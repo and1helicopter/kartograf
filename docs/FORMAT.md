@@ -112,7 +112,8 @@ the value of its `splat_channel` in `splat_file`, 0..255.
 
 ## 3. Project file `*.kartograf.json`
 
-What "Save project" and the archive option "project file" write; `format: "kartograf/2"` (version 1 files are still read).
+What saving a project (a file on disk, in a folder, in the browser library or a download) and the archive option "project
+file" write; `format: "kartograf/2"` (version 1 files are still read).
 
 | Key | Meaning |
 |---|---|
@@ -120,6 +121,7 @@ What "Save project" and the archive option "project file" write; `format: "karto
 | `savedAt` | ISO time |
 | `world` | the world document |
 | `regions[]` | region documents (a region is a finer copy of part of the world) |
+| `history` | optional: last steps, branches and versions, for the editor only (section 3.1) |
 
 A document has: `kind` (`world` or `region`), `id`, `name`, `size` (grid N x N), `km` (side, km), `latN`, `latS`, `seed`,
 `elevation_q05_int16_b64` (heights in 0.5 m steps, int16, base64; an older key `elevation_q025_int16_b64` has 0.25 m
@@ -149,8 +151,73 @@ the bounds of the table are brought back into them. An `id` that is not such a s
 
 Native towns retain `outline` and `options` including the layout seed, alongside the generated geometry. A town is a snapshot of a site. Later terrain edits never silently rebuild the plan. River `falls` contains segment indices. Rebuilding the network replaces only reaches flagged with `runoff: true`. An explicitly traced spring uses `role: "spring"`.
 
-The project file is the only complete record of a map: the archive loses the editing grid and the drawing history of the
-objects. Reopen a map by opening the project file, or the whole archive when it contains one.
+The project file is the only complete record of a map: the archive loses the editing grid. The project file inside an
+archive has no `history`. Reopen a map by opening the project file, or the whole archive when it contains one.
+
+### 3.1 `history`
+
+Optional, and used by the editor only. A file without it is valid; the archive for a game never holds it, and importers
+must ignore it. A build before 0.0.0.11 opens such a file as usual and drops the key when it saves the project again.
+
+`{"v": 1, "docs": {"<document id>": {...}}, "versions": [...]}`
+
+Ground is cut into tiles of 64 x 64 cells, numbered by rows from the north-west corner. Heights are int16 in half metres,
+biomes uint8, all in base64 like in the documents.
+
+One entry of `docs`:
+
+| Field | Meaning |
+|---|---|
+| `size` | grid N of the document; an entry for another grid is ignored |
+| `root` | `{id, at}`: the state before the oldest step that is kept |
+| `open` | id of the open branch |
+| `at` | id of the step whose state the document in this file has; steps after it can be redone |
+| `branches[]` | `{id, name, isMain, tip, at}`; `tip` is the id of the last step |
+| `steps[]` | the steps, every parent before its children |
+
+A step:
+
+| Field | Meaning |
+|---|---|
+| `id`, `parent` | whole numbers, unique in the document; the parent of the first steps is `root.id` |
+| `at`, `tool` | time in milliseconds, id of the tool |
+| `name` | optional name of the step |
+| `of` | optional: what an operation of the history was made on, as `[{text, isUser}]`; `isUser` marks a name given by a person |
+| `excludes` | optional: ids of the steps that this one takes out; they may be older than `root` |
+| `continues` | optional: values that a merge has brought back, `[{field, key, to, steps}]`; `to` is JSON text, `steps` the ids it comes from, maybe older than `root` |
+| `style` | optional: map style on the other side of the step |
+| `objects` | `{field: JSON text}` of the changed fields with drawn objects |
+| `tiles[]` | `[index, heights or null, biomes or null, mask]`; the mask has one bit per cell, 512 bytes |
+
+The patch of a step holds one side of the change. Steps on the way from `root` to `at` hold the values from **before** the
+step, all others the values from **after** it. So the document itself is always the state of `at`, and walking along the
+history swaps the sides.
+
+One entry of `versions`:
+
+| Field | Meaning |
+|---|---|
+| `id`, `name`, `at` | id, name, time in milliseconds |
+| `isAuto` | made by the editor before returning to another version |
+| `picture` | small picture as a `data:image/` address |
+| `open` | id of the document that was open |
+| `docs[]` | fields of the documents as they were, the world first, with their ground |
+
+The ground of a document in a version is `tiles[]` with `[index, heights or false, biomes or false]`: the tiles that differ
+from the document with the same id, kind and grid in this file. Without such a document it is whole: `elevation`, `biomes`.
+
+By default the file has the last 10 steps of every document, and more when the open state or a branch with a name needs
+them; the number is a setting, and 0 leaves only branches with names and versions.
+
+The whole key takes at most 64 MB (64 x 1048576 bytes of the UTF-8 file, the name of the key included). Over it the
+oldest ordinary steps go first; versions and branches with names are left out only after a question. A reader may refuse
+more than that, but must not refuse what fits: there is no other limit on the number of steps or branches. A file has at
+most 100 versions. Names are at most 200 characters (a step), 40 (a branch) and 60 (a version, an id of a tool); longer
+ones are cut, not refused.
+
+When a file is read, sizes, numbers and references are checked. A damaged part is left out and the person is told, and
+the map opens. Every document and every version is checked by itself: one that is damaged or too big takes nothing from
+the others.
 
 ## 4. Export targets
 

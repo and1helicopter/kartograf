@@ -53,6 +53,10 @@ function updateRegPx() {
 $('regSize').onchange = updateRegPx;
 $('regCreate').onclick = () => {
   if (!pendingRect) return;
+  if (isProjectBusy()) {
+    mayEdit();
+    return;
+  }
   const rect = pendingRect;
   const name = $('regName').value || `Регион ${docs.regions.length + 1}`;
   const size = +$('regSize').value;
@@ -63,11 +67,10 @@ $('regCreate').onclick = () => {
   toast(size > 1024 ? 'Создаю регион 2048×2048 — это займёт несколько секунд…' : 'Создаю регион…');
   setTimeout(async () => {
     try {
+      if (!mayEditProject()) return; // a task may have begun since the press
       createRegion(rect, name, size, amp);
       if (doErode) {
-        await erodeAll();
-        undoStack.length = 0;
-        updUndo();
+        await erodeAll(false);
       }
       toast('Регион создан');
     } finally {
@@ -232,8 +235,10 @@ function createRegion(rect, name, size, detailAmp) {
   scheduleSave();
 }
 function activate(d) {
-  if (draft) draft = null;
   const from = active;
+  if (from && from !== d) leaveDrafts();
+  if (from !== d) leaveHistory();
+  draft = null;
   saveActive();
   mirror(d);
   if (from !== d) ampFieldReset(); // its tiles belong to the document being left
@@ -246,18 +251,11 @@ function activate(d) {
   }
   buildFields();
   resetBase();
-  // the history of the document being left is put aside, and the one of the document being opened comes back.
-  // A caller that clears `active` first (a new or changed document) gets an empty history.
-  if (from !== d) {
-    if (from) undoKeep.set(from, {u: undoStack.slice(), r: redoStack.slice()});
-    const kept = undoKeep.get(d);
-    undoKeep.delete(d);
-    undoStack.length = 0;
-    redoStack.length = 0;
-    if (kept) {
-      undoStack.push(...kept.u);
-      redoStack.push(...kept.r);
-    }
+  // every document keeps its own history; a caller that clears `active` first (a new or changed document) gets an
+  // empty one
+  if (!from) {
+    forgetHistory(d);
+    projectOpened();
   }
   resetStudio();
   updUndo();

@@ -1,0 +1,339 @@
+/* ================= Session record: tools, cameras, the open view and started lines, apart from the map ================= */
+// It is small, so it is written shortly after a change, while the map itself is written only after an edit. Every copy
+// of the project carries the record of its moment. Documents are named by their ids and the grid that the points are in.
+const SESSION_TICK_MS = 1500;
+const MAX_DRAFT_POINTS = 20000;
+
+/**
+ * @typedef {object} SessionRecord
+ * @property {string} id the background copy names it, so that the two belong together
+ * @property {number} at
+ * @property {string} doc id of the open document
+ * @property {?{home: 'map'|'scene', isPair: boolean}} view
+ * @property {?{map: ?ToolState, scene: ?ToolState, erosion: object}} tools
+ * @property {{map?: CameraPose, scene?: CameraPose}} cameras of the open document
+ * @property {{poi?: {index: number, name: string}, town?: {index: number, name: string}}} selection
+ * @property {StoredDraft[]} drafts
+ * @property {string[]} tasks names of the jobs that were running: they cannot be continued
+ *
+ * @typedef {{tool: string, brush: object}} ToolState
+ *
+ * @typedef {object} StoredDraft
+ * @property {string} doc
+ * @property {number} size the grid of the document
+ * @property {string} kind
+ * @property {number[][]} pts
+ * @property {object} values
+ * @property {object} ground see `surveyLine`
+ * @property {?object} earlier
+ * @property {boolean} isInHand
+ */
+
+/* ---------- taking ---------- */
+
+/** @type {{doc: ?object, poses: object}} the last known cameras: a view that is closed cannot be asked */
+let knownCameras = {doc: null, poses: {}};
+function takeCameras() {
+  if (knownCameras.doc !== active) knownCameras = {doc: active, poses: {}};
+  if (isHome())
+    for (const id of ['map', 'scene'])
+      if (isCameraReady(id)) knownCameras.poses[id] = cameraPose(id);
+  // a restored camera whose pane has not been built yet is still the last one
+  const awaited = awaitedCameras?.doc === active ? awaitedCameras.poses : {};
+  return {...knownCameras.poses, ...awaited};
+}
+
+const viewState = (id) => (space === id ? captureView() : parkedViews[id]);
+function takeTools() {
+  const own = (id) => {
+    const state = viewState(id);
+    return state && {tool: state.tool, brush: state.brush};
+  };
+  return {map: own('map'), scene: own('scene'), erosion: {...ero}};
+}
+
+function takeSelection() {
+  const nameAt = (list, index) =>
+    list[index] ? {index, name: String(list[index].name || '')} : undefined;
+  return {poi: nameAt(pois, selectedPoi), town: nameAt(towns, towns.indexOf(editingTown))};
+}
+
+function storedDraft(doc, {kind, pts, values, ground, earlier = null}, isInHand = false) {
+  return {doc: doc.id, size: doc.N, kind, pts, values, ground, earlier, isInHand};
+}
+/** The waiting lines of every document, and the one in hand as if it were put aside now. */
+function takeDrafts() {
+  const waiting = projectDocs().flatMap((doc) =>
+    [...waitingDrafts(doc).values()].map((draftAside) => storedDraft(doc, draftAside)),
+  );
+  const inHand = flatDraft();
+  if (!inHand?.pts.length) return waiting;
+  const {kind, pts} = inHand;
+  const values = pickValues(viewState('map').brush, kind);
+  const rest = waiting.filter((one) => one.doc !== active.id || one.kind !== kind);
+  return [...rest, storedDraft(active, {kind, pts, values, ground: surveyLine(kind, pts)}, true)];
+}
+
+/** @returns {SessionRecord} */
+function takeSession() {
+  const state = projectState();
+  state.sessionId ||= newStorageId();
+  const {drafts, tools, cameras, view: isViewKept, selection} = savingOptions.session;
+  const home = isHome() ? space : homeSpace;
+  return {
+    id: state.sessionId,
+    at: Date.now(),
+    doc: active.id,
+    view: isViewKept ? {home, isPair} : null,
+    tools: tools ? takeTools() : null,
+    cameras: cameras ? takeCameras() : {},
+    selection: selection && isHome() ? takeSelection() : {},
+    drafts: drafts ? takeDrafts() : [],
+    tasks: runningTasks.map(({name}) => name),
+  };
+}
+
+/* ---------- writing ---------- */
+
+let keptSession = ''; // the text of the record as it was written last
+let isKeepingSession = false;
+let isSessionStale = false; // the views have changed while the record was being written
+let areSessionsTidied = false;
+
+const sessionText = (session) => JSON.stringify({...session, at: 0});
+
+/** Writes the record when it has changed. Only the tab whose map is the background copy does so. */
+async function keepSession() {
+  const isReady = docs.world && !isProjectClosed && recoveryAt > 0 && !isGestureOpen();
+  if (!isReady || isKeepingSession || saveBroken) return;
+  if (!projectState().sessionId) {
+    // the background copy of an older build names no record yet; a line that has just been started is worth it
+    if (flatDraft() || waitingDrafts().size) autosave();
+    return;
+  }
+  const session = takeSession();
+  const text = sessionText(session);
+  if (text === keptSession) return;
+  isKeepingSession = true;
+  try {
+    if (((await idbGet(OWNER_KEY))?.stamp || '') !== ownStamp) return;
+    await putStored('sessions', session.id, session);
+    keptSession = text;
+    await tidySessions();
+  } catch {
+    // the background copy tells about a storage that refuses to write; it carries a session record too
+  } finally {
+    isKeepingSession = false;
+  }
+  if (!isSessionStale) return;
+  isSessionStale = false;
+  keepSession();
+}
+/** Other views are open: a page that is reloaded at once must not come back to the earlier ones. */
+function sessionViewsChanged() {
+  if (isKeepingSession) isSessionStale = true;
+  else setTimeout(keepSession); // after the switch has ended
+}
+async function tidySessions() {
+  if (areSessionsTidied) return;
+  areSessionsTidied = true;
+  const old = (await listStored('sessions')).filter(({at}) => Date.now() - at > 30 * DAY_MS);
+  if (old.length)
+    await removeStored(
+      'sessions',
+      old.map(({id}) => id),
+    );
+}
+setInterval(keepSession, SESSION_TICK_MS);
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) keepSession();
+});
+
+/* ---------- reading: a record may be damaged or belong to another build ---------- */
+
+/** The fields of a known set of values; what has another type is left out. */
+function readValues(raw, known) {
+  const isAlike = (value, usual) => {
+    if (Array.isArray(usual))
+      return Array.isArray(value) && value.length === usual.length && value.every(Number.isFinite);
+    return typeof value === typeof usual && (typeof value !== 'number' || Number.isFinite(value));
+  };
+  return Object.fromEntries(
+    Object.entries(asObject(raw)).filter(
+      ([key, value]) => Object.hasOwn(known, key) && isAlike(value, known[key]),
+    ),
+  );
+}
+function readToolState(raw) {
+  const {tool: id, brush: values} = asObject(raw);
+  return toolById(id) ? {tool: id, brush: readValues(values, brush)} : null;
+}
+
+const isPlace = (place, size) =>
+  Array.isArray(place) &&
+  place.length >= 2 &&
+  place.every(Number.isFinite) &&
+  isWithin(place[0], size * 2) &&
+  isWithin(place[1], size * 2);
+
+function isGroundGood(ground, {kind, pts}) {
+  const {heights, isWet, joins} = asObject(ground);
+  const stretches = OUTLINE_TOOLS.includes(kind) ? pts.length : pts.length - 1;
+  return (
+    Array.isArray(heights) &&
+    heights.length === stretches &&
+    heights.every((row) => Array.isArray(row) && row.every(Number.isFinite)) &&
+    Array.isArray(isWet) &&
+    isWet.length === pts.length &&
+    Array.isArray(joins) &&
+    joins.every((join) => ['rivers', 'canyons'].includes(join?.list))
+  );
+}
+/** @returns {?StoredDraft} */
+function readStoredDraft(raw) {
+  const {doc, size, kind, pts, values, ground, earlier, isInHand} = asObject(raw);
+  if (!Object.hasOwn(DRAFT_VALUES, kind) || typeof doc !== 'string' || !(size > 0)) return null;
+  const isLine = Array.isArray(pts) && pts.length > 0 && pts.length <= MAX_DRAFT_POINTS;
+  if (!isLine || !pts.every((place) => isPlace(place, size))) return null;
+  if (!isGroundGood(ground, {kind, pts})) return null;
+  const parts = ['changed', 'wet', 'lost'].map((part) => asObject(earlier)[part]);
+  const [changed, wet, lost] = parts;
+  return {
+    ...{doc, size, kind, pts, ground, isInHand: isInHand === true},
+    values: {...pickValues(brush, kind), ...readValues(values, pickValues(brush, kind))},
+    earlier: parts.every(Array.isArray) ? {changed, wet, lost} : null,
+  };
+}
+
+function readSessionCameras(raw) {
+  const read = (id) => {
+    const pose = asObject(raw)[id];
+    const saved = pose && readSavedView({...pose, view: id, name: id});
+    return saved && {...pickCamera(saved)};
+  };
+  return Object.fromEntries(
+    ['map', 'scene'].map((id) => [id, read(id)]).filter(([, pose]) => pose),
+  );
+}
+const CAMERA_FIELDS = [
+  'view',
+  'x',
+  'y',
+  'span',
+  'isFitted',
+  'altitude',
+  'theta',
+  'phi',
+  'projection',
+];
+const pickCamera = (saved) =>
+  Object.fromEntries(CAMERA_FIELDS.filter((key) => key in saved).map((key) => [key, saved[key]]));
+
+/** @returns {?SessionRecord} */
+function readSession(raw) {
+  const {id, at, doc, view: views, tools, cameras, selection, drafts, tasks} = asObject(raw);
+  if (typeof id !== 'string' || !Number.isFinite(at)) return null;
+  const {home, isPair: hasPair} = asObject(views);
+  const states = asObject(tools);
+  const list = (value) => (Array.isArray(value) ? value.slice(0, 400) : []);
+  return {
+    ...{id, at, doc: String(doc)},
+    view: VIEW_NAMES[home] ? {home, isPair: hasPair === true} : null,
+    tools: tools && {
+      map: readToolState(states.map),
+      scene: readToolState(states.scene),
+      erosion: readValues(states.erosion, ero),
+    },
+    cameras: readSessionCameras(cameras),
+    selection: asObject(selection),
+    drafts: list(drafts).map(readStoredDraft).filter(Boolean),
+    tasks: list(tasks).filter((name) => typeof name === 'string'),
+  };
+}
+
+/** The record that belongs to a background copy: the one written later may be newer than the copy itself. */
+async function newestSession(raw) {
+  const own = readSession(raw);
+  if (!own) return null;
+  try {
+    const later = readSession(await readStored('sessions', own.id));
+    return later && later.at > own.at ? later : own;
+  } catch {
+    return own; // the second database is not there; the copy has its own record
+  }
+}
+
+/* ---------- putting back ---------- */
+
+/** @type {?{doc: object, poses: object}} cameras that wait until their panes are built */
+let awaitedCameras = null;
+
+/** Called every frame. A camera that the person has moved meanwhile is left alone by `forgetCameras` only. */
+function showAwaitedCameras() {
+  if (!awaitedCameras) return;
+  const {doc, poses} = awaitedCameras;
+  if (doc !== active || !Object.keys(poses).length) {
+    awaitedCameras = null;
+    return;
+  }
+  for (const [id, pose] of Object.entries(poses)) {
+    if (!isHome() || !isCameraReady(id)) continue;
+    delete poses[id];
+    showPose(pose);
+  }
+}
+
+function putDraftsBack(drafts) {
+  for (const {doc: id, size, kind, pts, values, ground, earlier} of drafts) {
+    const doc = projectDocs().find((one) => one.id === id && one.N === size);
+    if (doc) waitingDrafts(doc).set(kind, {kind, pts, values, ground, earlier});
+  }
+}
+
+/** The tool and the values of a view, whether it is the active one or not. */
+function putToolBack(id, state) {
+  if (!state) return;
+  if (space === id) {
+    Object.assign(brush, state.brush);
+    setTool(state.tool);
+    renderToolBody();
+    return;
+  }
+  const {tool: toolId} = state;
+  const isUsable = id === 'map' || toolId === 'select' || BRUSH_TOOLS.includes(toolId);
+  const parked = parkedViews[id] || freshView();
+  const isSculpting = id === 'scene' && isUsable && toolId !== 'select';
+  parkedViews[id] = {...parked, brush: {...parked.brush, ...state.brush}, isSculpting};
+  if (isUsable) Object.assign(parkedViews[id], {tool: toolId, tab: toolById(toolId).tab});
+}
+
+function putSelectionBack({poi, town}) {
+  const find = (list, one) => (one && list[one.index]?.name === one.name ? one.index : -1);
+  const [place, city] = [find(pois, poi), find(towns, town)];
+  if (place < 0 && city < 0) return;
+  takeSubject({poi: place, town: towns[city] || null});
+}
+
+/**
+ * After a project is open: the document, the views, the tools, the cameras and the started lines come back.
+ * @param {?SessionRecord} session
+ */
+function putSessionBack(session) {
+  if (!session) return;
+  const isOn = savingOptions.session;
+  if (isOn.drafts) putDraftsBack(session.drafts);
+  const doc = projectDocs().find(({id}) => id === session.doc);
+  if (doc && doc !== active) activate(doc);
+  if (isOn.view && session.view && isHome()) openViews(session.view.home, session.view.isPair);
+  if (isOn.tools && session.tools && isHome()) {
+    Object.assign(ero, session.tools.erosion);
+    for (const id of ['map', 'scene']) putToolBack(id, session.tools[id]);
+  }
+  if (isOn.selection && isHome() && tool === 'select') putSelectionBack(session.selection);
+  if (isOn.cameras) awaitedCameras = {doc: active, poses: {...session.cameras}};
+  const inHand = isOn.drafts && session.drafts.find((one) => one.isInHand);
+  if (inHand?.doc === active.id && space === 'map' && tool === inHand.kind)
+    continueDraft(inHand.kind);
+  syncWaitingDrafts();
+  keptSession = '';
+}

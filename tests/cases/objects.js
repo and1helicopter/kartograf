@@ -56,7 +56,7 @@ const ui = require('../ui');
   const list1 = await K(() => [...document.querySelectorAll('#placeList .reg')].map(e => [e.querySelector('b') ? e.querySelector('b').textContent : '', e.classList.contains('cur')]));
   await page.click('#placeList .reg:has(b:text-is("Первый")) [data-open]'); await page.waitForTimeout(400); s = await st();
   check('regionToRegion', JSON.stringify(list1) === JSON.stringify([['Мир', false], ['Первый', false], ['Второй', true]]) && s.name === 'Первый' && s.undo === 1, {list1, s});
-  await ui.openPlaces(page); await page.click('#placeList .reg:not(.cur) [data-del]'); await page.waitForTimeout(200); const afterDel = (await st()).regions; const gone = await page.isVisible('#placeList .reg.gone');
+  await ui.openPlaces(page); await page.click('#placeList .reg:not(.cur) [data-del]'); await page.waitForSelector('#placeList .reg.gone', {timeout: 10000}); const afterDel = (await st()).regions; const gone = await page.isVisible('#placeList .reg.gone');
   await page.locator('#places').screenshot({path: `${dir}/objects_regions.png`});
   await page.click('#placeList [data-back]'); await page.waitForTimeout(200);
   check('regionRestored', afterDel === 1 && gone && (await st()).regions === 2 && !(await page.isVisible('#placeList .reg.gone')), afterDel);

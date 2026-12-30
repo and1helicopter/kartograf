@@ -164,7 +164,7 @@ function placePeak(cx, cy) {
   keepInLastEdit(box, () =>
     erodeCore(elev, N, mpp, Math.round(area.w * area.h * 0.12), area, rnd, {depth: 0.25, life: 30}),
   );
-  if (brush.peakGlacier) icePeak(box, mpp, undoStack.at(-1).elev);
+  if (brush.peakGlacier) icePeak(box, mpp, mapBeforeStep().elev);
   markDirty(x0, y0, x1 + 1, y1 + 1);
   scheduleSave();
   toast(

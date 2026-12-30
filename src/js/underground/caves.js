@@ -134,6 +134,7 @@ $('view3d').addEventListener('pointerup', (e) => {
     selectStation(...hit.object.userData.station);
     return;
   }
+  if (!mayEdit()) return;
   const ground = terrainHit3D(e.clientX, e.clientY);
   if (!ground) return;
   const p = {

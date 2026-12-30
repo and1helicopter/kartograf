@@ -18,7 +18,7 @@ function objectAt(mx, my) {
 }
 
 function selectAt(mx, my) {
-  if (eroding || genBusy) return;
+  if (isProjectBusy()) return;
   takeSubject(objectAt(mx, my));
 }
 

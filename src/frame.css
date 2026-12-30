@@ -158,32 +158,40 @@
 }
 .savestates {
   display: flex;
+  flex: none;
   gap: 8px;
-  min-width: 0;
   margin: 0;
-  overflow: hidden;
 }
 .savestate {
-  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--head-accent);
   font-size: 12px;
-  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.savestate::before {
+#saveState {
+  cursor: pointer;
+}
+#saveState:hover {
+  text-decoration: underline;
+}
+#saveState::before {
+  content: '○ ';
+}
+#saveState[data-mark='saved']::before {
   content: '✓ ';
 }
 #fileState,
-.savestate.bad {
+#saveState[data-mark='failed'] {
   color: var(--head-ink);
 }
-#fileState::before {
-  content: '○ ';
-}
-.savestate.bad {
+.savestate.bad,
+#saveState[data-mark='failed'] {
   font-weight: 650;
 }
-.savestate.bad::before {
+.savestate.bad::before,
+#saveState[data-mark='failed']::before {
   content: '! ';
 }
 .shorthead .header {
@@ -193,15 +201,13 @@
 .shorthead :is(#exportBtn, #vPair, .searchbtn) .n {
   display: none;
 }
-.shorthead #fileState {
-  display: none;
-}
 .shorthead .headbtn {
   padding: 0 6px;
 }
 .shorthead .mapname {
   max-width: 120px;
 }
+.iconbrand .brand span,
 .shortbrand .brand span,
 .shortbrand #menuAll .n,
 .shortbrand .savestates {

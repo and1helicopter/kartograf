@@ -1,81 +1,310 @@
 /* ================= Autosave (IndexedDB) ================= */
 let saveTimer = 0;
-// fileDirty: the project has edits that are in no project file yet. saveState drives the mark beside the map name.
-// saveBroken: the last write was refused; the mark stays on «Не сохранено» and the message is shown once, not on every edit.
-let fileDirty = false, saveState = '', saveBroken = false;
-const SAVE_TEXT = {pending: 'Сохраняю в браузере…', saved: 'Сохранено в браузере', failed: 'Не сохранено в браузере'};
-const SAVE_TIP = {pending: 'Карта записывается в память браузера', saved: 'Карта сохранена в этом браузере и откроется при следующем запуске. Это не файл: чтобы скачать проект, нажмите Ctrl+S.', failed: 'Браузер не дал сохранить карту: нет места или хранение запрещено. Скачайте проект файлом (Ctrl+S).'};
-function setSaveState(s){
-  const el = $('saveState'); saveState = s;
-  el.hidden = !s; el.textContent = SAVE_TEXT[s] || ''; el.title = SAVE_TIP[s] || ''; el.classList.toggle('bad', s === 'failed');
-  // edits that are in no downloaded file; the untouched example has none
-  $('fileState').hidden = !s || !fileDirty;
-  if (!$('projectModal').hidden) syncProjectDialog();
+// fileDirty: the project has edits that no confirmed save holds. saveState tells about the background copy only:
+// saveBroken means that its last write was refused; the message is shown once, not on every edit.
+let fileDirty = false,
+  saveState = '',
+  saveBroken = false,
+  recoveryAt = 0; // when the background copy was stored
+// eslint-disable-next-line prefer-const -- assigned in start-page.js, which shares this scope
+let isProjectClosed = false; // «Закрыть проект»: nothing is written until another project is open
+
+function setSaveState(state) {
+  saveState = state;
+  syncSaveMarks();
 }
-function idbOpen(){ return new Promise((res, rej) => { const r = indexedDB.open('kartograf', 1); r.onupgradeneeded = () => r.result.createObjectStore('maps'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
-// resolves only when the write is committed, so a failed write (no space, storage blocked) is seen
-function idbPut(key, val){ return idbOpen().then(db => new Promise((res, rej) => { const t = db.transaction('maps', 'readwrite'); t.objectStore('maps').put(val, key); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; })); }
-function idbGet(key){ return idbOpen().then(db => new Promise((res, rej) => { const r = db.transaction('maps').objectStore('maps').get(key); r.onsuccess = () => { db.close(); res(r.result); }; r.onerror = () => { db.close(); rej(r.error); }; })); }
+function idbOpen() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open('kartograf', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('maps');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+function idbGet(key) {
+  return idbOpen().then(
+    (db) =>
+      new Promise((res, rej) => {
+        const r = db.transaction('maps').objectStore('maps').get(key);
+        r.onsuccess = () => {
+          db.close();
+          res(r.result);
+        };
+        r.onerror = () => {
+          db.close();
+          rej(r.error);
+        };
+      }),
+  );
+}
 // `isOfWorld` is false for records that are not drawn in the world: 3D has nothing to rebuild then
-function scheduleSave(isOfWorld = true){
+function scheduleSave(isOfWorld = true) {
+  if (isProjectClosed) return;
   fileDirty = true;
+  projectRevision++;
+  editRevision++;
   if (isOfWorld) noteEdit();
+  if (isOfWorld) noteHistoryEdit();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(autosave, 1200);
   setSaveState(saveBroken ? 'failed' : 'pending');
 }
-const plainDoc = (d) => ({kind: d.kind, id: d.id, name: d.name, vscale: d.vscale || 1, manual: !!d.manual, exportTarget: d.exportTarget || 'unity', style: d.style || null, N: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp, elev: d.elev, biome: d.biome, rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null, savedViews: d.savedViews || []});
-function projectRecord(){ saveActive(); return {v: 2, dirty: fileDirty, world: plainDoc(docs.world), regions: docs.regions.map(plainDoc), active: isRegion() ? docs.regions.indexOf(active) : -1}; }
-async function autosave(){
-  clearTimeout(saveTimer); saveTimer = 0; if (!docs.world) return;
-  try { await idbPut('current', projectRecord()); saveBroken = false; if (!saveTimer) setSaveState('saved'); }
-  catch {
-    if (!saveBroken) toast('Не удалось сохранить карту в браузере. Скачайте проект файлом (Ctrl+S), чтобы не потерять работу.');
-    saveBroken = true; setSaveState('failed');
+const plainDoc = (d) => ({
+  kind: d.kind,
+  id: d.id,
+  name: d.name,
+  vscale: d.vscale || 1,
+  manual: !!d.manual,
+  exportTarget: d.exportTarget || 'unity',
+  style: d.style || null,
+  N: d.N,
+  km: d.km,
+  latN: d.latN,
+  latS: d.latS,
+  seed: d.seed,
+  blend: d.blend || 0,
+  rect: d.rect,
+  detailAmp: d.detailAmp,
+  elev: d.elev,
+  biome: d.biome,
+  rivers: d.rivers,
+  roads: d.roads,
+  pois: d.pois,
+  cliffs: d.cliffs,
+  canyons: d.canyons || [],
+  plots: d.plots,
+  zones: d.zones || [],
+  lakes: d.lakes || [],
+  vegZones: d.vegZones || [],
+  vegBiome: d.vegBiome || {},
+  towns: d.towns || [],
+  proposals: d.proposals || [],
+  atlas: d.atlas,
+  caves: d.caves,
+  sketch: d.sketch || null,
+  ref: d.ref || null,
+  savedViews: d.savedViews || [],
+});
+/** A document as it is now: the map may be edited before the database has taken the record. */
+const copiedDoc = (doc) => ({
+  ...structuredClone({...plainDoc(doc), elev: null, biome: null}),
+  elev: doc.elev.slice(),
+  biome: doc.biome.slice(),
+});
+/** The open project as a record of the database. Only `current` holds its place; a copy knows the key of it. */
+function projectRecord() {
+  saveActive();
+  return {
+    v: 2,
+    at: Date.now(),
+    dirty: isWorkUnsaved(),
+    world: copiedDoc(docs.world),
+    regions: docs.regions.map(copiedDoc),
+    active: isRegion() ? docs.regions.indexOf(active) : -1,
+    session: takeSession(),
+    placeKey: projectState().place?.key || '',
+    unread: packUnread(false),
+    versions: versionAbouts(),
+    ...browserHistory(),
+  };
+}
+async function autosave() {
+  clearTimeout(saveTimer);
+  saveTimer = 0;
+  if (!docs.world || isProjectClosed) return;
+  const {place, savedAt} = projectState();
+  const {world} = docs;
+  const revision = projectRevision;
+  try {
+    const record = {...projectRecord(), place, savedAt, unread: packUnread(true)};
+    tellShortHistory(await writeCurrent(record));
+    saveBroken = false;
+    recoveryAt = record.at;
+    noteCopy(world, record.at, revision);
+    if (!saveTimer) setSaveState('saved');
+    keepIntervalCopy();
+  } catch {
+    if (!saveBroken)
+      toast(
+        'Не удалось записать копию для восстановления. Сохраните проект (Ctrl+S), чтобы не потерять работу.',
+      );
+    saveBroken = true;
+    setSaveState('failed');
   }
 }
-// an edit made just before the tab is hidden or closed is written at once instead of waiting for the timer
-function flushSave(){ if (saveTimer) autosave(); }
-document.addEventListener('visibilitychange', () => { if (document.hidden) flushSave(); });
-window.addEventListener('pagehide', flushSave);
-window.addEventListener('beforeunload', (e) => { if (saveState === 'failed' && fileDirty) { e.preventDefault(); e.returnValue = ''; } });
-async function readRecord(key){
-  try {
-    const rec = await idbGet(key);
-    if (!rec) return null;
-    const fix = (d, kind) => { const o = Object.assign(newDoc(kind), d, {exportTarget: normalizeExportTarget(d.exportTarget)}); o.kind = kind; o.savedViews = readSavedViews(d.savedViews); o.cliffs = o.cliffs || []; o.canyons = o.canyons || []; o.plots = o.plots || []; o.zones = o.zones || []; o.lakes = o.lakes || []; o.vegZones = o.vegZones || []; o.vegBiome = o.vegBiome || {}; o.towns = o.towns || []; o.proposals = o.proposals || []; o.sketch = o.sketch || null; return (o.elev && o.elev.length === o.N * o.N) ? o : null; };
-    if (rec.v === 2) { const W = fix(rec.world, 'world'); if (!W) return null; return {world: W, regions: (rec.regions || []).map(r => fix(r, 'region')).filter(Boolean), active: rec.active, dirty: rec.dirty !== false}; }
-    if (rec.v === 1 && rec.elev) { const W = newDoc('world'); Object.assign(W, rec.world, {N: rec.N, elev: rec.elev, biome: rec.biome, rivers: rec.rivers || [], roads: rec.roads || [], pois: rec.pois || []}); W.kind = 'world'; return {world: W, regions: [], active: -1, dirty: true}; }
-    return null;
-  } catch { return null; }
-}
-function loadAutosave(){ return readRecord('current'); }
-// The way back for «Новая карта» and «Открыть»: a project about to be replaced is kept in the browser. The list
-// `kept-index` holds the newest first, KEPT_MAX at most; each entry names the key of its record.
-const KEPT_MAX = 5;
-function idbDel(key){ return idbOpen().then(db => new Promise((res, rej) => { const t = db.transaction('maps', 'readwrite'); t.objectStore('maps').delete(key); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; })); }
-async function keptList(){
-  try {
-    let list = await idbGet('kept-index');
-    if (!list) { const m = await idbGet('previous-meta'); list = m ? [{key: 'previous', name: m.name, at: m.at}] : []; } // the single slot of the earlier version
-    return list;
-  } catch { return []; }
-}
-async function keepPrevious(){
-  try {
-    const key = 'kept:' + Date.now(), list = await keptList();
-    await idbPut(key, projectRecord());
-    list.unshift({key, name: docs.world.name, at: Date.now(), N: docs.world.N, regions: docs.regions.length});
-    for (const old of list.splice(KEPT_MAX)) await idbDel(old.key).catch(() => {});
-    await idbPut('kept-index', list); return true;
-  } catch { return false; }
-}
-async function dropKept(key){ try { const list = (await keptList()).filter(e => e.key !== key); await idbDel(key); await idbPut('kept-index', list); } catch {} }
-async function openKept(key){
-  const rec = await readRecord(key);
-  if (!rec) { toast('Прошлая карта не найдена'); await dropKept(key); return false; }
-  await dropKept(key); await keepPrevious(); // the open map takes its place in the list, so this step can be taken back too
-  docs.world = rec.world; docs.regions = rec.regions; active = null; activate(rec.active >= 0 && rec.regions[rec.active] ? rec.regions[rec.active] : rec.world);
-  $('banner').hidden = true; scheduleSave(); fileDirty = rec.dirty; toast('Прошлая карта возвращена'); return true;
+
+let isHistoryLeftOut = false; // told once
+function tellShortHistory(lack) {
+  if (lack && !isHistoryLeftOut)
+    toast('В копию для восстановления вошла не вся история шагов: браузеру не хватило места');
+  isHistoryLeftOut = !!lack;
 }
 
+/* ---------- two tabs: the record `current` has one owner at a time ---------- */
+
+const TAB_ID = newStorageId();
+const OWNER_KEY = 'current-owner'; // {tab, stamp}: a small record, so that `current` is not read before every write
+const UNREAD = 'unread'; // the record could not be read: it is kept before anything replaces it
+let ownStamp = ''; // of the record that this tab has loaded or written last
+
+/** Puts the record in only while the owner is still the expected one. @returns {Promise<boolean>} */
+async function putCurrent(record, expected, owner) {
+  const db = await idbOpen();
+  try {
+    return await new Promise((resolve, reject) => {
+      const transaction = db.transaction('maps', 'readwrite');
+      const store = transaction.objectStore('maps');
+      const request = store.get(OWNER_KEY);
+      let isPut = false;
+      let failure = null;
+      request.onsuccess = () => {
+        if ((request.result?.stamp || '') !== expected) return;
+        try {
+          store.put(record, 'current');
+          store.put(owner, OWNER_KEY);
+          isPut = true;
+        } catch (error) {
+          failure = error;
+          transaction.abort();
+        }
+      };
+      transaction.oncomplete = () => resolve(isPut);
+      transaction.onerror = transaction.onabort = () => reject(failure || transaction.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
+/** A record written by another tab goes to «Восстановление» first: one copy for each such tab, its newest one. */
+async function rescueCurrent(owner) {
+  const record = await idbGet('current');
+  if (!record) return;
+  record.session = await newestSession(record.session);
+  const {world, regions = []} = record;
+  const about = {
+    ...{docId: world?.id, name: world?.name || '', N: world?.N || 0, regions: regions.length},
+    ...{picture: '', versions: (record.versions || []).map(({id}) => id)},
+  };
+  try {
+    about.picture = docPicture(world);
+  } catch {
+    // a damaged record is kept as it is; the list then shows it without a picture
+  }
+  const id = `tab-${owner?.tab || 'unknown'}`;
+  const size = world?.elev ? recordSize({world, regions}) : 0;
+  await putWithData(
+    'copies',
+    {...about, id, kind: 'tab', reason: '', at: record.at || Date.now(), size},
+    record,
+  );
+}
+
+/** @type {Promise<any>} the writes of this tab go one after another, each with all its attempts */
+let currentWrite = Promise.resolve();
+/** @returns {Promise<CopyLack>} */
+function writeCurrent(record) {
+  const write = currentWrite.then(() => putRecord(record, replaceCurrent));
+  currentWrite = write.catch(() => {}); // the caller hears of a failure; the next write starts all the same
+  return write;
+}
+async function stampAfterRescue() {
+  const found = await idbGet(OWNER_KEY);
+  if ((found?.stamp || '') !== ownStamp) await rescueCurrent(found);
+  return found?.stamp || '';
+}
+async function replaceCurrent(record) {
+  for (let attempt = 0; attempt < 5; attempt++) {
+    // a page that is being closed may have time for one transaction only, so the usual case needs no more
+    const isUsual = attempt === 0 && ownStamp !== UNREAD;
+    const expected = isUsual ? ownStamp : await stampAfterRescue();
+    const owner = {tab: TAB_ID, stamp: newStorageId()};
+    try {
+      if (await putCurrent(record, expected, owner)) {
+        ownStamp = owner.stamp;
+        return;
+      }
+    } catch (error) {
+      // a browser that cannot store the handle of a file: the project then has to ask for its place again
+      const {place, unread} = record;
+      const hasPlaces = !!place || unread.some((one) => one.place);
+      if (error?.name !== 'DataCloneError' || !hasPlaces) throw error;
+      record = {...record, place: null, unread: unread.map((one) => ({...one, place: null}))};
+    }
+  }
+  throw new Error('Another tab keeps writing its map');
+}
+
+// an edit made just before the tab is hidden or closed is written at once instead of waiting for the timer
+function flushSave() {
+  if (saveTimer) autosave();
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) flushSave();
+});
+window.addEventListener('pagehide', flushSave);
+window.addEventListener('beforeunload', (e) => {
+  flushSave(); // the earlier it begins, the likelier the browser lets it end; nothing promises that
+  if ((saveState === 'failed' && isWorkUnsaved()) || saveRun?.isWriting) {
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+const RECORD_LISTS = [
+  'cliffs',
+  'canyons',
+  'plots',
+  'zones',
+  'lakes',
+  'vegZones',
+  'towns',
+  'proposals',
+];
+/** @returns {?object} a document made of a stored one; null when its heights do not fit its grid */
+function readStoredDoc(stored, kind) {
+  const doc = Object.assign(newDoc(kind), stored, {
+    kind,
+    exportTarget: normalizeExportTarget(stored.exportTarget),
+    savedViews: readSavedViews(stored.savedViews),
+    vegBiome: stored.vegBiome || {},
+    sketch: stored.sketch || null,
+  });
+  for (const field of RECORD_LISTS) doc[field] ||= [];
+  const cells = doc.N * doc.N;
+  return doc.elev?.length === cells && doc.biome?.length === cells ? doc : null;
+}
+
+/** @returns {?object} the project of a record of any version; null when it cannot be read */
+function projectOfRecord(record) {
+  if (record?.v === 1 && record.elev) {
+    const {N: n, elev: heights, biome: biomes, rivers: water, roads: ways, pois: places} = record;
+    const old = {N: n, elev: heights, biome: biomes, rivers: water || [], roads: ways || []};
+    const world = readStoredDoc({...record.world, ...old, pois: places || []}, 'world');
+    return world && {world, regions: [], active: -1, dirty: true, at: 0, session: null};
+  }
+  if (record?.v !== 2 || !record.world) return null;
+  const world = readStoredDoc(record.world, 'world');
+  if (!world) return null;
+  const regions = (record.regions || []).map((doc) => readStoredDoc(doc, 'region')).filter(Boolean);
+  const {active: open, dirty: isDirty, at = 0, place = null, savedAt = 0} = record;
+  const {history = null, versions = [], placeKey = place?.key || ''} = record;
+  return {
+    ...{world, regions, active: open, dirty: isDirty !== false, at, place, savedAt},
+    ...{session: readSession(record.session), history, versions, placeKey, isOfBrowser: true},
+    unread: readUnread(record.unread),
+  };
+}
+/** The map that was open last. Starting writes nothing: a record that cannot be read is kept before it is replaced. */
+async function loadAutosave() {
+  try {
+    const record = await idbGet('current');
+    ownStamp = (await idbGet(OWNER_KEY))?.stamp || '';
+    const project = projectOfRecord(record);
+    if (record && !project) ownStamp = UNREAD;
+    if (project) project.session = await newestSession(project.session);
+    return project;
+  } catch {
+    ownStamp = UNREAD;
+    return null;
+  }
+}

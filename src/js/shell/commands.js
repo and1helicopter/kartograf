@@ -10,6 +10,7 @@
  * @property {string[]} [spaces] the open views in which its keys work; all of them when missing
  * @property {boolean} [isLarge] two rows high in its strip; one in a group
  * @property {boolean} [isPlanned] in the approved catalogue, not made yet
+ * @property {string} [plan] with `isPlanned`: what it is waiting for, when that can be said
  * @property {boolean} [keepsPause] looking around and saving do not take the tool up again
  * @property {() => void} [run]
  * @property {() => boolean} [isOn] pressed: the tool in hand, the mode or the view that is open
@@ -70,8 +71,10 @@ function addCommands(commands) {
 const isCommandOn = (command) => !!command.isOn?.();
 const PLANNED_BLOCK = {reason: 'Ещё не сделано'};
 
+const planOf = ({plan}) => (plan ? {reason: plan} : PLANNED_BLOCK);
+
 /** @returns {?Block} null when the command can run now */
-const blockOf = (command) => (command.isPlanned ? PLANNED_BLOCK : command.block?.() || null);
+const blockOf = (command) => (command.isPlanned ? planOf(command) : command.block?.() || null);
 
 /** The commands of a group: the large one first, those that are not made yet last. */
 function groupCommands(groupId) {
@@ -126,6 +129,7 @@ function hideBlock() {
  */
 function showBlock(command, {reason, fixLabel, fix}) {
   placeNotes();
+  if ($('toast').textContent === tr(reason)) $('toast').hidden = true; // one reason is told in one place
   $('blockedText').textContent = reason;
   $('blockedFix').hidden = !fix;
   if (fix) {
