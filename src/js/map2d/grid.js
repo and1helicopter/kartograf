@@ -264,7 +264,7 @@ function gridObstacles() {
     top: stage.height - GRID_SCALE_BAR.height,
     bottom: stage.height,
   };
-  const panels = [...$('stage').querySelectorAll('.floating, .north')]
+  const panels = [...document.querySelectorAll('.stage :is(.floating, .north)')]
     .map((element) => element.getBoundingClientRect())
     .filter((box) => box.width)
     .map((box) => ({

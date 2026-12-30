@@ -114,13 +114,14 @@ function stepWalk3D(now) {
   if (!WALK.isOn || !$('load3d').hidden) return;
   const dt = Math.min(0.1, Math.max(0, (now - WALKING.last) / 1000));
   WALKING.last = now;
-  if (dt && !WALKING.isManual) stepWalk(dt);
+  if (dt && !WALKING.isManual && !isWalkEditing()) stepWalk(dt);
   const pose = [WALK.x, WALK.y, WALK.z, WALK.yaw, WALK.pitch, WALK.eye].join();
   if (pose !== WALKING.pose) {
     WALKING.pose = pose;
     lookFromWalk3D();
   }
-  if (WALKING.groundSerial !== CHUNKS.serial) {
+  // an edited ground is taken over when the walk goes on
+  if (WALKING.groundSerial !== CHUNKS.serial && !isWalkEditing()) {
     WALKING.groundSerial = CHUNKS.serial;
     landOnShore();
     keepViewOpen();
@@ -133,11 +134,7 @@ function stepWalk3D(now) {
 
 /** @returns {{origin: number[], way: number[]}} metres from the middle of the map, heights shown */
 function rayInMetres(ndcX, ndcY) {
-  const {camera, THREE} = T3,
-    caster = new THREE.Raycaster();
-  camera.updateMatrixWorld();
-  caster.setFromCamera({x: ndcX, y: ndcY}, camera);
-  const {origin, direction} = caster.ray,
+  const {origin, direction} = rayThrough3D({x: ndcX, y: ndcY}).ray,
     scale = 1 / built.upm;
   return {origin: origin.toArray().map((v) => v * scale), way: direction.toArray()};
 }

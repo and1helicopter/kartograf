@@ -179,7 +179,7 @@ function swapChunkMaterial3D(THREE) {
 }
 
 function refresh3DHeights() {
-  if (!built || !stroke?.is3D) return;
+  if (!built || !stroke) return;
   if (CHUNKS.root) {
     strokeChunks(stroke.bb);
     return;

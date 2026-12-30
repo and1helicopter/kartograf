@@ -326,18 +326,23 @@ vec3 throughWater(vec3 colour, vec3 point) {
 /** How far the crowns of so many trees a hectare close over the ground, 0..255. */
 const woodShare = (perHa) => Math.round(255 * smooth((perHa - 15) / 110));
 
-/** What the map says about its pixels besides their colour: snow, forest, desert, wet ground. */
-function groundMask3D(THREE) {
-  const side = Math.min(N, GROUND_MASK_SIDE),
-    data = new Uint8Array(side * side * 4),
-    water = boxBlur(Float32Array.from(rasterLines(rivers, side)), side, 1);
+/** What the mask is made of besides the biomes: the rivers and the plants of the zones. */
+const maskSources = (side) => ({
+  water: boxBlur(Float32Array.from(rasterLines(rivers, side)), side, 1),
+  woods: BIOMES.map(({id}) => woodShare(vegOfBiome(id).perHa)),
+  zoneWoods: vegZones.map(({perHa}) => woodShare(perHa)),
+  zoneNumbers: vegZones.length ? rasterVeg(side) : null,
+});
+
+/**
+ * @param {Uint8Array} data of the whole mask
+ * @param {MapPatch} patch in texels of the mask
+ * @returns {number[]} heights of the snow in the patch
+ */
+function paintGroundMask(data, side, {x0, y0, x1, y1}, {water, woods, zoneWoods, zoneNumbers}) {
   const heights = [];
-  bioSync();
-  const woods = BIOMES.map(({id}) => woodShare(vegOfBiome(id).perHa)),
-    zoneWoods = vegZones.map(({perHa}) => woodShare(perHa)),
-    zoneNumbers = vegZones.length ? rasterVeg(side) : null;
-  for (let y = 0; y < side; y++)
-    for (let x = 0; x < side; x++) {
+  for (let y = y0; y < y1; y++)
+    for (let x = x0; x < x1; x++) {
       const i = Math.floor((y * N) / side) * N + Math.floor((x * N) / side),
         at = (y * side + x) * 4,
         id = bioIdx[i] || 0;
@@ -349,6 +354,20 @@ function groundMask3D(THREE) {
       data[at + 2] = id === 8 ? 255 : 0;
       data[at + 3] = clamp(water[y * side + x] + (id === 11 ? 130 : 0), 0, 255);
     }
+  return heights;
+}
+
+/** What the map says about its pixels besides their colour: snow, forest, desert, wet ground. */
+function groundMask3D(THREE) {
+  const side = Math.min(N, GROUND_MASK_SIDE),
+    data = new Uint8Array(side * side * 4);
+  bioSync();
+  const heights = paintGroundMask(
+    data,
+    side,
+    {x0: 0, y0: 0, x1: side, y1: side},
+    maskSources(side),
+  );
   const texture = new THREE.DataTexture(data, side, side, THREE.RGBAFormat);
   texture.magFilter = texture.minFilter = THREE.LinearFilter;
   texture.needsUpdate = true;
@@ -478,6 +497,7 @@ function addNaturalGround3D(material, THREE) {
   const tiles = groundTextures3D(THREE),
     mask = groundMask3D(THREE),
     lakeMap = lakeLevels3D(THREE);
+  material.userData.groundMask = mask.texture; // a stroke changes it, see view3d-stroke-colour.js
   groundSwitches.uFineReach.value ||= new THREE.Vector2(30, 60);
   groundSwitches.uWood.value ||= new THREE.Vector2(-2, -1);
   material.addEventListener('dispose', () => {

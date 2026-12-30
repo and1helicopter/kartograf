@@ -11,10 +11,10 @@ const WALKING = {
   isManual: false, // a test moves the time
   canLock: null, // whether the browser gives the pointer away, null: not known yet
   isLocked: false,
+  isEditing: false, // the walker stands still and the tools work, see walk-editing.js
   drag: null, // {id, x, y}: looking around without the lock
   press: null, // of the click that starts the walk
-  orbit: null, // {r, phi} to come back to
-  fov: 42, // of the view from above
+  before: null, // the camera to come back to: the numbers of `orbit` and the pinned centre
 };
 
 /**
@@ -22,7 +22,7 @@ const WALKING = {
  * @param {number} [height] shown height of what was pointed at, m; without it a bridge there counts
  */
 function startWalk(x, y, height) {
-  if (!T3 || !built || view !== '3d') return;
+  if (!T3 || !built || !isSceneShown()) return;
   setAiming(false);
   if (built.window) {
     // an inspection window is a small piece of the raw map
@@ -32,13 +32,14 @@ function startWalk(x, y, height) {
   }
   const isFirst = !WALK.isOn;
   if (isFirst) {
-    WALKING.orbit = {r: orbit.r, phi: orbit.phi};
-    WALKING.fov = T3.camera.fov;
+    const {tx, ty, tz, r, theta, phi} = orbit;
+    WALKING.before = {orbit: {tx, ty, tz, r, theta, phi}, pin: orbitPin};
     WALK.yaw = ((((-orbit.theta * 180) / Math.PI) % 360) + 360) % 360;
     WALK.pitch = 0;
   }
   WALK.keys.clear();
   WALK.isOn = true;
+  chooseLens3D(); // a walk needs the perspective; the choice of the view waits for its end
   boreLamp.value ||= new T3.THREE.Vector4();
   placeWalker((x / N - 0.5) * meta.km * 1000, (y / N - 0.5) * meta.km * 1000, height);
   WALKING.facing = isFirst ? WALK.yaw : null;
@@ -54,7 +55,29 @@ function startWalk(x, y, height) {
   applyOrbit();
 }
 
-/** Back to the view from above, over the same place; a start that still waits is forgotten too. */
+/** Where the 3D camera stands after the walk, by the choice of the person. @returns {object} numbers of `orbit` */
+function orbitAfterWalk() {
+  const {upm, baseH} = built;
+  const theta = (-WALK.yaw * Math.PI) / 180;
+  if (cameraOptions.walkReturn === 'above')
+    return {tx: WALK.x * upm, tz: WALK.z * upm, ty: (toAltitude(WALK.y) - baseH) * upm, theta};
+  if (cameraOptions.walkReturn === 'before') return {};
+  // the camera takes the place of the eye and turns round what it looks at
+  const phi = clamp(Math.PI / 2 + (WALK.pitch * Math.PI) / 180, ...TILT_LIMITS);
+  const seen = aimDistance(rayInMetres(0, 0)) * upm;
+  const r = clamp(Number.isFinite(seen) ? seen : SKY_RETURN_M * upm, minOrbit(), R_MAX);
+  return {
+    tx: WALK.x * upm - r * Math.sin(phi) * Math.sin(theta),
+    tz: WALK.z * upm - r * Math.sin(phi) * Math.cos(theta),
+    ty: ((WALK.y + WALK.eye) * upm - r * Math.cos(phi)) / vExag(),
+    r,
+    theta,
+    phi,
+  };
+}
+const SKY_RETURN_M = 200; // to the centre of turning when the walker looked at the sky
+
+/** Back to the 3D view, where the settings ask for; a start that still waits is forgotten too. */
 function leaveWalk() {
   WALKING.pending = null;
   endWalk();
@@ -64,7 +87,9 @@ function leaveWalk() {
 function endWalk() {
   setAiming(false);
   if (!WALK.isOn) return;
+  const returned = orbitAfterWalk(); // asks where the walker looks, so it comes first
   WALK.isOn = false;
+  WALKING.isEditing = false;
   WALK.keys.clear();
   WALKING.drag = null;
   WALKING.isLocked = false;
@@ -73,24 +98,25 @@ function endWalk() {
   showWalking(false);
   boreLamp.value.w = 0;
   const {camera} = T3;
-  camera.fov = WALKING.fov;
+  camera.fov = LENS_FOV;
   camera.far = WALK_FAR;
   camera.rotation.order = 'XYZ';
-  const {upm, baseH} = built;
-  Object.assign(orbit, WALKING.orbit, {
-    tx: WALK.x * upm,
-    tz: WALK.z * upm,
-    ty: (toAltitude(WALK.y) - baseH) * upm,
-    theta: (-WALK.yaw * Math.PI) / 180,
-  });
+  chooseLens3D();
+  Object.assign(orbit, WALKING.before.orbit, returned);
+  orbitPin = cameraOptions.walkReturn === 'before' ? WALKING.before.pin : null;
   drawCaves3D();
   applyOrbit();
 }
 
 function showWalking(isOn) {
   $('walkHud').hidden = !isOn;
-  $('stage').classList.toggle('walking', isOn);
+  $('paneScene').classList.toggle('walking', isOn);
   studio.classList.toggle('walking', isOn);
+  $('walkHud').classList.remove('editing');
+  $('walkEditBar').hidden = true;
+  syncWalkMarks();
+  syncNavPanel();
+  syncViewsPanel();
   syncRibbon();
 }
 
@@ -98,7 +124,7 @@ function setAiming(isAiming) {
   if (WALK.isAiming === isAiming) return;
   WALK.isAiming = isAiming;
   WALKING.press = null;
-  $('stage').classList.toggle('aiming', isAiming);
+  $('paneScene').classList.toggle('aiming', isAiming);
   $('walkAsk').hidden = !isAiming;
   syncRibbon();
 }
@@ -122,7 +148,9 @@ function askForWalk() {
 function lockPointer() {
   const canvas = $('view3d');
   // while the start waits for the whole map there is nothing to look around in yet
-  if (!WALK.isOn || WALKING.canLock === false || !canvas.requestPointerLock) return;
+  // beside the 2D map the pointer stays free, so that the map can be moved too
+  if (!isWalkMoving() || isPairShown() || WALKING.canLock === false || !canvas.requestPointerLock)
+    return;
   const refused = () => {
     WALKING.canLock ??= false;
   };
@@ -157,7 +185,7 @@ function pressWalk(event) {
     WALKING.press = event.button === 0 ? {x: event.clientX, y: event.clientY} : null;
     return;
   }
-  if (!WALK.isOn) return;
+  if (!isWalkMoving()) return;
   event.preventDefault();
   document.activeElement?.blur?.();
   if (WALKING.isLocked) return;
@@ -167,7 +195,7 @@ function pressWalk(event) {
 }
 
 function moveWalk(event) {
-  if (!WALK.isOn) return;
+  if (!isWalkMoving()) return;
   const {drag, isLocked} = WALKING;
   if (isLocked || drag) WALKING.facing = null;
   if (isLocked) {
@@ -198,15 +226,22 @@ $('view3d').addEventListener('pointerup', releaseWalk);
 $('view3d').addEventListener('pointercancel', () => {
   WALKING.drag = WALKING.press = null;
 });
-$('stage').addEventListener(
+$('sceneBody').addEventListener(
   'wheel',
   (event) => {
-    if (!WALK.isOn || !event.deltaY) return;
+    if (!isWalkMoving() || !event.deltaY) return;
     event.preventDefault();
     changePace(event.deltaY < 0);
   },
   {passive: false},
 );
+
+/** Gives the pointer back to the page; the walk stays. */
+function freePointer() {
+  if (!WALKING.isLocked) return;
+  WALKING.isLocked = false;
+  document.exitPointerLock();
+}
 
 /* ---------- keys ---------- */
 
@@ -218,10 +253,7 @@ const isTyping = ({target}) =>
 /** Whether a key is for somebody else while walking: a dialog, a field, saving, the guide. */
 function isForeignKey(event) {
   if (document.querySelector('.modal:not([hidden])') || isTyping(event)) return true;
-  if (event.code === 'F1' && WALKING.isLocked) {
-    WALKING.isLocked = false; // the guide needs the pointer, the walk stays
-    document.exitPointerLock();
-  }
+  if (event.code === 'F1') freePointer(); // the guide needs it
   return /^F\d+$/.test(event.code) || ((event.ctrlKey || event.metaKey) && event.code === 'KeyS');
 }
 
@@ -236,6 +268,10 @@ function walkKeyDown(event) {
     else setAiming(false);
     return;
   }
+  if (isWalkEditing()) {
+    pressWalkEditingKey(event);
+    return;
+  }
   if (!WALK.isOn || isForeignKey(event)) return;
   event.stopImmediatePropagation();
   if (event.ctrlKey || event.metaKey) return;
@@ -243,6 +279,12 @@ function walkKeyDown(event) {
   if (event.key === 'Escape') leaveWalk();
   else if (event.code === 'KeyF') {
     if (!event.repeat) switchFlight();
+  } else if (event.code === 'KeyE') {
+    startWalkEditing();
+  } else if (event.code === 'KeyH') {
+    if (!event.repeat) toggleWalkMarks();
+  } else if (event.code === 'KeyP') {
+    if (!event.repeat) openWalkSettings();
   } else if (!mapGridKey(event)) {
     WALK.keys.add(event.code);
     WALKING.facing = null;
@@ -251,7 +293,6 @@ function walkKeyDown(event) {
 }
 window.addEventListener('keydown', walkKeyDown, true);
 window.addEventListener('keyup', ({code}) => WALK.keys.delete(code), true);
-window.addEventListener('blur', () => WALK.keys.clear());
 
 /** State of the walk and its controls, for scripts and tests. */
 function walkInfo() {

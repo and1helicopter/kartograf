@@ -4,7 +4,11 @@ const KEY_CONTEXTS = [
   {name: 'Эскиз', spaces: ['sketch']},
   {name: 'Схема', spaces: ['atlas']},
 ];
-let keyCapture = null; // {command, button}: the next combination pressed goes to this command
+/**
+ * The next combination pressed goes to this command.
+ * @type {?{command: Command, button: HTMLElement, note: (text: string) => void, render: () => void}}
+ */
+let keyCapture = null;
 
 /** Commands listed under a context; those that work everywhere stand in a list of their own. */
 function commandsOfContext({spaces}) {
@@ -19,8 +23,24 @@ const isOwnKey = ({id}) => Object.hasOwn(ownKeys, id);
 
 function stopCapture() {
   if (!keyCapture) return;
+  const {render} = keyCapture;
   keyCapture = null;
-  renderKeySettings();
+  render();
+}
+
+/** @param {{note: function, render: function}} place where a refusal is written and what is drawn anew at the end */
+function startCapture(command, button, {note, render}) {
+  keyCapture = {command, button, note, render};
+  delete button.dataset.noi18n;
+  button.textContent = 'Нажмите клавиши…';
+  button.classList.add('capturing');
+  button.onblur = () => keyCapture?.button === button && stopCapture();
+  button.focus({preventScroll: true});
+}
+
+function noteKeys(text) {
+  $('keyNote').textContent = text;
+  $('keyNote').hidden = !text;
 }
 
 function keyRow(command) {
@@ -29,25 +49,28 @@ function keyRow(command) {
   row.dataset.key = command.id;
   row.innerHTML =
     '<span class="keyname"></span><button class="btn small keybutton"></button><button class="btn small" data-reset>Сбросить</button>';
-  row.querySelector('.keyname').textContent = command.fullName || command.name;
+  const name = row.querySelector('.keyname');
+  name.textContent = command.fullName || command.name;
+  if (command.isUserText) name.dataset.noi18n = '';
   const button = row.querySelector('.keybutton');
   const keys = keysOf(command).join(', ');
   button.textContent = keys || 'Назначить';
   if (keys) button.dataset.noi18n = '';
   button.setAttribute('aria-label', `${command.name}: ${keys || 'клавиша не назначена'}`);
   button.onclick = () => {
-    keyCapture = {command, button};
-    delete button.dataset.noi18n;
-    button.textContent = 'Нажмите клавиши…';
-    button.classList.add('capturing');
-    $('keyNote').hidden = true;
+    const refusal = keysRefusal(command, []);
+    noteKeys(refusal);
+    if (refusal) return;
+    startCapture(command, button, {note: noteKeys, render: renderKeySettings});
   };
-  button.onblur = () => keyCapture?.button === button && stopCapture();
   const reset = row.querySelector('[data-reset]');
   reset.hidden = !isOwnKey(command);
   reset.onclick = async () => {
-    if (await isTakingAgreed(command, command.keys || [])) resetKeys(command);
+    const usual = command.keys || [];
+    const refusal = keysRefusal(command, usual);
+    if (!refusal && (await isTakingAgreed(command, usual))) resetKeys(command);
     renderKeySettings();
+    noteKeys(refusal);
   };
   return row;
 }
@@ -80,6 +103,10 @@ function renderKeySettings() {
   hint.className = 'hint';
   hint.textContent =
     'Щёлкните по сочетанию и нажмите новое. Esc, Enter, пробел, Delete, Tab и F6 закреплены.';
+  const resetHint = document.createElement('p');
+  resetHint.className = 'hint';
+  resetHint.textContent =
+    'Сброс возвращает и те обычные клавиши, которые заняты сохранёнными видами. Тогда сработает команда, а вид и его запись останутся.';
   const note = document.createElement('p');
   note.id = 'keyNote';
   note.className = 'notice';
@@ -88,6 +115,7 @@ function renderKeySettings() {
   $('setKeys').replaceChildren(
     hint,
     head,
+    resetHint,
     note,
     ...KEY_CONTEXTS.map((context) => keyList(context.name, commandsOfContext(context))),
     keyList('Везде', commonCommands()),
@@ -113,16 +141,17 @@ async function isTakingAgreed(command, combos) {
 
 /** Gives the pressed combination to the command; one that is taken is given only after a yes. */
 async function captureKey(combo) {
-  const {command} = keyCapture;
+  const {command, note, render} = keyCapture;
   const refusal = comboRefusal(combo);
   if (refusal) {
-    $('keyNote').textContent = refusal;
-    $('keyNote').hidden = false;
+    note(refusal);
     return;
   }
   keyCapture = null;
-  if (await isTakingAgreed(command, [combo])) assignKey(command, combo);
-  renderKeySettings();
+  const locked = keysRefusal(command, [combo]);
+  if (!locked && (await isTakingAgreed(command, [combo]))) assignKey(command, combo);
+  render();
+  note(locked);
   $('setKeys').querySelector(`[data-key="${command.id}"] .keybutton`)?.focus();
 }
 

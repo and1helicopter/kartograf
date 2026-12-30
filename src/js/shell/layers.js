@@ -12,9 +12,13 @@ function syncLayers() {
     xrayRow: !active.caves?.length,
     ctRow: !$('ctOn').checked,
   };
-  for (const row of $('mapOpts').querySelectorAll('[data-for]'))
-    row.hidden = !row.dataset.for.split(' ').includes(space) || !!isMissing[row.id];
-  $('hiddenNote').hidden = showStruct || space !== 'map';
+  // beside each other both views have their layers here
+  const shown = isPairShown() ? ['map', 'scene'] : [space];
+  for (const row of $('mapOpts').querySelectorAll('[data-for]')) {
+    const isForShown = row.dataset.for.split(' ').some((id) => shown.includes(id));
+    row.hidden = !isForShown || !!isMissing[row.id];
+  }
+  $('hiddenNote').hidden = showStruct || !isHome() || !isFlatShown();
 }
 $('mapOpts').addEventListener('change', syncLayers);
 $('gridSettings').onclick = () => openSettings('setGrid');

@@ -4,6 +4,8 @@ const OLD_STUDIO_KEY = 'kartograf.studio'; // the page before 0.0.0.8: «Studio�
 const PANEL_WIDTH = {min: 240, max: 480};
 const STRIP_PLACES = ['top', 'bottom', 'left', 'right', 'float'];
 const PANEL_PLACES = ['float', 'left', 'right'];
+const PROPS_PLACES = [...PANEL_PLACES, 'between']; // «Свойства» can also stand between the two views
+const PRESENTATIONS = ['map', 'scene', 'pair'];
 const SIDE_MODES = ['stack', 'row', 'tabs'];
 const PANEL_IDS = ['props', 'structure'];
 const MAX_NAMED_LAYOUTS = 20;
@@ -96,11 +98,11 @@ function readStrip(raw, base) {
   };
 }
 
-function readPanel(raw, base) {
+function readPanel(raw, base, places = PANEL_PLACES) {
   const {isOpen, place, x, y, width, isFolded, isAuto} = asObject(raw);
   return {
     isOpen: pickFlag(isOpen, base.isOpen),
-    place: pickOne(place, PANEL_PLACES, base.place),
+    place: pickOne(place, places, base.place),
     x: pickPlace(x, base.x),
     y: pickPlace(y, base.y),
     width: Number.isFinite(width) ? clamp(width, PANEL_WIDTH.min, PANEL_WIDTH.max) : base.width,
@@ -138,7 +140,7 @@ function readLayout(raw) {
       tools: readStrip(asObject(strips).tools, base.strips.tools),
     },
     panels: {
-      props: readPanel(asObject(panels).props, base.panels.props),
+      props: readPanel(asObject(panels).props, base.panels.props, PROPS_PLACES),
       structure: readPanel(asObject(panels).structure, base.panels.structure),
     },
     sides: {left: readSide('left'), right: readSide('right')},
@@ -170,7 +172,17 @@ function storedText(key) {
   }
 }
 
-/** @returns {{layout: object, named: object[]}} */
+/** Where the strips and the panels stand: this part of a layout belongs to one presentation. */
+const layoutPlaces = ({strips, panels, sides}) => structuredClone({strips, panels, sides});
+
+/** @returns {Object<string, object>} the places of the presentations that have been open */
+function readViewLayouts(raw) {
+  const given = asObject(raw);
+  const known = PRESENTATIONS.filter((id) => given[id] && typeof given[id] === 'object');
+  return Object.fromEntries(known.map((id) => [id, layoutPlaces(readLayout(given[id]))]));
+}
+
+/** @returns {{layout: object, named: object[], views: object, presentation: string}} */
 function loadLayout() {
   const text = storedText(LAYOUT_KEY);
   let raw = null;
@@ -181,7 +193,13 @@ function loadLayout() {
   }
   const layout = readLayout(asObject(raw).layout);
   if (text === null && storedText(OLD_STUDIO_KEY) === '1') layout.panels.props.place = 'right';
-  return {layout, named: readNamedLayouts(asObject(raw).named)};
+  const {named, views, presentation} = asObject(raw);
+  return {
+    layout,
+    named: readNamedLayouts(named),
+    views: readViewLayouts(views),
+    presentation: pickOne(presentation, PRESENTATIONS, 'map'),
+  };
 }
 
 const storedLayout = loadLayout();
@@ -189,13 +207,48 @@ const storedLayout = loadLayout();
 let frameLayout = storedLayout.layout;
 // eslint-disable-next-line prefer-const -- assigned in interface-settings.js, which shares this scope
 let namedLayouts = storedLayout.named;
+const viewLayouts = storedLayout.views;
+let presentation = storedLayout.presentation; // the one that `frameLayout` belongs to
 
 function saveLayout() {
   try {
-    localStorage.setItem(LAYOUT_KEY, JSON.stringify({layout: frameLayout, named: namedLayouts}));
+    localStorage.setItem(
+      LAYOUT_KEY,
+      JSON.stringify({
+        layout: frameLayout,
+        named: namedLayouts,
+        views: viewLayouts,
+        presentation,
+      }),
+    );
   } catch {
     // storage is optional: the layout then lasts until the page closes
   }
+}
+
+/** The caves are shown in 3D, the sketch and the diagram on the 2D map. */
+function openPresentation() {
+  if (isPair && isHome()) return 'pair';
+  return space === 'scene' || space === 'caves' ? 'scene' : 'map';
+}
+
+/**
+ * The 2D map, the 3D view and both side by side each remember where the strips and the panels stand. One that is
+ * opened for the first time starts with what is on the screen.
+ */
+function followPresentation() {
+  if (isHome() && paneOptions.isOpen !== isPair) {
+    paneOptions.isOpen = isPair;
+    savePaneOptions();
+  }
+  const next = openPresentation();
+  if (next === presentation) return;
+  viewLayouts[presentation] = layoutPlaces(frameLayout);
+  presentation = next;
+  if (viewLayouts[next]) Object.assign(frameLayout, structuredClone(viewLayouts[next]));
+  peekPanel = '';
+  saveLayout();
+  placeStrips();
 }
 
 /* ---------- what a window of this width shows ---------- */

@@ -23,7 +23,7 @@
       'Экран, навигация, отмена',
       `
 <ul>
-<li><b>Шапка.</b> Меню «Файл», «Проект», «Настройки» и «Справка», отмена и повтор, название карты, поиск, «2D» и «3D», список «Режимы» с эскизом и схемой, экспорт. Режимы переключают и клавиши 1–5. Ширина, климат и сетка карты — в «Проект» → «Параметры проекта…».</li>
+<li><b>Шапка.</b> Меню «Файл», «Проект», «Настройки» и «Справка», отмена и повтор, название карты, поиск, «2D», «3D» и «Рядом», список «Режимы» с эскизом и схемой, экспорт. Режимы переключают и клавиши 1–6. Ширина, климат и сетка карты — в «Проект» → «Параметры проекта…».</li>
 <li><b>Группы и инструменты.</b> Щелчок по группе показывает её инструменты. Кисть при этом остаётся выбранной, но рисование стоит на паузе: можно спокойно посмотреть, что есть в группе. <kbd>Esc</kbd> или второй щелчок по группе продолжает работу. Команды «Ещё не сделано» появятся позже; их можно скрыть в «Настройки» → «Интерфейс».</li>
 <li><b>Поиск</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd> или <kbd>/</kbd>) находит команды, параметры, настройки, разделы гайда, а также объекты, поселения и регионы открытого мира.</li>
 <li><b>Закреплённые команды</b> всегда стоят в начале полосы инструментов: щёлкните по команде правой кнопкой → «Закрепить».</li>
@@ -34,7 +34,7 @@
 <li><b>Только карта.</b> <kbd>Tab</kbd> убирает всё, кроме карты, и возвращает обратно; у края окна спрятанное показывается на время. <kbd>F6</kbd> переходит между частями экрана.</li>
 <li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина, у маршрута общий радиус. Enter завершает маршрут.</li>
 <li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу) показывают ход в середине карты. «Остановить» прерывает их, и карта остаётся как была.</li>
-<li><b>Масштаб</b> — колёсико мыши или кнопки +/− в строке состояния, рядом — вписать карту. <b>Сдвиг</b> — пробел + мышь, средняя кнопка или перетаскивание с инструментом «Выбор».</li>
+<li><b>Масштаб</b> — колёсико мыши или кнопки +/− в строке состояния, рядом — вписать карту. <b>Сдвиг</b> — пробел + мышь, {pan} или перетаскивание с инструментом «Выбор». Короткий щелчок правой кнопкой открывает меню карты.</li>
 <li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту показывает его в «Свойствах», карта остаётся на месте. Взятая кисть названа в строке состояния.</li>
 <li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, зоне, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
 <li><b>Линии.</b> Пока вы ведёте реку, дорогу или контур, внизу карты стоят «Завершить» и «Отменить линию».</li>
@@ -70,7 +70,7 @@
       'relief',
       'Рельеф: кисти',
       `
-<p>Кисти рельефа — в группе «Рельеф». У всех есть <b>Размер</b> и <b>Сила</b>; правая кнопка или <kbd>Alt</kbd> делает обратное действие.</p>
+<p>Кисти рельефа — в группе «Рельеф». У всех есть <b>Размер</b> и <b>Сила</b>; <kbd>{reverse}</kbd> переворачивает кисти «Поднять», «Хребет» и «Скала», пока нажата клавиша.</p>
 <ul>
 <li><b>Местность</b> (B) — плавно приводит высоту к типу местности: глубокое море, мелководье, низина, равнина, холмы, плато, горы, высокие горы.</li>
 <li><b>Поднять / опустить</b> (R) — зажмите кнопку на месте, и гора растёт, пока держите; ведите — получится хребет. С «Естественной формой» появляются отроги, седловины и долины.</li>
@@ -81,7 +81,7 @@
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
 <li><b>После мазка</b> — блок в настройках каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
-<li><b>В 3D</b> взятая кисть сразу лепит рельеф, а «Выбор» (H) возвращает левую кнопку камере; с <kbd>Ctrl</kbd> кисть опускает вместо того, чтобы поднимать, с <kbd>Alt</kbd> мышь вращает вид.</li>
+<li><b>В 3D</b> взятая кисть сразу лепит рельеф, а «Выбор» (H) отдаёт левую кнопку камере. С <kbd>{reverse}</kbd> кисть опускает вместо того, чтобы поднимать; камеру при любой кисти вращает {orbit}.</li>
 </ul>`,
     ],
     [
@@ -143,7 +143,7 @@
       'Виды карты и подсказки',
       `
 <ul>
-<li>Для работы с рельефом выберите <b>2D-карту</b> — плоская карта сверху, и <b>3D</b> — объёмный вид: левая кнопка вращает, правая сдвигает, колёсико приближает.</li>
+<li>Для работы с рельефом выберите <b>2D-карту</b> — плоская карта сверху, и <b>3D</b> — объёмный вид: его вращает {orbit}, а с инструментом «Выбор» и левая кнопка; сдвигает {scenePan}, колёсико приближает. Обе карты рядом описаны в разделе «Два вида, камера и мышь».</li>
 <li>Режим плоской карты выбирается в группе «Отображение»: <b>Обычный</b> — высоты цветом и тени со стилем; <b>Тени рельефа</b> — форма земли без цвета биомов; <b>Высоты</b> — шкала высот (пояса, плавная или серая, как в экспорте); <b>Биомы</b> — где какой биом.</li>
 <li>Выбранный режим запоминается: после 3D кнопка «2D» возвращает к нему, и он же открывается при следующем запуске. В эскизе доступен только режим «Обычный».</li>
 <li><b>Горизонтали</b> с шагом от 5 до 500 м и подписями; <b>Детально</b> — при сильном приближении показывает мелкий рельеф и эрозию, как в экспорте тайлами.</li>
@@ -153,6 +153,25 @@
 <p>В «Настройках» задаются шаг в метрах, единицы подписей, что показывать (оси, сетку или всё вместе) и начало координат. По умолчанию это центр карты: x растёт на восток, y — на север, к западу и к югу числа отрицательные. От северо-западного угла y растёт на юг. Пока сетка включена, «Точка» внизу экрана и «Место» пешком считают так же, как она; без сетки и в экспорте отсчёт всегда от северо-западного угла. На картинки, в экспорт и в проект сетка не попадает.</p>
 <p><b>Спуститься на карту.</b> Команда «Спуститься на карту» в группе «Инструменты» 3D-вида. Нажмите её и щёлкните по земле: вы окажетесь там в полный рост, глаза на высоте 1,7 м, все расстояния настоящие. Второе нажатие или <kbd>Enter</kbd> спускает в центр вида. Перед вами стоит мерная рейка высотой 3 м: красные и белые полосы по метру, деления через 10 см, цифра стоит под своим метром. По ней удобно судить о размерах. Внизу слева видны скорость, высота над морем, место, расстояние до точки под прицелом и время, за которое вы пересечёте карту. В туннель можно войти через портал, внутри зажигается фонарь. Дома и стены вас останавливают, по мосту можно пройти, и под ним тоже; деревья не мешают. Щелчок по морю начинает полёт над водой.</p>
 <p><b>Что растёт и стоит на земле.</b> В 3D-виде вблизи видны деревья, кусты и трава. Их вид и густота берутся из биомов и зон растительности карты, рост настоящий: деревья от 4 до 35 м. На воде, дорогах, улицах, у домов, у порталов и на скалах ничего не растёт. На одном и том же месте всегда стоят одни и те же деревья. У домов есть цоколь до самой земли, городские стены идут по склону ступенями, дороги и улицы лежат на рельефе, мосты соединяют берега. Растения и материалы видны только здесь: в экспорт и в 3D-модель они не попадают. Если компьютер не успевает, сначала редеет растительность, рельеф рядом с вами остаётся подробным.</p>`,
+    ],
+    [
+      'cameras',
+      'Два вида, камера и мышь',
+      `
+<p><b>Рядом.</b> Кнопка «Рядом» в шапке или клавиша <kbd>6</kbd> показывает 2D- и 3D-карту сразу. Это один мир: правка видна в обоих видах. Инструмент, размер кисти, выделение, недорисованная линия и камера у каждого вида свои.</p>
+<ul>
+<li><b>Активный вид</b> обведён рамкой, к нему относятся лента и «Свойства». Первый щелчок в другом виде только делает его активным, камера там слушается сразу. «Сквозное редактирование» разрешает рисовать с первого нажатия.</li>
+<li><b>Расположение.</b> Меню в полоске вида ставит виды колонками или строками, делает вид плавающим или открывает его в отдельном окне — окно можно унести на второй монитор. Закройте его или нажмите «Вернуть», и вид встанет на место. Не сворачивайте главное окно, пока вид открыт отдельно: браузер останавливает свёрнутые окна, и второе перестанет обновляться.</li>
+<li><b>Только просмотр.</b> Замок в полоске запрещает правку из этого вида; камера и выделение работают. Замок действует, пока страница открыта.</li>
+<li><b>Связать камеры.</b> Оба вида держат одно место и охват. 3D сохраняет свой поворот и наклон.</li>
+</ul>
+<p><b>Мышь.</b> 2D сдвигает {pan}. 3D вращает {orbit}, сдвигает {scenePan}. Короткий щелчок правой кнопкой открывает меню карты: завершить линию, показать свойства, удалить, сделать место центром. Схему и отдельные назначения меняет «Настройки» → «Управление».</p>
+<p><b>Камера.</b> Команда «Камера» в группе «Инструменты» собирает готовые ракурсы, закреплённый центр вращения, шаги назад и вперёд, переход к координатам и панель навигации с компасом или кубом и обзорной картой. Там же выбирается, куда вернётся вид после прогулки и видны ли её показатели.</p>
+<p><b>Проекция.</b> В том же меню «Ортогональная проекция» показывает 3D без перспективы: одинаковые расстояния выглядят одинаково, место и охват не меняются. «Изометрия» ставит такой вид с юго-востока. Прогулка всегда идёт в перспективе.</p>
+<p><b>Сохранённые виды.</b> «Камера» → «Сохранённые виды» открывает список: впишите название и нажмите «Сохранить», чтобы запомнить место, ракурс, проекцию и включённые слои активного вида. Щелчок по строке возвращает к нему. В меню строки — обновить, поднять, опустить, назначить клавишу и удалить. Виды хранятся в проекте, в экспорт для игры не попадают.</p>
+<p><b>Пролёт.</b> Там же «Начать пролёт» ведёт камеру по отмеченным видам в порядке списка. Любое движение камеры или нажатие на карту ставит его на паузу, <kbd>Esc</kbd> заканчивает.</p>
+<p><b>Настройки прогулки.</b> «Настройки» → «Прогулка» или <kbd>P</kbd> на ходу: скорость, высота глаз, предел подъёма, высота ступени, проход сквозь стены и то, какие показатели видны. <kbd>H</kbd> прячет и возвращает их все.</p>
+<p><b>Правка на месте.</b> <kbd>E</kbd> во время прогулки останавливает вас и возвращает ленту и «Свойства»: берите инструмент и правьте то, что перед глазами. <kbd>Esc</kbd> сначала откладывает инструмент, потом продолжает прогулку с этого же места; то же делает «Идти дальше».</p>`,
     ],
     [
       'styles',
@@ -214,20 +233,24 @@
 <tr><td><kbd>M</kbd></td><td>Регион</td><td><kbd>H</kbd> или <kbd>Esc</kbd></td><td>Выбор</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Отменить</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Повторить</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Скачать проект файлом</td><td><kbd>Delete</kbd></td><td>Удалить выбранный объект</td></tr>
-<tr><td><kbd>Alt</kbd>, <kbd>Ctrl</kbd> или правая кнопка</td><td>Кисть наоборот: опустить вместо поднять (в 3D — <kbd>Ctrl</kbd>)</td><td>Средняя кнопка</td><td>Сдвиг карты</td></tr>
+<tr><td><kbd>{reverse}</kbd> или <kbd>Ctrl</kbd></td><td>Кисть наоборот: опустить вместо поднять</td><td>Правая кнопка, коротко</td><td>Меню карты</td></tr>
+<tr><td>Камера 2D: {pan}</td><td>Сдвиг карты</td><td>Камера 3D: {orbit}</td><td>Вращение</td></tr>
+<tr><td>Камера 3D: {scenePan}</td><td>Сдвиг вида</td><td><kbd>1</kbd>–<kbd>5</kbd>, <kbd>6</kbd></td><td>Режимы; 2D и 3D рядом</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Закончить линию</td><td><kbd>Esc</kbd></td><td>Шаг назад: закрыть окно, продолжить рисование, убрать начатую линию, взять «Выбор»</td></tr>
 <tr><td>Пробел + мышь</td><td>Сдвиг карты</td><td><kbd>F1</kbd></td><td>Этот гайд</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Приблизить, отдалить</td><td><kbd>0</kbd></td><td>Вписать карту в экран</td></tr>
 <tr><td>Два пальца на сенсорном экране</td><td>Масштаб и сдвиг</td><td><kbd>Shift</kbd>+<kbd>G</kbd></td><td>Координатная сетка, также в 3D и пешком</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd> или <kbd>/</kbd></td><td>Поиск</td><td><kbd>Tab</kbd></td><td>Оставить на экране только карту</td></tr>
-<tr><td><kbd>F6</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd></td><td>Следующая или прошлая часть экрана</td><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Закрепить команду</td></tr>
+<tr><td><kbd>F6</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd></td><td>Следующая или прошлая часть экрана</td><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>На карте — её меню, на команде — закрепить</td></tr>
 </table>
 <h4>Пешком и в полёте</h4>
 <table class="keys">
 <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Идти или лететь</td><td>Мышь</td><td>Осмотреться</td></tr>
 <tr><td><kbd>Shift</kbd></td><td>Бегом, в полёте — быстрее</td><td>Колёсико</td><td>Скорость</td></tr>
 <tr><td><kbd>F</kbd></td><td>Взлететь или пойти пешком</td><td>Пробел</td><td>Прыжок, в полёте — выше</td></tr>
-<tr><td><kbd>C</kbd></td><td>В полёте — ниже</td><td><kbd>Esc</kbd></td><td>Вернуться к виду сверху</td></tr>
+<tr><td><kbd>C</kbd></td><td>В полёте — ниже</td><td><kbd>Esc</kbd></td><td>Закончить прогулку</td></tr>
+<tr><td><kbd>E</kbd></td><td>Править на месте</td><td><kbd>H</kbd></td><td>Спрятать или вернуть показатели</td></tr>
+<tr><td><kbd>P</kbd></td><td>Настройки прогулки</td><td></td><td></td></tr>
 </table>
 <p class="tip">В эскизе свои клавиши: L суша, W вода, G хребет, V долина, K ущелье, M метка, R река, D дорога, E ластик.</p>
 <p class="tip">Клавиши работают на любой раскладке, в том числе на русской: переключать язык ввода не нужно. Другие сочетания назначаются в «Настройки» → «Сочетания клавиш»; в таблице — стандартные.</p>`,
@@ -268,7 +291,7 @@
       'Screen, navigation, undo',
       `
 <ul>
-<li><b>Header.</b> The menus «File», «Project», «Settings» and «Help», undo and redo, the name of the map, the search, «2D» and «3D», the «Modes» list with the sketch and the diagram, and the export. Keys 1–5 switch the modes too. The width, the climate and the grid of the map are in «Project» → «Project parameters…».</li>
+<li><b>Header.</b> The menus «File», «Project», «Settings» and «Help», undo and redo, the name of the map, the search, «2D», «3D» and «Side by side», the «Modes» list with the sketch and the diagram, and the export. Keys 1–6 switch the modes too. The width, the climate and the grid of the map are in «Project» → «Project parameters…».</li>
 <li><b>Groups and tools.</b> A click on a group shows its tools. The brush stays armed but drawing is paused, so you can look at what a group has. <kbd>Esc</kbd> or a second click on the group resumes the work. The commands marked «Not made yet» will come later; they can be hidden in «Settings» → «Interface».</li>
 <li><b>Search</b> (<kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd>) finds commands, parameters, settings, guide sections, and the objects, settlements and regions of the open world.</li>
 <li><b>Pinned commands</b> always stand at the start of the tool strip: right-click a command → «Pin».</li>
@@ -279,7 +302,7 @@
 <li><b>Only the map.</b> <kbd>Tab</kbd> hides everything but the map and brings it back; at an edge of the window the hidden part shows for a while. <kbd>F6</kbd> goes from one part of the screen to the next.</li>
 <li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and a shared radius. Enter finishes the route.</li>
 <li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch) show their progress in the middle of the map. «Stop» breaks them off, and the map stays as it was.</li>
-<li><b>Zoom</b> — the mouse wheel or the +/− buttons in the status bar, the one beside them fits the map. <b>Pan</b> — Space + mouse, the middle button or a drag with the «Select» tool.</li>
+<li><b>Zoom</b> — the mouse wheel or the +/− buttons in the status bar, the one beside them fits the map. <b>Pan</b> — Space + mouse, the {pan} or a drag with the «Select» tool. A short right click opens the menu of the map.</li>
 <li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to see it in «Properties»; the map stays where it is. The armed brush is named in the status bar.</li>
 <li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, zone, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
 <li><b>Lines.</b> While you draw a river, a road or an outline, «Finish» and «Cancel line» stand at the bottom of the map.</li>
@@ -315,7 +338,7 @@
       'relief',
       'Relief: brushes',
       `
-<p>The relief brushes are in the «Relief» group. All of them have <b>Size</b> and <b>Strength</b>; the right button or <kbd>Alt</kbd> does the opposite.</p>
+<p>The relief brushes are in the «Relief» group. All of them have <b>Size</b> and <b>Strength</b>; <kbd>{reverse}</kbd> reverses «Raise», «Ridge» and «Rock» while the key is down.</p>
 <ul>
 <li><b>Terrain</b> (B) — gradually brings the height to a terrain type: deep sea, shallows, lowland, plain, hills, plateau, mountains, high mountains.</li>
 <li><b>Raise / lower</b> (R) — hold the button in place and the mountain grows while you hold; drag to get a ridge. With «Natural shape» you get spurs, saddles and valleys.</li>
@@ -326,7 +349,7 @@
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
 <li><b>After the stroke</b> — a block in the settings of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
-<li><b>In 3D</b> an armed brush sculpts the relief at once, and «Select» (H) gives the left button back to the camera; with <kbd>Ctrl</kbd> the brush lowers instead of raising, with <kbd>Alt</kbd> the mouse rotates the view.</li>
+<li><b>In 3D</b> an armed brush sculpts the relief at once, and «Select» (H) gives the left button to the camera. With <kbd>{reverse}</kbd> the brush lowers instead of raising; whatever the brush, the {orbit} turns the camera.</li>
 </ul>`,
     ],
     [
@@ -387,7 +410,7 @@
       'Map views and map aids',
       `
 <ul>
-<li>For terrain choose <b>2D map</b> — the flat map from above, and <b>3D</b> — a 3D view: the left button rotates, the right one pans, the wheel zooms.</li>
+<li>For terrain choose <b>2D map</b> — the flat map from above, and <b>3D</b> — a 3D view: the {orbit} turns it, and with the «Select» tool so does the left button; {scenePan} pans, the wheel zooms. Both maps side by side are described in «Two views, camera and mouse».</li>
 <li>The mode of the flat map is chosen in the «Display» group: <b>Normal</b> — heights in colour with shading in the style; <b>Relief shading</b> — the shape of the land without biome colours; <b>Heights</b> — a height scale (bands, smooth or grey as in the export); <b>Biomes</b> — where each biome is.</li>
 <li>The chosen mode is remembered: after 3D the «2D» button brings it back, and it opens again on the next start. In a sketch only the «Normal» mode is available.</li>
 <li><b>Contours</b> with an interval from 5 to 500 m and labels; <b>Detailed</b> — when zoomed in close, shows the fine relief and erosion as in the tiled export.</li>
@@ -397,6 +420,25 @@
 <p>«Settings» hold the step in metres, the units of the labels, what to show (axes, grid or both) and the origin. By default it is the centre of the map: x grows to the east and y to the north, west and south are negative. From the north-west corner y grows to the south. While the grid is on, the point at the bottom of the screen and the position on foot count the way it does; without the grid and in the export everything counts from the north-west corner. The grid never gets into pictures, the export or the project.</p>
 <p><b>Go down to the map.</b> The «Go down to the map» command in the «Tools» group of the 3D view. Press it and click on the ground: you stand there at full height, your eyes 1.7 m above the ground, all distances are true. A second press or <kbd>Enter</kbd> takes you to the middle of the view. A measuring pole 3 m high stands in front of you to judge the size by: red and white bands of one metre, a tick every 10 cm, and each figure ends at its metre. At the bottom left are the speed, the height above the sea, the place, the distance to the point under the crosshair and the time it takes to cross the map. You can walk into a tunnel through its portal; a lamp lights up inside. Houses and walls stop you, bridges carry you, and you can pass under them; trees are not in the way. A click on the sea starts a flight above the water.</p>
 <p><b>What grows and stands on the ground.</b> Close up the 3D view shows trees, bushes and grass. Their kind and density come from the biomes and vegetation zones of the map, their size is true: trees are 4 to 35 m tall. Nothing grows in water, on roads and streets, beside houses, at portals and on rock faces. The same place always has the same trees. Houses have a plinth down to the ground, town walls climb a slope in steps, roads and streets lie on the relief, bridges join both banks. Plants and materials are seen only here: they do not go into the export or the 3D model. If the computer cannot keep up, the vegetation thins out first and the relief near you stays detailed.</p>`,
+    ],
+    [
+      'cameras',
+      'Two views, camera and mouse',
+      `
+<p><b>Side by side.</b> The «Side by side» button in the header or the key <kbd>6</kbd> shows the 2D and the 3D map at once. It is one world: an edit is seen in both views. The tool, the brush size, the selection, an unfinished line and the camera belong to each view.</p>
+<ul>
+<li><b>The active view</b> has a frame round it; the ribbon and «Properties» belong to it. The first click in the other view only makes it active, while its camera responds at once. «Cross editing» lets you draw from the first press.</li>
+<li><b>Arrangement.</b> The menu in the bar of a view puts the views in columns or rows, makes a view float or opens it in its own window, which can be taken to a second monitor. Close that window or press the return button, and the view comes back. Do not minimise the main window while a view is open on its own: browsers stop minimised windows, and the second one would no longer update.</li>
+<li><b>View only.</b> The lock in the bar forbids edits from this view; the camera and the selection work. The lock lasts while the page is open.</li>
+<li><b>Link the cameras.</b> Both views keep the same place and extent. 3D keeps its own direction and tilt.</li>
+</ul>
+<p><b>Mouse.</b> The {pan} pans 2D. The {orbit} turns 3D and {scenePan} pans it. A short right click opens the menu of the map: finish a line, show the properties, delete, centre the view on the place. «Settings» → «Controls» changes the scheme and single assignments.</p>
+<p><b>Camera.</b> The «Camera» command in the «Tools» group holds the standard views, the pinned turning centre, steps back and ahead, going to coordinates and the navigation panel with a compass or a cube and an overview map. It also sets where the view returns after a walk and whether the walk readings are shown.</p>
+<p><b>Projection.</b> In the same menu «Orthographic projection» shows 3D without perspective: equal distances look equal, the place and the extent stay the same. «Isometric» sets such a view from the south-east. A walk is always in perspective.</p>
+<p><b>Saved views.</b> «Camera» → «Saved views» opens the list: type a name and press «Save» to remember the place, the angle, the projection and the visible layers of the active view. A click on a row returns to it. The menu of a row updates the view, moves it up or down, assigns a key and deletes it. The views are kept in the project and never go into the export for a game.</p>
+<p><b>Flight.</b> «Start the flight» in the same panel takes the camera through the ticked views in the order of the list. Any move of the camera or a press on the map pauses it, <kbd>Esc</kbd> ends it.</p>
+<p><b>Walk settings.</b> «Settings» → «Walk» or <kbd>P</kbd> on the way: speed, eye height, the steepest climb, step height, passing through walls and which readings are shown. <kbd>H</kbd> hides and returns all of them.</p>
+<p><b>Editing on the spot.</b> <kbd>E</kbd> during a walk stops you and brings back the ribbon and «Properties»: take a tool and edit what is in front of you. <kbd>Esc</kbd> first puts the tool away, then continues the walk from the same place; «Walk on» does the same.</p>`,
     ],
     [
       'styles',
@@ -458,20 +500,24 @@
 <tr><td><kbd>M</kbd></td><td>Region</td><td><kbd>H</kbd> or <kbd>Esc</kbd></td><td>Select</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>Z</kbd></td><td>Undo</td><td><kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>Z</kbd>, <kbd>Ctrl</kbd>+<kbd>Y</kbd></td><td>Redo</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>S</kbd></td><td>Save the project to a file</td><td><kbd>Delete</kbd></td><td>Delete the selected object</td></tr>
-<tr><td><kbd>Alt</kbd>, <kbd>Ctrl</kbd> or the right button</td><td>Reverse the brush: lower instead of raise (in 3D — <kbd>Ctrl</kbd>)</td><td>Middle button</td><td>Pan the map</td></tr>
+<tr><td><kbd>{reverse}</kbd> or <kbd>Ctrl</kbd></td><td>Reverse the brush: lower instead of raise</td><td>Right button, short</td><td>Menu of the map</td></tr>
+<tr><td>2D camera: {pan}</td><td>Pan the map</td><td>3D camera: {orbit}</td><td>Turn</td></tr>
+<tr><td>3D camera: {scenePan}</td><td>Pan the view</td><td><kbd>1</kbd>–<kbd>5</kbd>, <kbd>6</kbd></td><td>Modes; 2D and 3D side by side</td></tr>
 <tr><td><kbd>Enter</kbd></td><td>Finish a line</td><td><kbd>Esc</kbd></td><td>One step back: close a window, resume drawing, drop the started line, take «Select»</td></tr>
 <tr><td>Space + mouse</td><td>Pan the map</td><td><kbd>F1</kbd></td><td>This guide</td></tr>
 <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>Zoom in, zoom out</td><td><kbd>0</kbd></td><td>Fit the map to the screen</td></tr>
 <tr><td>Two fingers on a touch screen</td><td>Zoom and pan</td><td><kbd>Shift</kbd>+<kbd>G</kbd></td><td>Coordinate grid, also in 3D and on foot</td></tr>
 <tr><td><kbd>Ctrl</kbd>+<kbd>K</kbd> or <kbd>/</kbd></td><td>Search</td><td><kbd>Tab</kbd></td><td>Leave only the map on the screen</td></tr>
-<tr><td><kbd>F6</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd></td><td>Next or previous part of the screen</td><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>Pin a command</td></tr>
+<tr><td><kbd>F6</kbd>, <kbd>Shift</kbd>+<kbd>F6</kbd></td><td>Next or previous part of the screen</td><td><kbd>Shift</kbd>+<kbd>F10</kbd></td><td>On the map its menu, on a command — pin it</td></tr>
 </table>
 <h4>On foot and in flight</h4>
 <table class="keys">
 <tr><td><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Walk or fly</td><td>Mouse</td><td>Look around</td></tr>
 <tr><td><kbd>Shift</kbd></td><td>Run, fly faster</td><td>Wheel</td><td>Speed</td></tr>
 <tr><td><kbd>F</kbd></td><td>Take off or go on foot</td><td>Space</td><td>Jump, higher in flight</td></tr>
-<tr><td><kbd>C</kbd></td><td>Lower in flight</td><td><kbd>Esc</kbd></td><td>Back to the view from above</td></tr>
+<tr><td><kbd>C</kbd></td><td>Lower in flight</td><td><kbd>Esc</kbd></td><td>End the walk</td></tr>
+<tr><td><kbd>E</kbd></td><td>Edit on the spot</td><td><kbd>H</kbd></td><td>Hide or return the readings</td></tr>
+<tr><td><kbd>P</kbd></td><td>Walk settings</td><td></td><td></td></tr>
 </table>
 <p class="tip">The sketch has keys of its own: L land, W water, G ridge, V valley, K gorge, M marker, R river, D road, E eraser.</p>
 <p class="tip">The keys work on any keyboard layout, Russian included: there is no need to switch the input language. Other shortcuts are assigned in «Settings» → «Keyboard shortcuts»; the table shows the standard ones.</p>`,
@@ -524,7 +570,7 @@ const GUIDE_FOR = {
 const GUIDE_GROUPS = [
   {ru: 'Начало', en: 'Start', sections: ['start', 'screen', 'newmap', 'sketch']},
   {ru: 'Карта', en: 'Map', sections: ['relief', 'cliffs', 'water', 'biomes', 'struct', 'regions']},
-  {ru: 'Вид', en: 'View', sections: ['views', 'styles']},
+  {ru: 'Вид', en: 'View', sections: ['views', 'cameras', 'styles']},
   {ru: 'Работа с файлами', en: 'Files', sections: ['save', 'export', 'unity']},
   {ru: 'Справка', en: 'Reference', sections: ['keys']},
 ];
@@ -536,6 +582,17 @@ const GUIDE_NOTHING = {
 /*I18N-SKIP-END*/
 let guideSec = 'start';
 
+/** The buttons and keys of the camera stand in the text by name: `{pan}`. What is not assigned becomes a dash. */
+function withMouse(html) {
+  const names = {
+    pan: mouseName('map', 'pan'),
+    orbit: mouseName('scene', 'orbit'),
+    scenePan: mouseName('scene', 'pan'),
+    reverse: reverseName(),
+  };
+  return html.replace(/\{(\w+)\}/g, (whole, name) => (name in names ? names[name] || '—' : whole));
+}
+
 /** The sections whose title or text holds the words of the search field. */
 function foundGuideSections() {
   const words = $('guideFind').value.trim().toLowerCase();
@@ -543,7 +600,7 @@ function foundGuideSections() {
   if (!words) return sections;
   const plainText = (html) => {
     const holder = document.createElement('template');
-    holder.innerHTML = html;
+    holder.innerHTML = withMouse(html);
     return holder.content.textContent.toLowerCase();
   };
   return sections.filter(([, title, html]) =>
@@ -582,7 +639,7 @@ function renderGuide() {
   $('guideTitle').textContent = GUIDE_TITLE[language];
   const shown = found.find(([id]) => id === guideSec);
   $('guideText').innerHTML = shown
-    ? `<h4>${shown[1]}</h4>${shown[2]}`
+    ? `<h4>${shown[1]}</h4>${withMouse(shown[2])}`
     : `<p>${GUIDE_NOTHING[language]}</p>`;
 }
 $('guideFind').oninput = () => {

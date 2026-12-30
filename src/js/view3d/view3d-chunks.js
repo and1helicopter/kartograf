@@ -224,17 +224,17 @@ function chunkAt(gx, gy) {
 
 // The camera in the coordinates of the terrain, for one pass over the tree
 function chunkView() {
-  const {THREE, camera, renderer} = T3;
+  const {THREE, camera} = T3;
   camera.updateMatrixWorld();
   const matrix = new THREE.Matrix4().multiplyMatrices(
     camera.projectionMatrix,
     camera.matrixWorldInverse,
   );
-  const height = renderer.domElement.height / renderer.getPixelRatio();
   return {
     eye: camera.position,
     frustum: new THREE.Frustum().setFromProjectionMatrix(matrix),
-    pixels: height / (2 * Math.tan((camera.fov * Math.PI) / 360)), // per unit at distance 1
+    pixels: 1 / pixelAt3D(1), // per unit at distance 1
+    isParallel: isParallel3D(), // and at every other distance
     scaleY: built.upm * vExag(),
     unit: 1000 / (SURF.G - 1),
     around: WALK.isOn ? WALK_AROUND_M / meta.km : 0, // a walker turns quickly
@@ -249,7 +249,7 @@ function pixelsPerMetre(view, x, y, w, h, lo, hi) {
     {baseH, upm} = built;
   box.min.set(x * unit - 500, (lo - baseH) * scaleY, y * unit - 500);
   box.max.set((x + w) * unit - 500, (hi - baseH) * scaleY, (y + h) * unit - 500);
-  const distance = Math.max(1e-3, box.distanceToPoint(view.eye)),
+  const distance = view.isParallel ? 1 : Math.max(1e-3, box.distanceToPoint(view.eye)),
     seen = view.frustum.intersectsBox(box) || distance < view.around ? 1 : CHUNK_UNSEEN;
   return (view.pixels * upm) / (distance * seen * view.coarser);
 }
@@ -374,7 +374,7 @@ function trimChunks() {
 
 /** One step of refinement, called for every frame of the 3D view. */
 function stepChunks() {
-  if (stroke?.is3D) return;
+  if (stroke) return;
   const until = performance.now() + CHUNK_SLICE_MS;
   // a visit after a build shows what is complete; the queue it leaves is built in the same slice
   do {

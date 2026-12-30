@@ -25,7 +25,9 @@ const BUDGET = {
 const detailStep3D = () => BUDGET.steps[BUDGET.step];
 
 function startBudget3D(renderer) {
-  const best = Math.min(window.devicePixelRatio || 1, 2),
+  // the view may stand in a second window, on another screen
+  const page = renderer.domElement.ownerDocument.defaultView || window;
+  const best = Math.min(page.devicePixelRatio || 1, 2),
     gl = renderer.getContext(),
     info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = info ? String(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '',

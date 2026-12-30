@@ -239,14 +239,14 @@ function addNaturalWater3D(THREE) {
 
 /** Keeps what depends on the camera and on the time up to date. */
 function lookFromHere3D() {
-  const {camera, renderer} = T3,
-    height = renderer.domElement.height;
   AIR.uStretch.value = vExag();
   if (built) {
     placeOctaves();
     updateGrid3D();
   }
-  groundSwitches.uFootprint.value = (2 * Math.tan((camera.fov * Math.PI) / 360)) / height;
+  // the shaders multiply it by the distance; among parallel rays it is true at the centre of the view
+  const pixel = isParallel3D() ? pixelAt3D(1) / orbit.r : pixelAt3D(1);
+  groundSwitches.uFootprint.value = pixel / T3.renderer.getPixelRatio();
 }
 
 const MOVING_WATER_KM = 12; // from the camera; farther waves cannot be seen

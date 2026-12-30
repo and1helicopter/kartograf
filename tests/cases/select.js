@@ -270,7 +270,7 @@ const fs = require('node:fs');
     check('brushAfterExport', (await state()).tool === 'raise', (await state()).tool);
     await page.keyboard.press('Escape');
 
-    // 3D starts with the camera on the left button; back on the map the brush is in hand again
+    // 3D opens with «Выбор» the first time; back on the map its own brush is in hand again
     await page.keyboard.press('r');
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden'});

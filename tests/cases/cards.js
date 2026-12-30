@@ -113,10 +113,6 @@ const ui = require('../ui');
       Esc: () => page.keyboard.press('Escape'),
       ground: async () => page.mouse.click(...(await read.screenOf(page, 300, 60))),
       'a drawing tool': () => page.keyboard.press('b'),
-      workspace: async () => {
-        await ui.openSpace(page, 'atlas');
-        await ui.openSpace(page, 'map');
-      },
     };
     for (const [name, leave] of Object.entries(ways)) {
       await page.keyboard.press('h');
@@ -126,6 +122,12 @@ const ui = require('../ui');
       const wanted = name === 'a drawing tool' ? 'terrain' : 'select';
       check(`let go by ${name}`, !(await isShown(page)) && tool === wanted, tool);
     }
+    await page.keyboard.press('h');
+    await select(page, 'Руины');
+    await ui.openSpace(page, 'atlas');
+    check('another workspace does not show it', !(await isShown(page)));
+    await ui.openSpace(page, 'map');
+    check('and the map gives it back', await isShown(page));
     check('nothing is edited', (await read.undoN(page)) === 0);
   }
 

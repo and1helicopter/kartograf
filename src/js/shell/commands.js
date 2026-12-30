@@ -119,8 +119,13 @@ function hideBlock() {
   $('blocked').hidden = true;
 }
 
-/** Says why a command does not run and offers the way to where it does. */
+/**
+ * Says why a command does not run and offers the way to where it does.
+ * @param {?Command} command null for a press on the map: the fix then only opens the way
+ * @param {Block} block
+ */
 function showBlock(command, {reason, fixLabel, fix}) {
+  placeNotes();
   $('blockedText').textContent = reason;
   $('blockedFix').hidden = !fix;
   if (fix) {
@@ -128,7 +133,7 @@ function showBlock(command, {reason, fixLabel, fix}) {
     $('blockedFix').onclick = () => {
       hideBlock();
       fix();
-      if (!blockOf(command)) runCommand(command.id);
+      if (command && !blockOf(command)) runCommand(command.id);
     };
   }
   $('blocked').hidden = false;

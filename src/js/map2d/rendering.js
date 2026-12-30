@@ -13,6 +13,7 @@ function markDirty(x0, y0, x1, y1){
   if (!dirty) dirty = [x0, y0, x1, y1];
   else { dirty[0] = Math.min(dirty[0], x0); dirty[1] = Math.min(dirty[1], y0); dirty[2] = Math.max(dirty[2], x1); dirty[3] = Math.max(dirty[3], y1); }
   needsDraw = true;
+  noteEdit();
 }
 function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = $('waterOn').checked){
   if (y1 - y0 > 256) {
@@ -143,7 +144,17 @@ function flushBase(){
   bctx.putImageData(baseImg, 0, 0, x0, y0, x1 - x0, y1 - y0);
 }
 function bioSync(){ if (dirty) bioUpdate(dirty[0], dirty[1], dirty[2], dirty[3]); else if (!bioIdx || bioIdx.length !== N * N) bioUpdate(0, 0, N, N); }
-function resizeCanvas(){ const r = cv.getBoundingClientRect(); const dpr = window.devicePixelRatio || 1; const w = Math.max(1, Math.round(r.width * dpr)), h = Math.max(1, Math.round(r.height * dpr)); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } }
+/** The pixel ratio of the window the 2D map stands in: it may be a second one, on another screen. */
+const flatRatio = () => cv.ownerDocument.defaultView?.devicePixelRatio || 1;
+function resizeCanvas(){
+  const r = cv.getBoundingClientRect();
+  const dpr = flatRatio();
+  const w = Math.max(1, Math.round(r.width * dpr));
+  const h = Math.max(1, Math.round(r.height * dpr));
+  if (cv.width === w && cv.height === h) return;
+  cv.width = w;
+  cv.height = h;
+}
 const FIT_SHARE = 0.98; // of the free part of the stage: a narrow rim shows where the map ends
 function fit() {
   const {width, height} = stageFree();
@@ -164,7 +175,8 @@ function draw(){
   const at = toolHover();
   syncLineActions();
   flushBase();
-  const dpr = window.devicePixelRatio || 1; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const dpr = flatRatio();
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const r = cv.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
   if (inSketch()) { drawSketch(); return; }
   if(space==="atlas"){paintAtlas();return}

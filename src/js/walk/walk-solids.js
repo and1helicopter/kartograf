@@ -3,7 +3,7 @@
 // walker and the crosshair meet exactly what is drawn. Metres from the middle of the map, heights as
 // they are shown.
 const SOLIDS_M = 40; // around the walker, where buildings are looked at
-const SOLID_STEP_M = 0.5; // the feet get onto an edge of this height
+const SOLID_GRIP_M = 0.5; // whoever is on a deck or a roof stays on it over a difference of this height
 const BRIDGE_RAIL_M = 0.95;
 const BRIDGE_EDGE_M = 0.4; // width of a parapet
 const AIM_TREES_M = 400; // the crosshair meets trees up to here
@@ -85,6 +85,30 @@ function pavingAt(lanes, x, z) {
   return lift;
 }
 
+/**
+ * How high an edge the feet get onto without a jump. The setting belongs to walking among obstacles: neither a flight
+ * nor a walk through walls takes steps.
+ */
+const climbHeight = () =>
+  walkOptions.passage === 'solid' && !WALK.isFlying ? walkOptions.step : SOLID_GRIP_M;
+
+/** The same for a deck. A sloping one must not be lost by whoever is on a bridge, however small their step is. */
+const deckReach = () =>
+  WALK.deck === null ? climbHeight() : Math.max(climbHeight(), SOLID_GRIP_M);
+
+/** Whether the walker stood on this very building at the end of the last step. */
+function isUnderWalker(solid) {
+  const {isStanding, ground, y} = WALK;
+  if (!isStanding || !ground || !isInBounds(solid.bounds, ground.x, ground.z, 0)) return false;
+  return Math.abs(y - solidTop(solid, ground.x, ground.z)) < SOLID_GRIP_M;
+}
+
+/** Whether feet at a height get onto the top of a building: by a step, or along its roof. */
+function isWithinStep(solid, feet, top) {
+  if (feet >= top - climbHeight()) return true;
+  return feet >= top - SOLID_GRIP_M && isUnderWalker(solid);
+}
+
 /** The room of somebody in the open, with what is built there. Heights as they are shown. */
 function roomAmong({blocks, bridges, lanes}, x, feet, z, floor) {
   const room = {floor, ceiling: Infinity};
@@ -92,18 +116,18 @@ function roomAmong({blocks, bridges, lanes}, x, feet, z, floor) {
   for (const solid of bridges) {
     const at = bridgeAt(solid, x, z);
     if (!at) continue;
-    if (feet >= at.level - SOLID_STEP_M) {
+    if (feet >= at.level - deckReach()) {
       const isRail = Math.abs(at.aside) > solid.bridge.half;
       room.floor = Math.max(
         room.floor,
-        at.level + (isRail && feet >= at.level + BRIDGE_RAIL_M - SOLID_STEP_M ? BRIDGE_RAIL_M : 0),
+        at.level + (isRail && feet >= at.level + BRIDGE_RAIL_M - deckReach() ? BRIDGE_RAIL_M : 0),
       );
     } else room.ceiling = Math.min(room.ceiling, at.low);
   }
   for (const solid of blocks) {
     if (!isInBounds(solid.bounds, x, z, 0)) continue;
     const top = solidTop(solid, x, z);
-    if (feet >= top - SOLID_STEP_M) room.floor = Math.max(room.floor, top);
+    if (isWithinStep(solid, feet, top)) room.floor = Math.max(room.floor, top);
   }
   return room;
 }
@@ -111,15 +135,15 @@ function roomAmong({blocks, bridges, lanes}, x, feet, z, floor) {
 /** Whether a body with its feet at a height cannot be at a place. */
 function isBlocked({blocks, bridges}, x, feet, z) {
   for (const solid of blocks) {
-    if (feet >= solid.bounds[4] || feet + WALK_EYE_M < solid.bounds[1]) continue;
+    if (feet >= solid.bounds[4] || feet + walkEye() < solid.bounds[1]) continue;
     if (!isAtBlock(solid, x, z)) continue;
     // over a roof one may be, inside the walls not
-    if (feet < Math.max(solidTop(solid, x, z), solid.eaves) - SOLID_STEP_M) return true;
+    if (!isWithinStep(solid, feet, Math.max(solidTop(solid, x, z), solid.eaves))) return true;
   }
   for (const solid of bridges) {
     const at = bridgeAt(solid, x, z);
     if (!at) continue;
-    const isOver = feet >= at.level - SOLID_STEP_M;
+    const isOver = feet >= at.level - deckReach();
     if (isOver) {
       const isAtRail = Math.abs(at.aside) > solid.bridge.half - WALK_BODY;
       if (isAtRail && feet < at.level + BRIDGE_RAIL_M - 0.05) return true;
@@ -132,7 +156,8 @@ function isBlocked({blocks, bridges}, x, feet, z) {
 function deckUnder({bridges}, x, feet, z) {
   for (const solid of bridges) {
     const at = bridgeAt(solid, x, z);
-    if (at && Math.abs(feet - at.level) < SOLID_STEP_M) return at.level;
+    // from below it carries exactly those whom it lifts, see roomAmong
+    if (at && feet >= at.level - deckReach() && feet < at.level + SOLID_GRIP_M) return at.level;
   }
   return null;
 }
@@ -145,7 +170,7 @@ function deckUnder({bridges}, x, feet, z) {
 function placeOnDeck(x, z, height = Infinity) {
   for (const solid of nearSolids(x, z, 0).bridges) {
     const at = bridgeAt(solid, x, z);
-    if (!at || height < at.level - SOLID_STEP_M) continue;
+    if (!at || height < at.level - SOLID_GRIP_M) continue;
     // away from the parapet
     const room = solid.bridge.half - WALK_BODY - 0.05,
       shift = clamp(at.aside, -room, room) - at.aside;

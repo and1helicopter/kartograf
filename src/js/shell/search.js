@@ -52,6 +52,17 @@ const SETTINGS_FOUND = [
   ['setFrame', 'opt-fontTool', 'Размер шрифта', 'текст буквы'],
   ['setFrame', 'opt-showsUnavailable', 'Показывать недоступные команды', 'скрыть'],
   ['setFrame', 'layoutName', 'Именованные раскладки', 'расположение панелей'],
+  ['setWalk', 'walk-passage', 'Стены и постройки', 'прогулка препятствия свободно столкновения'],
+  ['setWalk', 'walk-eye', 'Высота глаз', 'прогулка рост'],
+  ['setWalk', 'walk-walkSpeed', 'Скорость шага', 'прогулка бег'],
+  ['setWalk', 'walk-flySpeed', 'Скорость полёта', 'прогулка'],
+  ['setWalk', 'walk-slope', 'Предел подъёма', 'прогулка склон уклон'],
+  ['setWalk', 'walk-step', 'Высота ступени', 'прогулка порог стена мост уступ'],
+  ['setWalk', 'walk-marks', 'Показатели прогулки', 'прицел подсказки спрятать'],
+  ['setMouse', 'scheme-middle', 'Схема мыши', 'камера кнопка средняя правая'],
+  ['setMouse', 'mouse-reverse', 'Кисть наоборот', 'опустить клавиша Alt Ctrl'],
+  ['setMouse', 'mouse-step', 'Шаг колёсика', 'масштаб мышь'],
+  ['setMouse', 'mouse-flip', 'Направление колёсика', 'масштаб мышь перевернуть'],
   ['setGrid', 'gridStep', 'Шаг координатной сетки', 'размер'],
   ['setGrid', 'gridOrigin', 'Начало координат', 'сетка'],
   ['setGrid', 'setVscale', 'Масштаб по вертикали', 'высота 3D'],
@@ -76,8 +87,9 @@ function foundCommands() {
     .filter(({id}) => id !== 'search')
     .map((command) => ({
       name: (command.fullName || command.name).replace('…', ''),
-      kind: groupById(command.group)?.name || 'Команда',
+      kind: command.isUserText ? 'Сохранённый вид' : groupById(command.group)?.name || 'Команда',
       words: `${command.name} ${command.desc || ''}`,
+      isUserText: command.isUserText,
       key: shownKey(command),
       icon: command.icon || command.id,
       blocked: blockOf(command)?.reason,
@@ -141,9 +153,9 @@ const foundGuide = () =>
     run: () => openGuide(id),
   }));
 
-/** Selects a thing of the map and brings it into view. */
+/** Selects a thing of the map and brings it into the active view. */
 function showOnMap(poi, town) {
-  if (space !== 'map') switchSpace('map');
+  if (!isHome()) returnToMap();
   runCommand('select');
   const object = pois[poi];
   if (object) setTab(isStructPoi(object) ? 'struct' : 'nature');
@@ -153,7 +165,8 @@ function showOnMap(poi, town) {
   propsTab = 'selection';
   renderToolBody();
   openProps();
-  frameFeature(selectionOutline());
+  if (space === 'scene') inspectScene(selectionOutline());
+  else frameFeature(selectionOutline());
 }
 
 function foundOnMap() {

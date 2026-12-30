@@ -8,8 +8,26 @@ let peekPanel = ''; // the auto-hidden panel that is out over the map now
 let structurePane = 'mapOpts';
 
 const panelBox = (id) => $(id);
-const sideOf = (id) => frameLayout.panels[id].place;
-const fittedPanels = () => fitLayout(frameLayout, window.innerWidth).panels;
+const SIDE_BOXES = {left: $('sideLeft'), right: $('sideRight'), between: $('sideBetween')};
+
+/** Whether «Свойства» have room between the two views, with enough left for both of them. */
+function hasRoomBetween() {
+  if (shownArrangement() !== 'columns' || window.innerWidth < FIT_WIDTH.panels) return false;
+  return $('panes').offsetWidth - frameLayout.panels.props.width >= COLUMN_MIN * 2;
+}
+
+/** The panels as this window and the open views can show them; without room between the views a panel goes right. */
+function fittedPanels() {
+  const {panels} = fitLayout(frameLayout, window.innerWidth);
+  for (const panel of Object.values(panels))
+    if (panel.place === 'between' && (panel.isTab || !hasRoomBetween())) panel.place = 'right';
+  return panels;
+}
+const sideOf = (id) => fittedPanels()[id].place;
+/** Two panels share only the left and the right side. */
+const sideModeOf = (side) => frameLayout.sides[side] || {mode: 'stack', active: 'props'};
+/** The bars of the views stay free under a floating panel or strip. */
+const barsHeight = () => (isPairShown() ? PANE_BARS.map.offsetHeight || 28 : 0);
 
 function setPanel(id, changes) {
   Object.assign(frameLayout.panels[id], changes);
@@ -93,8 +111,9 @@ function moveTo(parent, element) {
 function placeFloating(id) {
   const {x, y, width} = frameLayout.panels[id];
   const stage = $('stage').getBoundingClientRect();
+  const free = barsHeight();
   const left = clamp(x ?? stage.width - width - PANEL_MARGIN, 0, Math.max(0, stage.width - width));
-  const top = clamp(y ?? PANEL_MARGIN, 0, Math.max(0, stage.height - HEAD_HEIGHT));
+  const top = clamp(y ?? free + PANEL_MARGIN, free, Math.max(free, stage.height - HEAD_HEIGHT));
   const {style} = panelBox(id);
   style.left = `${left}px`;
   style.top = `${top}px`;
@@ -142,9 +161,10 @@ function fillSideTabs(side, ids) {
 }
 
 function syncSide(side, fitted) {
-  const box = $(side === 'left' ? 'sideLeft' : 'sideRight');
+  const box = SIDE_BOXES[side];
   const ids = dockedOn(side, fitted);
-  const {mode, active: chosen} = frameLayout.sides[side];
+  const {mode, active: chosen} = sideModeOf(side);
+  if (side === 'between') setHidden(box, !ids.length);
   const hasTabs = mode === 'tabs' && ids.length > 1;
   const shown = ids.includes(chosen) ? chosen : ids[0];
   box.dataset.mode = ids.length > 1 ? mode : 'stack';
@@ -207,6 +227,7 @@ function syncPanels() {
   }
   syncSide('left', fitted);
   syncSide('right', fitted);
+  syncSide('between', fitted);
   syncEdgeTabs(fitted);
   setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
 }
@@ -255,7 +276,7 @@ function openPanel(id) {
   frameLayout.panels[id].isOpen = true;
   frameLayout.panels[id].isFolded = false;
   const {place, isAuto} = frameLayout.panels[id];
-  if (place !== 'float') frameLayout.sides[place].active = id;
+  if (frameLayout.sides[place]) frameLayout.sides[place].active = id;
   if (fittedPanels()[id].isTab || isAuto) showPeek(id);
   saveLayout();
   syncRibbon();
@@ -268,7 +289,7 @@ function closePanel(id) {
   setPanel(id, {isOpen: false});
   syncRibbon();
   if (id === 'props') passFocus($('propsBtn'), from);
-  else $('view').focus({preventScroll: true});
+  else focusMap();
 }
 
 /** @param {'mapOpts'|'places'} pane */
@@ -289,13 +310,19 @@ $('propsBtn').onclick = () => {
 
 function placeItems(id) {
   const {place} = frameLayout.panels[id];
-  return [
+  const places = [
     ['float', 'Плавающая'],
     ['left', 'Слева'],
     ['right', 'Справа'],
-  ].map(([target, label]) => ({
+  ];
+  if (id === 'props') places.push(['between', 'Между видами']);
+  return places.map(([target, label]) => ({
     label,
     isChecked: place === target,
+    blocked:
+      target === 'between' && !hasRoomBetween()
+        ? 'Нужны два вида колонками и место между ними'
+        : '',
     run: () => setPanel(id, {place: target, isAuto: false}),
   }));
 }
@@ -304,7 +331,7 @@ function sideItems(id) {
   const side = sideOf(id);
   const other = PANEL_IDS.find((name) => name !== id);
   const isShared = frameLayout.panels[other].isOpen && sideOf(other) === side;
-  if (side === 'float' || !isShared) return [];
+  if (!frameLayout.sides[side] || !isShared) return [];
   const modes = [
     ['stack', 'Одна под другой'],
     ['row', 'Рядом друг с другом'],
@@ -348,7 +375,7 @@ function panelItems(id) {
 function setPanelWidth(id, width) {
   const value = Math.round(clamp(width, PANEL_WIDTH.min, PANEL_WIDTH.max));
   const side = sideOf(id);
-  const isColumn = side !== 'float' && frameLayout.sides[side].mode !== 'row';
+  const isColumn = side !== 'float' && sideModeOf(side).mode !== 'row';
   for (const other of PANEL_IDS)
     if (other === id || (isColumn && sideOf(other) === side))
       frameLayout.panels[other].width = value;
@@ -393,6 +420,8 @@ function bindSplitter(id) {
  */
 function trackDrag(start, move, end) {
   let last = null;
+  // a text selected on the way would be dragged by the browser at the next press, and take the pointer away
+  const keepPointer = (e) => e.preventDefault();
   const onMove = (e) => {
     if (e.pointerId !== start.pointerId) return;
     e.stopPropagation();
@@ -408,11 +437,15 @@ function trackDrag(start, move, end) {
     window.removeEventListener('pointermove', onMove, true);
     window.removeEventListener('pointerup', onEnd, true);
     window.removeEventListener('pointercancel', onEnd, true);
+    window.removeEventListener('selectstart', keepPointer, true);
+    window.removeEventListener('dragstart', keepPointer, true);
     end?.(e.type === 'pointerup' ? last : null);
   };
   window.addEventListener('pointermove', onMove, true);
   window.addEventListener('pointerup', onEnd, true);
   window.addEventListener('pointercancel', onEnd, true);
+  window.addEventListener('selectstart', keepPointer, true);
+  window.addEventListener('dragstart', keepPointer, true);
 }
 
 /** The side of the stage a dragged panel would dock to, if the pointer is at one. */

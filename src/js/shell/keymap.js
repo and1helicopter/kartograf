@@ -130,6 +130,10 @@ function saveOwnKeys() {
 }
 
 function setKeys(command, keys) {
+  if (command.keepKey) {
+    command.keepKey(keys);
+    return;
+  }
   if (String(keys) === String(command.keys || [])) delete ownKeys[command.id];
   else ownKeys[command.id] = keys;
 }
@@ -142,8 +146,21 @@ function freeKeys(command, combos) {
   }
 }
 
+/**
+ * A key of a saved view belongs to the document, and a view that is only for looking keeps it. The whole change is
+ * refused then, also when the key would only be taken away for another command: half of it would leave two with one key.
+ * @param {Command} command
+ * @param {string[]} combos that it would get
+ * @returns {string} why not; empty when nothing is in the way
+ */
+function keysRefusal(command, combos) {
+  const touched = [command, ...keyConflicts(command, combos).map(({other}) => other)];
+  return touched.map((one) => one.keyRefusal?.() || '').find(Boolean) || '';
+}
+
 /** Gives the combination to the command as its first one; whoever had it loses it. */
 function assignKey(command, combo) {
+  if (keysRefusal(command, [combo])) return;
   freeKeys(command, [combo]);
   setKeys(command, [
     combo,
@@ -154,10 +171,14 @@ function assignKey(command, combo) {
   saveOwnKeys();
 }
 
-/** Back to the default keys: of one command, or of all without an argument. */
+/**
+ * Back to the default keys: of one command, or of all without an argument. The keys of the saved views are not among
+ * the settings, so the reset of all leaves them as they are.
+ */
 function resetKeys(command) {
   if (!command) ownKeys = {};
   else {
+    if (keysRefusal(command, command.keys || [])) return;
     freeKeys(command, command.keys || []);
     delete ownKeys[command.id];
   }

@@ -116,6 +116,12 @@ async function checkStart(page, report) {
   assert.ok(await page.isHidden('#scale3d'), 'the scale bar stays');
 }
 
+/** The view from above, over the place of the walker; the standard choice is the view before the walk. */
+async function returnAbove(page) {
+  await ui.runCommand(page, 'camera');
+  await ui.chooseItem(page, 'Сверху над этим местом');
+}
+
 async function checkReturn(page, report) {
   await step(page, 4, 'KeyW');
   const last = await walk(page);
@@ -739,6 +745,7 @@ const PARTS = {
   async world(browser, report, errors) {
     const page = await openPage(browser, dir, errors, NAMES);
     await openTerrain(page);
+    await returnAbove(page);
     await checkStart(page, report);
     await checkReturn(page, report);
     await checkHud(page, report);

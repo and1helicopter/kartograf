@@ -421,10 +421,10 @@ function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
   g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
   const w = Math.ceil(g.measureText(p.name).width) + 36;
   c.width = w;
-  c.height = fs + 26;
+  c.height = fs + 16;
   g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
   g.fillStyle = 'rgba(18,29,38,.84)';
-  const rr = 14;
+  const rr = 12;
   g.beginPath();
   g.moveTo(rr, 0);
   g.lineTo(w - rr, 0);
@@ -441,7 +441,7 @@ function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
   g.fillText(p.name, 18, c.height / 2 + 2);
   const tex = new THREE.CanvasTexture(c);
   tex.encoding = THREE.sRGBEncoding;
-  // labels keep the same size on screen at any distance
+  // labels keep the same size on screen at any distance: layoutPlaceNames3D() sets it
   const sprite = new THREE.Sprite(
     new THREE.SpriteMaterial({
       map: tex,
@@ -452,12 +452,13 @@ function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
       sizeAttenuation: false,
     }),
   );
-  const s = 0.023 / c.height;
   sprite.center.set(0.5, 0);
-  sprite.scale.set(c.width * s, c.height * s, 1);
   sprite.position.set(x, labelY, z);
   sprite.renderOrder = 10;
-  sprite.userData = {tier: POI_TIER[p.type] || 3, pin};
+  const tier = POI_TIER[p.type] || 3;
+  // among equals the name of a sea or a region gives way to a settlement
+  const rank = p.type === 'label' ? tier + 0.5 : tier;
+  sprite.userData = {tier, rank, pin, aspect: c.width / c.height};
   T3.poiGroup.add(sprite);
   return pin ? [pin, sprite] : [sprite];
 }

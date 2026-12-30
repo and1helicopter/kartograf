@@ -53,12 +53,13 @@ function restore(s) {
   saveActive();
   selectedPoi = sameIndex(selectedPoi, oldPois, pois);
   editingTown = towns[sameIndex(oldTowns.indexOf(editingTown), oldTowns, towns)] || null;
+  followParkedSelection(oldPois, oldTowns);
   markDirty(0, 0, N, N);
   skCache.land = null;
   skCache.coast = null;
   skCache.plan = null;
   syncSketchUI();
-  if (view === '3d') build3D(true);
+  if (isSceneShown()) build3D(true);
   scheduleSave();
 }
 function pushUndo(withStyle = false) {

@@ -6,6 +6,17 @@ const glyphs = {
   redo: 'M16 4l5 5-5 5m5-5H10a6 6 0 000 12h4',
   search: 'M10.5 3a7.5 7.5 0 100 15 7.5 7.5 0 000-15M16 16l5 5',
   pair: 'M3 4h18v16H3zM12 4v16',
+  link: 'M10 14l4-4M8 11l-3 3a4 4 0 005 5l3-3M16 13l3-3a4 4 0 00-5-5l-3 3',
+  lock: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 017 0v3',
+  cross: 'M3 8h13M12 4l4 4-4 4M21 16H8M12 12l-4 4 4 4',
+  window: 'M3 5h12v10H3zM9 15v5h12V9h-6',
+  back: 'M9 6l-6 6 6 6M3 12h18',
+  ahead: 'M15 6l6 6-6 6M21 12H3',
+  play: 'M7 4l13 8-13 8z',
+  pause: 'M8 4v16M16 4v16',
+  stop: 'M6 6h12v12H6z',
+  up: 'M6 15l6-6 6 6',
+  target: 'M12 3v5m0 8v5M3 12h5m8 0h5M12 7a5 5 0 100 10 5 5 0 000-10',
   grip: 'M9 5v.01M15 5v.01M9 12v.01M15 12v.01M9 19v.01M15 19v.01',
   dots: 'M5 12v.01M12 12v.01M19 12v.01',
   left: 'M15 6l-6 6 6 6',
@@ -68,7 +79,7 @@ function syncStudio() {
   overlayCanvas = null;
   studio.dataset.space = space;
   $('atlasCanvas').hidden = space !== 'atlas';
-  $('zoomBar').hidden = view === '3d';
+  syncPanes();
   syncLayers();
   renderProps();
   if (space === 'atlas') renderAtlasPanel();
@@ -76,47 +87,6 @@ function syncStudio() {
   syncInspector();
   syncRibbon();
   needsDraw = true;
-}
-function switchSpace(next) {
-  if (!active || genBusy || eroding || stroke || (next === 'sketch' && isRegion())) return;
-  if (next === space) return;
-  closePopover();
-  isPaused = false;
-  if (space === 'map') clearSelection();
-  if (draft) finishDraft();
-  $('banner').hidden = true;
-  leaveWalk();
-  if (space === 'atlas') closeAtlas();
-  if (space === 'caves') endCaveEdit();
-  if (inSketch()) {
-    sketch.stage = 'model';
-    skStroke = null;
-    skDrag = null;
-    skSel = -1;
-    if (savedMode) mode2d = savedMode;
-    savedMode = null;
-  }
-  space = next;
-  v3.edit = false; // 3D and the caves begin with the camera on the left button
-  if (next === 'sketch') {
-    savedMode = mode2d;
-    if (!sketch)
-      sketch = {
-        fromMap: true,
-        land: [],
-        lines: [],
-        marks: [],
-        opt: {rough: 0.5, hMul: 1, seed: meta.seed, foot: 0.55, valleys: 0.6},
-      };
-    sketch.stage = 'sketch';
-    saveActive();
-  }
-  syncSketchUI();
-  const target = next === 'scene' || next === 'caves' ? '3d' : next === 'sketch' ? 'map' : mode2d;
-  if (next === 'caves' && view === '3d' && built?.window) build3D();
-  setView(target);
-  if (view === '3d' && $('load3d').hidden) drawCaves3D();
-  syncRibbon();
 }
 $('waterOn').onchange = () => {
   for (const lake of lakes) lakeDirty(lake);
@@ -135,6 +105,7 @@ $('wetOn').onchange =
     };
 function resetStudio() {
   leaveWalk();
+  forgetViews();
   closeAtlas();
   endCaveEdit();
   isPaused = false; // another map opens with its tool ready
@@ -142,6 +113,10 @@ function resetStudio() {
   skUndoStack = [];
   skRedoStack = [];
   space = inSketch() ? 'sketch' : view === '3d' ? 'scene' : 'map';
+  if (isHome()) homeSpace = space;
+  else view = mode2d;
+  // another map opens in 3D with the camera on the left button
+  if (space === 'scene') Object.assign(v3, {edit: false});
   $('skOverlay').checked = $('overlayOn').checked = false;
   syncStudio();
 }

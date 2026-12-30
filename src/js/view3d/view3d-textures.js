@@ -1,21 +1,37 @@
 /* ================= Terrain colour and normal maps ================= */
+/**
+ * @typedef {{x0: number, y0: number, x1: number, y1: number}} MapPatch a rectangle of map pixels, the ends excluded
+ */
+const wholeMap = () => ({x0: 0, y0: 0, x1: N, y1: N});
+
+function patchCanvas({x0, y0, x1, y1}) {
+  const canvas = document.createElement('canvas');
+  canvas.width = x1 - x0;
+  canvas.height = y1 - y0;
+  return canvas;
+}
+
 // Reproduce the normal map base independently of the user's current 2D mode.
 function makeTextureCanvas() {
   bioSync();
-  const img = new ImageData(N, N);
-  recolor(0, 0, N, N, img.data, 'map', false);
-  if (SFX.on && SFX.light === 2 && SFX.facet > 1) sfxFacetFill(0, 0, N, N, img.data);
-  if (SFX.on && SFX.pixel > 1) sfxPixelate(0, 0, N, N, img.data);
-  const tc = document.createElement('canvas');
-  tc.width = tc.height = N;
+  return texturePatch(wholeMap(), new ImageData(N, N));
+}
+
+/** @param {MapPatch} patch whole blocks of the facets and the large pixels @param {ImageData} img of the whole map */
+function texturePatch(patch, img) {
+  const {x0, y0, x1, y1} = patch;
+  recolor(x0, y0, x1, y1, img.data, 'map', false);
+  if (SFX.on && SFX.light === 2 && SFX.facet > 1) sfxFacetFill(x0, y0, x1, y1, img.data);
+  if (SFX.on && SFX.pixel > 1) sfxPixelate(x0, y0, x1, y1, img.data);
+  const tc = patchCanvas(patch);
   const tctx = tc.getContext('2d');
-  tctx.putImageData(img, 0, 0);
+  tctx.putImageData(img, -x0, -y0, x0, y0, x1 - x0, y1 - y0);
   const savedCtx = ctx,
     savedCam = {...cam};
   ctx = tctx;
   cam.zoom = 1;
-  cam.x = 0;
-  cam.y = 0;
+  cam.x = -x0;
+  cam.y = -y0;
   try {
     const mpp = mppNow();
     if (showStruct) {
@@ -62,29 +78,53 @@ function makeNaturalCanvas(
   paintChannels = false,
   isCoverOnly = false,
 ) {
+  bioSync();
+  const blurs = isCoverOnly ? null : groundBlurs();
+  return naturalPatch(wholeMap(), {includeStructures, paintChannels, isCoverOnly, blurs});
+}
+
+/** The heights smoothed twice: gullies and crests are told by the difference from them. */
+function groundBlurs() {
+  const cs = mppNow();
+  return [
+    boxBlur(elev, N, Math.max(1, Math.round(5 / cs))),
+    boxBlur(elev, N, Math.max(2, Math.round(45 / cs))),
+  ];
+}
+
+/** @param {MapPatch} patch */
+function naturalPatch(patch, {includeStructures, paintChannels, isCoverOnly, blurs}) {
+  const canvas = patchCanvas(patch);
+  const context = canvas.getContext('2d');
+  context.putImageData(naturalPixels(patch, isCoverOnly, blurs), 0, 0);
+  context.translate(-patch.x0, -patch.y0);
+  paintNaturalLines(context, {includeStructures, paintChannels, isCoverOnly});
+  return canvas;
+}
+
+/** @param {?Float32Array[]} blurs of `groundBlurs`, not needed for the cover alone */
+function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
   const rockColor = hex(STYLE.palette.rock);
-  const img = new ImageData(N, N),
+  const width = x1 - x0;
+  const img = new ImageData(width, y1 - y0),
     d = img.data,
     cs = mppNow(),
     gn = gradNoise(meta.seed * 31 + 5);
-  const b1 = boxBlur(elev, N, Math.max(1, Math.round(5 / cs))),
-    b2 = boxBlur(elev, N, Math.max(2, Math.round(45 / cs)));
   const fine = clamp(cs / 9, 0.02, 1),
     crown = 1 - smooth((cs - 6) / 10); // texture scales in pixels; crowns only on detailed maps
   // grain of one map pixel is only right where a pixel is small
   const mottle = isCoverOnly ? 1 - smooth((cs - 6) / 20) : 1;
-  bioSync();
   let BL = null,
     by0 = -1;
-  for (let y = 0; y < N; y++) {
+  for (let y = y0; y < y1; y++) {
     if (by0 < 0 || y >= by0 + 256) {
       by0 = y;
-      BL = biomeBlendRect(0, y, N, Math.min(N, y + 256), blendNat);
+      BL = biomeBlendRect(x0, y, x1, Math.min(y1, y + 256), blendNat);
     }
     const yu = (y > 0 ? y - 1 : 0) * N,
       yd = (y < N - 1 ? y + 1 : N - 1) * N,
       yr = y * N;
-    for (let x = 0; x < N; x++) {
+    for (let x = x0; x < x1; x++) {
       const i = yr + x,
         h = elev[i];
       let r, g, b;
@@ -106,7 +146,7 @@ function makeNaturalCanvas(
         b *= m;
       } else {
         const bi = bioIdx[i],
-          o4 = ((y - by0) * N + x) * 4;
+          o4 = ((y - by0) * width + x - x0) * 4;
         r = BL[o4];
         g = BL[o4 + 1];
         b = BL[o4 + 2];
@@ -150,8 +190,8 @@ function makeNaturalCanvas(
           b = lerp(b, rockColor[2] * st, rock);
         }
         // gullies a bit darker and lusher, crests lighter: makes the erosion pattern read from afar
-        const cav = clamp((b1[i] - h) / (cs * 1.2), -1, 1),
-          ao = clamp((h - b2[i]) / 28, -1, 1);
+        const cav = blurs ? clamp((blurs[0][i] - h) / (cs * 1.2), -1, 1) : 0,
+          ao = blurs ? clamp((h - blurs[1][i]) / 28, -1, 1) : 0;
         const k = isCoverOnly
           ? 1
           : (1 - 0.13 * Math.max(0, cav) + 0.07 * Math.max(0, -cav)) * (1 + 0.09 * ao);
@@ -160,19 +200,19 @@ function makeNaturalCanvas(
         g *= k;
         b *= k * (isHollow ? 0.94 : 1);
       }
-      const o = i * 4;
+      const o = ((y - y0) * width + x - x0) * 4;
       d[o] = r;
       d[o + 1] = g;
       d[o + 2] = b;
       d[o + 3] = 255;
     }
   }
-  const c = document.createElement('canvas');
-  c.width = N;
-  c.height = N;
-  const g2 = c.getContext('2d');
-  g2.putImageData(img, 0, 0);
-  // painted features on top, in ground colours instead of map symbols
+  return img;
+}
+
+/** Painted features on top, in ground colours instead of map symbols. */
+function paintNaturalLines(g2, {includeStructures, paintChannels, isCoverOnly}) {
+  const cs = mppNow();
   const px = (w) => Math.max(1, w / cs);
   g2.lineCap = 'round';
   g2.lineJoin = 'round';
@@ -242,7 +282,6 @@ function makeNaturalCanvas(
     g2.lineWidth = px(rv.width);
     g2.stroke();
   }
-  return c;
 }
 function makeNormalCanvas() {
   const img = new ImageData(N, N);

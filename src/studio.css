@@ -138,9 +138,6 @@ body {
   color: var(--ink);
   pointer-events: none;
 }
-.app:is([data-space='scene'], [data-space='caves']) .north {
-  display: none;
-}
 #atlasCanvas {
   position: absolute;
   inset: 0;
@@ -823,14 +820,11 @@ body {
   right: 18px;
   bottom: 18px;
 }
-.stage.aiming #view3d {
+.pane.aiming #view3d {
   cursor: crosshair !important;
 }
-.stage.walking #view3d {
+.pane.walking #view3d {
   cursor: move !important;
-}
-.stage.walking .stagenotes {
-  display: none;
 }
 
 /* dialogs in a narrow window: one column, the sections in rows above the text */

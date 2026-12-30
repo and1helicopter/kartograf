@@ -168,13 +168,34 @@ function syncStripEnds(strip) {
   }
 }
 
+let revealedGroup = ''; // the open group and the width of the strip when it was last scrolled into view
+
+/** The open group stands whole between the arrows; after that the strip is scrolled only by hand. */
+function revealOpenGroup() {
+  const strip = $('groupStrip');
+  const body = $('groupList');
+  const state = `${openGroupId()}:${body.dataset.shown}:${lang()}:${body.clientWidth}:${body.clientHeight}`;
+  const button = body.querySelector('[aria-expanded="true"]');
+  if (state === revealedGroup || !button) return;
+  revealedGroup = state;
+  const [box, room] = [button.getBoundingClientRect(), body.getBoundingClientRect()];
+  if (isLying(strip))
+    body.scrollLeft += Math.max(0, box.right - room.right) - Math.max(0, room.left - box.left);
+  else body.scrollTop += Math.max(0, box.bottom - room.bottom) - Math.max(0, room.top - box.top);
+}
+
 function fitStrips() {
   for (const strip of [$('groupStrip'), $('toolStrip')]) {
+    const body = strip.querySelector('.stripbody');
+    const {scrollLeft, scrollTop} = body; // measuring without the arrows cuts the way to scroll short
     strip.classList.remove('tight');
     for (const end of strip.querySelectorAll('.stripend')) end.hidden = true;
     if (isLying(strip) && isOverflowing(strip)) strip.classList.add('tight');
     syncStripEnds(strip);
+    Object.assign(body, {scrollLeft, scrollTop});
+    syncStripEnds(strip);
   }
+  revealOpenGroup();
 }
 
 for (const strip of [$('groupStrip'), $('toolStrip')]) {

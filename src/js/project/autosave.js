@@ -16,8 +16,15 @@ function idbOpen(){ return new Promise((res, rej) => { const r = indexedDB.open(
 // resolves only when the write is committed, so a failed write (no space, storage blocked) is seen
 function idbPut(key, val){ return idbOpen().then(db => new Promise((res, rej) => { const t = db.transaction('maps', 'readwrite'); t.objectStore('maps').put(val, key); t.oncomplete = () => { db.close(); res(); }; t.onerror = t.onabort = () => { db.close(); rej(t.error); }; })); }
 function idbGet(key){ return idbOpen().then(db => new Promise((res, rej) => { const r = db.transaction('maps').objectStore('maps').get(key); r.onsuccess = () => { db.close(); res(r.result); }; r.onerror = () => { db.close(); rej(r.error); }; })); }
-function scheduleSave(){ fileDirty = true; clearTimeout(saveTimer); saveTimer = setTimeout(autosave, 1200); setSaveState(saveBroken ? 'failed' : 'pending'); }
-const plainDoc = (d) => ({kind: d.kind, id: d.id, name: d.name, vscale: d.vscale || 1, manual: !!d.manual, exportTarget: d.exportTarget || 'unity', style: d.style || null, N: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp, elev: d.elev, biome: d.biome, rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null});
+// `isOfWorld` is false for records that are not drawn in the world: 3D has nothing to rebuild then
+function scheduleSave(isOfWorld = true){
+  fileDirty = true;
+  if (isOfWorld) noteEdit();
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(autosave, 1200);
+  setSaveState(saveBroken ? 'failed' : 'pending');
+}
+const plainDoc = (d) => ({kind: d.kind, id: d.id, name: d.name, vscale: d.vscale || 1, manual: !!d.manual, exportTarget: d.exportTarget || 'unity', style: d.style || null, N: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp, elev: d.elev, biome: d.biome, rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null, savedViews: d.savedViews || []});
 function projectRecord(){ saveActive(); return {v: 2, dirty: fileDirty, world: plainDoc(docs.world), regions: docs.regions.map(plainDoc), active: isRegion() ? docs.regions.indexOf(active) : -1}; }
 async function autosave(){
   clearTimeout(saveTimer); saveTimer = 0; if (!docs.world) return;
@@ -36,7 +43,7 @@ async function readRecord(key){
   try {
     const rec = await idbGet(key);
     if (!rec) return null;
-    const fix = (d, kind) => { const o = Object.assign(newDoc(kind), d, {exportTarget: normalizeExportTarget(d.exportTarget)}); o.kind = kind; o.cliffs = o.cliffs || []; o.canyons = o.canyons || []; o.plots = o.plots || []; o.zones = o.zones || []; o.lakes = o.lakes || []; o.vegZones = o.vegZones || []; o.vegBiome = o.vegBiome || {}; o.towns = o.towns || []; o.proposals = o.proposals || []; o.sketch = o.sketch || null; return (o.elev && o.elev.length === o.N * o.N) ? o : null; };
+    const fix = (d, kind) => { const o = Object.assign(newDoc(kind), d, {exportTarget: normalizeExportTarget(d.exportTarget)}); o.kind = kind; o.savedViews = readSavedViews(d.savedViews); o.cliffs = o.cliffs || []; o.canyons = o.canyons || []; o.plots = o.plots || []; o.zones = o.zones || []; o.lakes = o.lakes || []; o.vegZones = o.vegZones || []; o.vegBiome = o.vegBiome || {}; o.towns = o.towns || []; o.proposals = o.proposals || []; o.sketch = o.sketch || null; return (o.elev && o.elev.length === o.N * o.N) ? o : null; };
     if (rec.v === 2) { const W = fix(rec.world, 'world'); if (!W) return null; return {world: W, regions: (rec.regions || []).map(r => fix(r, 'region')).filter(Boolean), active: rec.active, dirty: rec.dirty !== false}; }
     if (rec.v === 1 && rec.elev) { const W = newDoc('world'); Object.assign(W, rec.world, {N: rec.N, elev: rec.elev, biome: rec.biome, rivers: rec.rivers || [], roads: rec.roads || [], pois: rec.pois || []}); W.kind = 'world'; return {world: W, regions: [], active: -1, dirty: true}; }
     return null;

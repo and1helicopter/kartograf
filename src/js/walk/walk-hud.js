@@ -48,6 +48,22 @@ function walkPlaceText({east, south}) {
 const WALK_KEYS = 'WASD — идти, Shift — бегом, пробел — прыжок';
 const FLY_KEYS = 'WASD — лететь, Shift — быстрее, пробел и C — выше и ниже';
 
+/** Everything over the picture is put away together, or each mark alone. */
+function syncWalkMarks() {
+  const hud = $('walkHud');
+  hud.classList.toggle('plainhud', !cameraOptions.areWalkMarksShown);
+  const {marks} = walkOptions;
+  for (const mark of hud.querySelectorAll('[data-mark]'))
+    setHidden(mark, !marks[mark.dataset.mark]);
+  const hasNumbers = ['speed', 'height', 'place', 'aim', 'cross'].some((id) => marks[id]);
+  setHidden(hud.querySelector('.walkdata'), !hasNumbers);
+}
+
+function toggleWalkMarks() {
+  setCameraOptions({areWalkMarksShown: !cameraOptions.areWalkMarksShown});
+  syncWalkMarks();
+}
+
 function updateWalkHud(now) {
   if (now < WALKING.hudAt) return;
   WALKING.hudAt = now + HUD_PAUSE_MS;
@@ -75,6 +91,9 @@ function updateWalkHud(now) {
     isFlying ? 'F — идти пешком' : 'F — взлететь',
     look,
     'колёсико — скорость',
+    'E — править на месте',
+    'H — спрятать подсказки',
+    'P — настройки',
     'Esc — вернуться',
   ];
   write('walkKeys', lines.map(tr).join(' · '));

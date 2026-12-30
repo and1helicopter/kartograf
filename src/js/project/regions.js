@@ -272,7 +272,7 @@ function activate(d) {
   skStroke = null;
   skDrag = null;
   syncSketchUI();
-  if (view === 'height') {
+  if (mode2d === 'height') {
     updHRange();
     markDirty(0, 0, N, N);
   }
@@ -297,5 +297,5 @@ function activate(d) {
   fit();
   updateReadout(-1, -1); // the place under the pointer belonged to the other map
   syncMapOpts();
-  if (view === '3d') build3D();
+  if (isSceneShown()) build3D();
 }

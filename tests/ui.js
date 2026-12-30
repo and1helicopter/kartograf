@@ -148,6 +148,8 @@ const SETTINGS = {
   setKeys: 'setShortcuts',
   setStyle: 'mapStyle',
   setGrid: 'set3d',
+  setMouse: 'setControls',
+  setWalk: 'setWalking',
 };
 
 /** Opens the settings at a section, a key of SETTINGS. */

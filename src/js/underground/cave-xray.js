@@ -130,10 +130,10 @@ function addStation3D(group, c, i, j) {
       ...overlay,
     }),
   );
-  mark.scale.setScalar(isSelected ? XRAY_MARK * 1.35 : XRAY_MARK);
   mark.position.copy(at);
   mark.renderOrder = 8;
-  mark.userData.station = [i, j];
+  // the size on the screen, see layoutLabels3D()
+  mark.userData = {station: [i, j], size: isSelected ? XRAY_MARK * 1.35 : XRAY_MARK};
   group.add(mark);
 }
 

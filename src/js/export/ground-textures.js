@@ -1446,7 +1446,7 @@ let editVer = 0;
 function dpWanted() {
   if (CT.detail === false || inSketch() || !['map', 'relief', 'height'].includes(view) || genBusy)
     return null;
-  const dpr = window.devicePixelRatio || 1;
+  const dpr = flatRatio();
   if (cam.zoom * dpr < 2.2) return null;
   const r = cv.getBoundingClientRect();
   const [mx0, my0] = toMap(0, 0),

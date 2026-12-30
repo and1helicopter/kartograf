@@ -37,7 +37,7 @@ function cleanPts(pts, tolerance = 0.75) {
   return out;
 }
 function finishDraft(){
-  if (!draft) return;
+  if (!draft || !mayEdit('map')) return;
   const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
   const kind = draft.kind;
   draft = null;

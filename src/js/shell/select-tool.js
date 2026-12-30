@@ -19,7 +19,11 @@ function objectAt(mx, my) {
 
 function selectAt(mx, my) {
   if (eroding || genBusy) return;
-  const {poi, town} = objectAt(mx, my);
+  takeSubject(objectAt(mx, my));
+}
+
+/** Selects what a click or the menu has found. @param {{poi: number, town: ?object}} found */
+function takeSubject({poi, town}) {
   const object = pois[poi];
   // the tab decides which kinds of objects the panel offers and which of them the map dims
   if (object) setTab(isStructPoi(object) ? 'struct' : 'nature');
@@ -42,6 +46,7 @@ function clearSelection() {
 /** The cursor of the current tool over the map; `at` is the pointer in map pixels, if it is there. */
 function toolCursor(at) {
   if (isDrawingPaused()) return 'grab';
+  if (isHome() && space !== 'map') return isToolReady('map') ? 'crosshair' : 'default';
   if (tool === 'hand') return 'grab';
   if (tool === 'poi' || tool === 'erase') return 'pointer';
   if (tool !== 'select') return 'crosshair';

@@ -134,11 +134,15 @@ uniform vec4 uGridViewport;
 void main() {
   #include <clipping_planes_fragment>
   vec2 at = (gl_FragCoord.xy - uGridViewport.xy) / uGridViewport.zw * 2.0 - 1.0;
-  vec4 seen = vec4(at.x / projectionMatrix[0][0], at.y / projectionMatrix[1][1], -1.0, 0.0);
-  vec3 ray = (seen * viewMatrix).xyz;
-  float away = (modelMatrix[3].y - cameraPosition.y) / ray.y;
-  gl_FragColor = gridInk(uGridEye.xz + ray.xz * away);
-  if (!(away > 0.0)) gl_FragColor.a = 0.0; // the edge of a triangle at the horizon
+  vec4 aside = vec4(at.x / projectionMatrix[0][0], at.y / projectionMatrix[1][1], 0.0, 0.0);
+  vec4 ahead = vec4(0.0, 0.0, -1.0, 0.0);
+  bool isParallel = projectionMatrix[3][3] > 0.5;
+  // parallel rays start beside the camera, the others spread from it
+  vec3 from = isParallel ? (aside * viewMatrix).xyz : vec3(0.0);
+  vec3 ray = ((isParallel ? ahead : ahead + aside) * viewMatrix).xyz;
+  float away = (modelMatrix[3].y - cameraPosition.y - from.y) / ray.y;
+  gl_FragColor = gridInk(uGridEye.xz + from.xz + ray.xz * away);
+  if (!isParallel && !(away > 0.0)) gl_FragColor.a = 0.0; // the edge of a triangle at the horizon
 }`,
     transparent: true,
     depthWrite: false,
@@ -186,7 +190,7 @@ function openGrid3D(THREE) {
     uniforms: {
       uFoot: {value: [0, 0, 0]},
       uHeight: {value: 1},
-      uHalfWidth: {value: 0}, // at a distance of 1
+      uHalfWidth: {value: 0}, // at a distance of 1, or everywhere among parallel rays
     },
     vertexShader: `
 uniform vec3 uFoot;
@@ -194,7 +198,9 @@ uniform float uHeight, uHalfWidth;
 void main() {
   vec4 place = viewMatrix * vec4(uFoot + vec3(0.0, position.y * uHeight, 0.0), 1.0);
   vec3 up = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-  place.xyz += normalize(cross(up, place.xyz)) * position.x * uHalfWidth * abs(place.z);
+  bool isParallel = projectionMatrix[3][3] > 0.5;
+  vec3 seen = isParallel ? vec3(0.0, 0.0, -1.0) : place.xyz;
+  place.xyz += normalize(cross(up, seen)) * position.x * uHalfWidth * (isParallel ? 1.0 : abs(place.z));
   gl_Position = projectionMatrix * place;
 }`,
     fragmentShader: 'void main() {\n  gl_FragColor = vec4(0.22, 0.45, 0.95, 1.0);\n}',
@@ -205,17 +211,13 @@ void main() {
   GRID3D.group.add(GRID3D.pole);
 }
 
-/** Size of a CSS pixel at a distance of 1. */
-function gridPixel3D() {
-  const {camera, renderer} = T3,
-    height = renderer.domElement.height / renderer.getPixelRatio();
-  return (2 * Math.tan((camera.fov * Math.PI) / 360)) / height;
-}
+/** Size of a CSS pixel for sprites: at a distance of 1, or everywhere among parallel rays. */
+const gridPixel3D = () => pixelAt3D(1);
 
 /** Metres per CSS pixel at the place that the view is about. */
 function gridScale3D() {
   if (!T3 || !built) return 1;
-  if (!WALK.isOn) return gridPixel3D() * orbit.r * meta.km;
+  if (!WALK.isOn) return pixelAt3D(orbit.r) * meta.km;
   const above = WALK.y + WALK.eye - toShown(groundAtM(WALK.x, WALK.z));
   return gridPixel3D() * Math.max(10, 1.5 * above);
 }
@@ -251,7 +253,7 @@ function updateGrid3D() {
 
 /** After a change of the state or of the canvas, when the camera stands still. */
 function refreshGrid3D() {
-  if (view !== '3d' || !T3 || !built) return;
+  if (!isSceneShown() || !T3 || !built) return;
   updateGrid3D();
   need3D = true;
 }
@@ -298,6 +300,7 @@ function labelGrid3D({origin, major, focus, pole}) {
     const {sprite} = label;
     sprite.visible = true;
     sprite.scale.set(size * sprite.userData.aspect, size, 1);
+    sprite.material.depthTest = !isSeenFromAbove();
   }
   settleGridLabels3D();
 }
@@ -347,7 +350,7 @@ function heightLabels3D({x, top}) {
   const {position} = T3.camera,
     height = toShown(top) * built.upm,
     away = position.distanceTo({x, y: clamp(position.y, 0, height), z: x});
-  const metres = (gridPixel3D() * away * meta.km) / vExag(); // of altitude per pixel
+  const metres = (pixelAt3D(away) * meta.km) / vExag(); // of altitude per pixel
   const wanted = gridLengthAbove(Math.max(GRID_HEIGHT_PX * metres, top / GRID_HEIGHT_LABELS)),
     step = Math.min(wanted, roundLength(top)); // one label at least
   return gridMarks(step, top, step).map((k) => ({
@@ -378,26 +381,23 @@ function settleGridLabels3D() {
 
 /** Of labels that would cover each other only the nearest is shown: from a low angle they pile up. */
 function thinOutGridLabels3D() {
-  const {THREE, camera} = T3,
+  const {camera} = T3,
     height = GRID_LABEL_PX / 0.7,
-    pixel = gridPixel3D(),
     shown = [];
   camera.updateMatrixWorld();
   const away = ({sprite}) => sprite.position.distanceTo(camera.position);
   for (const {sprite} of [...GRID3D.labels].sort((a, b) => away(a) - away(b))) {
-    const at = new THREE.Vector3().copy(sprite.position).applyMatrix4(camera.matrixWorldInverse);
-    sprite.visible = at.z < 0;
-    if (!sprite.visible) continue;
-    const width = height * sprite.userData.aspect,
-      left = at.x / -at.z / pixel - sprite.center.x * width,
-      low = at.y / -at.z / pixel - sprite.center.y * height;
+    const box = spriteBox3D(sprite, height * sprite.userData.aspect, height);
+    sprite.visible = !!box;
+    if (!box) continue;
+    const {left, low, width} = box;
     sprite.visible = !shown.some(
       (other) =>
         left < other.left + other.width &&
         left + width > other.left &&
         Math.abs(low - other.low) < GRID_LABEL_PX,
     );
-    if (sprite.visible) shown.push({left, low, width});
+    if (sprite.visible) shown.push(box);
   }
 }
 

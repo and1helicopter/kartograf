@@ -1,5 +1,6 @@
 /* ================= Boot ================= */
 async function boot() {
+  const wasPair = paneOptions.isOpen; // the first page always begins with one view
   loadUi();
   {
     let l = null;
@@ -32,6 +33,7 @@ async function boot() {
   }
   syncMapOpts();
   applyLayout();
+  if (wasPair && isHome()) showPair();
   requestAnimationFrame(() => {
     resizeCanvas();
     fit();
@@ -322,6 +324,20 @@ window.__kartograf = {
     build3D();
   },
   viewState: () => ({view, mode2d}),
+  pairState: () => ({
+    isPair,
+    space,
+    arrangement: shownArrangement(),
+    awayView,
+    isLinked,
+    locked: [...lockedViews],
+    tools: {active: armedTool(), map: parkedViews.map?.tool, scene: parkedViews.scene?.tool},
+    pose: isCameraReady(cameraView()) && cameraPose(cameraView()),
+    places: {
+      map: isCameraReady('map') && cameraPlace('map'),
+      scene: isCameraReady('scene') && cameraPlace('scene'),
+    },
+  }),
   walk: () => walkInfo(),
   grid: () => mapGridInfo(),
   envelope: () => {

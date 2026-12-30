@@ -322,7 +322,8 @@ function selectionHandles(layer, node, m) {
 function atlasNavigation() {
   let pan = null;
   atlasStage.on('pointerdown', (e) => {
-    if (e.evt.button === 1 || spaceDown || isDrawingPaused()) {
+    startMenuPress(e.evt);
+    if (pressAction(e.evt, 'atlas') === 'pan' || isDrawingPaused()) {
       pan = {x: e.evt.clientX - cam.x, y: e.evt.clientY - cam.y};
       $('atlasCanvas').style.cursor = 'grabbing';
     }
@@ -330,19 +331,22 @@ function atlasNavigation() {
   atlasStage.on('pointermove', (e) => {
     const q = atlasStage.getPointerPosition();
     if (q) updateReadout(...toMap(q.x, q.y));
+    followMenuPress(e.evt);
     if (!pan) return;
     cam.x = e.evt.clientX - pan.x;
     cam.y = e.evt.clientY - pan.y;
     camMoved = true;
     needsDraw = true;
   });
-  atlasStage.on('pointerup pointercancel pointerleave', () => {
+  atlasStage.on('pointerup pointercancel pointerleave', (e) => {
+    const isMenu = e.type === 'pointerup' && endMenuPress(e.evt);
+    if (isMenu) openMapMenu(null, [e.evt.clientX, e.evt.clientY]);
     pan = null;
     $('atlasCanvas').style.cursor = '';
   });
   atlasStage.on('wheel', (e) => {
     e.evt.preventDefault();
     const q = atlasStage.getPointerPosition();
-    zoomAt(q.x, q.y, Math.exp(-e.evt.deltaY * 0.0015));
+    zoomAt(q.x, q.y, Math.exp(wheelZoom(e.evt, WHEEL_2D)));
   });
 }
