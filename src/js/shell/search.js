@@ -89,7 +89,7 @@ function foundCommands() {
     .map((command) => ({
       name: (command.fullName || command.name).replace('…', ''),
       kind: command.isUserText ? 'Сохранённый вид' : groupById(command.group)?.name || 'Команда',
-      words: `${command.name} ${command.desc || ''}`,
+      words: `${command.name} ${command.desc || ''} ${command.words || ''}`,
       isUserText: command.isUserText,
       key: shownKey(command),
       icon: command.icon || command.id,
@@ -154,34 +154,42 @@ const foundGuide = () =>
     run: () => openGuide(id),
   }));
 
-/** Selects a thing of the map and brings it into the active view. */
-function showOnMap(poi, town) {
+/** Selects a thing of the map and brings it into the active view. @param {Ref} ref */
+function showOnMap(ref) {
   if (!isHome()) returnToMap();
   runCommand('select');
-  const object = pois[poi];
-  if (object) setTab(isStructPoi(object) ? 'struct' : 'nature');
-  else setTab('struct');
-  selectedPoi = poi;
-  editingTown = town || (object && townMarker(object) ? townAt(object.x, object.y) : null) || null;
-  propsTab = 'selection';
-  renderToolBody();
+  const {list, record} = ref;
+  const town = list === 'pois' && townMarker(record) ? townAt(record.x, record.y) : null;
+  selectRefs([town ? {list: 'towns', record: town} : ref]);
+  revealRecords(selectedRefs());
   openProps();
   if (space === 'scene') inspectScene(selectionOutline());
   else frameFeature(selectionOutline());
 }
 
+const FOUND_LISTS = {
+  pois: 'Объект',
+  towns: 'Поселение',
+  rivers: 'Река',
+  lakes: 'Озеро',
+  plots: 'Участок',
+  zones: 'Область',
+  vegZones: 'Растительность',
+};
 function foundOnMap() {
-  const named = pois.map(({name}, k) => ({name, kind: 'Объект', run: () => showOnMap(k, null)}));
   const isMarked = ({name}) => pois.some((object) => townMarker(object) && object.name === name);
-  const settled = towns
-    .filter((town) => !isMarked(town))
-    .map((town) => ({name: town.name, kind: 'Поселение', run: () => showOnMap(-1, town)}));
+  const lists = objectLists();
+  const named = Object.entries(FOUND_LISTS).flatMap(([list, kind]) =>
+    lists[list]
+      .filter((record) => list !== 'towns' || !isMarked(record))
+      .map((record) => ({name: record.name, kind, run: () => showOnMap({list, record})})),
+  );
   const regions = docs.regions.map((region) => ({
     name: region.name,
     kind: 'Регион',
     run: () => openDoc(region),
   }));
-  return [...named, ...settled, ...regions]
+  return [...named, ...regions]
     .filter(({name}) => name)
     .map((item) => ({...item, icon: 'poi', isUserText: true}));
 }

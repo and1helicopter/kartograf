@@ -10,7 +10,7 @@ const RECORD_KINDS = {
   cliffs: 'обрыв',
   canyons: 'каньон',
   plots: 'участок',
-  zones: 'зона',
+  zones: 'область',
   lakes: 'озеро',
   vegZones: 'растительность',
   towns: 'поселение',

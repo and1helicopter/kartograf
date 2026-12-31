@@ -9,6 +9,7 @@ function poiSettings(parts, binds, add, esc) {
   const pd = POI_DEFAULTS[p.type];
   let step = null; // one for all changes of these settings
   const change = (key, value) => {
+    if (!mayChangeRecord('pois', p)) return;
     step = keepStep(step);
     p[key] = value;
     needsDraw = true;
@@ -120,6 +121,10 @@ function poiSettings(parts, binds, add, esc) {
   parts.push(`<button class="btn danger" id="poiDel">Удалить объект</button>`);
   binds.push(() => {
     $('poiType').onchange = (e) => {
+      if (!mayChangeRecord('pois', p) || !mayAddTo('pois', e.target.value)) {
+        renderToolBody();
+        return;
+      }
       pushUndo();
       p.type = e.target.value;
       for (const [k, v] of Object.entries(POI_DEFAULTS[p.type] || {}))
@@ -128,13 +133,6 @@ function poiSettings(parts, binds, add, esc) {
       needsDraw = true;
       scheduleSave();
     };
-    $('poiDel').onclick = () => {
-      pushUndo();
-      pois.splice(selectedPoi, 1);
-      selectedPoi = -1;
-      renderToolBody();
-      needsDraw = true;
-      scheduleSave();
-    };
+    $('poiDel').onclick = () => deleteRefs([{list: 'pois', record: p}]);
   });
 }

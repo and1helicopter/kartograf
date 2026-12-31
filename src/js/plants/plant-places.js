@@ -104,7 +104,7 @@ function gatherObstacles() {
       noteObstacle(outline, CLEARING_M, {outline, half: 0, room: TREE_ROOM.house, isTown: true});
     }
   }
-  if (showStruct)
+  if (isLayerShown('plotsOn', 'scene'))
     for (const {pts} of plots) {
       const outline = metres(pts);
       noteObstacle(outline, 2, {outline, half: 0, room: 1.5});

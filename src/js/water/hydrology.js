@@ -79,6 +79,7 @@ function fillBasin(x, y) {
   }
   if (pts.length < 3) return;
   const lake = {pts, level, depth: level - floor, name: tr('Озеро') + ' ' + (lakes.length + 1)};
+  if (!mayChangeLayers(['waterOn'])) return;
   pushUndo();
   lakes.push(lake);
   rebuildLakes();
@@ -97,6 +98,7 @@ function generateDrainage() {
     toast('Недостаточно стока. Увеличьте густоту сети.');
     return;
   }
+  if (!mayChangeLayers(['waterOn'])) return;
   pushUndo();
   const keep = rivers.filter((r) => !r.runoff);
   for (const r of network) {
@@ -135,6 +137,7 @@ function traceSpring(x, y) {
   const pts = thinPts(chaikin(path, 2), factor * 0.8);
   const r = {pts, width: brush.riverW, kind: drawnRiverKind(pts, brush.riverW), role: 'spring'};
   if (hydro.incise && !mayChangeHeights()) return;
+  if (!mayChangeLayers(['waterOn'])) return;
   pushUndo();
   if (hydro.incise) carveRiver(r);
   r.falls = findFalls(r);
@@ -143,9 +146,8 @@ function traceSpring(x, y) {
   commitWater();
 }
 
-function revealWater() {
-  if (!$('waterOn').checked) $('waterOn').click();
-}
+/** What has just been changed in the water is seen even when the layer is hidden. */
+const revealWater = () => revealLayers(['waterOn'], 'map');
 function commitWater() {
   revealWater();
   wetPreview = null;
@@ -202,6 +204,7 @@ function toggleFall(x, y) {
     toast('На этом отрезке нужен перепад от 2 м и уклон от 35%.');
     return;
   }
+  if (!mayChangeLayers(['waterOn'])) return;
   pushUndo();
   r.falls = r.falls || [];
   if (r.falls.includes(hit.seg)) r.falls = r.falls.filter((i) => i !== hit.seg);
@@ -217,6 +220,10 @@ function widthField(r) {
 function bindWidth(input, r) {
   input.onchange = () => {
     if (!input.value || !input.validity.valid || +input.value === r.width) {
+      input.value = +r.width.toFixed(1);
+      return;
+    }
+    if (!mayChangeLayers(['waterOn'])) {
       input.value = +r.width.toFixed(1);
       return;
     }
@@ -246,12 +253,7 @@ function riverList(parts, binds, esc) {
         frameFeature(r.pts, 0.7);
       };
       bindWidth(row.querySelector('input'), r);
-      row.querySelector('[data-odel]').onclick = () => {
-        pushUndo();
-        rivers.splice(i, 1);
-        hlObj = null;
-        commitWater();
-      };
+      row.querySelector('[data-odel]').onclick = () => deleteRefs([{list: 'rivers', record: r}]);
     });
   });
 }
@@ -314,7 +316,7 @@ function waterPanel(parts, binds, add) {
       <div class="zlist olist">${list.map((f, k) => `<div class="row"><button class="btn small" data-fall="${k}">${k + 1} · ↓ ${fmtLen(f.drop)}</button>${widthField(f.r)}<button class="btn small" data-3d-fall="${k}">3D</button><button class="btn small" aria-label="Удалить" data-del-fall="${k}">✕</button></div>`).join('')}</div>`);
     binds.push(() => {
       $('findFalls').onclick = () => {
-        if (!rivers.length) return;
+        if (!rivers.length || !mayChangeLayers(['waterOn'])) return;
         pushUndo();
         for (const r of rivers) r.falls = findFalls(r);
         commitWater();
@@ -329,6 +331,7 @@ function waterPanel(parts, binds, add) {
         document.querySelector('[data-3d-fall="' + k + '"]').onclick = () =>
           inspectScene([a, b], r.width);
         document.querySelector('[data-del-fall="' + k + '"]').onclick = () => {
+          if (!mayChangeLayers(['waterOn'])) return;
           pushUndo();
           r.falls = r.falls.filter((i) => i !== index);
           commitWater();

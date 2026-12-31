@@ -53,6 +53,8 @@ function syncPropsContent() {
   setHidden($('selectionPane'), shown !== 'selection');
   setHidden($('propsEmpty'), !!shown);
   setHidden($('toolHelp'), shown === 'selection');
+  setHidden($('frameRow'), !isHome() || armedTool() !== 'select');
+  setAttribute($('frameToggle'), 'aria-pressed', String(isFraming));
   setAttribute($('toolTab'), 'aria-selected', String(shown === 'tool'));
   setAttribute($('selectionTab'), 'aria-selected', String(shown === 'selection'));
   setText($('toolTitle'), shown === 'selection' ? selectionTitleText(chosen) : toolTitleText());
@@ -61,6 +63,7 @@ function syncPropsContent() {
 function syncStructureContent() {
   for (const [tab, pane] of [
     ['layersTab', 'mapOpts'],
+    ['objectsTab', 'objects'],
     ['areasTab', 'places'],
   ]) {
     setHidden($(pane), structurePane !== pane);
@@ -234,6 +237,8 @@ function syncPanels() {
   syncSide('right', fitted);
   syncSide('between', fitted);
   syncEdgeTabs(fitted);
+  renderTree();
+  followLayerTab();
   renderHistorySoon();
   setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
 }
@@ -298,14 +303,16 @@ function closePanel(id) {
   else focusMap();
 }
 
-/** @param {'mapOpts'|'places'} pane */
+/** @param {'mapOpts'|'objects'|'places'} pane */
 function openStructure(pane) {
   structurePane = pane;
   openPanel('structure');
-  if (peekPanel === 'structure') $(pane === 'places' ? 'areasTab' : 'layersTab').focus();
+  if (peekPanel === 'structure')
+    $('structureTabs').querySelector(`[aria-controls="${pane}"]`).focus();
 }
 const isStructureShown = (pane) => isPanelShown('structure') && structurePane === pane;
 
+$('frameToggle').onclick = () => runCommand('marquee');
 $('propsBtn').onclick = () => {
   if (isPanelShown('props')) closePanel('props');
   else if (!frameLayout.panels.props.isOpen || shownPropsTab()) openProps();

@@ -134,7 +134,7 @@ function wetnessMap(M, hm, riverMask, lakeMask) {
 }
 let wetPreview = null;
 function drawWetness() {
-  if (!$('wetOn').checked) return;
+  if (!isLayerShown('wetOn', 'map')) return;
   const key = [editVer, N, meta.km, rivers.length, lakes.length].join(':');
   if (wetPreview?.key !== key) {
     const m = Math.min(N, 1024),

@@ -143,17 +143,7 @@ window.__kartograf = {
   },
   lakeCover: (k) => lakeCover(lakes[k]),
   lakeList: () => lakes.map((l) => ({name: l.name, level: l.level, depth: l.depth})),
-  project3D: (x, y) => {
-    const h = surfaceAt(x, y);
-    const v = new T3.THREE.Vector3(
-      (x / N - 0.5) * 1000,
-      (h - built.baseH) * built.upm * T3.group.scale.y,
-      (y / N - 0.5) * 1000,
-    );
-    v.project(T3.camera);
-    const r = T3.renderer.domElement.getBoundingClientRect();
-    return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height];
-  },
+  project3D: (x, y) => screenPoint3D(x, y),
   addZone: (type, pts, paint) => {
     const t = ZONE_TYPES.find((z) => z.id === type) || ZONE_TYPES[0];
     const z = {type: t.id, name: t.name, pts};
@@ -267,8 +257,8 @@ window.__kartograf = {
   addProposals: (g) => addProposals(g ? (pr) => propGroup(pr) === g : () => true),
   propGroups: () => [...propGroups()].map(([g, l]) => [g, l.length]),
   setShowStruct: (v) => {
-    $('showStruct').checked = v;
-    $('showStruct').onchange({target: $('showStruct')});
+    for (const viewId of ['map', 'scene'])
+      setLayerShown(['showStruct', 'townsOn', 'roadsOn', 'plotsOn'], viewId, v);
   },
   focusPoi: (k, r, theta, phi) => {
     const p = pois[k];

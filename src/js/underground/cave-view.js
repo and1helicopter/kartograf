@@ -281,7 +281,7 @@ function settleBores3D() {
     solid.isXrayOld = false;
   }
   drawCaves3D();
-  return !xray && space !== 'caves';
+  return !isLayerShown('xray', 'scene') && space !== 'caves';
 }
 
 /** Forgets the tubes and their material: the look or the document changes. */

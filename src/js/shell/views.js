@@ -38,6 +38,8 @@ function captureView() {
     isSculpting: v3.edit,
     poi: pois[selectedPoi] || null,
     town: editingTown,
+    picks,
+    isFraming,
     propsTab,
     subject: shownSubject,
     draft,
@@ -52,8 +54,19 @@ function captureView() {
 
 /** Puts a state into the globals and nothing more: no buttons, no drawing. */
 function applyView(state) {
-  ({tool, tab, previousTool, propsTab, draft, regionDrag, isPaused, pickArmed, areProposalsOpen} =
-    state);
+  ({
+    tool,
+    tab,
+    previousTool,
+    propsTab,
+    draft,
+    regionDrag,
+    isPaused,
+    pickArmed,
+    areProposalsOpen,
+    picks,
+    isFraming,
+  } = state);
   replaceFields(brush, state.brush);
   replaceFields(moreOpen, state.folds);
   v3.edit = state.isSculpting;
@@ -74,6 +87,8 @@ function freshView() {
     isSculpting: false,
     poi: null,
     town: null,
+    picks: {main: null, rest: []},
+    isFraming: false,
     propsTab: 'tool',
     subject: null,
     draft: null,
@@ -105,16 +120,6 @@ function forgetViews() {
   awaitedView = null;
   renamedView = '';
   syncViewCommands();
-}
-
-/** An undo gives new lists of objects: a parked selection follows by the same rule as the open one. */
-function followParkedSelection(oldPois, oldTowns, follow) {
-  for (const state of Object.values(parkedViews)) {
-    if (!state) continue;
-    state.poi = pois[follow(oldPois.indexOf(state.poi), oldPois, pois)] || null;
-    state.town = towns[follow(oldTowns.indexOf(state.town), oldTowns, towns)] || null;
-    state.subject = state.town || state.poi;
-  }
 }
 
 /** The unfinished line of the 2D map, whichever view is active. */
@@ -155,6 +160,7 @@ const canChangeViews = () => !!active && !projectTask() && !stroke;
 
 /** A press that is under way in the 2D map belongs to the view that is being left. */
 function dropPress() {
+  dropMarquee();
   panning = null;
   poiDrag = null;
   spaceDown = false;
@@ -278,6 +284,7 @@ function activateView(id) {
   syncStudio();
   syncMapOpts();
   renderToolBody();
+  followReveals();
   cv.style.cursor = toolCursor(hover);
   cameraFocusChanged();
   return true;
@@ -367,13 +374,40 @@ function isGuarded(target) {
 }
 const FOCUSABLE_FIELD = 'button, input, select, textarea';
 
+const LISTS_OF_FIELDS = {
+  plots: '[data-pname]',
+  zones: '[data-zname]',
+  vegZones: '[data-vzname], [data-vzh], [data-vzg]',
+  lakes: '[data-lname], [data-llevel]',
+};
+/** The locked layers that keep a control from working. What reaches several objects leaves the locked ones out itself. */
+function lockOfControl(target) {
+  // a settlement and its sign get one name: a lock of either keeps both from it
+  if (target.id === 'cardName' && isHome()) return layersBlock(renameTargets().map(layerOfRef));
+  if (target.closest('#selectionPane') && isHome()) {
+    const {free, locked} = splitLocked(selectedRefs());
+    return free.length ? null : layersBlock(locked.map(layerOfRef));
+  }
+  const list = Object.keys(LISTS_OF_FIELDS).find((name) => target.matches(LISTS_OF_FIELDS[name]));
+  return list ? layersBlock([layerOfRecord(list)]) : null;
+}
+/** @returns {?Block} why a control must not change the map now */
+function controlBlock(target) {
+  if (editBlock()) return isGuarded(target) ? editBlock() : null;
+  return isEditingControl(target) ? lockOfControl(target) : null;
+}
+
 /** In a view for looking the controls that change the map say why they do not, and keep their value. */
 function guardControl(e) {
-  if (!editBlock() || !isGuarded(e.target)) return;
+  const block = controlBlock(e.target);
+  if (!block) {
+    guardUnseen(e);
+    return;
+  }
   if (e.type === 'keydown' && ['Tab', 'Escape', 'F6'].includes(e.key)) return;
   e.preventDefault();
   e.stopPropagation();
-  if (e.type !== 'pointerdown') mayEdit();
+  if (e.type !== 'pointerdown') showBlock(null, block);
 }
 for (const type of ['pointerdown', 'click', 'keydown', 'beforeinput', 'input', 'change'])
   $('props').addEventListener(type, guardControl, true);
@@ -402,6 +436,7 @@ const editsAreBuilt = () => (editsBuilt = editsMade);
 /** An edit was made. The 3D view takes it over by itself, a few edits at once. */
 function noteEdit() {
   editsMade++;
+  followObjectsSoon();
   if (isSceneShown() && isHome() && !sceneFollowTimer)
     sceneFollowTimer = setTimeout(followEdits3D, SCENE_FOLLOW_MS);
 }

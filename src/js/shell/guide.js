@@ -11,7 +11,7 @@
 <li><b>Посмотрите на экран.</b> Вверху — меню и группы: «Рельеф», «Вода», «Объекты» и другие. Группа показывает под собой свои инструменты, а параметры выбранного инструмента стоят на панели «Свойства». Карта открывается с инструментом «Выбор»: щелчки ничего не меняют, пока вы сами не возьмёте кисть.</li>
 <li><b>Лепите рельеф</b> инструментами группы «Рельеф»: «Местность» (B) задаёт тип местности, «Поднять / опустить» (R) — горы и низины, «Эрозия» (W) — овраги и долины.</li>
 <li><b>Проведите реки</b> (V) от гор к морю, добавьте притоки и дельты.</li>
-<li><b>Раскрасьте биомы</b> (G) и отметьте зоны (Z).</li>
+<li><b>Раскрасьте биомы</b> (G) и отметьте области (Z).</li>
 <li><b>Поставьте постройки</b> инструментами группы «Объекты»: участки (P), дороги (D), города и объекты (O).</li>
 <li><b>Экспорт</b> → «Собрать .zip» → в Unity: Tools → Картограф → выбрать архив.</li>
 <li><b>Стиль игры</b> — по желанию: «Настройки» → «Стиль карты» (реализм, рисованный, low-poly, пиксель, аниме 90-х или свой). Его можно сменить в любой момент.</li>
@@ -37,9 +37,12 @@
 <li><b>История и версии</b> — «Правка» или поиск. Там все шаги открытой карты; щелчок по шагу возвращает к нему. Если после возврата рисовать дальше, прежнее продолжение останется веткой: её можно открыть, назвать, сравнить и объединить. «Исключить» вынимает один шаг из-под более поздних и сначала показывает, что от него зависит. У мира и у каждого региона свои шаги. Последние десять шагов каждой карты, ветки с именем и версии сохраняются вместе с проектом. «Создать снимок версии…» запоминает весь проект под именем: с ним можно сравнить карту, открыть его копией или вернуться к нему. Возврат отменяется для земли и объектов; прежние название, размеры и виды остаются в версии «До возврата».</li>
 <li><b>Масштаб</b> — колёсико мыши или кнопки +/− в строке состояния, рядом — вписать карту. <b>Сдвиг</b> — пробел + мышь, {pan} или перетаскивание с инструментом «Выбор». Короткий щелчок правой кнопкой открывает меню карты.</li>
 <li><b>Выбор</b> (H или <kbd>Esc</kbd>) — щелчок по поселению или объекту показывает его в «Свойствах», карта остаётся на месте. Взятая кисть названа в строке состояния.</li>
-<li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, зоне, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
+<li><b>Удалить</b> (E) — щелчок по реке, обрыву, каньону (его линия видна пунктиром), озеру, области, дороге, участку или объекту убирает его. Изменённый ими рельеф остаётся — его возвращает <kbd>Ctrl</kbd>+<kbd>Z</kbd>.</li>
 <li><b>Линии.</b> Пока вы ведёте реку, дорогу или контур, внизу карты стоят «Завершить» и «Отменить линию». Другой инструмент линию не завершает: она ждёт бледной, а строка состояния её называет. Возьмите её инструмент снова, чтобы продолжить или начать заново. Если земля под ней изменилась, сначала будут отмечены изменённые отрезки.</li>
-<li><b>Списки нарисованного.</b> В «Свойствах» реки, дороги, обрыва, каньона, участка, озера и зоны внизу есть список уже нарисованного. Наведите на строку — объект подсветится на карте; ✕ удаляет его. У участков, озёр и зон там же меняется название.</li>
+<li><b>Списки нарисованного.</b> В «Свойствах» реки, дороги, обрыва, каньона, участка, озера и области внизу есть список уже нарисованного. Наведите на строку — объект подсветится на карте; ✕ удаляет его. У участков, озёр и областей там же меняется название.</li>
+<li><b>Слои</b> — «Проект» → «Слои». Глаз показывает и прячет слой, у 2D и 3D глаза свои; карта и экспорт от этого не меняются. <kbd>Alt</kbd> + щелчок по глазу оставляет только этот слой, надпись над картой возвращает остальные. Замок запрещает менять объекты слоя, рельеф под ними остаётся свободным. Слои без объектов в списке не стоят, пока их не попросить в его меню. Выделенное в скрытом слое нельзя изменить вслепую: первая попытка только показывает его.</li>
+<li><b>Объекты списком</b> — вкладка «Объекты» той же панели: всё, что есть на карте, с поиском и фильтром. <kbd>Ctrl</kbd> и <kbd>Shift</kbd> выделяют несколько, двойной щелчок показывает объект на карте.</li>
+<li><b>Рамка</b> (<kbd>Shift</kbd>+<kbd>V</kbd>) — слева направо берёт то, что целиком внутри, справа налево — всё, чего коснётся. На 2D-карте хватает и <kbd>Shift</kbd> с левой кнопкой. Повторный щелчок по тому же месту берёт объект под верхним.</li>
 </ul>`,
     ],
     [
@@ -112,12 +115,12 @@
     ],
     [
       'biomes',
-      'Биомы и зоны',
+      'Биомы и области',
       `
 <p><b>Материалы.</b> Выберите стиль, затем материал биома. Сравните образцы цвета и нормалей. «К кисти» переключает на выбранный биом. Изменения стиля распространяются на весь проект.</p>
 <ul>
 <li><b>Биом</b> (G) — кисть климата и растительности: ледник, тундра, тайга, леса, степь, пустыня, саванна, джунгли, болото, луга. «Авто» стирает нарисованное — биом вычисляется по широте, высоте и влажности. «Переход» (в параметрах мира) — ширина плавной границы между биомами.</li>
-<li><b>Зона</b> (Z) — обведите область с названием: климатический пояс или будущий игровой регион. Можно покрасить биом зоны внутри контура. В экспорте — маска zones_mask.png и контуры в world.json.</li>
+<li><b>Область</b> (Z) — обведите место с названием: климатический пояс или будущий игровой регион. Можно покрасить биом области внутри контура. В экспорте — маска zones_mask.png и контуры в world.json.</li>
 </ul>`,
     ],
     [
@@ -228,7 +231,7 @@
 <tr><td><kbd>U</kbd></td><td>Неровность</td><td><kbd>W</kbd></td><td>Эрозия</td></tr>
 <tr><td><kbd>T</kbd></td><td>Террасы</td><td><kbd>C</kbd></td><td>Обрыв</td></tr>
 <tr><td><kbd>K</kbd></td><td>Каньон</td><td><kbd>G</kbd></td><td>Биом</td></tr>
-<tr><td><kbd>V</kbd></td><td>Река</td><td><kbd>Z</kbd></td><td>Зона</td></tr>
+<tr><td><kbd>V</kbd></td><td>Река</td><td><kbd>Z</kbd></td><td>Область</td></tr>
 <tr><td><kbd>P</kbd></td><td>Участок</td><td><kbd>D</kbd></td><td>Дорога</td></tr>
 <tr><td><kbd>O</kbd></td><td>Объект</td><td><kbd>E</kbd></td><td>Удалить</td></tr>
 <tr><td><kbd>M</kbd></td><td>Регион</td><td><kbd>H</kbd> или <kbd>Esc</kbd></td><td>Выбор</td></tr>
@@ -286,7 +289,7 @@
 <li><b>Look at the screen.</b> At the top are the menus and the groups: «Relief», «Water», «Objects» and others. A group shows its tools below it, and the parameters of the armed tool are in the «Properties» panel. The map opens with the «Select» tool: clicks change nothing until you pick a brush yourself.</li>
 <li><b>Sculpt the relief</b> with the tools of the «Relief» group: «Terrain» (B) sets the terrain type, «Raise / lower» (R) makes mountains and lowlands, «Erosion» (W) carves gullies and valleys.</li>
 <li><b>Draw rivers</b> (V) from the mountains to the sea, add tributaries and deltas.</li>
-<li><b>Paint biomes</b> (G) and mark zones (Z).</li>
+<li><b>Paint biomes</b> (G) and mark areas (Z).</li>
 <li><b>Place buildings</b> with the tools of the «Objects» group: plots (P), roads (D), towns and objects (O).</li>
 <li><b>Export</b> → «Build .zip» → in Unity: Tools → Картограф → pick the archive.</li>
 <li><b>Game style</b> — optional: «Settings» → «Map style» (realism, hand-painted, low-poly, pixel, 90s anime or your own). It can be changed at any time.</li>
@@ -312,9 +315,12 @@
 <li><b>History and versions</b> — «Edit» or the search. Every step of the open map is listed; press a step to return to it. If you draw after returning, the earlier continuation is kept as a branch: it can be opened, named, compared and merged. «Exclude» takes one step out from under the later ones and first shows what depends on it. The world and every region have their own steps. The last ten steps of every map, named branches and versions are saved with the project. «Save a version…» keeps the whole project under a name: compare the map with it, open it as a copy or return to it. Undo takes a return back for the ground and the objects; the earlier name, sizes and views stay in the version «Before the return».</li>
 <li><b>Zoom</b> — the mouse wheel or the +/− buttons in the status bar, the one beside them fits the map. <b>Pan</b> — Space + mouse, the {pan} or a drag with the «Select» tool. A short right click opens the menu of the map.</li>
 <li><b>Select</b> (H or <kbd>Esc</kbd>) — click a settlement or an object to see it in «Properties»; the map stays where it is. The armed brush is named in the status bar.</li>
-<li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, zone, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
+<li><b>Delete</b> (E) — a click on a river, cliff, canyon (its line shows dashed), lake, area, road, plot or object removes it. The relief they changed stays — <kbd>Ctrl</kbd>+<kbd>Z</kbd> brings it back.</li>
 <li><b>Lines.</b> While you draw a river, a road or an outline, «Finish» and «Cancel line» stand at the bottom of the map. Another tool does not finish the line: it waits, pale, and the status bar names it. Take its tool again to go on with it or to start anew. If the ground under it has changed, the changed stretches are marked first.</li>
-<li><b>Lists of what is drawn.</b> The «Properties» of the river, road, cliff, canyon, plot, lake and zone tools end with a list of what is already drawn. Rest the pointer on a row — the object is marked on the map; ✕ deletes it. Plots, lakes and zones are renamed there too.</li>
+<li><b>Lists of what is drawn.</b> The «Properties» of the river, road, cliff, canyon, plot, lake and area tools end with a list of what is already drawn. Rest the pointer on a row — the object is marked on the map; ✕ deletes it. Plots, lakes and areas are renamed there too.</li>
+<li><b>Layers</b> — «Project» → «Layers». The eye shows and hides a layer, 2D and 3D have eyes of their own; the map and the export do not change. <kbd>Alt</kbd> + a click on an eye leaves that layer alone, the note over the map brings the others back. The lock keeps the objects of a layer from changes, the ground below them stays free. Layers without objects are out of the list until its menu asks for them. What is selected in a hidden layer cannot be changed unseen: the first attempt only shows it.</li>
+<li><b>Objects as a list</b> — the tab «Objects» of the same panel: everything on the map, with a search and a filter. <kbd>Ctrl</kbd> and <kbd>Shift</kbd> select several, a double click shows an object on the map.</li>
+<li><b>Frame</b> (<kbd>Shift</kbd>+<kbd>V</kbd>) — from left to right it takes what lies inside as a whole, from right to left everything it touches. On the 2D map <kbd>Shift</kbd> with the left button is enough. Another click at the same place takes the object below the upper one.</li>
 </ul>`,
     ],
     [
@@ -386,12 +392,12 @@
     ],
     [
       'biomes',
-      'Biomes and zones',
+      'Biomes and areas',
       `
 <p><b>Materials.</b> Pick a style and a ground layer. Preview the colour and normals and switch to the biome brush with Paint. Style changes affect the whole project.</p>
 <ul>
 <li><b>Biome</b> (G) — a brush of climate and vegetation: glacier, tundra, taiga, forests, steppe, desert, savanna, rainforest, swamp, meadows. «Auto» erases what was painted — the biome then comes from latitude, height and moisture. «Transition» (in the world parameters) is the width of the soft border between biomes.</li>
-<li><b>Zone</b> (Z) — outline an area with a name: a climate belt or a future game region. The zone's biome can be painted inside the outline. In the export — the zones_mask.png mask and outlines in world.json.</li>
+<li><b>Area</b> (Z) — outline a place with a name: a climate belt or a future game region. The area's biome can be painted inside the outline. In the export — the zones_mask.png mask and outlines in world.json.</li>
 </ul>`,
     ],
     [
@@ -502,7 +508,7 @@
 <tr><td><kbd>U</kbd></td><td>Roughness</td><td><kbd>W</kbd></td><td>Erosion</td></tr>
 <tr><td><kbd>T</kbd></td><td>Terraces</td><td><kbd>C</kbd></td><td>Cliff</td></tr>
 <tr><td><kbd>K</kbd></td><td>Canyon</td><td><kbd>G</kbd></td><td>Biome</td></tr>
-<tr><td><kbd>V</kbd></td><td>River</td><td><kbd>Z</kbd></td><td>Zone</td></tr>
+<tr><td><kbd>V</kbd></td><td>River</td><td><kbd>Z</kbd></td><td>Area</td></tr>
 <tr><td><kbd>P</kbd></td><td>Plot</td><td><kbd>D</kbd></td><td>Road</td></tr>
 <tr><td><kbd>O</kbd></td><td>Object</td><td><kbd>E</kbd></td><td>Delete</td></tr>
 <tr><td><kbd>M</kbd></td><td>Region</td><td><kbd>H</kbd> or <kbd>Esc</kbd></td><td>Select</td></tr>

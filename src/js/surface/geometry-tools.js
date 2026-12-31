@@ -43,9 +43,15 @@ function cutsGround(kind) {
   if (kind === 'lake') return !brush.lakeFlood;
   return kind === 'plot' ? brush.flatten : ['cliff', 'canyon'].includes(kind);
 }
+/** The layers that a finished line adds something to. */
+function layersOfLine(kind) {
+  const layers = TOOL_LAYERS[kind] || [];
+  return kind === 'canyon' && brush.canyonRiver ? [...layers, 'waterOn'] : layers;
+}
 function finishDraft(){
   if (!draft || !mayEdit('map')) return;
   if (cutsGround(draft.kind) && !mayChangeHeights()) return; // the line stays in hand
+  if (!mayChangeLayers(layersOfLine(draft.kind))) return;
   const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
   const kind = draft.kind;
   draft = null;
@@ -493,7 +499,7 @@ function applyPlot(pl){
   }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
-function hitPoi(mx, my, isAnyTab = false){ const tol = 10 / cam.zoom; for (let k = pois.length - 1; k >= 0; k--) { const p = pois[k]; if ((!isAnyTab && !poiInTab(p)) || (!showStruct && isStructPoi(p))) continue; if (Math.hypot(p.x - mx, p.y - my) <= tol) return k; } return -1; }
+function hitPoi(mx, my, isAnyTab = false){ const tol = 10 / cam.zoom, isShown = recordSight(layerView()); for (let k = pois.length - 1; k >= 0; k--) { const p = pois[k]; if ((!isAnyTab && !poiInTab(p)) || !isShown('pois', p)) continue; if (Math.hypot(p.x - mx, p.y - my) <= tol) return k; } return -1; }
 function hitTown(mx, my){ for (let k = towns.length - 1; k >= 0; k--) for (const b of towns[k].buildings) if (pointInPoly(mx, my, b.pts)) return k; return -1; }
 function hitLine(list, mx, my){ const tol = 7 / cam.zoom; for (let k = list.length - 1; k >= 0; k--) { const p = list[k].pts; for (let j = 0; j < p.length - 1; j++) if (distToSeg(mx, my, p[j][0], p[j][1], p[j+1][0], p[j+1][1]) <= tol) return k; } return -1; }
 function hitPlot(mx, my){ for (let k = plots.length - 1; k >= 0; k--) if (pointInPoly(mx, my, plots[k].pts)) return k; return -1; }

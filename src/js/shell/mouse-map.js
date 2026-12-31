@@ -216,8 +216,9 @@ for (const type of ['keydown', 'keyup'])
 
 /** Ends whatever a press has begun: a stroke stays as one finished step, nothing else is done. */
 function stopPress() {
-  if (panning) panning.pick = null;
+  dropMarquee();
   orbit.press = null;
+  orbit.isFraming = orbit.isSpent = false;
   menuPress = null;
   heldPress = null; // its release may never come
   if (stroke?.is3D) end3DStroke();

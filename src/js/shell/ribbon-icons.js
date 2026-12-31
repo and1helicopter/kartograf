@@ -47,6 +47,11 @@ const RIBBON_ICONS = {
   select: 'b M5 2l14 9-6 1.500 3.500 6.500-3 1.500-3.500-6.500L5 18z',
   erase: 'r M13 3l8 8-9 9H7l-5-5z|l M6.500 9.500l8 8L12 20H7l-5-5z',
   grouping: 'b M3 3h9v9H3z|o M12 12h9v9h-9z|-s M9 15v3m6-12h3',
+  marquee: '-b M3 3h5M11 3h4M18 3h3v3M21 9v4M21 16v5h-5M13 21H9M6 21H3v-5M3 13V9|o M8 8h8v8H8z',
+  objectTree:
+    '-s M5 3v17h4M5 9h4M5 14h4|g M11 1.500h10v4H11z|b M11 7h10v4H11z|o M11 12.500h10v4H11zM11 18h10v4H11z',
+  isolate: 't M12 2l11 6-11 6L1 8z|-s M4 14l8 4 8-4M4 19l8 4 8-4',
+  showAll: 'b M1 12q11-14 22 0-11 14-22 0z|l M12 8a4 4 0 100 8 4 4 0 000-8z',
   locking: 'y M5 10h14v11H5z|-s M8 10V7a4 4 0 018 0v3',
   batch: 'l M7 3h14v5H7z|a M5 9h14v5H5z|b M3 15h14v6H3z',
   macro: 'r M12 5a7 7 0 100 14 7 7 0 000-14z|l M12 9a3 3 0 100 6 3 3 0 000-6z',

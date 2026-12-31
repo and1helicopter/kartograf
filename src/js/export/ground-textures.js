@@ -886,7 +886,7 @@ async function exportFiles(opt, progress = () => {}) {
     files.push({name: 'engine/rock_mask.png', data: await encodePNG(M, M, 0, 8, rock)});
     progress('Природная покраска…');
     {
-      const c = makeNaturalCanvas(true, true);
+      const c = makeNaturalCanvas(allStructures(), true);
       files.push({
         name: 'engine/terrain_color.png',
         data: new Uint8Array(
@@ -1349,15 +1349,32 @@ async function buildExport(opt, progress = () => {}) {
     filename: `${main.base}${main.reg ? '_region' : '_world'}.zip`,
   };
 }
-// Flat map export shares the feature painters but omits editing handles and HUD.
+/**
+ * Flat map export shares the feature painters but omits editing handles and HUD. It always has the same layers: what is
+ * hidden on the screen is still part of the map.
+ */
 function mapPicture(town = null) {
+  // the lakes lie in the picture of the ground, which the screen shares
+  const areLakesHidden = !isLayerShown('waterOn', 'map');
+  try {
+    return withFixedLayers(() => {
+      if (areLakesHidden) repaintLakes();
+      return paintMapPicture(town);
+    });
+  } finally {
+    if (areLakesHidden) repaintLakes();
+  }
+}
+function paintMapPicture(town) {
   const size = town ? 2048 : N,
     c = document.createElement('canvas');
   c.width = c.height = size;
   const savedCtx = ctx,
     savedCam = {...cam},
+    selected = selectedRefs(),
     mpp = mppNow();
   try {
+    putSelection([]); // its marks belong to the screen
     flushBase();
     ctx = c.getContext('2d');
     const box = town ? townBounds(town.outline) : {x: N / 2, y: N / 2, span: N};
@@ -1365,16 +1382,15 @@ function mapPicture(town = null) {
     cam.x = size / 2 - box.x * cam.zoom;
     cam.y = size / 2 - box.y * cam.zoom;
     ctx.drawImage(base, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
-    if (showStruct || town) {
-      for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
-      if ($('townsOn').checked || town) drawTowns();
-    }
-    if ($('waterOn').checked || town) for (const r of rivers) drawRiverFeature(r, mpp);
-    if ((showStruct && $('townsOn').checked) || town) drawBridges(mpp);
+    for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
+    drawTowns();
+    for (const r of rivers) drawRiverFeature(r, mpp);
+    drawBridges(mpp);
     if (!town) drawPoisLayer();
   } finally {
     ctx = savedCtx;
     Object.assign(cam, savedCam);
+    putSelection(selected);
   }
   return new Promise((res) => c.toBlob(res, 'image/png'));
 }
@@ -1445,7 +1461,7 @@ const SHADE_SLICE = 25; // ms of colouring before the page may answer input
 let editVer = 0;
 function dpWanted() {
   if (
-    CT.detail === false ||
+    !isLayerShown('dpOn', 'map') ||
     inSketch() ||
     !['map', 'relief', 'height'].includes(view) ||
     isProjectBusy()
@@ -1525,12 +1541,16 @@ function dpStop() {
   DP.target = null;
   ampCancel((job) => job.priority >= DP_FIRST);
 }
+/** The layers have changed: the fine picture is made again. */
+function dropDetailPicture() {
+  dpStop();
+  DP.img = null;
+  DP.first = null;
+}
 async function dpCompute() {
   const w = dpWanted();
   if (!w) {
-    dpStop();
-    DP.img = null;
-    DP.first = null;
+    dropDetailPicture();
     return;
   }
   if (DP.img && dpIsCurrent(DP) && dpSameWindow(DP.rect, w)) return;
@@ -1577,7 +1597,7 @@ async function dpCompute() {
 // contrast is wanted: a coarse picture gets that of the fine one that will replace it. The page
 // answers in between; null when no longer wanted.
 async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
-  const showLakes = $('waterOn').checked && lakeLvl && vmode !== 'height';
+  const showLakes = isLayerShown('waterOn', 'map') && lakeLvl && vmode !== 'height';
   const img = new ImageData(n, n),
     d = img.data;
   const bx0 = Math.max(0, Math.floor(w.x) - 1),

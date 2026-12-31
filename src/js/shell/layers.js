@@ -1,26 +1,32 @@
 /* ================= Layers and generator proposals: what the open view shows ================= */
 let areProposalsOpen = false; // asked for while «Выбор» is in hand; the tools of structures show them anyway
 
-/** Rows of other workspaces, and of things the map does not have, are out of the way. */
-function syncLayers() {
-  if (!active) return; // the page is still starting
+/** Things the open map does not have at all: their layers would stay empty whatever is done. */
+function isLayerMissing(id) {
   const hasSketch = !!(sketch?.land.length || sketch?.lines.length || sketch?.marks.length);
   const isMissing = {
-    skOverlayRow: !hasSketch,
-    overlayRow: !active.atlas?.marks.length,
-    pathsRow: !active.caves?.length,
-    xrayRow: !active.caves?.length,
-    ctRow: !$('ctOn').checked,
+    skOverlay: !hasSketch,
+    overlayOn: !active.atlas?.marks.length,
+    pathsOn: !active.caves?.length,
+    xray: !active.caves?.length,
+    regionsOn: isRegion(),
   };
-  // beside each other both views have their layers here
-  const shown = isPairShown() ? ['map', 'scene'] : [space];
-  for (const row of $('mapOpts').querySelectorAll('[data-for]')) {
-    const isForShown = row.dataset.for.split(' ').some((id) => shown.includes(id));
-    row.hidden = !isForShown || !!isMissing[row.id];
-  }
-  $('hiddenNote').hidden = showStruct || !isHome() || !isFlatShown();
+  return !!isMissing[id];
 }
-$('mapOpts').addEventListener('change', syncLayers);
+
+/** Brings the list, the parts of other workspaces and the notes over the views in line with the state. */
+function syncLayers() {
+  if (!active) return; // the page is still starting
+  // beside each other both views have their layers here
+  const shown = isPairShown() ? BOTH_VIEWS : [space];
+  for (const row of $('mapOpts').querySelectorAll('[data-for]'))
+    setHidden(row, !row.dataset.for.split(' ').some((id) => shown.includes(id)));
+  syncLayerList();
+  setHidden($('ctRow'), !shown.includes('map') || !isLayerShown('ctOn', 'map'));
+  setHidden($('flatLeg'), !shown.includes('map') || !isLayerShown('flatOn', 'map'));
+  syncLayerNotes();
+  renderTree(); // its rows, its filter and its numbers say what is shown
+}
 $('gridSettings').onclick = () => openSettings('setGrid');
 $('newRegionBtn').onclick = () => {
   if (isProjectBusy()) {

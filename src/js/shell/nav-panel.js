@@ -24,7 +24,7 @@ const CUBE_LETTER = 11; // a face narrower than its letter stays without it
 
 const overviewPicture = document.createElement('canvas'); // the map itself, drawn again only after an edit
 let overviewKey = '';
-const overviewNow = () => `${editVer}:${mode2d}:${N}`;
+const overviewNow = () => `${editVer}:${mode2d}:${N}:${isLayerShown('waterOn', 'map')}`;
 const isOverviewStale = () => !stroke && overviewKey !== overviewNow();
 
 /** The colours of the 2D map are brought up to date in its own mode, whichever view is active. */

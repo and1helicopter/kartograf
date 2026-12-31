@@ -34,19 +34,19 @@ function texturePatch(patch, img) {
   cam.y = -y0;
   try {
     const mpp = mppNow();
-    if (showStruct) {
-      for (const pl of plots)
-        drawPlot(pl.pts, PLOT_TYPES.find((t) => t.id === pl.type) || PLOT_TYPES[0], '', false);
-      for (const t of towns)
-        for (const st of t.streets) {
-          townPath(ctx, st.pts, false);
-          ctx.strokeStyle = 'rgba(235,222,195,.95)';
-          ctx.lineWidth = Math.max(0.6, (st.width / mpp) * cam.zoom);
-          ctx.stroke();
-        }
-      for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
-    }
-    for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
+    const shown = shownStructures3D();
+    for (const pl of shown.plots)
+      drawPlot(pl.pts, PLOT_TYPES.find((t) => t.id === pl.type) || PLOT_TYPES[0], '', false);
+    for (const t of shown.towns)
+      for (const st of t.streets) {
+        townPath(ctx, st.pts, false);
+        ctx.strokeStyle = 'rgba(235,222,195,.95)';
+        ctx.lineWidth = Math.max(0.6, (st.width / mpp) * cam.zoom);
+        ctx.stroke();
+      }
+    for (const rd of shown.roads) drawLine(rd.pts, 'road', rd.width / mpp);
+    if (isLayerShown('cliffsOn', 'scene'))
+      for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
   } finally {
     ctx = savedCtx;
     Object.assign(cam, savedCam);
@@ -72,15 +72,18 @@ const NAT_RGB = [
   [112, 146, 66],
 ];
 const FOREST = new Set([3, 4, 5, 10, 11]);
+/** What people have built, as far as it is painted on the ground: all of it for a file, the shown layers in 3D. */
+const allStructures = () => ({plots, roads, towns});
+const shownStructures3D = () => ({
+  plots: isLayerShown('plotsOn', 'scene') ? plots : [],
+  roads: isLayerShown('roadsOn', 'scene') ? roads : [],
+  towns: isLayerShown('townsOn', 'scene') ? towns : [],
+});
 /** @param {boolean} isCoverOnly without rock, scree and shading: the 3D ground adds them itself */
-function makeNaturalCanvas(
-  includeStructures = showStruct,
-  paintChannels = false,
-  isCoverOnly = false,
-) {
+function makeNaturalCanvas(structures, paintChannels = false, isCoverOnly = false) {
   bioSync();
   const blurs = isCoverOnly ? null : groundBlurs();
-  return naturalPatch(wholeMap(), {includeStructures, paintChannels, isCoverOnly, blurs});
+  return naturalPatch(wholeMap(), {structures, paintChannels, isCoverOnly, blurs});
 }
 
 /** The heights smoothed twice: gullies and crests are told by the difference from them. */
@@ -93,12 +96,12 @@ function groundBlurs() {
 }
 
 /** @param {MapPatch} patch */
-function naturalPatch(patch, {includeStructures, paintChannels, isCoverOnly, blurs}) {
+function naturalPatch(patch, {structures, paintChannels, isCoverOnly, blurs}) {
   const canvas = patchCanvas(patch);
   const context = canvas.getContext('2d');
   context.putImageData(naturalPixels(patch, isCoverOnly, blurs), 0, 0);
   context.translate(-patch.x0, -patch.y0);
-  paintNaturalLines(context, {includeStructures, paintChannels, isCoverOnly});
+  paintNaturalLines(context, {structures, paintChannels, isCoverOnly});
   return canvas;
 }
 
@@ -211,7 +214,7 @@ function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
 }
 
 /** Painted features on top, in ground colours instead of map symbols. */
-function paintNaturalLines(g2, {includeStructures, paintChannels, isCoverOnly}) {
+function paintNaturalLines(g2, {structures, paintChannels, isCoverOnly}) {
   const cs = mppNow();
   const px = (w) => Math.max(1, w / cs);
   g2.lineCap = 'round';
@@ -220,7 +223,7 @@ function paintNaturalLines(g2, {includeStructures, paintChannels, isCoverOnly}) 
     g2.beginPath();
     pts.forEach((p, k) => (k ? g2.lineTo(p[0], p[1]) : g2.moveTo(p[0], p[1])));
   };
-  for (const pl of includeStructures ? plots : []) {
+  for (const pl of structures.plots) {
     const fill =
       {
         field: 'rgba(196,174,92,.55)',
@@ -253,7 +256,7 @@ function paintNaturalLines(g2, {includeStructures, paintChannels, isCoverOnly}) 
       g2.restore();
     }
   }
-  for (const rd of includeStructures ? roads : []) {
+  for (const rd of structures.roads) {
     path(rd.pts);
     // a road much narrower than a map pixel may only hint at itself
     g2.globalAlpha = isCoverOnly ? clamp((2 * rd.width) / cs, 0.35, 1) : 1;
@@ -265,7 +268,7 @@ function paintNaturalLines(g2, {includeStructures, paintChannels, isCoverOnly}) 
     g2.stroke();
   }
   g2.globalAlpha = 1;
-  for (const t of includeStructures ? towns : [])
+  for (const t of structures.towns)
     for (const st of t.streets.filter((s) => s.width >= cs)) {
       path(st.pts);
       g2.strokeStyle = 'rgba(176,156,122,.95)';
@@ -429,7 +432,9 @@ function terrainMaterial3D(THREE, textures) {
     textures?.map ??
     terrainTexture3D(
       THREE,
-      natural ? makeNaturalCanvas(showStruct, false, hasNaturalGround3D()) : makeTextureCanvas(),
+      natural
+        ? makeNaturalCanvas(shownStructures3D(), false, hasNaturalGround3D())
+        : makeTextureCanvas(),
     );
   map.encoding = THREE.sRGBEncoding;
   let material;

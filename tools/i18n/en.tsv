@@ -2392,7 +2392,7 @@ P — настройки	P — settings
 Удалить версию?	Delete the version?
 Инструменты и их значения	Tools and their values
 Камеры	Cameras
-Открытые виды	Open views
+Открытые виды, показ и замки слоёв	Open views, shown layers and layer locks
 Выбранное	What is selected
 Сохранять последних шагов	Last steps to save
 На каждую карту, вместе с проектом. 0 — не сохранять. Версии и ветки с именем сохраняются всегда.	For every map, together with the project. 0 — save none. Versions and named branches are always saved.
@@ -2429,3 +2429,168 @@ P — настройки	P — settings
 Карта вернулась к версии. Отмена вернёт землю и объекты, а прежние название, размеры и виды — в версии «До возврата»	The map is back at the version. Undo brings back the ground and the objects; the earlier name, sizes and views are in the version “Before the return”
 После последнего чтения в этот файл записали другое содержимое. Чтобы оставить его, нажмите «Отмена» и выберите другое имя или место.	Other contents were written to this file after it was last read. To keep them, press «Cancel» and choose another name or place.
 Проект открыт из копии. На его прежнем месте теперь другой проект, поэтому Ctrl+S спросит, куда сохранить	The project is opened from the copy. Another project now lies at its earlier place, so Ctrl+S will ask where to save
+Рамка	Frame
+Слева направо — только целиком внутри, справа налево — всё, чего она коснётся	Left to right: only what lies fully inside. Right to left: everything it touches
+Слой, включённый в одном виде, включается и в другом	A layer switched in one view is switched in the other too
+Связать показ 2D и 3D	Link 2D and 3D layers
+Вид списка слоёв	Look of the layer list
+Название или вид	Name or kind
+Найти объект в списке	Find an object in the list
+Фильтр	Filter
+Быстрый фильтр	Quick filter
+Объекты карты	Objects of the map
+Сбросить фильтр	Clear the filter
+С какого вида взять показ слоёв?	Which view should the layers follow?
+Второй вид станет таким же. Карта и выгрузка не изменятся.	The other view becomes the same. The map and the export do not change.
+Как в 2D	As in 2D
+Как в 3D	As in 3D
+Своя область	Custom area
+Города, замки, порты и другие постройки	Cities, castles, ports and other structures
+Вершины, оазисы, пещеры и другие места природы	Peaks, oases, caves and other natural places
+Дома, улицы, стены и мосты поселений	Houses, streets, walls and bridges of settlements
+Зоны растительности	Vegetation zones
+Контуры зон. Деревья и трава в 3D от этого слоя не зависят	Outlines of the zones. Trees and grass in 3D do not depend on this layer
+Обрывы	Cliffs
+Линии обрывов. Форма рельефа не меняется	Lines of the cliffs. The shape of the relief does not change
+Каньоны	Canyons
+Осевые линии. Видны, когда в руках «Каньон» или «Удалить» либо каньон выделен	Centre lines. Seen while “Canyon” or “Delete” is in hand, or a canyon is selected
+Рамки регионов	Region frames
+Оси и линии координат (Shift+G). Формат — в настройках	Axes and coordinate lines (Shift+G). Their format is in the settings
+Слой {0} заблокирован	The layer {0} is locked
+Слои заблокированы: {0}	Locked layers: {0}
+{0}. Рельеф под объектами менять можно	{0}. The relief under the objects can still be changed
+Снять блокировку	Unlock
+Щелчок по линии, области или объекту удаляет его.	A click on a line, an area or an object deletes it.
+Покрасить биом области внутри контура	Paint the biome of the area inside the outline
+Обведите область щелчками, как участок; двойной щелчок или Enter замыкает контур. Области — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.	Outline the area with clicks, like a plot; a double click or Enter closes the outline. Areas are climate belts and region borders: a dashed line with a name on the map, the zones_mask.png mask and outlines in world.json in the export.
+Название области	Name of the area
+Удалить область	Delete the area
+Щелчок по реке, обрыву, области или природному объекту удаляет его.	A click on a river, a cliff, an area or a natural object deletes it.
+Рек {0} · обрывов {1} · областей {2} · природных мест {3}	Rivers {0} · cliffs {1} · areas {2} · natural places {3}
+Вид области	Kind of area
+реки, озёра, обрывы, области	rivers, lakes, cliffs, areas
+Выделить объекты прямоугольником. Слева направо — только те, что целиком внутри, справа налево — все, которых он коснётся. Shift добавляет, Ctrl добавляет или убирает.	Select objects with a rectangle. Left to right takes only what lies fully inside, right to left everything it touches. Shift adds, Ctrl adds or removes.
+Заблокировать слой	Lock the layer
+Запретить или снова разрешить правку слоёв, в которых лежат выделенные объекты. Рельеф под ними менять можно.	Forbid or allow changes to the layers of the selected objects. The relief under them can still be changed.
+Выделите объект на карте или слой с объектами в «Структуре»	Select an object on the map or a layer with objects in “Structure”
+зона пояс климат	zone belt climate
+Список объектов	List of objects
+Все объекты открытой карты по видам: найти, выделить, перейти, удалить.	All objects of the open map by kind: find, select, go to, delete.
+Только это	Only this
+Показать только этот слой	Show only this layer
+Оставить в активном виде слои выделенного, а остальные скрыть на время. Ещё раз — вернуть всё как было.	Keep only the layers of the selection in the active view and hide the rest for a while. Once more brings everything back.
+Показать всё	Show all
+Показать все слои	Show all layers
+Вернуть все скрытые слои активного вида.	Bring back all hidden layers of the active view.
+В этом виде ничего не скрыто	Nothing is hidden in this view
+Справа налево: всё, чего коснётся рамка. Esc — отменить	Right to left: everything the frame touches. Esc cancels
+Слева направо: только то, что целиком внутри. Esc — отменить	Left to right: only what lies fully inside. Esc cancels
+Протяните рамку: Shift добавляет, Ctrl добавляет или убирает	Drag a frame: Shift adds, Ctrl adds or removes
+с Shift — рамка	with Shift — a frame
+Выделено: {0}	Selected: {0}
+Показан, пока выделен объект	Shown while the object is selected
+Показан, пока в руках «{0}»	Shown while “{0}” is in hand
+Скрытые слои этого вида	Hidden layers of this view
+Показать «{0}»	Show “{0}”
+Показать все	Show all
+Только слой «{0}»	Only the layer “{0}”
+Только слои: {0}	Only layers: {0}
+{0} · уровень {1}	{0} · level {1}
+Скрыто · {0}	Hidden · {0}
+Количество	Number of objects
+Замок правки	Edit lock
+Замок выбора	Selection lock
+В этом слое пока нет объектов	There are no objects in this layer yet
+на 2D-карте	on the 2D map
+на 3D-карте	on the 3D map
+Двойной щелчок — к содержимому слоя	Double click goes to what the layer has
+Действия со слоем	Layer actions
+в 2D	in 2D
+в 3D	in 3D
+Скрыть	Hide
+Скрыть в 2D	Hide in 2D
+Скрыть в 3D	Hide in 3D
+Показать в 2D	Show in 2D
+Показать только этот слой в 2D	Show only this layer in 2D
+Показать только этот слой в 3D	Show only this layer in 3D
+Это способ смотреть, а не часть карты	This is a way of looking, not a part of the map
+Вернуть остальные слои	Bring the other layers back
+Вернуть остальные слои в 2D	Bring the other layers back in 2D
+Вернуть остальные слои в 3D	Bring the other layers back in 3D
+Приглушить на 2D-карте	Dim on the 2D map
+Этот слой рисуется вместе с рельефом и не бывает бледным	This layer is drawn with the relief and cannot be dimmed
+Видеть сквозь слой	See through the layer
+Сквозь рельеф видны только туннели: для них есть слой «Туннели сквозь рельеф»	Only tunnels are seen through the relief: the layer “Tunnels through the relief” is for them
+Не связывать с другим видом	Keep apart from the other view
+Слой есть только в одном виде	Only one view has this layer
+В этом слое нет объектов, которые можно изменить	This layer has no objects that can be changed
+Выбрано слоёв: {0}	Layers chosen: {0}
+Запретить правку	Forbid changes
+Запретить выбор	Forbid selection
+К содержимому слоя	Go to what the layer has
+Столбцы	Columns
+Скрывать пустые слои	Hide empty layers
+Выбрать все слои	Choose all layers
+Скрытых слоёв нет	No layers are hidden
+Сначала включите «Связать показ 2D и 3D»	First turn on “Link 2D and 3D layers”
+Сейчас виды различаются: {0}.	The views differ now: {0}.
+Выберите слой в «Структуре» или объект на карте	Choose a layer in “Structure” or an object on the map
+{0}, заблокировано и пропущено: {1}	{0}, locked and left out: {1}
+Удалено: {0}	Deleted: {0}
+Значки и места	Markers and places
+Озёра	Lakes
+Зона растительности	Vegetation zone
+{0} км²	{0} km²
+{0} га	{0} ha
+Площадь	Area
+Длина	Length
+Можно изменить	Can be changed
+Заблокировано	Locked
+Изменено: {0}	Changed: {0}
+Вид участка	Kind of plot
+Разные	Different
+Удалить: {0}	Delete: {0}
+Удалить: {0}, заблокировано {1}	Delete: {0}, locked {1}
+Только видимые	Only visible
+Только скрытые	Only hidden
+Только заблокированные	Only locked
+Избранные	Favourites
+Только в выделенной области	Only inside the selected area
+Сначала выделите область	Select an area first
+Только исключённые из игры	Only excluded from the game
+Исключать объекты из экспорта пока нельзя	Objects cannot be excluded from the export yet
+Виды объектов	Kinds of objects
+Фильтр не задан	No filter is set
+В избранное	Add to favourites
+Действия с объектом	Object actions
+Слой скрыт	The layer is hidden
+Слой заблокирован	The layer is locked
+Закреплён	Pinned
+На карте пока нет объектов. Поставьте объект, проведите дорогу или обведите область.	The map has no objects yet. Place an object, draw a road or outline an area.
+По этому фильтру ничего не найдено.	The filter finds nothing.
+Ещё {0} выбрано вне фильтра	{0} more selected outside the filter
+Выделить все в списке	Select all in the list
+Разверните вид: в списке нет его объектов	Open this kind: the list shows none of its objects
+В избранном	In favourites
+Закрепить в быстром фильтре	Pin to the quick filter
+Разрешить правку слоя	Allow changes to the layer
+Запретить правку слоя	Forbid changes to the layer
+Показать в «Структуре»	Show in “Structure”
+Заблокированные слои тоже будут заменены: {0}.	Locked layers will be replaced too: {0}.
+{0}Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?	{0}Rebuilding from the sketch will replace the whole relief and erase manual finishing. Continue?
+Протяните рамку. Shift, нажатый уже во время рамки, добавляет, Ctrl добавляет или убирает	Drag a frame. Shift pressed once the frame has begun adds, Ctrl adds or removes
+Показан, пока не выбрано другое	Shown until something else is chosen
+Разрешить выбор на карте	Allow selection on the map
+Запретить выбор на карте. В списке объектов он остаётся	Forbid selection on the map. The list of objects can still select
+{0} из {1}, {2}	{0} of {1}, {2}
+. Повторите действие	. Do it once more
+Карта или выделение уже другие, поэтому ничего не изменено	The map or the selection is another one now, so nothing is changed
+Изменить: {0}	Change: {0}
+Теперь 2D и 3D различаются, связь снята со слоёв: {0}	2D and 3D differ now, these layers are no longer linked: {0}
+Было скрыто: {0}. {1}	Was hidden: {0}. {1}
+Было скрыто: {0}	Was hidden: {0}
+Слой временно включён	The layer is shown for now
+Слои временно включены	The layers are shown for now
+Вне кадра: {0}	Outside the picture: {0}
+В этом виде не показывается: {0}	Not shown in this view: {0}
+Ничего не изменено	Nothing is changed

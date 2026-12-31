@@ -2,6 +2,10 @@
 const FIX_TO_MAP = {fixLabel: 'Перейти на 2D-карту', fix: () => switchSpace('map')};
 const FIX_TO_3D = {fixLabel: 'Перейти в 3D', fix: () => switchSpace('scene')};
 const FIX_TO_WORLD = {fixLabel: 'Вернуться в мир', fix: () => openDoc(docs.world)};
+const blockAwayFromHome = () =>
+  isHome()
+    ? null
+    : {reason: 'Работает на 2D- и 3D-карте', fixLabel: 'Вернуться к карте', fix: returnToMap};
 const PLURAL_TOOLS = ['veg', 'terrace', 'materials'];
 
 function blockOfTool({id, name}) {
@@ -57,9 +61,38 @@ const planned = (group, names) =>
 addCommands([
   toolCommand('select', 'edit', {isLarge: true}),
   toolCommand('erase', 'edit'),
+  {
+    id: 'marquee',
+    group: 'edit',
+    name: 'Рамка',
+    desc: 'Выделить объекты прямоугольником. Слева направо — только те, что целиком внутри, справа налево — все, которых он коснётся. Shift добавляет, Ctrl добавляет или убирает.',
+    keys: ['Shift+V'],
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run: () => setFraming(!isFraming),
+    isOn: () => isFraming,
+    block: blockAwayFromHome,
+  },
+  {
+    id: 'locking',
+    group: 'edit',
+    name: 'Блокировка',
+    fullName: 'Заблокировать слой',
+    desc: 'Запретить или снова разрешить правку слоёв, в которых лежат выделенные объекты. Рельеф под ними менять можно.',
+    keys: ['Shift+L'],
+    keepsPause: true,
+    run() {
+      const ids = lockableInWork();
+      setLayersLocked(ids, 'edit', !ids.every(isLayerLocked));
+    },
+    isOn: () => lockableInWork().length > 0 && lockableInWork().every(isLayerLocked),
+    block: () =>
+      lockableInWork().length
+        ? null
+        : {reason: 'Выделите объект на карте или слой с объектами в «Структуре»'},
+  },
   ...planned('edit', {
     grouping: 'Группировка',
-    locking: 'Блокировка',
     batch: 'Пакетная обработка',
     macro: 'Запись действий',
   }),
@@ -173,7 +206,7 @@ addCommands([
   }),
 
   toolCommand('region', 'areas', {isLarge: true}),
-  toolCommand('zone', 'areas'),
+  toolCommand('zone', 'areas', {words: 'зона пояс климат'}),
   {
     id: 'places',
     group: 'areas',
@@ -208,6 +241,45 @@ addCommands([
     desc: 'Что показано на карте: объекты, реки, названия, горизонтали, сетка.',
     run: () => openStructure('mapOpts'),
     isOn: () => isStructureShown('mapOpts'),
+  },
+  {
+    id: 'objectTree',
+    group: 'display',
+    name: 'Объекты',
+    fullName: 'Список объектов',
+    desc: 'Все объекты открытой карты по видам: найти, выделить, перейти, удалить.',
+    keepsPause: true,
+    run: () => openStructure('objects'),
+    isOn: () => isStructureShown('objects'),
+  },
+  {
+    id: 'isolate',
+    group: 'display',
+    name: 'Только это',
+    fullName: 'Показать только этот слой',
+    desc: 'Оставить в активном виде слои выделенного, а остальные скрыть на время. Ещё раз — вернуть всё как было.',
+    keys: ['Shift+I'],
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run: isolateInWork,
+    isOn: () => isHome() && isIsolated(layerView()),
+    block: blockAwayFromHome,
+  },
+  {
+    id: 'showAll',
+    group: 'display',
+    name: 'Показать всё',
+    fullName: 'Показать все слои',
+    desc: 'Вернуть все скрытые слои активного вида.',
+    keys: ['Shift+H'],
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run: () => showAllLayers(layerView()),
+    block: () =>
+      blockAwayFromHome() ||
+      (hiddenLayers(layerView()).length || isIsolated(layerView())
+        ? null
+        : {reason: 'В этом виде ничего не скрыто'}),
   },
   viewMode('viewMap', 'map', 'Обычный', 'Обычный вид: цвета местности с тенями рельефа.'),
   viewMode(
@@ -628,10 +700,7 @@ addCommands([
     keepsPause: true,
     run: () => setLocked(space, !lockedViews.has(space)),
     isOn: () => lockedViews.has(space),
-    block: () =>
-      isHome()
-        ? null
-        : {reason: 'Работает на 2D- и 3D-карте', fixLabel: 'Вернуться к карте', fix: returnToMap},
+    block: blockAwayFromHome,
   },
   {
     id: 'undo',
@@ -656,8 +725,8 @@ addCommands([
     keys: ['Shift+G'],
     spaces: ['map', 'scene', 'caves'],
     keepsPause: true,
-    run: () => setMapGrid({on: !mapGrid.on}),
-    isOn: () => mapGrid.on,
+    run: toggleMapGrid,
+    isOn: () => isLayerShown('gridOn', layerView()),
   },
   ...[
     ['zoomIn', 'Приблизить', '+', () => zoomView(1.25)],

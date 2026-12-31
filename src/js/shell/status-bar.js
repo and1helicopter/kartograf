@@ -20,9 +20,41 @@ const TOOL_HINTS = {
   hand: 'Перетаскивайте лист',
 };
 
+/** «Рамка» is named while it is on, and which way it is drawn while the button is held. */
+function selectStatus(context) {
+  const camera = cameraHint(context);
+  const name = toolLabel(toolById('select'));
+  if (marquee)
+    return {
+      icon: 'marquee',
+      name: 'Рамка',
+      hint: isTouchingFrame()
+        ? 'Справа налево: всё, чего коснётся рамка. Esc — отменить'
+        : 'Слева направо: только то, что целиком внутри. Esc — отменить',
+    };
+  if (isFraming)
+    return {
+      icon: 'marquee',
+      name: 'Рамка',
+      // in 3D Shift belongs to the camera when the press begins, so it counts only at the end of the frame
+      hint: `${tr(
+        context === 'scene'
+          ? 'Протяните рамку. Shift, нажатый уже во время рамки, добавляет, Ctrl добавляет или убирает'
+          : 'Протяните рамку: Shift добавляет, Ctrl добавляет или убирает',
+      )}, ${camera}`,
+    };
+  const isShiftFree =
+    context === 'map' &&
+    !mouseChoices('map', 'pan').some((it) => isSameChoice(it, {button: 'left', modifier: 'shift'}));
+  const frame = isShiftFree ? tr('с Shift — рамка') : '';
+  const hint = [tr(TOOL_HINTS.select), frame, camera].filter(Boolean).join(', ');
+  return {icon: 'select', name, hint};
+}
+
 function toolStatus() {
   const id = armedTool();
   const context = space === 'scene' || space === 'sketch' ? space : 'map';
+  if (id === 'select' && isHome()) return selectStatus(context);
   const own = LINE_TOOLS.includes(id)
     ? 'Щелчки — точки, Enter — завершить, Esc — отменить'
     : TOOL_HINTS[id] || (inSketch() ? 'Проведите линию одним движением' : '');

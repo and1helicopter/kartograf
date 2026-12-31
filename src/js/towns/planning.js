@@ -42,10 +42,9 @@ function frameFeature(pts, scale = 0.8) {
 function selectTown(t, {isFramed = true} = {}) {
   editingTown = t;
   if (t) {
-    if (!showStruct) $('showStruct').click();
-    $('townsOn').checked = true;
     selectedPoi = pois.findIndex((p) => townMarker(p) && pointInPoly(p.x, p.y, t.outline));
     if (isFramed) frameFeature(t.outline);
+    revealLayers(['townsOn', 'showStruct']);
   }
   renderToolBody();
   needsDraw = true;
@@ -113,6 +112,8 @@ function buildTown({x, y, plot, marker, previous, options: changes, variant = fa
     toast('Здесь уже есть постройки. Выберите свободное место.');
     return;
   }
+  if (previous && !towns.includes(previous)) return; // the settings are older than the last undo
+  if (!mayAddTo('towns')) return;
   pushUndo();
   if (previous) towns[towns.indexOf(previous)] = t;
   else towns.push(t);
@@ -218,13 +219,7 @@ function townPlanSettings(t, parts, binds, add) {
     };
     $('townApply').onclick = () => buildTown({previous: t, options});
     $('townVariant').onclick = () => buildTown({previous: t, options, variant: true});
-    $('townDrop').onclick = () => {
-      pushUndo();
-      towns.splice(towns.indexOf(t), 1);
-      saveActive();
-      scheduleSave();
-      selectTown(null);
-    };
+    $('townDrop').onclick = () => deleteRefs([{list: 'towns', record: t}]);
   });
 }
 
@@ -277,7 +272,7 @@ function drawTownBase(t, mpp) {
       drawPoi(
         {...t, type: t.options.layout === 'village' ? 'village' : 'city'},
         isTownMarked(t),
-        $('namesOn').checked,
+        isLayerShown('namesOn', 'map'),
       );
     return false;
   }

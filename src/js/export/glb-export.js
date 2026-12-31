@@ -56,7 +56,7 @@ async function buildGLB(G, texSize, tries = GLB_TRIES) {
   {
     const g = texCanvas.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(makeNaturalCanvas(true), 0, 0, texSize, texSize);
+    g.drawImage(makeNaturalCanvas(allStructures()), 0, 0, texSize, texSize);
   }
   const png = new Uint8Array(
     await (await new Promise((res) => texCanvas.toBlob(res, 'image/png'))).arrayBuffer(),

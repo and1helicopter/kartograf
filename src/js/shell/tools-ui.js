@@ -41,12 +41,12 @@ const TOOLS = [
   {id:'materials', name:'Материалы', key:'', group:'cover', tab:'nature', desc:'Выберите стиль мира. Образцы показывают цвет и рельеф текстур для движка.'},
   {id:'biome', name:'Биом', key:'G', group:'cover', tab:'nature', desc:'Красит природную зону: лес, степь, пустыню. От неё зависят цвет карты и растительность.'},
   {id:'veg', name:'Растительность', key:'A', group:'cover', tab:'nature', desc:'Задаёт, сколько растёт деревьев, травы и кустов: в обведённой зоне или по всему биому.'},
-  {id:'zone', name:'Зона', key:'Z', group:'cover', tab:'nature', desc:'Обводите область с названием: климатический пояс или граница игрового района. Рельеф не меняется.'},
+  {id:'zone', name:'Область', key:'Z', group:'cover', tab:'nature', desc:'Обводите область с названием: климатический пояс или граница игрового района. Рельеф не меняется.'},
   {id:'town', name:'Поселение', key:'I', group:'build', tab:'struct', desc:'Щёлкните по суше, участку или значку города. Выберите готовое поселение, чтобы изменить его план.'},
   {id:'plot', name:'Участок', key:'P', group:'build', tab:'struct', desc:'Обводите площадку под постройки: квартал, поле, порт. Может выровнять землю под собой.'},
   {id:'road', name:'Дорога', key:'D', group:'build', tab:'struct', desc:'Рисуете дорогу; полотно может врезаться в склон.'},
   {id:'poi', name:'Объект', key:'O', group:'place', desc:'Ставит на карту отдельное место. Щелчок ставит, щелчок по готовому выбирает, перетаскивание двигает.'},
-  {id:'erase', name:'Удалить', key:'E', group:'place', desc:'Щелчок по линии, зоне или объекту удаляет его.'},
+  {id:'erase', name:'Удалить', key:'E', group:'place', desc:'Щелчок по линии, области или объекту удаляет его.'},
   {id:'sk_land', name:'Суша', key:'L', group:'sk1', tab:'sketch', desc:'Обводите сушу: материк и острова.'},
   {id:'sk_sea', name:'Вода', key:'W', group:'sk1', tab:'sketch', desc:'Обводка вырезает воду из суши: заливы, проливы, внутренние моря.'},
   {id:'sk_ridge', name:'Хребет', key:'G', group:'sk2', tab:'sketch', desc:'Проводите линию гор.'},
@@ -123,6 +123,7 @@ function setTool(id){
   endPause();
   if (t.tab === 'sketch') lastTool.sketch = id;
   if (isDrawingTool) clearSelection();
+  if (id !== 'select') isFraming = false;
   syncRibbon(); renderToolBody();
   cv.style.cursor = toolCursor();
   needsDraw = true;
@@ -153,7 +154,7 @@ function renderToolBody(){
   const esc = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
   const objList = (kind, arr, label) => { if (!arr.length) return;
     parts.push('<div class="zlist olist">' + arr.map((o, k) => `<div class="row" data-hl="${kind}:${k}"><span class="oname">${label(o, k)}</span><button class="btn small" data-odel="${kind}:${k}" aria-label="Удалить" title="Удалить">✕</button></div>`).join('') + '</div>');
-    binds.push(() => body.querySelectorAll(`[data-odel^="${kind}:"]`).forEach(el => el.onclick = () => { pushUndo(); arr.splice(+el.dataset.odel.split(':')[1], 1); hlObj = null; renderToolBody(); needsDraw = true; scheduleSave(); })); };
+    binds.push(() => body.querySelectorAll(`[data-odel^="${kind}:"]`).forEach(el => el.onclick = () => deleteRefs([{list: `${kind}s`, record: arr[+el.dataset.odel.split(':')[1]]}]))); };
   if (BRUSH_TOOLS.includes(tool)) {
     add(sliderRow('Размер', 'bSize', 2, 220, 1, brush.size, sizeFmt, v => { brush.size = v; needsDraw = true; syncTerrainScale(); }));
     if (tool !== 'biome') add(sliderRow('Сила', 'bStr', 0.05, 1, 0.05, brush.strength, v => Math.round(v * 100) + '%', v => brush.strength = v));
@@ -275,7 +276,7 @@ function renderToolBody(){
     if (plots.length) parts.push('<div class="zlist olist">' + plots.map((pl, k) => { const pt = PLOT_TYPES.find(q => q.id === pl.type) || PLOT_TYPES[0]; return `<div class="row" data-hl="plot:${k}"><i class="dot" style="background:${pt.color}"></i><input data-pname="${k}" value="${esc(pl.name || '')}" maxlength="40" aria-label="Название участка" class="w-grow"><button class="btn small" data-pdel="${k}" aria-label="Удалить участок" title="Удалить">✕</button></div>`; }).join('') + '</div>');
     binds.push(() => {
       body.querySelectorAll('[data-pname]').forEach(el => el.oninput = () => { plots[+el.dataset.pname].name = el.value; needsDraw = true; scheduleSave(); });
-      body.querySelectorAll('[data-pdel]').forEach(el => el.onclick = () => { pushUndo(); plots.splice(+el.dataset.pdel, 1); hlObj = null; renderToolBody(); needsDraw = true; scheduleSave(); });
+      body.querySelectorAll('[data-pdel]').forEach(el => el.onclick = () => deleteRefs([{list: 'plots', record: plots[+el.dataset.pdel]}]));
       $('pFlat').onchange = (e) => brush.flatten = e.target.checked; $('pWall').onchange = (e) => brush.plotWall = e.target.checked;
     });
   }
@@ -298,7 +299,7 @@ function renderToolBody(){
       body.querySelectorAll('[data-vzname]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzname].name = el.value; scheduleSave(); });
       body.querySelectorAll('[data-vzh]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzh].perHa = +el.value || 0; scheduleSave(); });
       body.querySelectorAll('[data-vzg]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzg].grass = clamp((+el.value || 0) / 100, 0, 1); scheduleSave(); });
-      body.querySelectorAll('[data-vzdel]').forEach(el => el.onclick = () => { pushUndo(); vegZones.splice(+el.dataset.vzdel, 1); renderToolBody(); needsDraw = true; scheduleSave(); });
+      body.querySelectorAll('[data-vzdel]').forEach(el => el.onclick = () => deleteRefs([{list: 'vegZones', record: vegZones[+el.dataset.vzdel]}]));
     });
   }
   if (tool === 'lake') {
@@ -335,17 +336,17 @@ function renderToolBody(){
       body.querySelectorAll('[data-llevel]').forEach(el => { let step = null;
         el.oninput = () => { const v = parseFloat(el.value), l = lakes[+el.dataset.llevel]; if (!isFinite(v) || !l) return; step = keepStep(step); l.level = clamp(v, -H_MAX, H_MAX); rebuildLakes(); lakeDirty(l); scheduleSave(); };
         el.onchange = () => { if (isSceneShown()) build3D(true); }; });
-      body.querySelectorAll('[data-ldel]').forEach(el => el.onclick = () => { pushUndo(); const l = lakes.splice(+el.dataset.ldel, 1)[0]; rebuildLakes(); lakeDirty(l); renderToolBody(); scheduleSave(); });
+      body.querySelectorAll('[data-ldel]').forEach(el => el.onclick = () => deleteRefs([{list: 'lakes', record: lakes[+el.dataset.ldel]}]));
     });
   }
   if (tool === 'zone') {
-    parts.push(`<label class="check"><input type="checkbox" id="zPaint" ${brush.zonePaint ? 'checked' : ''}> Покрасить биом зоны внутри контура</label>`);
-    parts.push('<p class="hint">Обведите зону щелчками, как участок; двойной щелчок или Enter замыкает контур. Зоны — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.</p>');
-    if (zones.length) parts.push('<div class="zlist">' + zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return `<div class="row" data-hl="zone:${k}"><i class="dot" style="background:${t.color}"></i><input data-zname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название зоны" class="w-grow">${z.outline && !isRegion() ? `<button class="btn small" data-zreg="${k}" title="Открыть этот квадрат как детальный регион">Регион</button>` : ''}<button class="btn small" data-zdel="${k}" aria-label="Удалить зону">✕</button></div>`; }).join('') + '</div>');
+    parts.push(`<label class="check"><input type="checkbox" id="zPaint" ${brush.zonePaint ? 'checked' : ''}> Покрасить биом области внутри контура</label>`);
+    parts.push('<p class="hint">Обведите область щелчками, как участок; двойной щелчок или Enter замыкает контур. Области — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.</p>');
+    if (zones.length) parts.push('<div class="zlist">' + zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return `<div class="row" data-hl="zone:${k}"><i class="dot" style="background:${t.color}"></i><input data-zname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название области" class="w-grow">${z.outline && !isRegion() ? `<button class="btn small" data-zreg="${k}" title="Открыть этот квадрат как детальный регион">Регион</button>` : ''}<button class="btn small" data-zdel="${k}" aria-label="Удалить область">✕</button></div>`; }).join('') + '</div>');
     binds.push(() => {
       $('zPaint').onchange = (e) => brush.zonePaint = e.target.checked;
       body.querySelectorAll('[data-zname]').forEach(el => el.oninput = () => { zones[+el.dataset.zname].name = el.value; needsDraw = true; scheduleSave(); });
-      body.querySelectorAll('[data-zdel]').forEach(el => el.onclick = () => { pushUndo(); zones.splice(+el.dataset.zdel, 1); renderToolBody(); needsDraw = true; scheduleSave(); });
+      body.querySelectorAll('[data-zdel]').forEach(el => el.onclick = () => deleteRefs([{list: 'zones', record: zones[+el.dataset.zdel]}]));
       body.querySelectorAll('[data-zreg]').forEach(el => el.onclick = () => { const z = zones[+el.dataset.zreg]; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of z.pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
         const rect = squareRect([a, b], [c, d]); openRegionDialog(rect); $('regName').value = z.name.replace(/^Регион · /, ''); if (z.size_km >= 6) $('regSize').value = '2048'; updateRegPx(); });
     });
@@ -365,7 +366,7 @@ function renderToolBody(){
     parts.push('<p class="hint">Ставьте точки щелчками или ведите мышью — линия сама сглаживается в плавные повороты. Начните или закончите у существующей реки (появится кружок) — получится развилка: приток, если новая река течёт в неё, или рукав, если вытекает; направление определяется по высоте, рисовать можно с любого конца. Так строится целая сеть: главная река, притоки, притоки притоков. «Дельта» — у устья в море или озере река намоет веер низкой земли и ветвится на протоки, которые снова делятся, до заданного числа устьев; «Веер» — насколько дельта выдвинется в воду. Дельту можно добавить и к уже нарисованной реке кнопкой «Дельта у последней реки». Двойной щелчок или Enter — закончить, Esc — отменить, Ctrl+Z — убрать последнюю реку.</p>');
     riverList(parts, binds, esc);
     binds.push(() => { $('rCarve').onchange = (e) => brush.carve = e.target.checked; $('rAuto').onchange = (e) => brush.riverAutoW = e.target.checked; $('rKind').onchange = (e) => brush.riverKind = e.target.value;
-      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights()) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
+      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights() || !mayChangeLayers(['waterOn'])) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
   }
   if (tool === 'road') {
     add(sliderRow('Ширина', 'dW', 2, 60, 1, brush.roadW, v => v + ' м', v => brush.roadW = v));
@@ -377,10 +378,10 @@ function renderToolBody(){
   if (tool === 'poi') {
     parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
   }
-  if (tool === 'erase') parts.push(`<p class="hint">${tab === 'nature' ? 'Щелчок по реке, обрыву, зоне или природному объекту удаляет его.' : 'Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).'} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.</p>`);
+  if (tool === 'erase') parts.push(`<p class="hint">${tab === 'nature' ? 'Щелчок по реке, обрыву, области или природному объекту удаляет его.' : 'Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).'} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.</p>`);
   if (tool === 'region') parts.push('<p class="hint">Протяните квадрат по карте мира — откроется детальная карта этого участка. Щелчок по готовому региону открывает его. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.</p>');
   const nNat = pois.filter(p => !isStructPoi(p)).length;
-  parts.push(tab === 'nature' ? `<p class="hint mono">Рек ${rivers.length} · обрывов ${cliffs.length} · зон ${zones.length} · природных мест ${nNat}</p>`
+  parts.push(tab === 'nature' ? `<p class="hint mono">Рек ${rivers.length} · обрывов ${cliffs.length} · областей ${zones.length} · природных мест ${nNat}</p>`
     : `<p class="hint mono">Объектов ${pois.length - nNat} · дорог ${roads.length} · участков ${plots.length}${towns.length ? ` · городов ${towns.length}` : ''}</p>`);
   body.innerHTML = parts.join(''); binds.forEach(f => f()); tidyToolBody(body); fillToolRows(mainRows); syncInspector();
 }
@@ -405,6 +406,7 @@ function syncInspector() {
   syncToolPanel();
   syncSelection();
   syncPanels();
+  followReveals();
 }
 // Folded blocks remember whether they were open; a long explanation folds to three lines with «Подробнее».
 const moreOpen = {}, hintOpen = {};

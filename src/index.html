@@ -7,6 +7,7 @@
 @include views.css
 @include history.css
 @include projects.css
+@include structure.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -49,9 +50,8 @@
             <button class="panebtn" data-pane-menu data-icon="dots" title="Расположение вида" aria-haspopup="menu" aria-expanded="false"></button>
           </header>
           <div class="panebody" id="mapBody">
-          <div class="stagenotes">
+          <div class="stagenotes" id="mapNotes">
             <div class="floating stagenote" id="propNote" hidden><span id="propText"></span><button class="btn small" id="propOpen">Посмотреть</button></div>
-            <button class="floating stagenote linknote" id="hiddenNote" title="Показать значки объектов" hidden>Скрыто: значки объектов</button>
           </div>
           <div id="atlasCanvas" hidden></div>
           <canvas id="view" tabindex="-1" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
@@ -126,6 +126,7 @@
           </header>
           <div class="panebody" id="sceneBody">
           <canvas id="view3d" tabindex="-1" aria-label="Трёхмерный вид карты"></canvas>
+          <div class="stagenotes" id="sceneNotes"></div>
           <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
           <p class="walkask" id="walkAsk" hidden>Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.</p>
           <div class="walk" id="walkHud" hidden>
@@ -261,6 +262,7 @@
         </div>
         <section class="card" id="selectionCard"><div class="stack" id="selectionBody"></div></section>
       </div>
+      <div class="framerow" id="frameRow" hidden><button class="btn small" id="frameToggle" data-icon="frame" aria-pressed="false">Рамка</button><span class="hint">Слева направо — только целиком внутри, справа налево — всё, чего она коснётся</span></div>
       <p class="hint panelempty" id="propsEmpty" hidden>Выберите инструмент или объект на карте: здесь появятся его настройки.</p>
     </div>
   </aside>
@@ -276,41 +278,35 @@
     <div class="panelbody">
       <div class="paneltabs" id="structureTabs" role="tablist" aria-label="Структура">
         <button role="tab" id="layersTab" aria-controls="mapOpts" aria-selected="true">Слои</button>
+        <button role="tab" id="objectsTab" aria-controls="objects" aria-selected="false">Объекты</button>
         <button role="tab" id="areasTab" aria-controls="places" aria-selected="false">Области</button>
       </div>
       <div class="pane layers switches" id="mapOpts" role="tabpanel" aria-labelledby="layersTab">
+        <div class="layerhead" id="layerHead">
+          <button class="btn small" id="layerLink" data-icon="link" aria-pressed="false" title="Слой, включённый в одном виде, включается и в другом">Связать показ 2D и 3D</button>
+          <button class="plain" id="layerListMenu" data-icon="dots" title="Вид списка слоёв" aria-haspopup="menu" aria-expanded="false"></button>
+          <span class="eyehead" data-view="map" aria-hidden="true">2D</span>
+          <span class="eyehead" data-view="scene" aria-hidden="true">3D</span>
+        </div>
         <p class="hint" data-for="caves">В пещерах слоёв нет. Маршруты перечислены в «Свойствах».</p>
         <label class="field" data-for="atlas">Стиль<select id="paper"></select></label>
         <div class="layergroup" data-for="map scene sketch atlas" role="group" aria-labelledby="layersContent">
           <h3 id="layersContent">Что видно</h3>
-          <label class="check" data-for="map" id="showStructRow" title="Города, дороги, участки и постройки"><input type="checkbox" id="showStruct" checked> Значки объектов</label>
-          <label class="check" data-for="map"><input type="checkbox" id="townsOn" checked> Застройка</label>
-          <label class="check" data-for="map"><input type="checkbox" id="waterOn" checked> Реки и озёра</label>
-          <label class="check" data-for="map"><input type="checkbox" id="namesOn" checked> Названия</label>
-          <label class="check" data-for="map" title="При сильном приближении показывать рельеф в высоком разрешении: мелкие формы и эрозию, как в экспорте тайлами"><input type="checkbox" id="dpOn"> Детально</label>
-          <label class="check" data-for="map" id="skOverlayRow"><input type="checkbox" id="skOverlay"> Эскиз поверх карты</label>
-          <label class="check" data-for="map" id="overlayRow"><input type="checkbox" id="overlayOn"> Схема поверх карты</label>
-          <label class="check" data-for="map" id="pathsRow"><input type="checkbox" id="pathsOn" checked> Пещеры и туннели</label>
+          <div data-layer-group="content"></div>
           <label class="check" data-for="sketch"><input type="checkbox" id="trace" checked> Карта под эскизом</label>
-          <label class="check" data-for="scene"><input type="checkbox" id="v3Water" checked> Море, реки и озёра</label>
-          <label class="check" data-for="scene"><input type="checkbox" id="v3Labels" checked> Подписи объектов</label>
-          <label class="check" data-for="scene" id="xrayRow"><input type="checkbox" id="xray" checked> Туннели сквозь рельеф</label>
           <label class="check" data-for="atlas"><input type="checkbox" id="ornament"> Орнамент и рельеф</label>
           <label class="check" data-for="atlas"><input type="checkbox" id="labels"> Названия с карты</label>
         </div>
         <div class="layergroup" data-for="map scene" role="group" aria-labelledby="layersSizes">
           <h3 id="layersSizes">Высоты и размеры</h3>
-          <label class="check" data-for="map" title="Линии равных высот"><input type="checkbox" id="ctOn"> Горизонтали</label>
-          <div class="ctrow" id="ctRow" data-for="map"><select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select><label class="check" title="Подписать высоту каждой пятой линии"><input type="checkbox" id="ctLbl"> Подписи</label></div>
-          <label class="check" data-for="map" title="Оси и линии координат поверх карты (Shift+G). Формат — в настройках"><input type="checkbox" id="gridOn"> Координатная сетка</label>
-          <label class="check" data-for="scene" title="Оси и линии координат на земле и воде (Shift+G). Формат — в настройках"><input type="checkbox" id="v3Grid"> Координатная сетка</label>
+          <div data-layer-group="sizes"></div>
+          <div class="ctrow" id="ctRow"><select id="ctStep" aria-label="Шаг горизонталей" title="Шаг горизонталей"><option value="5">5 м</option><option value="10">10 м</option><option value="20">20 м</option><option value="25">25 м</option><option value="50">50 м</option><option value="100">100 м</option><option value="200">200 м</option><option value="250">250 м</option><option value="500">500 м</option></select><label class="check" title="Подписать высоту каждой пятой линии"><input type="checkbox" id="ctLbl"> Подписи</label></div>
           <button class="linkbtn" id="gridSettings">Настроить сетку</button>
         </div>
         <div class="layergroup" data-for="map" role="group" aria-labelledby="layersCheck">
           <h3 id="layersCheck">Где строить и сажать</h3>
-          <label class="check" title="Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)"><input type="checkbox" id="flatOn"> Ровные места</label>
+          <div data-layer-group="check"></div>
           <span class="flatleg" id="flatLeg" hidden><i style="background:#2fbf4a"></i>до 6° <i style="background:#e8c22a"></i>6–12°</span>
-          <label class="check" title="Золотистый — сухо, бирюзовый — влажно"><input type="checkbox" id="wetOn"> Влажность почвы</label>
         </div>
         <div class="layergroup" data-for="scene" role="group" aria-labelledby="layersLook">
           <h3 id="layersLook">3D-вид</h3>
@@ -339,6 +335,19 @@
               </div>
             </details>
           </div>
+        </div>
+      </div>
+      <div class="pane" id="objects" role="tabpanel" aria-labelledby="objectsTab" hidden>
+        <div class="treehead">
+          <input type="search" id="treeFilter" maxlength="60" placeholder="Название или вид" aria-label="Найти объект в списке">
+          <button class="plain" id="treeFilterMenu" data-icon="filter" title="Фильтр" aria-haspopup="menu" aria-expanded="false" aria-pressed="false"></button>
+        </div>
+        <div class="treequick" id="treeQuick" role="group" aria-label="Быстрый фильтр"></div>
+        <p class="hint" id="treeEmpty" hidden></p>
+        <div class="treelist" id="treeList" role="tree" aria-label="Объекты карты" aria-multiselectable="true" tabindex="0"><div class="treespace" id="treeSpace" role="presentation"></div></div>
+        <div class="treefoot" aria-live="polite">
+          <span id="treeCount" hidden></span>
+          <span class="treeoutside" id="treeOutside" hidden><span id="treeOutsideText"></span><button class="linkbtn" id="treeOutsideClear">Сбросить фильтр</button></span>
         </div>
       </div>
       <div class="pane" id="places" role="tabpanel" aria-labelledby="areasTab" hidden>
@@ -744,6 +753,20 @@
     </footer>
   </div>
 </div>
+<div class="modal" id="layerLinkModal" hidden role="dialog" aria-modal="true" aria-labelledby="layerLinkTitle">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="layerLinkTitle">С какого вида взять показ слоёв?</h3></header>
+    <div class="dlgbody">
+    <p id="layerLinkText"></p>
+    <p class="hint">Второй вид станет таким же. Карта и выгрузка не изменятся.</p>
+    </div>
+    <footer class="actions">
+      <button class="btn" id="layerLinkCancel">Отмена</button>
+      <button class="btn" id="layerLinkMap">Как в 2D</button>
+      <button class="btn" id="layerLinkScene">Как в 3D</button>
+    </footer>
+  </div>
+</div>
 <div class="modal" id="askModal" hidden role="alertdialog" aria-modal="true" aria-labelledby="askTitle">
   <div class="dialog">
     <header class="dlghead"><h3 id="askTitle"></h3></header>
@@ -800,6 +823,8 @@
 @include js/map2d/rendering.js
 @include js/map2d/grid.js
 @include js/towns/structures-view.js
+@include js/shell/layer-registry.js
+@include js/core/locks.js
 @include js/core/history.js
 @include js/core/history-links.js
 @include js/core/undo.js
@@ -835,6 +860,7 @@
 @include js/view3d/view3d-scale.js
 @include js/view3d/projection3d.js
 @include js/view3d/labels3d.js
+@include js/view3d/selection-marks3d.js
 @include js/view3d/view3d-picking.js
 @include js/view3d/view3d-textures.js
 @include js/view3d/view3d-stroke-colour.js
@@ -933,6 +959,18 @@
 @include js/shell/tool-panel.js
 @include js/shell/selection-panel.js
 @include js/shell/layers.js
+@include js/shell/layer-reveal.js
+@include js/shell/layer-menu.js
+@include js/shell/layer-list.js
+@include js/shell/layer-link.js
+@include js/selection/selection-set.js
+@include js/selection/object-places.js
+@include js/selection/object-names.js
+@include js/selection/unseen-changes.js
+@include js/selection/selection-card.js
+@include js/selection/object-filter.js
+@include js/selection/object-tree.js
+@include js/selection/marquee.js
 @include js/shell/panels.js
 @include js/shell/history-panel.js
 @include js/shell/history-preview.js

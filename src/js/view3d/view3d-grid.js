@@ -162,7 +162,7 @@ function addWaterGrid3D(THREE) {
   GRID3D.waters = [T3.water, ...T3.lakeMeshes].filter(Boolean).map((water) => {
     const mesh = new THREE.Mesh(water.geometry, gridWaterMaterial(THREE));
     mesh.renderOrder = 1; // over the water itself
-    mesh.visible = mapGrid.on;
+    mesh.visible = isLayerShown('gridOn', 'scene');
     mesh.onBeforeRender = readGridViewport;
     water.add(mesh);
     return mesh;
@@ -224,7 +224,8 @@ function gridScale3D() {
 
 /** Follows the camera and the settings. Does nothing but hide the grid while it is off. */
 function updateGrid3D() {
-  const {on, show} = mapGrid;
+  const {show} = mapGrid;
+  const on = isLayerShown('gridOn', 'scene');
   gridUniforms.uGridShown.value = [+(on && show !== 'axes'), +(on && show !== 'grid')];
   for (const water of GRID3D.waters) water.visible = on;
   if (GRID3D.group) GRID3D.group.visible = on;
@@ -364,7 +365,7 @@ function heightLabels3D({x, top}) {
 
 /** Puts the labels on the ground, or the water over it, as it is now. */
 function settleGridLabels3D() {
-  if (!mapGrid.on || !built) return;
+  if (!isLayerShown('gridOn', 'scene') || !built) return;
   const origin = mapGridOrigin() / meta.km - 500;
   for (const {sprite, axis, value, east, south} of GRID3D.labels) {
     if (axis === 'z') {
@@ -460,7 +461,7 @@ function newGridSprite(THREE) {
 
 /** The labels as they stand, for scripts and tests. */
 const gridLabels3D = () =>
-  mapGrid.on
+  isLayerShown('gridOn', 'scene')
     ? GRID3D.labels.map(({axis, value, text, sprite}) => ({
         axis,
         value,

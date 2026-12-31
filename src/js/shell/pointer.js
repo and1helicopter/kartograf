@@ -17,12 +17,43 @@ const afterGesture = (e) => {
   if (e.pointerType === 'touch' && active && newestStep() !== stepBeforePress) gestureStep = newestStep();
 };
 function abortTouchAction(){
-  panning = null; regionDrag = null; poiDrag = null; skStroke = null; skDrag = null;
+  panning = null; dropMarquee(); regionDrag = null; poiDrag = null; skStroke = null; skDrag = null;
   dropStroke();
   if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
   if (!inSketch() && isStillNewest(gestureStep)) cancelStep();
   gestureStep = null;
   needsDraw = true;
+}
+/**
+ * What «Удалить» takes at a place: a sign first, then the kinds of the chosen group. What is hidden is not there for it,
+ * so it does not cover what is seen. @returns {?Ref}
+ */
+function erasedAt(mx, my) {
+  const courses = () => canyons.map(({course}) => ({pts: course}));
+  const kinds =
+    tab === 'nature'
+      ? {
+          pois: () => hitPoi(mx, my),
+          cliffs: () => hitLine(cliffs, mx, my),
+          rivers: () => hitLine(rivers, mx, my),
+          canyons: () => hitLine(courses(), mx, my),
+          zones: () => hitZone(mx, my),
+          lakes: () => hitLake(mx, my),
+          vegZones: () => hitVeg(mx, my),
+        }
+      : {
+          pois: () => hitPoi(mx, my),
+          roads: () => hitLine(roads, mx, my),
+          towns: () => hitTown(mx, my),
+          plots: () => hitPlot(mx, my),
+        };
+  for (const [list, find] of Object.entries(kinds)) {
+    // the signs belong to several layers, and `hitPoi` asks for each of them
+    if (list !== 'pois' && !isLayerShown(layerOfRecord(list), 'map')) continue;
+    const index = find();
+    if (index >= 0) return {list, record: objectLists()[list][index]};
+  }
+  return null;
 }
 const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = gestureStep = null; };
 document.addEventListener('contextmenu', (e) => e.target.matches?.(PANE_SURFACES) && e.preventDefault());
@@ -43,9 +74,10 @@ cv.addEventListener('pointerdown', (e) => {
   const isCameraOnly = isDrawingPaused() || isWalkMoving() || (isHome() && space !== 'map');
   const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
   if (isPanOnly || tool === 'select') {
-    // «Выбор» decides on release: a press that has not moved selects, a drag moves the map
+    // «Выбор» decides on release: a press that has not moved selects, a drag moves the map or draws a frame
     const pick = !isPanOnly ? [mx, my] : null;
-    panning = {sx, sy, cx: cam.x, cy: cam.y, pick};
+    const frameFrom = pick && isFrameWanted(e) ? [e.clientX, e.clientY] : null;
+    panning = {sx, sy, cx: cam.x, cy: cam.y, pick, frameFrom};
     if (!pick) cv.style.cursor = 'grabbing';
     return;
   }
@@ -112,33 +144,14 @@ cv.addEventListener('pointerdown', (e) => {
     if (k >= 0) { selectedPoi = k; poiDrag = {k, moved: false}; renderToolBody(); needsDraw = true; return; }
     if (mx < 0 || my < 0 || mx >= N || my >= N) return;
     if (tab === 'struct' && showProps) { const q = hitProposalPoi(mx, my); if (q) { addProposals(pr => pr === q); selectedPoi = pois.indexOf(q.item); renderToolBody(); return; } }
+    if (!mayAddTo('pois', curPoiType())) return;
     pushUndo(); const type = POI_TYPES.find(t => t.id === curPoiType()); const count = pois.filter(p => p.type === type.id).length + 1;
     pois.push(Object.assign({type: type.id, name: `${type.name} ${count}`, x: +mx.toFixed(2), y: +my.toFixed(2)}, POI_DEFAULTS[type.id] || {}));
     selectedPoi = pois.length - 1; renderToolBody(); needsDraw = true; scheduleSave(); return;
   }
   if (tool === 'erase') {
-    let k = hitPoi(mx, my);
-    if (k >= 0) { pushUndo(); pois.splice(k, 1); selectedPoi = -1; }
-    else if (tab === 'nature') {
-      if ((k = hitLine(cliffs, mx, my)) >= 0) { pushUndo(); cliffs.splice(k, 1); }
-      else if ((k = hitLine(rivers, mx, my)) >= 0) { pushUndo(); rivers.splice(k, 1); }
-      else if ((k = hitLine(canyons.map(c => ({pts: c.course})), mx, my)) >= 0) { pushUndo(); canyons.splice(k, 1); }
-      else if ((k = hitZone(mx, my)) >= 0) { pushUndo(); zones.splice(k, 1); }
-      else if ((k = hitLake(mx, my)) >= 0) { pushUndo(); lakes.splice(k, 1); rebuildLakes(); needsDraw = true; scheduleSave(); }
-      else if ((k = hitVeg(mx, my)) >= 0) { pushUndo(); vegZones.splice(k, 1); needsDraw = true; scheduleSave(); }
-      else return;
-    } else {
-      if (!showStruct) { toast('Структуры скрыты — включите «Показывать структуры на карте»'); return; }
-      if ((k = hitLine(roads, mx, my)) >= 0) { pushUndo(); roads.splice(k, 1); }
-      else if ($('townsOn').checked && (k = hitTown(mx, my)) >= 0) {
-        pushUndo();
-        towns.splice(k, 1);
-        if (isSceneShown() && T3) placePois3D();
-      }
-      else if ((k = hitPlot(mx, my)) >= 0) { pushUndo(); plots.splice(k, 1); }
-      else return;
-    }
-    renderToolBody(); needsDraw = true; scheduleSave();
+    const ref = erasedAt(mx, my);
+    if (ref) deleteRefs([ref]);
   }
 });
 cv.addEventListener('pointerdown', afterGesture);
@@ -158,8 +171,14 @@ cv.addEventListener('pointermove', (e) => {
   followReverse(e);
   hover = [mx, my]; needsDraw = true; updateReadout(mx, my);
   if (panning) {
+    if (panning.isSpent) return;
     if (panning.pick && Math.hypot(sx - panning.sx, sy - panning.sy) <= CLICK_SLOP) return;
     panning.pick = null;
+    if (panning.frameFrom) {
+      if (!marquee) startMarquee(panning.frameFrom);
+      moveMarquee([e.clientX, e.clientY]);
+      return;
+    }
     cv.style.cursor = 'grabbing';
     cam.x = panning.cx + sx - panning.sx;
     cam.y = panning.cy + sy - panning.sy;
@@ -177,7 +196,7 @@ cv.addEventListener('pointermove', (e) => {
   if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
   if (regionDrag) { regionDrag.b = [clamp(mx, 0, N), clamp(my, 0, N)]; return; }
   if (draft && draft.dragging && (e.buttons & 1)) { const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 9) draft.pts.push([mx, my]); return; }
-  if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
+  if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { if (!mayChangeRecord('pois', pois[poiDrag.k])) { poiDrag = null; return; } pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
 });
 cv.addEventListener('pointermove', afterGesture);
 /** Holding the button keeps working on the spot, on the 2D map and on the 3D ground. */
@@ -211,12 +230,15 @@ function endStroke() {
   if (isLastEdit && isOnMap) showLastEdit(done);
   scheduleSave();
 }
-function endPointer() {
+/** @param {PointerEvent} [e] none when the press is ended from outside: then nothing is selected */
+function endPointer(e) {
   if (skStroke || skDrag) skUp();
   if (panning) {
-    const {pick} = panning;
+    const {pick, sx, sy, isSpent} = panning;
     panning = null;
-    if (pick) selectAt(...pick);
+    if (marquee && e) endMarquee(e);
+    else dropMarquee();
+    if (pick && e && !isSpent) selectAt(...pick, {mode: selectionMode(e), screenAt: [sx, sy]});
     cv.style.cursor = toolCursor(hover);
   }
   if (stroke) endStroke();
@@ -244,13 +266,12 @@ function endPointer() {
 }
 cv.addEventListener('pointerup', (e) => {
   const isMenu = endMenuPress(e);
-  endPointer();
+  endPointer(e);
   if (isMenu) openMenuAt('map', e);
 });
 cv.addEventListener('pointercancel', () => {
   menuPress = null;
-  if (panning) panning.pick = null; // a press the system took away is not a click
-  endPointer();
+  endPointer(); // a press the system took away is not a click
 });
 cv.addEventListener('pointerup', liftTouch);
 cv.addEventListener('pointercancel', liftTouch);
@@ -291,7 +312,7 @@ function updateReadout(mx, my, shown){
   const x = Math.floor(mx), y = Math.floor(my);
   if (x < 0 || y < 0 || x >= N || y >= N) { ['roXY','roH','roS','roB','roC','roR'].forEach(id => $(id).textContent = '—'); return; }
   const i = y * N + x; const mpp = mppNow();
-  $('roXY').textContent = mapGrid.on ? gridReadout(x * mpp, y * mpp) : `${fmtLen(x * mpp)} · ${fmtLen(y * mpp)}`;
+  $('roXY').textContent = isLayerShown('gridOn', layerView()) ? gridReadout(x * mpp, y * mpp) : `${fmtLen(x * mpp)} · ${fmtLen(y * mpp)}`;
   const h = shown ? shown.height : elev[i];
   $('roH').textContent = `${h.toFixed(Math.abs(h) < 100 ? 1 : 0)} м`;
   const hl = elev[y * N + Math.max(0, x - 1)], hr = elev[y * N + Math.min(N - 1, x + 1)], hu = elev[Math.max(0, y - 1) * N + x], hd = elev[Math.min(N - 1, y + 1) * N + x];
