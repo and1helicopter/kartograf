@@ -29,10 +29,11 @@ async function startSession(dir) {
 
   /**
    * A page with a new profile. `stored` goes to localStorage under `kartograf.` before the first start; `prepare` runs
-   * in the page before its scripts, for a browser that lacks something.
+   * in the page before its scripts, for a browser that lacks something. `file` is another page in the folder.
    */
   async function open(options = {}) {
-    const {size = [1440, 900], lang = 'ru', stored = {}, isBlocked, prepare, ...context} = options;
+    const {size = [1440, 900], lang = 'ru', stored = {}, isBlocked, prepare, ...rest} = options;
+    const {file = 'test.html', ...context} = rest;
     const profile = await browser.newContext({
       locale: 'ru-RU',
       viewport: {width: size[0], height: size[1]},
@@ -49,7 +50,7 @@ async function startSession(dir) {
     const page = await profile.newPage();
     page.setDefaultTimeout(20000);
     page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
-    await page.goto(pathToFileURL(path.join(dir, 'test.html')).href);
+    await page.goto(pathToFileURL(path.join(dir, file)).href);
     await ui.whenReady(page);
     if (isBlocked) await page.keyboard.press('Escape'); // nothing is remembered, so the start page has opened
     return page;

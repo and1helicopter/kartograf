@@ -3,14 +3,26 @@
 const CLOSED_LISTS = ['lakes', 'plots', 'zones', 'vegZones'];
 const isClosedList = (list) => list === 'towns' || CLOSED_LISTS.includes(list);
 
+/** A settlement from a file has no outline: its buildings tell where it stands, or else its streets and walls. */
+function townPoints({outline, buildings, streets, walls}) {
+  if (outline?.length) return outline;
+  const parts = buildings.length ? buildings : [...streets, ...walls];
+  return parts.flatMap(({pts}) => pts);
+}
+/** @returns {?{x: number, y: number}} the middle of a settlement; null when nothing tells where it stands */
+function townMiddle(town) {
+  if (Number.isFinite(town.x) && Number.isFinite(town.y)) return town;
+  const points = townPoints(town);
+  return points.length ? townBounds(points) : null;
+}
+
 /** @returns {number[][]} points of an object in map pixels: one for a place, a line, or an outline */
 function recordOutline(list, record) {
   if (list === 'pois') return [[record.x, record.y]];
   if (list === 'canyons') return record.course;
   if (list !== 'towns') return record.pts;
-  if (record.outline) return record.outline;
-  // a settlement from a file has buildings and no outline
-  const points = record.buildings.flatMap(({pts}) => pts);
+  if (record.outline?.length) return record.outline;
+  const points = townPoints(record);
   if (!points.length) return [[N / 2, N / 2]];
   const [xs, ys] = [0, 1].map((k) => points.map((point) => point[k]));
   const [x0, x1] = [arrayMin(xs), arrayMax(xs)];
@@ -36,6 +48,10 @@ function isLineNear(points, [x, y], reach) {
   return false;
 }
 
+/** Inside the outline and in none of the holes. */
+const isInArea = (x, y, {pts, holes = []}) =>
+  pointInPoly(x, y, pts) && !holes.some((ring) => pointInPoly(x, y, ring));
+
 function isRecordAt(list, record, at) {
   const [x, y] = at;
   if (list === 'pois') return Math.hypot(record.x - x, record.y - y) <= PLACE_REACH_PX / cam.zoom;
@@ -43,14 +59,14 @@ function isRecordAt(list, record, at) {
     return record.outline
       ? townAt(x, y) === record
       : record.buildings.some(({pts}) => pointInPoly(x, y, pts));
-  if (CLOSED_LISTS.includes(list)) return pointInPoly(x, y, record.pts);
+  if (CLOSED_LISTS.includes(list)) return isInArea(x, y, record);
   return isLineNear(recordOutline(list, record), at, LINE_REACH_PX / cam.zoom);
 }
 
 /** @returns {(list: string, record: object) => boolean} whether «Выбор» may take it: shown and not kept from selection */
 function pickTest(viewId) {
   const isShown = recordSight(viewId);
-  return (list, record) => isShown(list, record) && isLayerPickable(layerOfRecord(list, record));
+  return (list, record) => isShown(list, record) && isRecordPickable(list, record);
 }
 
 /**
@@ -67,12 +83,11 @@ function refsAt(mx, my, viewId = layerView()) {
       .map((record) => ({list, record})),
   );
   const sign = found.find(({list, record}) => list === 'pois' && townMarker(record))?.record;
-  const town = sign && canPickTowns(viewId) && townAt(sign.x, sign.y);
-  if (!town) return found;
+  const town = sign && townAt(sign.x, sign.y);
+  if (!town || !canPick('towns', town)) return found;
   const others = found.filter(({record}) => record !== sign && record !== town);
   return [{list: 'towns', record: town}, ...others];
 }
-const canPickTowns = (viewId) => isLayerShown('townsOn', viewId) && isLayerPickable('townsOn');
 
 /* ---------- going there ---------- */
 

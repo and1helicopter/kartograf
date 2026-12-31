@@ -142,7 +142,8 @@ function showBlock(command, {reason, fixLabel, fix, onEnd = null}) {
   $('blockedFix').hidden = !fix;
   if (fix) {
     $('blockedFix').textContent = fixLabel;
-    $('blockedFix').onclick = () => {
+    $('blockedFix').onclick = ({detail}) => {
+      if (detail > 1) return; // the first click of a double one may have put this note in the place of another
       hideBlock();
       fix();
       if (command && !blockOf(command)) runCommand(command.id);
@@ -151,4 +152,7 @@ function showBlock(command, {reason, fixLabel, fix, onEnd = null}) {
   $('blocked').hidden = false;
   blockTimer = setTimeout(hideBlock, BLOCK_NOTE_MS);
 }
+$('blockedFix').addEventListener('keydown', (e) => {
+  if (e.repeat && e.key === 'Enter') e.preventDefault(); // the same for a held key
+});
 $('blockedClose').onclick = hideBlock;
