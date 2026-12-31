@@ -1,7 +1,6 @@
 // A single point is a chamber. Connected points form a passage.
 // Depth is measured from the local surface and remains editable at each station.
-let relocating = false,
-  xray = true;
+let relocating = false;
 let caveIndex = -1,
   station = -1,
   caveDrawing = false,
@@ -81,7 +80,7 @@ function drawCaves3D() {
   digBores(group);
   group.scale.y = vExag();
   const isEditing = space === 'caves';
-  if ((isEditing || xray) && !WALK.isOn)
+  if ((isEditing || isLayerShown('xray', 'scene')) && !WALK.isOn)
     active.caves.forEach((c, i) => {
       addXray3D(group, BORES.solids.get(boreKey(c)), isEditing && i === caveIndex);
       if (isEditing) c.points.forEach((_, j) => addStation3D(group, c, i, j));
@@ -211,11 +210,6 @@ function renderCavePanel() {
     $('caveList').append(b);
   });
 }
-
-$('xray').onchange = () => {
-  xray = $('xray').checked;
-  drawCaves3D();
-};
 
 // A portal stands on the displayed ground; stations inside the rock keep the height they are exported
 // with.

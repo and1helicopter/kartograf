@@ -37,7 +37,23 @@ const areNamesTouching = (a, b) =>
   a.low < b.low + b.height + NAME_GAP_PX &&
   b.low < a.low + a.height + NAME_GAP_PX;
 
-/** Of names that would cover each other the more important one is shown, then the nearer one; its pin stays. */
+/**
+ * The name of a selected place stands right over its mark, at any distance; the others stand over their pins and models.
+ * @param {number} height of the plate, CSS px
+ */
+function lowerPlaceName3D(sprite, isMarked, height) {
+  const {userData, position, center} = sprite;
+  const {anchor, rise} = userData;
+  if (isMarked) position.y = anchorHeight(anchor.p);
+  else if (userData.isLowered) position.y = anchor.y + rise;
+  userData.isLowered = isMarked;
+  center.y = isMarked ? -(MARK_PX / 2 + NAME_GAP_PX) / height : 0;
+}
+
+/**
+ * Of names that would cover each other the more important one is shown, then the nearer one; its pin stays. Selected
+ * places come first and have no farthest or nearest distance.
+ */
 function layoutPlaceNames3D() {
   const {camera, renderer, poiGroup} = T3;
   if (!poiGroup.visible) return;
@@ -49,17 +65,25 @@ function layoutPlaceNames3D() {
   const areShown = !WALK.isOn && orbit.r > NAMES_FROM_ORBIT;
   const names = poiGroup.children
     .filter((object) => object.userData.tier)
-    .map((sprite) => ({sprite, away: camera.position.distanceTo(sprite.position)}));
-  names.sort((a, b) => a.sprite.userData.rank - b.sprite.userData.rank || a.away - b.away);
+    .map((sprite) => ({
+      sprite,
+      away: camera.position.distanceTo(sprite.position),
+      isMarked: areMarksShown3D() && markedSigns3D.has(sprite.userData.anchor.p),
+    }));
+  names.sort(
+    (a, b) =>
+      b.isMarked - a.isMarked || a.sprite.userData.rank - b.sprite.userData.rank || a.away - b.away,
+  );
   const taken = [];
-  for (const {sprite, away} of names) {
+  for (const {sprite, away, isMarked} of names) {
     const {tier, pin, aspect} = sprite.userData;
     const isNear = areShown && away < NAME_REACH[tier];
-    if (pin) pin.visible = isNear;
-    sprite.visible = isNear;
-    if (!isNear) continue;
+    if (pin) pin.visible = isNear && !isMarked;
+    sprite.visible = isNear || isMarked;
+    if (!sprite.visible) continue;
+    lowerPlaceName3D(sprite, isMarked, height);
     sprite.scale.set(size * aspect, size, 1);
-    sprite.material.depthTest = !isSeenFromAbove();
+    sprite.material.depthTest = !isMarked && !isSeenFromAbove();
     const box = spriteBox3D(sprite, height * aspect, height);
     sprite.visible = !!box && !taken.some((other) => areNamesTouching(box, other));
     if (sprite.visible) taken.push(box);
@@ -68,6 +92,7 @@ function layoutPlaceNames3D() {
 
 /** Brings everything of constant size up to date; called before a picture is drawn. */
 function layoutLabels3D() {
+  layoutMarks3D();
   layoutPlaceNames3D();
   for (const {userData, scale} of T3.caverns?.children || [])
     if (userData.station) scale.setScalar(userData.size * spriteUnit3D());

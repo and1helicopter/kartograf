@@ -220,7 +220,7 @@ const ROADS = {pieces: [], group: null, key: '', seen: ''};
 /** Cuts all roads into pieces that are laid when the camera comes near. Unchanged ones stay. */
 function cutRoads3D() {
   // the other looks have the roads in the picture that lies on the ground
-  const isShown = showStruct && !!CHUNKS.root && hasNaturalGround3D(),
+  const isShown = isLayerShown('roadsOn', 'scene') && !!CHUNKS.root && hasNaturalGround3D(),
     key = isShown ? [builtKey(), JSON.stringify(roads)].join() : '';
   ROADS.seen = '';
   if (isShown && ROADS.group && ROADS.key === key) return;

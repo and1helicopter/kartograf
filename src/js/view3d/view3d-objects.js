@@ -241,8 +241,9 @@ function placePois3D() {
   cutTowns3D();
   // chunks bring the blocks one after the other; without them nothing else would
   settleTowns3D(CHUNKS.root ? TOWN_SLICE_MS : Infinity);
+  const isShown = recordSight('scene');
   for (const p of pois) {
-    if (!showStruct && isStructPoi(p)) continue;
+    if (!isShown('pois', p)) continue;
     const x = (p.x / N - 0.5) * 1000,
       z = (p.y / N - 0.5) * 1000,
       y = anchorHeight(p);
@@ -273,11 +274,12 @@ function placePois3D() {
     }
     if (built.window && (x < built.left || x > built.right || z < built.north || z > built.south))
       continue;
-    anchor.objects.push(...addPoiLabel3D(p, {x, y, z, labelY, pinned}));
+    anchor.objects.push(...addPoiLabel3D(anchor, {x, z, labelY, pinned}));
   }
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
   hazeObjects3D(T3.structGroup);
+  followMarks3D();
   need3D = true;
 }
 const anchorHeight = (p) => (Math.max(surfaceAt(p.x, p.y), 0) - built.baseH) * built.upm * vExag();
@@ -321,7 +323,7 @@ function cutTowns3D() {
     kept = new Map((T3.towns || []).map((item) => [item.key, []]));
   for (const item of T3.towns || []) kept.get(item.key).push(item);
   T3.towns = [];
-  if (showStruct)
+  if (isLayerShown('townsOn', 'scene'))
     for (const town of towns) {
       const {x, y, buildings, streets, walls} = town,
         key = common + JSON.stringify([x, y, buildings, streets, walls]),
@@ -404,7 +406,8 @@ function settleFalls3D() {
 }
 
 /** @returns {THREE.Object3D[]} what was added */
-function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
+function addPoiLabel3D(anchor, {x, z, labelY, pinned}) {
+  const {p, y} = anchor;
   const {THREE} = T3;
   let pin = null;
   if (pinned) {
@@ -458,7 +461,7 @@ function addPoiLabel3D(p, {x, y, z, labelY, pinned}) {
   const tier = POI_TIER[p.type] || 3;
   // among equals the name of a sea or a region gives way to a settlement
   const rank = p.type === 'label' ? tier + 0.5 : tier;
-  sprite.userData = {tier, rank, pin, aspect: c.width / c.height};
+  sprite.userData = {tier, rank, pin, aspect: c.width / c.height, anchor, rise: labelY - y};
   T3.poiGroup.add(sprite);
   return pin ? [pin, sprite] : [sprite];
 }

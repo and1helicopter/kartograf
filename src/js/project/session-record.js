@@ -10,6 +10,7 @@ const MAX_DRAFT_POINTS = 20000;
  * @property {number} at
  * @property {string} doc id of the open document
  * @property {?{home: 'map'|'scene', isPair: boolean}} view
+ * @property {?SessionLayers} layers
  * @property {?{map: ?ToolState, scene: ?ToolState, erosion: object}} tools
  * @property {{map?: CameraPose, scene?: CameraPose}} cameras of the open document
  * @property {{poi?: {index: number, name: string}, town?: {index: number, name: string}}} selection
@@ -17,6 +18,12 @@ const MAX_DRAFT_POINTS = 20000;
  * @property {string[]} tasks names of the jobs that were running: they cannot be continued
  *
  * @typedef {{tool: string, brush: object}} ToolState
+ *
+ * @typedef {object} SessionLayers what is hidden, without isolations and what a tool has uncovered
+ * @property {Record<string, Record<string, boolean>>} own by the id of the view
+ * @property {string[]} dimmed
+ * @property {{isOn: boolean, apart: string[]}} link
+ * @property {{edit: string[], pick: string[]}} locks
  *
  * @typedef {object} StoredDraft
  * @property {string} doc
@@ -58,6 +65,17 @@ function takeSelection() {
   return {poi: nameAt(pois, selectedPoi), town: nameAt(towns, towns.indexOf(editingTown))};
 }
 
+/** @returns {SessionLayers} */
+function takeSessionLayers() {
+  const {edit, pick} = layerLocks();
+  return {
+    own: {map: {...layerSights.map.own}, scene: {...layerSights.scene.own}},
+    dimmed: [...layerSights.map.dimmed],
+    link: {isOn: layerLink.isOn, apart: [...layerLink.apart]},
+    locks: {edit: [...edit], pick: [...pick]},
+  };
+}
+
 function storedDraft(doc, {kind, pts, values, ground, earlier = null}, isInHand = false) {
   return {doc: doc.id, size: doc.N, kind, pts, values, ground, earlier, isInHand};
 }
@@ -85,6 +103,7 @@ function takeSession() {
     at: Date.now(),
     doc: active.id,
     view: isViewKept ? {home, isPair} : null,
+    layers: isViewKept ? takeSessionLayers() : null,
     tools: tools ? takeTools() : null,
     cameras: cameras ? takeCameras() : {},
     selection: selection && isHome() ? takeSelection() : {},
@@ -133,6 +152,10 @@ async function keepSession() {
 function sessionViewsChanged() {
   if (isKeepingSession) isSessionStale = true;
   else setTimeout(keepSession); // after the switch has ended
+}
+/** Hidden layers are a part of the record; before a project is open there is nothing to write. */
+function sessionLayersChanged() {
+  if (docs.world && !isProjectClosed) sessionViewsChanged();
 }
 async function tidySessions() {
   if (areSessionsTidied) return;
@@ -229,9 +252,46 @@ const CAMERA_FIELDS = [
 const pickCamera = (saved) =>
   Object.fromEntries(CAMERA_FIELDS.filter((key) => key in saved).map((key) => [key, saved[key]]));
 
+/** A record of another build may name layers that are not there, or lack some. @returns {?SessionLayers} */
+function readSessionLayers(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const {own, dimmed, link, locks} = raw;
+  const known = (ids, isGood) =>
+    Array.isArray(ids) ? [...new Set(ids)].filter((id) => layerById(id) && isGood(id)) : [];
+  const readOwn = (viewId) =>
+    Object.fromEntries(
+      Object.entries(asObject(asObject(own)[viewId])).filter(
+        ([id, value]) => canShowLayer(id, viewId) && typeof value === 'boolean',
+      ),
+    );
+  return {
+    own: {map: readOwn('map'), scene: readOwn('scene')},
+    dimmed: known(dimmed, (id) => layerById(id).canDim),
+    link: {
+      isOn: asObject(link).isOn === true,
+      apart: known(asObject(link).apart, (id) => layerById(id).views.length > 1),
+    },
+    locks: {
+      edit: known(asObject(locks).edit, canLockLayer),
+      pick: known(asObject(locks).pick, canLockLayer),
+    },
+  };
+}
+
 /** @returns {?SessionRecord} */
 function readSession(raw) {
-  const {id, at, doc, view: views, tools, cameras, selection, drafts, tasks} = asObject(raw);
+  const {
+    id,
+    at,
+    doc,
+    view: views,
+    layers,
+    tools,
+    cameras,
+    selection,
+    drafts,
+    tasks,
+  } = asObject(raw);
   if (typeof id !== 'string' || !Number.isFinite(at)) return null;
   const {home, isPair: hasPair} = asObject(views);
   const states = asObject(tools);
@@ -239,6 +299,7 @@ function readSession(raw) {
   return {
     ...{id, at, doc: String(doc)},
     view: VIEW_NAMES[home] ? {home, isPair: hasPair === true} : null,
+    layers: readSessionLayers(layers),
     tools: tools && {
       map: readToolState(states.map),
       scene: readToolState(states.scene),
@@ -307,11 +368,26 @@ function putToolBack(id, state) {
   if (isUsable) Object.assign(parkedViews[id], {tool: toolId, tab: toolById(toolId).tab});
 }
 
+function putLayersBack({own, dimmed, link, locks}) {
+  for (const viewId of BOTH_VIEWS) {
+    // some of them are settings of the browser, which has its own record
+    const kept = Object.keys(browserLayers()[viewId]);
+    const saved = Object.entries(own[viewId]).filter(([id]) => !kept.includes(id));
+    Object.assign(layerSights[viewId], {isolations: [], reveals: []});
+    Object.assign(layerSights[viewId].own, Object.fromEntries(saved));
+  }
+  layerSights.map.dimmed = new Set(dimmed);
+  Object.assign(layerLink, {isOn: link.isOn, apart: new Set(link.apart)});
+  projectState().layerLocks = {edit: new Set(locks.edit), pick: new Set(locks.pick)};
+  layersChanged();
+}
+
 function putSelectionBack({poi, town}) {
   const find = (list, one) => (one && list[one.index]?.name === one.name ? one.index : -1);
   const [place, city] = [find(pois, poi), find(towns, town)];
   if (place < 0 && city < 0) return;
-  takeSubject({poi: place, town: towns[city] || null});
+  const [object, settlement] = [pois[place], towns[city]];
+  takeSubject(settlement ? {list: 'towns', record: settlement} : {list: 'pois', record: object});
 }
 
 /**
@@ -324,6 +400,7 @@ function putSessionBack(session) {
   if (isOn.drafts) putDraftsBack(session.drafts);
   const doc = projectDocs().find(({id}) => id === session.doc);
   if (doc && doc !== active) activate(doc);
+  if (isOn.view && session.layers) putLayersBack(session.layers);
   if (isOn.view && session.view && isHome()) openViews(session.view.home, session.view.isPair);
   if (isOn.tools && session.tools && isHome()) {
     Object.assign(ero, session.tools.erosion);

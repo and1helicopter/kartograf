@@ -1,0 +1,28 @@
+/* ================= Words for the objects of the map: their kinds and names ================= */
+/** Kinds of objects in the order of the tree. @type {Record<string, {many: string, one: string, icon: string}>} */
+const OBJECT_KINDS = {
+  pois: {many: 'Значки и места', one: 'Объект', icon: 'poi'},
+  towns: {many: 'Поселения', one: 'Поселение', icon: 'town'},
+  rivers: {many: 'Реки', one: 'Река', icon: 'river'},
+  lakes: {many: 'Озёра', one: 'Озеро', icon: 'lake'},
+  roads: {many: 'Дороги', one: 'Дорога', icon: 'road'},
+  plots: {many: 'Участки', one: 'Участок', icon: 'plot'},
+  zones: {many: 'Области', one: 'Область', icon: 'zone'},
+  vegZones: {many: 'Зоны растительности', one: 'Зона растительности', icon: 'veg'},
+  cliffs: {many: 'Обрывы', one: 'Обрыв', icon: 'cliff'},
+  canyons: {many: 'Каньоны', one: 'Каньон', icon: 'canyon'},
+};
+/** Kinds whose records have a name of their own; the others are told by their number. */
+const NAMED_LISTS = ['pois', 'towns', 'rivers', 'lakes', 'plots', 'zones', 'vegZones'];
+
+/** What a name stands for: words of the page are translated, a name typed by a person is not. */
+const recordName = (list, record, index = objectLists()[list].indexOf(record)) =>
+  record.name || `${tr(OBJECT_KINDS[list].one)} ${index + 1}`;
+
+/** The kind in one word more: «Замок», «Лес». */
+function recordType(list, record) {
+  if (list === 'pois') return POI_TYPES.find(({id}) => id === record.type)?.name || 'Объект';
+  if (list === 'plots') return PLOT_TYPES.find(({id}) => id === record.type)?.name || 'Участок';
+  if (list === 'zones') return ZONE_TYPES.find(({id}) => id === record.type)?.name || 'Область';
+  return OBJECT_KINDS[list].one;
+}

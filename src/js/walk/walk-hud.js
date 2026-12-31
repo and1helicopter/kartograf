@@ -36,7 +36,7 @@ function walkValues() {
 
 /** Kilometres, counted from the origin of the coordinate grid while it is shown. */
 function walkPlaceText({east, south}) {
-  if (!mapGrid.on) return `${walkNumber(east, 2)} · ${walkNumber(south, 2)}`;
+  if (!isLayerShown('gridOn', 'scene')) return `${walkNumber(east, 2)} · ${walkNumber(south, 2)}`;
   const {x, y} = mapGridPoint(east * 1000, south * 1000);
   const signed = (km) => {
     const text = walkNumber(Math.abs(km), 2);

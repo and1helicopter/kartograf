@@ -16,6 +16,12 @@ const glyphs = {
   pause: 'M8 4v16M16 4v16',
   stop: 'M6 6h12v12H6z',
   up: 'M6 15l6-6 6 6',
+  clock: 'M12 3a9 9 0 100 18 9 9 0 000-18M12 7v5l3 2',
+  cursor: 'M5 3l14 8-6 2-3 6z',
+  star: 'M12 3l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100L12 16.900 6.600 19.800l1.100-6.100L3.200 9.400l6.100-.8z',
+  filter: 'M3 5h18l-7 8v6l-4 2v-8z',
+  frame: 'M4 8V4h4M16 4h4v4M20 16v4h-4M8 20H4v-4M10 4h4M10 20h4M4 10v4M20 10v4',
+  hiddeneye: 'M4 4l16 16M9 6q7-2 13 6l-3 3M6 8l-4 4q6 8 13 6',
   target: 'M12 3v5m0 8v5M3 12h5m8 0h5M12 7a5 5 0 100 10 5 5 0 000-10',
   grip: 'M9 5v.01M15 5v.01M9 12v.01M15 12v.01M9 19v.01M15 19v.01',
   dots: 'M5 12v.01M12 12v.01M19 12v.01',
@@ -80,7 +86,7 @@ function syncStudio() {
   studio.dataset.space = space;
   $('atlasCanvas').hidden = space !== 'atlas';
   syncPanes();
-  syncLayers();
+  layersChanged();
   renderProps();
   if (space === 'atlas') renderAtlasPanel();
   if (space === 'caves') renderCavePanel();
@@ -88,21 +94,7 @@ function syncStudio() {
   syncRibbon();
   needsDraw = true;
 }
-$('waterOn').onchange = () => {
-  for (const lake of lakes) lakeDirty(lake);
-  needsDraw = true;
-};
-$('wetOn').onchange =
-  $('townsOn').onchange =
-  $('pathsOn').onchange =
-  $('namesOn').onchange =
-  $('skOverlay').onchange =
-  $('trace').onchange =
-  $('overlayOn').onchange =
-    () => {
-      needsDraw = true;
-      syncLayers();
-    };
+$('trace').onchange = () => (needsDraw = true);
 function resetStudio() {
   leaveWalk();
   forgetViews();
@@ -117,6 +109,6 @@ function resetStudio() {
   else view = mode2d;
   // another map opens in 3D with the camera on the left button
   if (space === 'scene') Object.assign(v3, {edit: false});
-  $('skOverlay').checked = $('overlayOn').checked = false;
+  for (const id of ['skOverlay', 'overlayOn']) chooseLayer(id, 'map', false);
   syncStudio();
 }

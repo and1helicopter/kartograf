@@ -9,6 +9,7 @@
  * @property {string[]} [keys] combinations that run it by default; the first one is shown
  * @property {string[]} [spaces] the open views in which its keys work; all of them when missing
  * @property {boolean} [isLarge] two rows high in its strip; one in a group
+ * @property {string} [words] other words that the search finds it by
  * @property {boolean} [isPlanned] in the approved catalogue, not made yet
  * @property {string} [plan] with `isPlanned`: what it is waiting for, when that can be said
  * @property {boolean} [keepsPause] looking around and saving do not take the tool up again
@@ -20,6 +21,7 @@
  * @property {string} reason
  * @property {string} [fixLabel] name of the button that leads to where the command works
  * @property {() => void} [fix]
+ * @property {() => void} [onEnd] called when the note goes, whatever the reason; before `fix` when its button is pressed
  */
 
 /** The groups of the strip in their order; `kind` tells which open view they belong to. */
@@ -116,10 +118,14 @@ function runCommand(id, {keepsGroup = false} = {}) {
 
 const BLOCK_NOTE_MS = 7000;
 let blockTimer = 0;
+let endBlock = null; // `onEnd` of the note that is open
 
 function hideBlock() {
   clearTimeout(blockTimer);
   $('blocked').hidden = true;
+  const end = endBlock;
+  endBlock = null;
+  end?.();
 }
 
 /**
@@ -127,7 +133,9 @@ function hideBlock() {
  * @param {?Command} command null for a press on the map: the fix then only opens the way
  * @param {Block} block
  */
-function showBlock(command, {reason, fixLabel, fix}) {
+function showBlock(command, {reason, fixLabel, fix, onEnd = null}) {
+  hideBlock(); // the note that it replaces is over
+  endBlock = onEnd;
   placeNotes();
   if ($('toast').textContent === tr(reason)) $('toast').hidden = true; // one reason is told in one place
   $('blockedText').textContent = reason;
@@ -141,7 +149,6 @@ function showBlock(command, {reason, fixLabel, fix}) {
     };
   }
   $('blocked').hidden = false;
-  clearTimeout(blockTimer);
   blockTimer = setTimeout(hideBlock, BLOCK_NOTE_MS);
 }
 $('blockedClose').onclick = hideBlock;

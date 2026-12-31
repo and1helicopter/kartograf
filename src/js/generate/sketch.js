@@ -502,9 +502,18 @@ function* sketchGen(sk, opt){
   }
   return {H: W.H, biome: B, rivers, roads, pois, zones};
 }
+/** A lock does not stop the rebuilding, which replaces whole lists: the question names what it would take. */
+function lockedLossText() {
+  const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns};
+  const lost = new Set();
+  for (const [list, records] of Object.entries(lists))
+    for (const record of records) if (isRecordLocked(list, record)) lost.add(layerOfRecord(list, record));
+  const names = [...lost].map((id) => `«${layerById(id).name}»`).join(', ');
+  return lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '';
+}
 async function buildFromSketch(){
   if (!sketch || !mayStartProjectTask()) return;
-  if ((isManual()||sketch.fromMap) && !confirm('Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?')) return;
+  if ((isManual()||sketch.fromMap) && !confirm(`${lockedLossText()}Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?`)) return;
   const isRebuilt = isManual() || sketch.fromMap;
   const {world} = docs;
   const doc = active;

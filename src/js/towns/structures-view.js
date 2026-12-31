@@ -1,6 +1,5 @@
-/* ================= Structures: visibility and the generators' proposals ================= */
-let showStruct = true, showProps = true, propHover = null;
-try { showStruct = localStorage.getItem('kartograf-struct') !== '0'; } catch {}
+/* ================= Structures: the generators' proposals ================= */
+let showProps = true, propHover = null;
 const curPoiType = () => { const list = tabPoiTypes(); const t = brush.poiT[tab]; return list.some(q => q.id === t) ? t : list[0].id; };
 // Russian has three forms; another language takes the singular for one and the «many» form otherwise (both get translated)
 const plural = (n, a, b, c) => { if (I18N.lang !== 'ru') return Math.abs(n) === 1 ? a : c; const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 12 || h > 14) ? b : c; };
@@ -51,6 +50,7 @@ function addProposals(filter){
   const take = proposals.filter(filter).sort((p, q) => order[p.kind] - order[q.kind]); if (!take.length) return 0;
   const isCut = (pr) => pr.kind === 'plot' || (pr.kind === 'road' && pr.bed && mppNow() <= 12);
   if (take.some(isCut) && !mayChangeHeights()) return 0;
+  if (!mayChangeLayers(take.map(({kind, item}) => layerOfRecord(`${kind}s`, item)))) return 0;
   pushUndo();
   for (const pr of take) {
     const it = pr.item;
@@ -59,7 +59,7 @@ function addProposals(filter){
     else pois.push(it);
   }
   const set = new Set(take); proposals = proposals.filter(pr => !set.has(pr));
-  if (!showStruct) setShowStruct(true);
+  revealRecords(take.map(({kind, item}) => ({list: `${kind}s`, record: item})));
   propHover = null; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave();
   if (isSceneShown() && T3) build3D(true);
   return take.length;
@@ -91,26 +91,6 @@ function drawProposals(){
   }
   ctx.restore();
 }
-$('showStruct').checked = showStruct;
-function setShowStruct(isShown) {
-  showStruct = isShown;
-  $('showStruct').checked = isShown;
-  $('hiddenNote').hidden = isShown;
-  try {
-    localStorage.setItem('kartograf-struct', isShown ? '1' : '0');
-  } catch {
-    // storage is optional: the choice then lasts until the page closes
-  }
-}
-$('hiddenNote').hidden = showStruct;
-$('hiddenNote').onclick = () => $('showStruct').click();
-$('showStruct').onchange = (e) => {
-  setShowStruct(e.target.checked);
-  if (!showStruct && selectedPoi >= 0 && pois[selectedPoi] && isStructPoi(pois[selectedPoi])) selectedPoi = -1;
-  needsDraw = true;
-  renderToolBody();
-  if (isSceneShown() && T3) build3D(true);
-};
 $('showProps').onchange = (e) => { showProps = e.target.checked; needsDraw = true; renderToolBody(); };
 $('propAll').onclick = () => { const k = addProposals(() => true); toast(`На карте: ${k} ${plural(k, 'структура', 'структуры', 'структур')}`); };
 $('propDrop').onclick = () => { if (!proposals.length) return; pushUndo(); proposals = []; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave(); toast('Предложения убраны. Вернуть — Ctrl+Z'); };
@@ -126,6 +106,8 @@ function importMagnaUrbis(doc){
   const layers = (W.settlements || []).filter(st => st.urban).map(st => ({st, u: st.urban}));
   if (!layers.length && W.urban) layers.push({st: (W.settlements || [])[0] || {name: 'Город'}, u: W.urban});
   if (!layers.length) throw new Error('В файле нет плана города');
+  const block = layersBlock(['townsOn', 'showStruct', 'roadsOn']);
+  if (block) throw new Error(block.reason);
   pushUndo(); let nb = 0;
   for (const {st, u} of layers) {
     const t = {source: 'magna-urbis', name: st.name || 'Город', culture: st.culture || u.culture || '', population: st.population || u.population || 0, buildings: [], streets: [], walls: []};

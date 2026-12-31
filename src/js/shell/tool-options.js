@@ -149,7 +149,7 @@ const TOOL_TARGETS = {
     choose: (id) => (brush.plotType = +id),
   },
   zone: {
-    label: 'Тип зоны',
+    label: 'Вид области',
     attribute: 'data-zone',
     items: () =>
       ZONE_TYPES.map(({name, color, biome: own}, id) => ({
@@ -172,7 +172,7 @@ const TOOL_TARGETS = {
     label: 'Что удалять',
     attribute: 'data-erase',
     items: () => [
-      {id: 'nature', name: 'Природа', value: 'реки, озёра, обрывы, зоны'},
+      {id: 'nature', name: 'Природа', value: 'реки, озёра, обрывы, области'},
       {id: 'struct', name: 'Постройки', value: 'дороги, участки, здания'},
     ],
     current: () => tab,

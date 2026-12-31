@@ -6,12 +6,6 @@ const MAX_VIEW_NAME = 60;
 const VIEW_COMMAND = 'savedView:'; // the ids of the commands that show the saved views
 const LAYER_ID = /^[A-Za-z][\w-]{0,39}$/;
 const MAX_LAYERS = 60;
-/** The switches of «Слои» that a view of each kind remembers. */
-const VIEW_LAYERS = {
-  map: ['showStruct', 'townsOn', 'waterOn', 'namesOn', 'dpOn', 'skOverlay', 'overlayOn', 'pathsOn'],
-  scene: ['v3Water', 'v3Labels', 'xray', 'v3Grid'],
-};
-VIEW_LAYERS.map.push('ctOn', 'gridOn', 'flatOn', 'wetOn');
 
 /**
  * @typedef {CameraPose & {id: string, name: string, mode?: string, layers: Object<string, boolean>, key: string,
@@ -105,10 +99,11 @@ function savedViewsChanged() {
 /** The records belong to the document, so a view for looking does not change them. */
 const mayChangeViews = () => mayEdit(cameraView());
 
-function takeLayers(kind) {
-  const switches = VIEW_LAYERS[kind].map((id) => [id, $(id)]).filter(([, box]) => box);
-  return Object.fromEntries(switches.map(([id, box]) => [id, box.checked]));
-}
+/** The layers that the person has chosen, under the ids of their switches; what is only for a while stays out. */
+const takeLayers = (kind) =>
+  Object.fromEntries(
+    layersOf(kind).map((layer) => [layerSwitchId(layer, kind), layerSights[kind].own[layer.id]]),
+  );
 
 /** The active view as it is now. */
 function takeView() {
@@ -187,13 +182,26 @@ function moveSavedView(id, step) {
 /** @type {?{doc: object, saved: SavedView}} a view that waits until its pane is built */
 let awaitedView = null;
 
+/** Layers that one switch showed together in the records of 0.0.0.11. */
+const SPLIT_LAYERS = {roadsOn: 'showStruct', plotsOn: 'showStruct'};
+
+/**
+ * A layer that the record does not name stays as it is. The other view keeps its own: a linked layer that the two show
+ * differently after it leaves the link, and the page says which.
+ */
 function showLayers({view: kind, layers}) {
-  for (const id of VIEW_LAYERS[kind]) {
-    const box = $(id);
-    if (!box || typeof layers[id] !== 'boolean' || box.checked === layers[id]) continue;
-    box.checked = layers[id];
-    box.dispatchEvent(new Event('change', {bubbles: true}));
-  }
+  const linked = pairedLayers().filter(isLayerLinked);
+  changeLayers(() => {
+    for (const layer of layersOf(kind)) {
+      const id = layerSwitchId(layer, kind);
+      const isShown = layers[id] ?? (kind === 'map' ? layers[SPLIT_LAYERS[id]] : undefined);
+      if (typeof isShown === 'boolean') chooseLayer(layer.id, kind, isShown);
+    }
+    for (const id of layersApart(linked)) layerLink.apart.add(id);
+  });
+  const parted = linked.filter((id) => !isLayerLinked(id)).map((id) => layerById(id).name);
+  if (parted.length)
+    toast(`Теперь 2D и 3D различаются, связь снята со слоёв: ${parted.join(', ')}`);
 }
 
 /** Opens the kind of view that was saved and puts its camera there; nothing in the map changes. */

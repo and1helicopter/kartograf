@@ -36,6 +36,7 @@ function escapeSpace() {
 }
 
 function escapeTool() {
+  if (giveUpFrame()) return;
   if (draft || regionDrag || stroke) {
     draft = null;
     regionDrag = null;
@@ -85,15 +86,7 @@ function deleteSelected() {
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
   else if (space === 'sketch') $('skDel')?.click();
-  else if (['poi', 'select'].includes(armedTool()) && !selectedTown() && pois[selectedPoi]) {
-    if (!mayEdit()) return;
-    pushUndo();
-    pois.splice(selectedPoi, 1);
-    selectedPoi = -1;
-    renderToolBody();
-    needsDraw = true;
-    scheduleSave();
-  }
+  else if (['poi', 'select'].includes(armedTool())) deleteRefs(selectedRefs());
 }
 
 function holdSpace() {
@@ -107,8 +100,9 @@ function pressFixedKey(e) {
   if (e.key === 'Enter')
     finishWork(); // a button that the keyboard has reached has kept it
   else if (e.key === ' ' && view !== '3d') holdSpace();
-  else if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
-  else return false;
+  else if (e.key === 'Delete' || e.key === 'Backspace') {
+    if (!e.repeat) deleteSelected(); // a held key is one wish: what it has only shown is not deleted by it
+  } else return false;
   e.preventDefault();
   return true;
 }

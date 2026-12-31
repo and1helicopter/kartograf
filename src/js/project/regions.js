@@ -236,7 +236,10 @@ function createRegion(rect, name, size, detailAmp) {
 }
 function activate(d) {
   const from = active;
-  if (from && from !== d) leaveDrafts();
+  if (from && from !== d) {
+    leaveDrafts();
+    keepSelectionOf(from);
+  }
   if (from !== d) leaveHistory();
   draft = null;
   saveActive();
@@ -259,7 +262,7 @@ function activate(d) {
   }
   resetStudio();
   updUndo();
-  selectedPoi = -1;
+  putSelection([]);
   // a brush chosen by hand goes along between the world and its regions, but never into another map
   const isWorldTool = TOOLS.find((t) => t.id === tool).worldOnly;
   if (!from || (isWorldTool && isRegion())) resetTool();
@@ -288,6 +291,7 @@ function activate(d) {
       brush.canyonDepth = Math.round(clamp(m * 2, 30, 800) / 5) * 5;
     }
   }
+  if (from && from !== d) recallSelectionOf(d);
   syncDocUI();
   syncRibbon();
   renderToolBody();

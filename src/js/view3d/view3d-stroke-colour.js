@@ -88,7 +88,7 @@ function strokePicture(patch) {
   }
   const isCoverOnly = hasNaturalGround3D();
   if (!isCoverOnly) stroke.blurs ||= groundBlurs();
-  const options = {includeStructures: showStruct, paintChannels: false, isCoverOnly};
+  const options = {structures: shownStructures3D(), paintChannels: false, isCoverOnly};
   return naturalPatch(patch, {...options, blurs: stroke.blurs});
 }
 

@@ -63,11 +63,12 @@ async function checkState(page) {
     page.evaluate(() => ['gridOn', 'v3Grid'].map((id) => document.getElementById(id).checked));
   assert.deepEqual(await boxes(), [false, false], 'the grid is on in a new browser');
   await setField(page, 'gridOn', true);
+  assert.deepEqual(await boxes(), [true, false], 'one view switches the grid of the other');
+  await setField(page, 'v3Grid', true);
   assert.deepEqual(await boxes(), [true, true]);
   await setField(page, 'v3Grid', false);
-  assert.deepEqual(await boxes(), [false, false]);
+  assert.deepEqual(await boxes(), [true, false]);
   const wanted = {on: true, step: 2500, labels: 'km', origin: 'corner', show: 'axes'};
-  await setField(page, 'v3Grid', true);
   await setField(page, 'gridStep', '2500');
   await setField(page, 'gridLabels', 'km');
   await setField(page, 'gridOrigin', 'corner');

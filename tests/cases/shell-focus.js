@@ -15,6 +15,7 @@ const ui = require('../ui');
   const inRelief = (id) => `#toolList [data-command="${id}"]`;
   /** A press of the real mouse in the middle of a control: the page itself decides what gets the focus. */
   const press = async (page, selector, options) => {
+    await page.locator(selector).first().scrollIntoViewIfNeeded();
     const box = await page.locator(selector).first().boundingBox();
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, options);
     await settle(page);

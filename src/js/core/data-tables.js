@@ -82,7 +82,7 @@ const ZONE_TYPES = [
   {id:'valleys',   name:'Долины и море',   color:'#1F7A56', biome: 5},
   {id:'temperate', name:'Умеренный пояс',  color:'#63822B', biome: 7},
   {id:'highlands', name:'Высокогорье',     color:'#30587C', biome: 12},
-  {id:'custom',    name:'Своя зона',       color:'#6B528A', biome: 0},
+  {id:'custom',    name:'Своя область',       color:'#6B528A', biome: 0},
 ];
 const PLOT_TYPES = [
   {id:'district', name:'Городской квартал', color:'#b5523b'},

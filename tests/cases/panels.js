@@ -168,20 +168,22 @@ const RARE = {rock: 'j', rough: 'u', erode: 'w', terrace: 't', cliff: 'c', canyo
       groups.join() === 'Что видно,Высоты и размеры,Где строить и сажать,3D-вид',
       groups,
     );
-    check('noNote', !(await page.isVisible('#hiddenNote')), null);
+    const hiddenNote = '#mapNotes .hiddennote';
+    check('noNote', !(await page.isVisible(hiddenNote)), null);
     await ui.openLayers(page);
     await page.uncheck('#showStruct');
     await page.screenshot({path: path.join(dir, 'panels_hidden.png')});
-    check('noteWhenOpen', await page.isVisible('#hiddenNote'), null);
+    check('noteWhenOpen', await page.isVisible(hiddenNote), null);
     await page.waitForFunction(() => window.__kartograf.saveInfo().state !== 'pending');
     await page.reload(); // with the layers open
     await ui.whenReady(page);
     check('layersStay', await page.isVisible('#mapOpts'), null);
     await ui.closeStructure(page);
-    check('noteWhenClosed', await page.isVisible('#hiddenNote'), null);
+    check('noteWhenClosed', await page.isVisible(hiddenNote), null);
     await page.screenshot({path: path.join(dir, 'panels_hidden_closed.png')});
-    await page.click('#hiddenNote');
-    check('noteGone', !(await page.isVisible('#hiddenNote')), null);
+    await page.click(hiddenNote);
+    await ui.chooseItem(page, 'Показать все');
+    check('noteGone', !(await page.isVisible(hiddenNote)), null);
     await ui.openLayers(page);
     check('markersBack', await page.isChecked('#showStruct'), null);
     await ui.closeStructure(page);

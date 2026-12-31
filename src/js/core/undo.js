@@ -10,7 +10,7 @@ const isStillNewest = (step) => !!step?.snapshot && newestStep() === step;
 const undoDepth = () => (active ? stepDepth(historyOf().at) : 0);
 const stepAhead = () => active && nextStep(historyOf());
 
-/** The object of the new list that stands for the selected one; none when objects have come or gone. */
+/** The cave or the mark that stands for the selected one after one edit; none when some have come or gone. */
 const sameIndex = (index, before, after) => (before.length === after.length ? index : -1);
 
 /**
@@ -44,13 +44,11 @@ function changeByHistory(work, follow = sameIndex) {
  * @param {(index: number, before: object[], after: object[]) => number} follow finds a selected object again
  */
 function showRestored(follow = sameIndex) {
-  const [oldTowns, oldPois] = [towns, pois];
+  const followSelections = holdSelections();
   ({rivers, roads, pois, cliffs, canyons, plots, zones, lakes, vegZones, vegBiome} = active);
   ({towns, proposals} = active);
   rebuildLakes();
-  selectedPoi = follow(selectedPoi, oldPois, pois);
-  editingTown = towns[follow(oldTowns.indexOf(editingTown), oldTowns, towns)] || null;
-  followParkedSelection(oldPois, oldTowns, follow);
+  followSelections(follow === sameIndex);
   markDirty(0, 0, N, N);
   skCache.land = null;
   skCache.coast = null;

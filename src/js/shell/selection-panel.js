@@ -1,18 +1,24 @@
 /* ================= «Свойства», tab «Выделение»: name, facts, actions and settings of what is selected ================= */
 /**
  * What is selected in the open view. A city marker gives both a settlement and an object.
- * @returns {{town: ?object, object: ?object, label: ?object, sign: ?object}} `label` is a mark of the sketch, `sign`
- *   a mark of the diagram
+ * @returns {{town: ?object, object: ?object, refs: ?Ref[], label: ?object, sign: ?object}} `refs`: several objects, or one
+ *   of the kinds without an editor; `label` is a mark of the sketch, `sign` a mark of the diagram
  */
 function selection() {
-  const nothing = {town: null, object: null, label: null, sign: null};
+  const nothing = {town: null, object: null, refs: null, label: null, sign: null};
+  if (isHome() && armedTool() === 'select') {
+    const refs = selectedRefs();
+    if (refs.length > 1 || (refs[0] && !['pois', 'towns'].includes(refs[0].list)))
+      return {...nothing, refs};
+  }
   if (isHome() && ['select', 'poi', 'town'].includes(armedTool()))
     return {...nothing, town: selectedTown(), object: pois[selectedPoi] || null};
   if (space === 'sketch') return {...nothing, label: sketch?.marks[skSel] || null};
   if (space === 'atlas') return {...nothing, sign: active.atlas.marks[markIndex] || null};
   return nothing;
 }
-const subjectOf = ({town, object, label, sign}) => town || object || label || sign;
+const subjectOf = ({town, object, refs, label, sign}) =>
+  town || object || refs?.[0].record || label || sign;
 let shownSubject = null; // a newly selected thing brings its tab forward, once
 let propsTab = 'tool'; // the tab of «Свойства» that is open: 'tool' or 'selection'
 
@@ -21,7 +27,8 @@ const cellAt = ({x, y}) => clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor
 /** The same height as in the status bar, below zero under water. */
 const heightText = (cell) => `${Math.round(elev[cell])} м`;
 
-function cardFacts({town, object, label, sign}) {
+function cardFacts({town, object, refs, label, sign}) {
+  if (refs) return refs.length > 1 ? severalFacts(refs) : itemFacts(refs[0]);
   if (town)
     return [
       ['Зданий', String(town.buildings.length)],
@@ -39,13 +46,15 @@ function cardFacts({town, object, label, sign}) {
   return [['Знак', markTypes[sign.type]]];
 }
 
-function selectionTitleText({town, object, label}) {
+function selectionTitleText({town, object, refs, label}) {
+  if (refs) return refs.length > 1 ? `Выделено: ${refs.length}` : OBJECT_KINDS[refs[0].list].one;
   if (town) return 'Поселение';
   if (object) return POI_TYPES.find((t) => t.id === object.type)?.name || 'Объект';
   return label ? 'Метка' : 'Знак';
 }
 
-const nameOf = ({town, object, label, sign}) => {
+const nameOf = ({town, object, refs, label, sign}) => {
+  if (refs) return refs[0].record.name || '';
   if (label) return label.label || '';
   return sign ? sign.text : (town || object).name;
 };
@@ -80,13 +89,18 @@ function syncSelection() {
     $('selectionBody').replaceChildren();
     return;
   }
-  const {town, object, sign} = chosen;
-  setHidden($('cardName').parentElement, sign?.type === 'trail');
+  const {town, object, refs, sign} = chosen;
+  const isNameless = refs && (refs.length > 1 || !NAMED_LISTS.includes(refs[0].list));
+  setHidden($('cardName').parentElement, isNameless || sign?.type === 'trail');
   if (document.activeElement !== $('cardName')) $('cardName').value = nameOf(chosen);
   $('cardFacts').replaceChildren(...cardFacts(chosen).map(factRow));
-  setHidden($('cardActions'), !town && !object);
+  setHidden($('cardActions'), !town && !object && !refs);
   setHidden($('townPng'), !town);
   setHidden($('townFromPoi'), !!town || !object || !townMarker(object));
+  if (refs) {
+    fillSelectionCard(refs);
+    return;
+  }
   const parts = [],
     binds = [];
   const add = (row) => {
@@ -110,9 +124,18 @@ $('cardName').onfocus = () => {
   isLabelUndoKept = false;
 };
 
+/** Everything that a new name is written to: each of them may be locked or hidden on its own. @returns {Ref[]} */
+function renameTargets() {
+  const {town, object, refs} = selection();
+  if (refs) return refs.slice(0, 1);
+  const parts = [town && {list: 'towns', record: town}, object && {list: 'pois', record: object}];
+  return parts.filter(Boolean);
+}
+
 /** Writes the name to every thing that is selected: a city marker and its settlement share it. */
 function renameSelection(name) {
-  const {town, object, label, sign} = selection();
+  const {town, object, refs, label, sign} = selection();
+  if (refs?.length === 1) refs[0].record.name = name;
   if (label) label.label = name.slice(0, 40);
   if (sign) sign.text = cleanName(name);
   for (const part of [town, object]) if (part) part.name = name;
@@ -121,6 +144,10 @@ function renameSelection(name) {
 $('cardName').oninput = () => {
   const chosen = selection();
   if (!subjectOf(chosen)) return;
+  if (isHome() && !mayChangeLayers(renameTargets().map(layerOfRef))) {
+    $('cardName').value = nameOf(chosen);
+    return;
+  }
   if (!chosen.label) nameStep = keepStep(nameStep);
   else if (!isLabelUndoKept) skPush();
   isLabelUndoKept = !!chosen.label;
@@ -228,22 +255,24 @@ function signSettings(sign, parts, binds, add) {
 
 /* ---------- actions ---------- */
 
-/** The outline the camera shows: of the settlement, or a square around an object. */
+/** The outline the camera shows: of the settlement, or a square around what is selected. */
 function selectionOutline() {
-  const {town, object} = selection();
+  const {town, object, refs} = selection();
   if (town?.outline) return town.outline;
-  const {x, y} = object || town;
-  const reach = Math.max(object?.d || 0, 400) / mppNow();
-  return [
-    [x - reach, y - reach],
-    [x + reach, y - reach],
-    [x + reach, y + reach],
-    [x - reach, y + reach],
-  ];
+  if (object) return cornersAround([[object.x, object.y]], Math.max(object.d || 0, 400));
+  const shown = refs || [{list: 'towns', record: town}];
+  return cornersAround(shown.flatMap(({list, record}) => recordOutline(list, record)));
 }
-$('townFocus').onclick = () =>
-  space === 'scene' ? inspectScene(selectionOutline()) : frameFeature(selectionOutline());
-$('townScene').onclick = () => inspectScene(selectionOutline());
+$('townFocus').onclick = () => {
+  if (space === 'scene') inspectScene(selectionOutline());
+  else frameFeature(selectionOutline());
+  revealRecords(selectedRefs());
+};
+$('townScene').onclick = () => {
+  const refs = selectedRefs(); // the 3D view has a selection of its own
+  inspectScene(selectionOutline());
+  if (space === 'scene') revealRecords(refs);
+};
 $('townPng').onclick = async () => {
   const town = selectedTown();
   offerFile(`${slug(town.name)}.png`, await mapPicture(town));

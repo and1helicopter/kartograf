@@ -222,15 +222,43 @@ function withSceneReach(find) {
   }
 }
 
-function clickScene({clientX, clientY}) {
-  const place = terrainHit3D(clientX, clientY);
-  if (place) withSceneReach(() => selectAt(...place));
-  else clearSelection();
+function clickScene(e) {
+  const place = terrainHit3D(e.clientX, e.clientY);
+  const mode = selectionMode(e);
+  if (place) withSceneReach(() => selectAt(...place, {mode, screenAt: [e.clientX, e.clientY]}));
+  else if (!mode) clearSelection();
+}
+
+/** Where a place of the map stands in the 3D view, above the ground that is shown. */
+function worldPoint3D(x, y) {
+  return new T3.THREE.Vector3(
+    (x / N - 0.5) * 1000,
+    (surfaceAt(x, y) - built.baseH) * built.upm * T3.group.scale.y,
+    (y / N - 0.5) * 1000,
+  );
+}
+/** @returns {?number[]} a place of the map in pixels of the window; null when it is behind the camera */
+function screenPoint3D(x, y) {
+  const point = worldPoint3D(x, y).project(T3.camera);
+  if (point.z < -1 || point.z > 1) return null;
+  const {left, top, width, height} = T3.renderer.domElement.getBoundingClientRect();
+  return [left + ((point.x + 1) / 2) * width, top + ((1 - point.y) / 2) * height];
+}
+/** Whether no hill stands between the camera and a place that is seen at a point of the screen. */
+function isUncovered3D(place, screenAt) {
+  const hit = terrainHit3D(...screenAt);
+  if (!hit) return false;
+  const [seen, wanted] = [hit, place].map((at) =>
+    worldPoint3D(...at).distanceTo(T3.camera.position),
+  );
+  return seen >= wanted * 0.97;
 }
 
 /** Whether the left button works with a brush now, and not with the camera. */
 const isSculpting = () =>
   space !== 'caves' && v3.edit && !isDrawingPaused() && !WALK.isAiming && orbit.ptrs.size === 1;
+
+const canFrameScene = (e) => isFrameWanted(e) && !WALK.isOn && !WALK.isAiming && !isDrawingPaused();
 
 function pressScene(e) {
   if (isWalkMoving()) return;
@@ -243,6 +271,8 @@ function pressScene(e) {
   const action = pressAction(e, 'scene');
   if (orbit.ptrs.size === 2) {
     const [a, b] = [...orbit.ptrs.values()];
+    dropMarquee();
+    orbit.isFraming = false;
     orbit.mode = 'pinch';
     orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y);
   } else if (action === 'tool' && isSculpting()) {
@@ -251,6 +281,8 @@ function pressScene(e) {
   } else {
     orbit.mode = {pan: 'pan', orbit: 'rot', tool: 'rot'}[action] || null;
     if (action === 'tool' && space === 'scene') orbit.press = {x: e.clientX, y: e.clientY};
+    orbit.isFraming = !!orbit.press && orbit.mode === 'rot' && canFrameScene(e);
+    if (orbit.isFraming) orbit.mode = null;
   }
   if (orbit.mode === 'rot') startOrbit();
   canvas.style.cursor = 'grabbing';
@@ -258,13 +290,19 @@ function pressScene(e) {
 
 function releaseScene(e) {
   const canvas = e.currentTarget;
-  const isClick = !!orbit.press && e.type === 'pointerup';
+  const isClick = !!orbit.press && !orbit.isSpent && e.type === 'pointerup';
   const isMenu = endMenuPress(e) && e.type === 'pointerup';
+  if (marquee && e.type === 'pointerup') endMarquee(e);
+  else dropMarquee();
+  orbit.isFraming = false;
   orbit.press = null;
   if (stroke?.is3D) end3DStroke();
   orbit.ptrs.delete(e.pointerId);
   if (orbit.ptrs.size < 2 && orbit.mode === 'pinch') orbit.mode = 'rot';
-  if (!orbit.ptrs.size) canvas.style.cursor = 'grab';
+  if (!orbit.ptrs.size) {
+    orbit.isSpent = false;
+    canvas.style.cursor = 'grab';
+  }
   if (isWalkMoving()) return;
   if (isMenu) openMenuAt(space === 'caves' ? 'caves' : 'scene', e);
   else if (isClick && !WALK.isAiming && !isDrawingPaused()) clickScene(e);
@@ -301,10 +339,16 @@ function dragView3D(e) {
   followMenuPress(e);
   followReverse(e);
   const p = orbit.ptrs.get(e.pointerId);
-  if (!p) return;
+  if (!p || orbit.isSpent) return;
   // a press that has hardly moved is still a click
   if (orbit.press && Math.hypot(e.clientX - orbit.press.x, e.clientY - orbit.press.y) <= CLICK_SLOP)
     return;
+  if (orbit.isFraming && orbit.ptrs.size === 1) {
+    if (!marquee) startMarquee([p.x, p.y]);
+    orbit.press = null;
+    moveMarquee([e.clientX, e.clientY]);
+    return;
+  }
   orbit.press = null;
   const dx = e.clientX - p.x,
     dy = e.clientY - p.y;

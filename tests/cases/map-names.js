@@ -131,7 +131,9 @@ async function findPlates([withNames, withoutNames]) {
     await on.mouse.move(clip.x + 2, clip.y + 2);
     await on.waitForTimeout(700); // the ground gets finer for a while after a move of the camera
     if (file) await on.screenshot({path: file});
-    const pictureOf = async () => (await on.screenshot({clip})).toString('base64');
+    // the note «Скрыто · 1» over the view comes with the switch and is no name
+    const style = '#sceneNotes {visibility: hidden}';
+    const pictureOf = async () => (await on.screenshot({clip, style})).toString('base64');
     const pictures = {shown: [], hidden: []};
     for (let i = 0; i < 2; i++) {
       pictures.shown.push(await pictureOf());

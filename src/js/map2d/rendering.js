@@ -10,12 +10,26 @@ function markDirty(x0, y0, x1, y1){
   x0 = clamp(Math.floor(x0) - 1, 0, N); y0 = clamp(Math.floor(y0) - 1, 0, N);
   x1 = clamp(Math.ceil(x1) + 1, 0, N); y1 = clamp(Math.ceil(y1) + 1, 0, N);
   ctInvalidate(x0, y0, x1, y1); editVer++;
-  if (!dirty) dirty = [x0, y0, x1, y1];
-  else { dirty[0] = Math.min(dirty[0], x0); dirty[1] = Math.min(dirty[1], y0); dirty[2] = Math.max(dirty[2], x1); dirty[3] = Math.max(dirty[3], y1); }
-  needsDraw = true;
+  repaintBase(x0, y0, x1, y1);
   noteEdit();
 }
-function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = $('waterOn').checked){
+/** The colours of a part of the map are made again at the next drawing; the map itself has not changed. */
+function repaintBase(x0, y0, x1, y1) {
+  dirty = dirty
+    ? [
+        Math.min(dirty[0], x0),
+        Math.min(dirty[1], y0),
+        Math.max(dirty[2], x1),
+        Math.max(dirty[3], y1),
+      ]
+    : [x0, y0, x1, y1];
+  needsDraw = true;
+}
+/** The lakes are part of the picture of the ground. */
+function repaintLakes() {
+  if (lakes.length) repaintBase(0, 0, N, N);
+}
+function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = isLayerShown('waterOn', 'map')){
   if (y1 - y0 > 256) {
     for (let by = y0; by < y1; by += 256)
       recolor(x0, by, x1, Math.min(y1, by + 256), d, vmode, showLakes);
@@ -194,35 +208,33 @@ function draw(){
   const mpp = mppNow();
   // features cut out of the world (zones, rivers) may run past a region's edge: keep them inside the map
   ctx.save(); ctx.beginPath(); ctx.rect(cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.clip();
-  for (const z of zones) drawZone(z.pts, ZONE_TYPES.find(t => t.id === z.type) || ZONE_TYPES[4], z.name, false, z.outline);
-  if($('waterOn').checked)for (const l of lakes) drawZone(l.pts, LAKE_TYPE, $('namesOn').checked?l.name:'', false);
-  for (const z of vegZones) drawZone(z.pts, VEG_TYPE, z.name, false);
-  // structures: hidden with the checkbox, dimmed while the «Природа» tab is open
+  // structures are dimmed while the «Природа» tab is open
   const dim = tab === 'nature' && tool !== 'select' ? 0.55 : 1;
-  if (showStruct) { ctx.save(); ctx.globalAlpha = dim;
-    for (const pl of plots) drawPlot(pl.pts, PLOT_TYPES.find(t => t.id === pl.type) || PLOT_TYPES[0], pl.name, false);
-    if($('townsOn').checked)drawTowns();
-    for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
-    ctx.restore(); }
-  if($('waterOn').checked)for (const rv of rivers) drawRiverFeature(rv,mpp);
-  if(showStruct&&$('townsOn').checked) drawBridges(mpp);
-  for (const cl of cliffs) drawCliff(cl.pts, cl.side, false);
+  drawFeatureLayers(mpp, dim);
   ctx.restore();
-  if ((tool === 'canyon' || (tool === 'erase' && tab === 'nature')) && canyons.length) { ctx.save(); ctx.setLineDash([5, 5]); ctx.strokeStyle = 'rgba(150,78,28,.75)'; ctx.lineWidth = 1.5; for (const c of canyons) { ctx.beginPath(); c.course.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); ctx.stroke(); } ctx.restore(); }
+  drawCanyonLines();
   if (hlObj) { // the object whose row the pointer rests on, in any of the lists
     const [kind, k] = hlObj.split(':'), o = ({river: rivers, road: roads, cliff: cliffs, canyon: canyons, plot: plots, zone: zones, lake: lakes, veg: vegZones}[kind] || [])[+k], pts = o && (o.course || o.pts);
     if (pts && pts.length > 1) { const closed = kind === 'plot' || kind === 'zone' || kind === 'lake' || kind === 'veg';
       ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath(); pts.forEach((q, j) => { const [sx, sy] = toScreen(q[0], q[1]); j ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); }); if (closed) ctx.closePath();
       ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore(); }
   }
+  drawSelectedRefs();
   drawWaitingDrafts();
   if (draft) drawDraftLine(draft.kind, draft.pts.concat(at ? [[at[0], at[1]]] : []));
   else if ((tool === 'river' || tool === 'canyon') && at) drawJoins(tool, [at]);
   if (tab === 'struct' && showProps && proposals.length) drawProposals();
-  pois.forEach((p, i) => { const st = isStructPoi(p); if (st && !showStruct) return; ctx.save(); ctx.globalAlpha = st ? dim : 1; drawPoiFootprint(p, i === selectedPoi); ctx.restore(); });
-  if(tool==='town' && at && showStruct) drawTownDraft();
+  pois.forEach((p, i) => {
+    const layer = layerOfRecord('pois', p);
+    if (!isLayerShown(layer, 'map')) return;
+    ctx.save();
+    ctx.globalAlpha = (isStructPoi(p) ? dim : 1) * layerAlpha(layer);
+    drawPoiFootprint(p, i === selectedPoi);
+    ctx.restore();
+  });
+  if (tool === 'town' && at) drawTownDraft();
   drawPoisLayer();
-  if (!isRegion()) drawRegions();
+  if (!isRegion()) drawLayer('regionsOn', drawRegions);
   drawHistoryMarks();
   if (regionDrag) {
     const q = squareRect(regionDrag.a, regionDrag.b); const [sx, sy] = toScreen(q.x, q.y);
@@ -231,9 +243,9 @@ function draw(){
     ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
     const lbl = fmtLen(q.size * mpp); ctx.strokeText(lbl, sx + 6, sy + 16); ctx.fillText(lbl, sx + 6, sy + 16); ctx.restore();
   }
-  if(sketch&&$('skOverlay').checked)drawSketch(true);
-  if($('pathsOn').checked)drawCavePlan();
-  if($('overlayOn').checked)drawAtlasOverlay();
+  if (sketch) drawLayer('skOverlay', () => drawSketch(true));
+  drawLayer('pathsOn', drawCavePlan);
+  drawLayer('overlayOn', drawAtlasOverlay);
   drawMapGrid(r);
   if (at && tool === 'peak') {
     const P = peakHover(), [sx, sy] = toScreen(at[0], at[1]), rad = P.R / P.mpp * cam.zoom;
@@ -247,6 +259,59 @@ function draw(){
   }
   drawCursorHud();
   drawScaleBar(r);
+}
+/** Draws one layer of the 2D map if it is shown, as pale as the person wants it. */
+function drawLayer(id, paint, alpha = 1) {
+  if (!isLayerShown(id, 'map')) return;
+  ctx.save();
+  ctx.globalAlpha = alpha * layerAlpha(id);
+  paint();
+  ctx.restore();
+}
+function drawFeatureLayers(mpp, dim) {
+  const typeOf = (types, id, other) => types.find((type) => type.id === id) || other;
+  drawLayer('zonesOn', () => {
+    for (const {pts, type, name, outline} of zones)
+      drawZone(pts, typeOf(ZONE_TYPES, type, ZONE_TYPES[4]), name, false, outline);
+  });
+  const hasNames = isLayerShown('namesOn', 'map');
+  drawLayer('waterOn', () => {
+    for (const {pts, name} of lakes) drawZone(pts, LAKE_TYPE, hasNames ? name : '', false);
+  });
+  drawLayer('vegOn', () => {
+    for (const {pts, name} of vegZones) drawZone(pts, VEG_TYPE, name, false);
+  });
+  const drawPlots = () => {
+    for (const {pts, type, name} of plots)
+      drawPlot(pts, typeOf(PLOT_TYPES, type, PLOT_TYPES[0]), name, false);
+  };
+  drawLayer('plotsOn', drawPlots, dim);
+  drawLayer('townsOn', drawTowns, dim);
+  const drawRoads = () => {
+    for (const {pts, width} of roads) drawLine(pts, 'road', width / mpp);
+  };
+  drawLayer('roadsOn', drawRoads, dim);
+  drawLayer('waterOn', () => {
+    for (const river of rivers) drawRiverFeature(river, mpp);
+  });
+  drawLayer('townsOn', () => drawBridges(mpp));
+  drawLayer('cliffsOn', () => {
+    for (const {pts, side} of cliffs) drawCliff(pts, side, false);
+  });
+}
+/** The course of a canyon is only of use to who works on it: the canyon itself is in the ground. */
+function drawCanyonLines() {
+  if (tool !== 'canyon' && !(tool === 'erase' && tab === 'nature')) return;
+  drawLayer('canyonsOn', () => {
+    ctx.setLineDash([5, 5]);
+    ctx.strokeStyle = 'rgba(150,78,28,.75)';
+    ctx.lineWidth = 1.5;
+    for (const {course} of canyons) {
+      ctx.beginPath();
+      course.forEach(([x, y], k) => ctx[k ? 'lineTo' : 'moveTo'](...toScreen(x, y)));
+      ctx.stroke();
+    }
+  });
 }
 /** A line or an outline that is not finished, with the values of the brush. */
 function drawDraftLine(kind, pts) {
@@ -345,7 +410,7 @@ function ctChunk(L, cx, cy, step, single){
 function ctWanted(){
   if (view === '3d' || inSketch()) return null;
   if (tool === 'terrace') return {step: brush.terraceStep, color: '#d9822b', tool: true};
-  const base = CT.on ? {step: CT.step, labels: CT.labels} : null;
+  const base = isLayerShown('ctOn', 'map') ? {step: CT.step, labels: CT.labels} : null;
   if (tool === 'flatten') return Object.assign(base || {step: 0}, {single: brush.flatH});
   return base;
 }
@@ -385,7 +450,7 @@ function flatCompute(){
   c.getContext('2d').putImageData(img, 0, 0); FL.cv = c; FL.ver = editVer; FL.N = N; needsDraw = true;
 }
 function drawFlat(){
-  if (!CT.flat || view === '3d') return;
+  if (!isLayerShown('flatOn', 'map') || view === '3d') return;
   if ((FL.ver !== editVer || FL.N !== N) && !FL.timer) FL.timer = setTimeout(flatCompute, FL.cv && FL.N === N ? 250 : 0);
   if (!FL.cv || FL.N !== N) return;
   ctx.save(); ctx.imageSmoothingEnabled = cam.zoom < 2; ctx.drawImage(FL.cv, cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.restore();
@@ -641,7 +706,17 @@ const POI_TIER = {city: 1, port: 1, rockcity: 1, ring: 1, castle: 1, village: 2,
 const TIER_ZOOM = [0, 260, 1100, 1900];
 function poiFont(){return cam.zoom*N<500?'bold 11px Georgia,serif':'bold 15px Georgia,serif'}
 function drawPoisLayer(){
-  const shown = (p) => !(tool!=='poi'&&showStruct&&$('townsOn').checked&&townMarker(p)&&towns.some(t=>t.outline&&townBounds(t.outline).span*cam.zoom>80&&pointInPoly(p.x,p.y,t.outline))) && (showStruct || !isStructPoi(p)) && (p.type!=='label'||$('namesOn').checked);
+  const [areTownsShown, areNamesShown] = ['townsOn', 'namesOn'].map((id) => isLayerShown(id, 'map'));
+  // a settlement that is big enough on the screen needs no sign of itself
+  const isInPlan = (p) =>
+    townMarker(p) &&
+    towns.some(
+      ({outline}) =>
+        outline && townBounds(outline).span * cam.zoom > 80 && pointInPoly(p.x, p.y, outline),
+    );
+  const isInSight = recordSight('map');
+  const shown = (p) =>
+    isInSight('pois', p) && !(tool !== 'poi' && areTownsShown && isInPlan(p));
   const order = pois.map((p, i) => i).filter(i => shown(pois[i])).sort((a, b) => (a === selectedPoi ? -1 : b === selectedPoi ? 1 : (POI_TIER[pois[a].type] || 3) - (POI_TIER[pois[b].type] || 3)));
   const boxes = []; ctx.save(); ctx.font = poiFont();
   const label = new Set();
@@ -649,7 +724,7 @@ function drawPoisLayer(){
     const [sx, sy] = toScreen(p.x, p.y); const w = ctx.measureText(p.name).width, b = [sx - 8, sy - 9, sx + 11 + w, sy + 9];
     if (i !== selectedPoi && boxes.some(q => b[0] < q[2] && b[2] > q[0] && b[1] < q[3] && b[3] > q[1])) continue; boxes.push(b); label.add(i); }
   ctx.restore();
-  pois.forEach((p, i) => { if (!shown(p)) return; ctx.save(); drawPoi(p, i === selectedPoi, $('namesOn').checked && label.has(i)); ctx.restore(); });
+  pois.forEach((p, i) => { if (!shown(p)) return; ctx.save(); ctx.globalAlpha = layerAlpha(layerOfRecord('pois', p)); drawPoi(p, i === selectedPoi, areNamesShown && label.has(i)); ctx.restore(); });
 }
 function drawPoi(p, sel, showLabel = true){
   const [sx, sy] = toScreen(p.x, p.y); const s = 6;

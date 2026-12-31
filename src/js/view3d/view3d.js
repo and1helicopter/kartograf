@@ -2,7 +2,17 @@
 let T3 = null; // {THREE, renderer, scene, camera, group, poiGroup, water, dir, info}
 let need3D = false,
   built = null;
-const v3 = {water: true, labels: true, look: 'natural', edit: false}; // edit: brush strokes on the 3D terrain
+const v3 = {
+  /** The sea, the rivers and the lakes, and the names: layers of the 3D view. */
+  get water() {
+    return isLayerShown('waterOn', 'scene');
+  },
+  get labels() {
+    return isLayerShown('namesOn', 'scene');
+  },
+  look: 'natural',
+  edit: false,
+}; // edit: brush strokes on the 3D terrain
 // vertical scale of the 3D view: a per-document setting (Settings → Вертикальный масштаб); 1.0 = true metres
 const vExag = () => (active && active.vscale) || 1;
 const orbit = {
@@ -469,24 +479,13 @@ function aimView3D(keepView) {
     applyOrbit();
   } else resetOrbit(false);
 }
-$('v3Water').onchange = (e) => {
-  v3.water = e.target.checked;
-  if (T3 && T3.water) {
-    T3.water.visible = v3.water;
-    need3D = true;
-  }
-  if (T3) {
-    groundSwitches.uHasWater.value = +v3.water;
-    if (T3.ocean) T3.ocean.visible = v3.water;
-    (T3.lakeMeshes || []).forEach((m) => (m.visible = v3.water));
-    showChunkRivers(v3.water);
-    applyOrbit();
-  }
-};
-$('v3Labels').onchange = (e) => {
-  v3.labels = e.target.checked;
-  if (T3) {
-    T3.poiGroup.visible = v3.labels && !WALK.isOn;
-    need3D = true;
-  }
-};
+function showWater3D() {
+  if (!T3) return;
+  if (T3.water) T3.water.visible = v3.water;
+  groundSwitches.uHasWater.value = +v3.water;
+  if (T3.ocean) T3.ocean.visible = v3.water;
+  for (const lake of T3.lakeMeshes || []) lake.visible = v3.water;
+  showChunkRivers(v3.water);
+  applyOrbit();
+  need3D = true;
+}

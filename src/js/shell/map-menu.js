@@ -23,42 +23,56 @@ function endMenuPress(e) {
 
 /* ---------- what stands in it ---------- */
 
-/** The object or the settlement at a place of the map, whichever view shows it. */
+/** The upper object at a place of the map, whichever view shows it. @returns {?Ref} */
 function subjectAt(place) {
-  if (!place) return {poi: -1, town: null};
-  return space === 'scene' ? withSceneReach(() => objectAt(...place)) : objectAt(...place);
+  if (!place) return null;
+  return (space === 'scene' ? withSceneReach(() => refsAt(...place)) : refsAt(...place))[0] || null;
 }
 
-function deleteSubject({poi, town}) {
-  if (!mayEdit()) return;
-  pushUndo();
-  if (town) towns.splice(towns.indexOf(town), 1);
-  else pois.splice(poi, 1);
-  clearSelection();
-  saveActive();
-  scheduleSave();
-  if (isSceneShown() && T3) placePois3D();
+/** «Удалить: 3 (заблокировано 2)»: the numbers stand before the action. */
+function deleteItem(refs) {
+  const one = refs[0].list === 'towns' ? 'Удалить поселение' : 'Удалить объект';
+  return {
+    label: refs.length > 1 ? deleteLabel(refs) : one,
+    key: 'Delete',
+    blocked: editBlock()?.reason,
+    run: () => deleteRefs(refs),
+  };
+}
+
+/** What can be done with the layers of some objects. */
+function layerActions(refs) {
+  const layers = [...new Set(refs.map(layerOfRef))];
+  const areLocked = layers.every(isLayerLocked);
+  return [
+    {label: 'Показать только этот слой', run: () => isolateLayers(layers, layerView())},
+    {
+      label: areLocked ? 'Разрешить правку слоя' : 'Запретить правку слоя',
+      run: () => setLayersLocked(layers, 'edit', !areLocked),
+    },
+  ];
 }
 
 function subjectItems(place) {
-  const {poi, town} = subjectAt(place);
-  const subject = town || pois[poi];
-  if (!subject) return [];
+  const ref = subjectAt(place);
+  if (!ref) return [];
+  // a click on one of the selected objects is meant for all of them
+  const refs = isRefSelected(ref) ? selectedRefs() : [ref];
   return [
+    refs.length > 1 ? `Выделено: ${refs.length}` : null,
     {
       label: 'Свойства',
       run() {
-        takeSubject({poi, town});
+        selectRefs(refs, ref);
+        revealRecords(refs);
         openProps();
       },
     },
-    {
-      label: town ? 'Удалить поселение' : 'Удалить объект',
-      blocked: editBlock()?.reason,
-      run: () => deleteSubject({poi, town}),
-    },
+    {label: 'Показать в «Структуре»', run: () => showInTree(ref)},
+    ...layerActions(refs),
+    deleteItem(refs),
     '',
-  ];
+  ].filter((item) => item !== null);
 }
 
 function draftItems() {
@@ -80,7 +94,7 @@ function draftItems() {
 
 function viewItems(place) {
   const tools = ['select', previousTool].filter((id) => id && id !== armedTool());
-  const items = [...tools.map(commandItem), tools.length ? '' : null];
+  const items = [...tools.map(commandItem), commandItem('marquee'), ''];
   const isOnFoot = space === 'scene' && WALK.isOn;
   if (place && !isOnFoot)
     items.push({label: 'Сделать центром вида', run: () => centreView(...place)});

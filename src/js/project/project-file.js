@@ -121,7 +121,7 @@ function importTown(data) {
   }
   const {buildings, scaled: isScaled, size} = importMagnaUrbis(data);
   setTab('struct');
-  if (!showStruct) $('showStruct').click();
+  revealLayers(['townsOn', 'showStruct', 'roadsOn']);
   const misfit = isScaled
     ? ` — карта города ${fmtLen(size)} не совпала с этой, поставил в центр в натуральную величину`
     : '';

@@ -32,8 +32,6 @@ function reviewWorld() {
       setTool(mode);
       openProps();
       if (mode === 'town') {
-        if (!showStruct) $('showStruct').click();
-        $('townsOn').checked = true;
         const match = towns.find((t) => t.outline === pts);
         if (match) selectTown(match);
       } else revealWater();

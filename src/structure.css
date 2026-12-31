@@ -1,0 +1,361 @@
+/* ================= «Структура»: the list of layers, the tree of objects, and the frame of the selection ================= */
+.layerhead {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.layerhead[hidden],
+.framerow[hidden],
+.treefoot > [hidden],
+.treelist[hidden],
+.layerrow[hidden],
+.layercell[hidden],
+.layerrow > [hidden],
+#mapOpts [data-for][hidden] {
+  display: none;
+}
+.layerhead .btn {
+  flex: 1 1 0;
+  min-width: 0;
+  text-align: left;
+}
+.layerhead .btn[aria-pressed='true'],
+.framerow .btn[aria-pressed='true'],
+.treequick button[aria-pressed='true'],
+.treehead .plain[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+.eyehead {
+  flex: none;
+  width: 24px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: center;
+}
+.eyehead[hidden] {
+  display: none;
+}
+
+/* ---------- a row of a layer ---------- */
+.layergroup > [data-layer-group] {
+  display: grid;
+  gap: 1px;
+}
+.layerrow {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  padding: 0 2px 0 0;
+  border-radius: var(--r-sm);
+  user-select: none;
+}
+.layerrow:hover {
+  background: var(--hover);
+}
+.layerrow[aria-selected='true'] {
+  background: var(--tint);
+}
+.layerrow:focus-visible,
+.treelist:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.layericon svg {
+  width: 18px;
+  height: 18px;
+}
+.layername {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: break-word;
+  line-height: 1.2;
+}
+.layerrow.dimmed .layername {
+  font-style: italic;
+  opacity: 0.75;
+}
+.layerrow.apart .layername::after {
+  content: ' ≠';
+  color: var(--muted);
+}
+.layermark {
+  display: flex;
+  flex: none;
+  color: var(--accent);
+}
+.layermark svg,
+.treesigns svg {
+  width: 14px;
+  height: 14px;
+}
+.layercount {
+  flex: none;
+  min-width: 18px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-align: right;
+}
+.layercell {
+  display: flex;
+  flex: none;
+  justify-content: center;
+  width: 24px;
+}
+.layerrow .plain {
+  width: 22px;
+  height: 24px;
+}
+/* a layer without objects has nothing to lock: the empty place keeps the eyes in one column */
+.layerrow .plain:disabled {
+  visibility: hidden;
+}
+/* what only hints at an action waits for the pointer or the keyboard; what is switched on is always seen */
+.layerrow :is(.layerlock, .layerpick):not([aria-pressed='true']),
+.layerrow .layermenu {
+  opacity: 0.35;
+}
+.layerrow:is(:hover, :focus, :focus-within) .plain,
+.layerrow .plain[aria-pressed='true'] {
+  opacity: 1;
+}
+.layerrow .plain[aria-pressed='true'] {
+  color: var(--accent);
+}
+.layerpick[aria-pressed='true'] svg {
+  stroke-dasharray: 3 3;
+}
+
+/* The eye is the tick box of the layer: open and in the colour of the text, or crossed out and pale. */
+.switches input[type='checkbox'].eye {
+  width: 22px;
+  height: 22px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+}
+.switches input[type='checkbox'].eye::after {
+  inset: 3px;
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--muted);
+  mask: var(--eye-shut) center / 16px no-repeat;
+  --eye-shut: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M4 4l16 16M9 6q7-2 13 6l-3 3M6 8l-4 4q6 8 13 6'/%3E%3C/svg%3E");
+}
+.switches input[type='checkbox'].eye:checked::after {
+  left: 3px;
+  background: var(--ink);
+  mask: var(--eye-open) center / 16px no-repeat;
+  --eye-open: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M2 12q10-14 20 0-10 14-20 0M12 9a3 3 0 100 6 3 3 0 000-6'/%3E%3C/svg%3E");
+}
+.switches input[type='checkbox'].eye:hover {
+  background: var(--hover);
+}
+.switches input[type='checkbox'].eye.revealed::after {
+  background: var(--accent);
+}
+
+/* ---------- notes over the views ---------- */
+.stagenotes {
+  flex-wrap: wrap;
+  right: 12px;
+  pointer-events: none;
+}
+.stagenotes > * {
+  pointer-events: auto;
+}
+.stagenote[hidden] {
+  display: none;
+}
+#sceneNotes {
+  z-index: 3;
+}
+
+/* ---------- the tree ---------- */
+#objects {
+  --tree-row: 28px; /* the same as TREE_ROW_HEIGHT in object-tree.js */
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-height: 260px;
+  padding: 12px;
+}
+/* the list gives way to its foot, so what is selected outside the filter is always told */
+.panelbody:has(> #objects:not([hidden])) {
+  display: flex;
+  flex-direction: column;
+}
+#objects[hidden] {
+  display: none;
+}
+.treehead {
+  display: flex;
+  flex: none;
+  gap: 4px;
+}
+.treehead input {
+  flex: 1 1 0;
+  min-width: 0;
+}
+.treequick {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.treequick button {
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-sm);
+}
+.treelist {
+  position: relative;
+  flex: 1 1 420px;
+  min-height: 84px;
+  overflow: hidden auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  scrollbar-width: thin;
+}
+.treespace {
+  position: relative;
+}
+.treerow {
+  position: absolute;
+  right: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--tree-row);
+  padding: 0 2px 0 22px;
+  cursor: default;
+  user-select: none;
+}
+.treerow.kind {
+  padding-left: 2px;
+  font-weight: 600;
+}
+.treerow:hover {
+  background: var(--hover);
+}
+.treerow[aria-selected='true'] {
+  background: var(--tint);
+}
+.treerow.main {
+  box-shadow: inset 3px 0 var(--accent);
+}
+.treelist:focus-visible .treerow.current {
+  outline: 1px dashed var(--accent);
+  outline-offset: -2px;
+}
+.treeturn {
+  display: none;
+}
+.treerow.kind .treeturn {
+  display: flex;
+}
+.treeturn svg {
+  width: 14px;
+  height: 14px;
+}
+.treerow[aria-expanded='true'] .treeturn {
+  rotate: 90deg;
+}
+.treeicon {
+  display: flex;
+  flex: none;
+}
+.treeicon svg {
+  width: 16px;
+  height: 16px;
+}
+.treename {
+  flex: 1 1 0;
+  min-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treetype {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-weight: 400;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.treesigns {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  color: var(--muted);
+}
+.treerow .plain {
+  width: 20px;
+  height: 22px;
+}
+/* the kind of an object needs the place until the row is worked with */
+.treerow:not(:hover, .current) .plain:not([aria-pressed='true']) {
+  display: none;
+}
+.treestar[aria-pressed='true'] {
+  color: var(--accent);
+}
+.treestar[aria-pressed='true'] svg {
+  fill: currentcolor;
+}
+.treefoot {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.treeoutside .linkbtn {
+  margin-left: 6px;
+}
+.treefoot:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+/* ---------- «Рамка» ---------- */
+.framerow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px 12px;
+}
+.framerow .btn {
+  flex: none;
+}
+/* the two directions differ in the line as well as in the colour */
+.marquee {
+  position: absolute;
+  z-index: 4;
+  border: 2px solid var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  box-shadow: 0 0 0 1px var(--panel);
+  pointer-events: none;
+}
+.marquee[data-takes='touching'] {
+  border: 2px dashed var(--sel);
+  background: color-mix(in srgb, var(--sel) 18%, transparent);
+}
+
+/* the panes of the views have a background of the table; the ones of a panel are part of the panel */
+#structure .pane,
+#props .pane {
+  background: none;
+}

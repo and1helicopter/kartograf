@@ -74,7 +74,7 @@ function xrayShape(solid) {
 
 /** Whether the camera has come so much nearer or gone so far that thin tubes need another width. */
 const isXrayStale = () =>
-  (xray || space === 'caves') &&
+  (isLayerShown('xray', 'scene') || space === 'caves') &&
   !WALK.isOn &&
   [...BORES.solids.values()].some(
     ({route, xray: drawn}) =>

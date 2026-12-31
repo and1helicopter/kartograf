@@ -175,7 +175,7 @@ function setView(nextView) {
 }
 function syncMapOpts(){
   syncLayers();
-  $('dpOn').checked = CT.detail !== false; $('flatOn').checked = !!CT.flat; $('flatLeg').hidden = !CT.flat; $('ctOn').checked = CT.on; $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('ctLbl').disabled = !CT.on; $('hMode').value = CT.hmode;
+  $('ctStep').value = String(CT.step); $('ctLbl').checked = CT.labels; $('hMode').value = CT.hmode;
   const hv = mode2d === 'height' && isFlatShown() && isHome(); $('hLegend').hidden = !hv; if (hv) drawHLegend();
 }
 function drawHLegend(){
@@ -187,9 +187,6 @@ function drawHLegend(){
   const lbl = (x, t, al) => { g.textAlign = al; g.fillText(t, x, 34); g.fillRect(Math.min(W - 2, Math.max(0, x - 1)), 22, 2, 8); };
   lbl(2, '−' + HR.deep, 'left'); lbl(sea, '0', 'center'); lbl(sea + land / 2, String(HR.top / 2), 'center'); lbl(W - 2, HR.top + ' м', 'right');
 }
-$('ctOn').onchange = (e) => { CT.on = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
 $('ctStep').onchange = (e) => { CT.step = +e.target.value; saveCT(); if (mode2d === 'height') { markDirty(0, 0, N, N); drawHLegend(); } needsDraw = true; };
 $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw = true; };
-$('dpOn').onchange = (e) => { CT.detail = e.target.checked; saveCT(); DP.img = null; needsDraw = true; };
-$('flatOn').onchange = (e) => { CT.flat = e.target.checked; saveCT(); syncMapOpts(); needsDraw = true; };
 $('hMode').onchange = (e) => { CT.hmode = e.target.value; saveCT(); markDirty(0, 0, N, N); drawHLegend(); };

@@ -1,44 +1,52 @@
 /* ================= Selection ================= */
-// «Выбор» is the tool every map opens with. A click takes the settlement or the object under the pointer and shows it
-// in «Свойства»; a drag moves the map. It never changes the document and never moves the camera on a click.
+// «Выбор» is the tool every map opens with. A click takes the object under the pointer and shows it in «Свойства»; a drag
+// moves the map, or draws a frame when «Рамка» is on. It never changes the document and never moves the camera on a click.
 
 // How far the pointer may slip, in screen pixels, before a press counts as a drag.
 const CLICK_SLOP = 4;
 
 const selectedTown = () => (towns.includes(editingTown) ? editingTown : null);
 
-/** What a click of «Выбор» takes: the index of an object (-1 for none) and a settlement; a city marker gives both. */
-function objectAt(mx, my) {
-  const poi = hitPoi(mx, my, true);
-  const object = pois[poi];
-  const areTownsShown = showStruct && $('townsOn').checked;
-  if (!areTownsShown || (object && !townMarker(object))) return {poi, town: null};
-  const town = townAt(object?.x ?? mx, object?.y ?? my);
-  return {poi, town: town || null};
+/** @type {?{x: number, y: number, id: string}} the last click of «Выбор»: a place of the view, in screen pixels */
+let lastPick = null;
+
+/** A click takes the upper object; the next clicks at the same place go down through the others. */
+function objectsAtClick(mx, my, screenAt) {
+  const found = refsAt(mx, my);
+  const isRepeated =
+    lastPick?.view === space &&
+    Math.hypot(lastPick.x - screenAt[0], lastPick.y - screenAt[1]) <= CLICK_SLOP;
+  lastPick = {view: space, x: screenAt[0], y: screenAt[1]};
+  const refs = selectedRefs();
+  const at = refs.length === 1 ? found.findIndex((ref) => isSameRef(ref, refs[0])) : -1;
+  return isRepeated && at >= 0 ? found[(at + 1) % found.length] : found[0];
 }
 
-function selectAt(mx, my) {
+/**
+ * @param {number} mx @param {number} my in map pixels
+ * @param {{mode?: string, screenAt?: number[]}} [press]
+ */
+function selectAt(mx, my, {mode = '', screenAt = [mx * cam.zoom, my * cam.zoom]} = {}) {
   if (isProjectBusy()) return;
-  takeSubject(objectAt(mx, my));
+  if (mode) {
+    const [top] = refsAt(mx, my);
+    if (top) changeSelection([top], mode);
+    return;
+  }
+  const ref = objectsAtClick(mx, my, screenAt);
+  takeSubject(ref || null);
 }
 
-/** Selects what a click or the menu has found. @param {{poi: number, town: ?object}} found */
-function takeSubject({poi, town}) {
-  const object = pois[poi];
-  // the tab decides which kinds of objects the panel offers and which of them the map dims
-  if (object) setTab(isStructPoi(object) ? 'struct' : 'nature');
-  else if (town) setTab('struct');
-  selectedPoi = poi;
-  editingTown = town;
+/** Selects what a click or the menu has found; nothing lets the selection go. @param {?Ref} ref */
+function takeSubject(ref) {
   propsTab = 'selection';
-  syncRibbon();
-  renderToolBody();
-  needsDraw = true;
+  selectRefs(ref ? [ref] : []);
 }
 
 function clearSelection() {
-  selectedPoi = -1;
-  editingTown = null;
+  putSelection([]);
+  endLooseReveals();
+  lastPick = null;
   renderToolBody();
   needsDraw = true;
 }
@@ -51,8 +59,7 @@ function toolCursor(at) {
   if (tool === 'poi' || tool === 'erase') return 'pointer';
   if (tool !== 'select') return 'crosshair';
   if (!at) return 'grab';
-  const {poi, town} = objectAt(...at);
-  return poi >= 0 || town ? 'pointer' : 'grab';
+  return refsAt(...at).length ? 'pointer' : 'grab';
 }
 
 /**
@@ -60,7 +67,7 @@ function toolCursor(at) {
  * An empty sketch has nothing to spoil and starts with drawing.
  */
 function resetTool() {
-  editingTown = null;
+  putSelection([]);
   isPaused = false;
   areProposalsOpen = false;
   propsTab = 'tool';

@@ -9,7 +9,11 @@ const MENUS = [
       ...['mapPicture', 'export', 'packProject', 'importData', '', 'closeProject'],
     ],
   },
-  {id: 'projectMenu', name: 'Проект', commands: ['project', '', 'layers', 'places', 'toWorld']},
+  {
+    id: 'projectMenu',
+    name: 'Проект',
+    commands: ['project', '', 'layers', 'objectTree', 'places', 'toWorld'],
+  },
   {
     id: 'settings',
     name: 'Настройки',

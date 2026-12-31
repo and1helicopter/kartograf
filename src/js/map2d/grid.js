@@ -9,7 +9,15 @@ const GRID_CHOICES = {
   origin: ['centre', 'corner'],
   show: ['both', 'grid', 'axes'],
 };
-const GRID_DEFAULTS = {on: false, step: null, labels: 'auto', origin: 'centre', show: 'both'};
+// `on` and `onScene`: the last choice for the 2D map and for the 3D view; whether it is shown says layer-registry.js
+const GRID_DEFAULTS = {
+  on: false,
+  onScene: false,
+  step: null,
+  labels: 'auto',
+  origin: 'centre',
+  show: 'both',
+};
 const GRID_MAJOR_PX = 90; // the auto step makes major cells at least so long
 const GRID_CROWDED_PX = 8; // major lines never come closer
 const GRID_MINOR_PX = 6; // closer minor lines are left out
@@ -44,13 +52,14 @@ function loadMapGrid() {
   const state = {...GRID_DEFAULTS};
   if (!saved || typeof saved !== 'object') return state;
   state.on = saved.on === true;
+  state.onScene = (saved.onScene ?? saved.on) === true; // one switch for both views in the older records
   if (typeof saved.step === 'number') state.step = mapGridStep(saved.step);
   for (const [field, choices] of Object.entries(GRID_CHOICES))
     if (choices.includes(saved[field])) state[field] = saved[field];
   return state;
 }
 
-/** Changes the grid everywhere at once: both switches, the settings, the map and the 3D view. */
+/** Changes the grid everywhere at once: the settings, the map and the 3D view. */
 function setMapGrid(change) {
   Object.assign(mapGrid, change);
   try {
@@ -66,23 +75,24 @@ function setMapGrid(change) {
 }
 
 function syncMapGrid() {
-  $('gridOn').checked = $('v3Grid').checked = mapGrid.on;
   $('gridStep').value = mapGrid.step ?? '';
   $('gridShow').value = mapGrid.show;
   $('gridLabels').querySelector(`[value="${mapGrid.labels}"]`).checked = true;
   $('gridOrigin').value = mapGrid.origin;
 }
 
+/** In the active view, and in the other one if their layers are linked. */
+const toggleMapGrid = () =>
+  setLayerShown('gridOn', layerView(), !isLayerShown('gridOn', layerView()));
+
 /** The key of the grid while walking, held or not. @returns {boolean} whether the key was the grid's */
 function mapGridKey(event) {
   if (commandForKey(event)?.id !== 'mapGrid') return false;
   event.preventDefault();
-  if (!event.repeat) setMapGrid({on: !mapGrid.on});
+  if (!event.repeat) toggleMapGrid();
   return true;
 }
 
-for (const id of ['gridOn', 'v3Grid'])
-  $(id).onchange = (event) => setMapGrid({on: event.target.checked});
 $('gridStep').onchange = (event) => setMapGrid({step: mapGridStep(event.target.value)});
 $('gridShow').onchange = (event) => setMapGrid({show: event.target.value});
 $('gridLabels').onchange = (event) => setMapGrid({labels: event.target.value});
@@ -91,7 +101,7 @@ syncMapGrid();
 i18nHooks.push(() => {
   needsDraw = true;
   refreshGrid3D();
-  if (mapGrid.on) refreshReadout();
+  if (isLayerShown('gridOn', layerView())) refreshReadout();
 });
 
 /* ---------- steps and coordinates ---------- */
@@ -179,7 +189,7 @@ function gridMarks(from, to, step) {
 /** Draws the grid over the map. @param {{width: number, height: number}} canvasSize CSS pixels */
 function drawMapGrid(canvasSize) {
   mapGridLabels = [];
-  if (!mapGrid.on) return;
+  if (!isLayerShown('gridOn', 'map')) return;
   const mpp = mppNow() / cam.zoom,
     steps = mapGridSteps(mpp),
     side = N * cam.zoom,
@@ -326,5 +336,7 @@ function writeGridLabels(frame, step) {
 function mapGridInfo() {
   const is3D = view === '3d',
     mpp = is3D ? gridScale3D() : mppNow() / cam.zoom;
-  return {...mapGrid, ...mapGridSteps(mpp), mpp, written: is3D ? gridLabels3D() : mapGridLabels};
+  const on = isLayerShown('gridOn', layerView());
+  const written = is3D ? gridLabels3D() : mapGridLabels;
+  return {...mapGrid, on, ...mapGridSteps(mpp), mpp, written};
 }
