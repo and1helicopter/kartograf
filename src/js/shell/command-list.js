@@ -302,9 +302,15 @@ addCommands([
     run: openLinked,
     block: blockOfLinked,
   },
-  ...planned('objects', {
-    library: 'Библиотека',
-  }),
+  {
+    id: 'library',
+    group: 'objects',
+    name: 'Библиотека ресурсов',
+    desc: 'Объекты, стили, палитры, наборы кисти и высот, рощи и рецепты этого браузера. Взятое копируется в проект.',
+    words: 'ресурсы компоненты избранное импорт экспорт метки папки',
+    keepsPause: true,
+    run: () => openLibrary('component'),
+  },
   {
     id: 'cutaway',
     group: 'objects',
@@ -596,9 +602,55 @@ addCommands([
   {
     id: 'mapStyle',
     group: 'display',
-    name: 'Стиль карты',
-    desc: 'Под какую игру делается карта: цвета, текстуры, деревья, вода.',
-    run: () => openSettings('setStyle'),
+    isLarge: true,
+    name: 'Стиль мира',
+    desc: 'Как выглядят 3D-мир и карта: природа, постройки, вода, свет. Карточку можно примерить до применения.',
+    words: 'стиль карты реализм рисованный пиксель аниме low-poly сочетание закрепить',
+    keepsPause: true,
+    run: () => openAppearance('style'),
+  },
+  {
+    id: 'appearance',
+    group: 'display',
+    isLarge: true,
+    name: 'Оформление',
+    desc: 'Цвета, линии, названия и знаки: всего мира, области, биома, маски или выделенных объектов.',
+    words: 'свойства инспектор палитра цвет шрифт граница вода почва небо свет наследование',
+    keepsPause: true,
+    run: () => openAppearance('values'),
+  },
+  {
+    id: 'lookRules',
+    group: 'display',
+    name: 'Правила оформления',
+    desc: 'Свои цвета и линии для места, биома, типа объектов или по условию: высота, уклон, влажность.',
+    words: 'локальные условия правило область биом',
+    keepsPause: true,
+    run: () => openAppearance('rules'),
+  },
+  {
+    id: 'styleBrush',
+    group: 'display',
+    name: 'Кисть стиля',
+    desc: 'Красит местность в 2D и 3D по маске, не меняя биомы и рельеф.',
+    words: 'покрасить раскрасить цвет почвы маска',
+    run() {
+      openLookParts.add('brush');
+      paintWithStyle();
+      openAppearance('values');
+    },
+    block: () => editBlock(),
+  },
+  {
+    id: 'gameView',
+    group: 'display',
+    name: 'Игровой вид',
+    desc: 'Убрать из 3D названия, сетку и пометки редактора. Повторное нажатие вернёт их.',
+    words: 'скрыть значки подписи чистый вид',
+    keepsPause: true,
+    run: toggleGameView,
+    isOn: () => !!gameViewHid,
+    block: () => (isSceneShown() ? null : {reason: 'Игровой вид есть у 3D', ...FIX_TO_3D}),
   },
   {
     id: 'reference',
@@ -776,8 +828,8 @@ addCommands([
     id: 'paperPng',
     group: 'paper',
     name: 'Скачать схему (PNG)',
-    desc: 'Сохранить лист схемы картинкой 2000 × 2000.',
-    run: printAtlas,
+    desc: 'Сохранить лист схемы картинкой.',
+    run: () => openImageDialog('atlas'),
   },
 ]);
 
@@ -868,12 +920,10 @@ addCommands([
   },
   {
     id: 'mapPicture',
-    get name() {
-      return PICTURE_SOURCES[pictureSource()].name;
-    },
+    name: 'Сохранить изображение…',
     words: 'картинка изображение снимок скачать png',
-    desc: 'Сохраняет то, что сейчас открыто: 2D-карту, 3D-вид, эскиз или схему.',
-    run: saveMapPicture,
+    desc: 'Картинка PNG карты, её части, 3D-вида, плана поселения, эскиза или схемы.',
+    run: () => openImageDialog(),
   },
   {id: 'export', name: 'Экспорт…', desc: 'Собрать архив для игрового движка.', run: openExport},
   {

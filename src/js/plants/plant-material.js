@@ -23,16 +23,23 @@ const plantSwitches = {
 const PLANT_GLSL = `
 uniform sampler2D uShade;
 uniform vec3 uLeaf[${PLANT_KINDS.length}];
+uniform vec3 uPlantLook; // steps of light, outline, shape
 float reliefSun(vec3 place) { return texture2D(uShade, place.xz * 0.001 + 0.5).r; }
 // sun and sky on leaves: they let light through and hide each other
 vec3 litPlant(vec3 colour, vec3 normal, float open, float isLeaf, float sunlit, vec3 place) {
   vec3 view = normalize(cameraPosition - place);
   float facing = dot(normal, uSun), against = pow(max(-dot(view, uSun), 0.0), 3.0);
   float sun = mix(max(facing, 0.0), max((facing + 0.3) / 1.3, 0.0) + 0.55 * against * open, isLeaf);
-  vec3 sky = mix(vec3(0.42, 0.40, 0.28), vec3(0.74, 0.81, 0.90), normal.y * 0.5 + 0.5) * 1.35;
+  sun = steppedLight(sun, uPlantLook.x);
+  sunlit = mix(1.0 - uShadow, 1.0, sunlit);
+  vec3 sky = mix(vec3(0.42, 0.40, 0.28) * uGroundLight, vec3(0.74, 0.81, 0.90) * uSkyLight, normal.y * 0.5 + 0.5) * 1.35;
+  #ifndef NO_INK
+  // ink around a crown
+  colour *= 1.0 - 0.75 * min(1.0, uPlantLook.y) * isLeaf * (1.0 - smoothstep(0.08, 0.16 + 0.2 * uPlantLook.y, abs(dot(normal, view))));
+  #endif
   // under a crown one sees the light that comes through the leaves
   float through = isLeaf * smoothstep(-0.25, 0.75, -view.y) * reliefSun(place) * (0.25 + 0.75 * open);
-  return colour * (vec3(3.1, 2.79, 2.38) * sun * sunlit * (0.35 + 0.65 * open) + sky * open + vec3(1.4, 1.95, 0.7) * through);
+  return colour * (uSunLight * sun * sunlit * (0.35 + 0.65 * open) + sky * open + vec3(1.4, 1.95, 0.7) * uSunTint * through);
 }
 // a tree comes and goes leaf by leaf, the light ones first and last
 float shownPart(float share, float tone) { return smoothstep(-0.03, 0.03, tone - 1.06 + 1.12 * share); }
@@ -86,7 +93,7 @@ void main() {
   vec3 at = asGrown(turned(position * form.x, place.w), form.w, place.w);
   #ifdef CASTS
     // a crown lets spots of light through: not every twig casts a shadow
-    if (leaf.x > 0.5 && fract(dot(normal, vec3(37.1, 91.7, 53.3))) < 0.68) at = vec3(0.0);
+    if (leaf.x > 0.5 && leaf.x < 1.5 && fract(dot(normal, vec3(37.1, 91.7, 53.3))) < 0.68) at = vec3(0.0);
   #endif
   vec4 worldPosition = vec4(foot + at / uMetres, 1.0);
   vec3 transformedNormal = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
@@ -129,8 +136,9 @@ varying vec4 vLook;
 varying vec3 vNormal, vPlace;
 varying float vAway;
 void main() {
-  float cover = 1.0, tone;
-  if (vLook.x > 0.5) {
+  float cover = 1.0, tone, isLeaf = min(1.0, vLook.x);
+  if (vLook.x > 1.5) tone = vUv.x; // a solid crown, see plant-families.js
+  else if (vLook.x > 0.5) {
     cover = twigCover(vUv, tone);
     // a twig seen from its edge would be a streak
     vec3 face = normalize(cross(dFdx(vPlace), dFdy(vPlace)));
@@ -144,9 +152,9 @@ void main() {
   // the picture has come up behind before the tree itself goes
   cover *= shownPart(1.0 - smoothstep(mix(uNear.x, uNear.y, 0.5), uNear.y, vAway), tone);
   if (cover < 0.05) discard;
-  vec3 colour = plantColour(vLook.z, vLook.w, tone, vLook.x);
+  vec3 colour = plantColour(vLook.z, vLook.w, tone, isLeaf);
   float sunlit = reliefSun(vPlace) * getShadowMask();
-  colour = litPlant(colour, normalize(vNormal), vLook.y, vLook.x, sunlit, vPlace);
+  colour = litPlant(colour, normalize(vNormal), vLook.y, isLeaf, sunlit, vPlace);
   gl_FragColor = finishedPlant(colour, vPlace, cover);
 }`;
 
@@ -158,7 +166,7 @@ varying vec2 vUv;
 varying vec4 vLook;
 void main() {
   float tone;
-  if (vLook.x > 0.5 && twigCover(vUv, tone) < 0.4) discard;
+  if (vLook.x > 0.5 && vLook.x < 1.5 && twigCover(vUv, tone) < 0.4) discard;
   gl_FragColor = packDepthToRGBA(gl_FragCoord.z);
 }`;
 
@@ -222,7 +230,7 @@ void main() {
   gl_FragColor = finishedPlant(colour, vPlace, cover);
 }`;
 
-let plantModels = null; // shapes, textures and materials, made once per page
+let plantModels = null; // shapes, textures and materials of one family of shapes, see plant-families.js
 
 function plantUniforms(THREE, more) {
   return {
@@ -230,19 +238,20 @@ function plantUniforms(THREE, more) {
     ...plantSwitches,
     uShade: reliefUniforms.uShade,
     uBase: {value: 0},
-    uLeaf: {value: PLANT_KINDS.map(({leaf}) => new THREE.Vector3(...leaf))},
     ...more,
   };
 }
 
 /** Everything that plants of any map share. */
 function plantModels3D(THREE) {
-  if (plantModels) return plantModels;
+  const family = plantShapeId();
+  if (plantModels?.family === family) return plantModels;
+  dropPlantModels();
   plantSwitches.uNear.value ||= new THREE.Vector2(PLANT_NEAR_M * 0.8, PLANT_NEAR_M);
   const shapes = [];
   for (let kind = 0; kind < PLANT_KINDS.length; kind++)
     for (let variant = 0; variant < PLANT_VARIANTS; variant++)
-      shapes.push(plantShape(THREE, kind, variant));
+      shapes.push(plantShape(THREE, kind, variant, family));
   const twigs = twigTexture(THREE),
     frames = shapes.map(({reach, height}) => {
       return new THREE.Vector2(height / 2, Math.max(reach, height / 2) * 1.04);
@@ -279,8 +288,20 @@ function plantModels3D(THREE) {
   });
   near.alphaToCoverage = far.alphaToCoverage = true;
   far.uniforms.uBase = near.uniforms.uBase;
-  plantModels = {shapes, near, shadow, far, quad: plantQuad(THREE)};
+  const textures = [twigs, ...pictures.targets];
+  plantModels = {family, shapes, near, shadow, far, quad: plantQuad(THREE), textures};
   return plantModels;
+}
+
+/** Frees the shapes of a family that is no longer shown; no plant may stand any more. */
+function dropPlantModels() {
+  if (!plantModels) return;
+  const {shapes, near, shadow, far, quad, textures} = plantModels;
+  plantModels = null;
+  disposeSoon3D(() => {
+    for (const thing of [near, shadow, far, quad, ...textures, ...shapes.map((s) => s.geometry)])
+      thing.dispose();
+  });
 }
 
 function plantQuad(THREE) {
@@ -316,8 +337,9 @@ varying vec2 vUv, vLeaf;
 varying vec3 vNormal;
 void main() {
   vec4 twig = texture2D(uTwigs, vUv);
-  if (vLeaf.x > 0.5 && twig.a < 0.35) discard;
-  vec3 look = vec3(vLeaf.x > 0.5 ? twig.r : 0.5, vLeaf.y, vLeaf.x);
+  bool isTwig = vLeaf.x > 0.5 && vLeaf.x < 1.5;
+  if (isTwig && twig.a < 0.35) discard;
+  vec3 look = vec3(isTwig ? twig.r : vLeaf.x > 1.5 ? vUv.x : 0.5, vLeaf.y, min(1.0, vLeaf.x));
   gl_FragColor = vec4(uWantsFaces > 0.5 ? normalize(vNormal) * 0.5 + 0.5 : look, 1.0);
 }`,
     side: THREE.DoubleSide,
@@ -382,7 +404,7 @@ void main() {
   renderer.toneMapping = before.mapping;
   renderer.clippingPlanes = before.planes;
   material.dispose();
-  return {looks: targets[0].texture, faces: targets[1].texture};
+  return {looks: targets[0].texture, faces: targets[1].texture, targets};
 }
 
 /** Frees the depth buffer of a picture that is finished: it is as large as the picture. */

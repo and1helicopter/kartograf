@@ -74,7 +74,7 @@ function roadLook(width) {
   return {
     width,
     kind: isPaved ? SKIN.cobbles : SKIN.earth,
-    colour: isPaved ? linearRgb('#7f776a') : linearRgb('#75634b'),
+    colour: shiftedRgb(isPaved ? '#7f776a' : '#75634b', 'palette.road'),
     lift: isPaved ? ROAD_LIFT_M + 0.02 : ROAD_LIFT_M,
   };
 }

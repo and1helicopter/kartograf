@@ -163,7 +163,7 @@ const {markOf, reload} = require('../saving-steps');
     await showEmptyRows(page);
     const names = await page.locator('.layerrow:not([hidden]) .layername').allTextContents();
     const wanted =
-      'Значки объектов,Природные места,Застройка,Дороги,Участки,Реки и озёра,Области,Зоны растительности,Обрывы,Каньоны,Рамки регионов,Названия';
+      'Отдельные места,Природные места,Застройка,Дороги,Участки,Реки и озёра,Области,Зоны растительности,Обрывы,Каньоны,Рамки регионов,Знаки,Названия';
     const missing = wanted.split(',').filter((name) => !names.includes(name));
     check('every kind has a layer', !missing.length, missing);
 

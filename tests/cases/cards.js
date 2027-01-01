@@ -59,7 +59,7 @@ const ui = require('../ui');
     await page.click('#undoBtn');
     check('name undone', (await page.inputValue('#cardName')) === 'Астера');
 
-    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#townPng')]);
+    const [file] = await Promise.all([page.waitForEvent('download'), page.click('#townPng').then(() => page.click('#imageSave'))]);
     const png = fs.readFileSync(await file.path());
     check('plan', png.readUInt32BE(16) === 2048 && png.length > 70000, png.length);
     const {zoom} = await read.camera(page);

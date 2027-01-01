@@ -1,7 +1,7 @@
 /* ================= Words for the objects of the map: their kinds and names ================= */
 /** Kinds of objects in the order of the tree. @type {Record<string, {many: string, one: string, icon: string}>} */
 const OBJECT_KINDS = {
-  pois: {many: 'Значки и места', one: 'Объект', icon: 'poi'},
+  pois: {many: 'Места', one: 'Объект', icon: 'poi'},
   towns: {many: 'Поселения', one: 'Поселение', icon: 'town'},
   rivers: {many: 'Реки', one: 'Река', icon: 'river'},
   lakes: {many: 'Озёра', one: 'Озеро', icon: 'lake'},

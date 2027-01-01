@@ -87,7 +87,7 @@ const {structureSteps, putObjects, OBJECTS, TOWN} = require('../structure-steps'
     await answerName(page, 'Двор');
     check('a folder lies in a folder', (await levelOf(page, 'Двор')) === '2');
 
-    for (const kind of ['Значки и места', 'Озёра', 'Области', 'Поселения'])
+    for (const kind of ['Места', 'Озёра', 'Области', 'Поселения'])
       await openKind(page, kind);
     await pick(page, 'Озеро А');
     await pick(page, 'Область А', 'Control');
@@ -174,7 +174,7 @@ const {structureSteps, putObjects, OBJECTS, TOWN} = require('../structure-steps'
   /** The destructive way: asked about with the numbers, the locked stays and is told. */
   async function removal() {
     const page = await openWith(OBJECTS);
-    for (const kind of ['Значки и места', 'Озёра', 'Области']) await openKind(page, kind);
+    for (const kind of ['Места', 'Озёра', 'Области']) await openKind(page, kind);
     await moveByMenu(page, 'Озеро А', {newName: 'Вещи'});
     await moveByMenu(page, 'Область А', {path: 'Вещи'});
     await moveByMenu(page, 'Руины А', {path: 'Вещи'});
@@ -281,7 +281,7 @@ const {structureSteps, putObjects, OBJECTS, TOWN} = require('../structure-steps'
   /** A filter kept as a folder follows the map; the filter never touches the selection. */
   async function dynamic() {
     const page = await openWith(OBJECTS);
-    for (const kind of ['Значки и места', 'Озёра', 'Области']) await openKind(page, kind);
+    for (const kind of ['Места', 'Озёра', 'Области']) await openKind(page, kind);
     await pick(page, 'Озеро А');
     await pick(page, 'Область А', 'Control');
     await pick(page, 'Руины А', 'Control');

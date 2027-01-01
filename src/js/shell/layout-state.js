@@ -19,6 +19,8 @@ const PANEL_IDS = [
   'history',
   'generation',
   'nodes',
+  'appearance',
+  'resources',
 ];
 const MAX_NAMED_LAYOUTS = 20;
 
@@ -112,6 +114,24 @@ function defaultLayout() {
         isAuto: false,
       },
       generation: {
+        isOpen: false,
+        place: 'right',
+        x: null,
+        y: null,
+        width: 340,
+        isFolded: false,
+        isAuto: false,
+      },
+      appearance: {
+        isOpen: false,
+        place: 'right',
+        x: null,
+        y: null,
+        width: 340,
+        isFolded: false,
+        isAuto: false,
+      },
+      resources: {
         isOpen: false,
         place: 'right',
         x: null,
@@ -223,6 +243,8 @@ function readLayout(raw) {
       compare: readPanel(asObject(panels).compare, base.panels.compare),
       history: readPanel(asObject(panels).history, base.panels.history),
       generation: readPanel(asObject(panels).generation, base.panels.generation),
+      appearance: readPanel(asObject(panels).appearance, base.panels.appearance),
+      resources: readPanel(asObject(panels).resources, base.panels.resources),
       nodes: readPanel(
         asObject(panels).nodes,
         base.panels.nodes,

@@ -62,6 +62,32 @@ const STYLE_VEG = {
   anime90: {density_mul: 0.9, tree_scale: 1.05, grass_mul: 1.3, bush_mul: 1.4},
 };
 for (const id of Object.keys(STYLE_PRESETS)) STYLE_PRESETS[id].vegetation = Object.assign({}, STYLE_VEG[id] || STYLE_VEG.realism);
+// What the page adds for itself: shapes of the 3D view, names, signs, borders, the sheet and the legend. The files for an
+// engine do not have it, see `engineStyleOf`.
+const STYLE_SHEET = {
+  borders: {width: 1, line: 'usual', fill: 1},
+  // «auto» and an empty colour leave a name as its kind is written, see NAME_KINDS
+  labels: {
+    ...{font: 'auto', size: 1, colour: '', halo: '', haloWidth: 1, spacing: 0, caps: 'auto'},
+    ...{shadow: 0, back: '', opacity: 1, turn: 0, wrap: 0, short: 'auto', rank: 'auto', zoomFrom: 0, zoomTo: 0},
+  },
+  signs: {size: 1, plate: 'none', plateColour: '#1b282c', ink: '#24313a'},
+  sheet: {colour: ''},
+  legend: {back: '#f6f0e2', text: '#2b2a26', corner: 'right-bottom'},
+};
+const STYLE_SHEET_OWN = {
+  painted: {labels: {colour: '#fff8e6', halo: '#3a2a1c', haloWidth: 1.2}},
+  lowpoly: {signs: {plate: 'square', plateColour: '#2e6fb3', ink: '#ffffff'}},
+  pixel: {labels: {font: 'mono', halo: '#1c1830'}, signs: {plate: 'square', plateColour: '#1c1830', ink: '#ffffff'}},
+  anime90: {labels: {colour: '#fffdf4', halo: '#2b2233', haloWidth: 1.4}, signs: {plate: 'round', plateColour: '#2b2233', ink: '#ffffff'}},
+};
+for (const [id, preset] of Object.entries(STYLE_PRESETS)) {
+  preset.trees.shape = id === 'pixel' ? 'blocky' : 'auto';
+  preset.buildings.skin = id === 'pixel' ? 'pixel' : 'auto';
+  for (const [section, values] of Object.entries(STYLE_SHEET))
+    preset[section] = {...values, ...STYLE_SHEET_OWN[id]?.[section]};
+}
+const STYLE_SECTIONS = ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation', ...Object.keys(STYLE_SHEET)];
 const STYLE_ORDER = ['realism', 'painted', 'lowpoly', 'pixel', 'anime90'];
 // what the style editor shows: [section, path, kind, label, extra]
 const STYLE_FIELDS = [
@@ -92,6 +118,8 @@ const STYLE_FIELDS = [
   ['Текстуры земли', 'ground.tile', 'range', 'Масштаб плитки ×', [0.25, 6, 0.05]], ['Текстуры земли', 'ground.bump', 'range', 'Рельефность', [0, 2, 0.05]],
   ['Текстуры земли', 'ground.filter', 'select', 'Фильтрация', [['bilinear', 'сглаженная'], ['point', 'чёткие пиксели']]],
   ['Деревья и постройки', 'trees.kind', 'select', 'Деревья', [['natural', 'природные'], ['painted', 'рисованные, пышные'], ['lowpoly', 'low-poly'], ['toon', 'мультяшные (тун)']]],
+  ['Деревья и постройки', 'trees.shape', 'select', 'Форма растений в 3D', [['auto', 'по виду деревьев'], ['natural', 'природная'], ['rounded', 'округлая'], ['faceted', 'гранёная'], ['blocky', 'из кубов']]],
+  ['Деревья и постройки', 'buildings.skin', 'select', 'Отделка построек в 3D', [['auto', 'по виду построек'], ['natural', 'природная'], ['painted', 'рисованная'], ['flat', 'гладкая'], ['toon', 'мультяшная'], ['pixel', 'пиксельная']]],
   ['Деревья и постройки', 'trees.sat', 'range', 'Насыщенность листвы', [0.4, 1.8, 0.02]], ['Деревья и постройки', 'trees.outline', 'range', 'Обводка деревьев', [0, 2, 0.1]],
   ['Деревья и постройки', 'buildings.kind', 'select', 'Постройки', [['natural', 'природные материалы'], ['painted', 'рисованные'], ['flat', 'плоские цвета'], ['toon', 'мультяшные (тун)']]],
   ['Деревья и постройки', 'buildings.walls', 'color', 'Стены'], ['Деревья и постройки', 'buildings.roofs', 'color', 'Крыши'], ['Деревья и постройки', 'buildings.outline', 'range', 'Обводка построек', [0, 2, 0.1]],
@@ -107,6 +135,30 @@ const STYLE_FIELDS = [
   ['Постобработка в движке', 'post.saturation', 'range', 'Насыщенность', [-100, 100, 1]], ['Постобработка в движке', 'post.contrast', 'range', 'Контраст', [-100, 100, 1]],
   ['Постобработка в движке', 'post.exposure', 'range', 'Экспозиция', [-2, 2, 0.05]], ['Постобработка в движке', 'post.bloom', 'range', 'Свечение (bloom)', [0, 2, 0.05]],
   ['Постобработка в движке', 'post.grain', 'range', 'Зерно плёнки', [0, 1, 0.05]], ['Постобработка в движке', 'post.vignette', 'range', 'Виньетка', [0, 1, 0.01]],
+  ['Границы', 'borders.width', 'range', 'Толщина линий ×', [0.3, 4, 0.1]],
+  ['Границы', 'borders.line', 'select', 'Линия', [['usual', 'как у вида области'], ['solid', 'сплошная'], ['dash', 'штрихи'], ['dot', 'точки']]],
+  ['Границы', 'borders.fill', 'range', 'Заливка областей ×', [0, 2, 0.05]],
+  ['Названия', 'labels.font', 'select', 'Шрифт', () => [['auto', 'по виду названия'], ...Object.entries(LABEL_FONTS).map(([id, {name}]) => [id, name])]],
+  ['Названия', 'labels.size', 'range', 'Размер ×', [0.5, 3, 0.05]],
+  ['Названия', 'labels.colour', 'colourOrNone', 'Цвет текста'], ['Названия', 'labels.halo', 'colourOrNone', 'Цвет обводки'],
+  ['Названия', 'labels.haloWidth', 'range', 'Обводка ×', [0, 3, 0.1]],
+  ['Названия', 'labels.spacing', 'range', 'Разрядка, доля буквы', [0, 0.6, 0.02]],
+  ['Названия', 'labels.caps', 'select', 'Буквы', [['auto', 'по виду названия'], ['none', 'как написано'], ['upper', 'прописные']]],
+  ['Названия', 'labels.shadow', 'range', 'Тень', [0, 2, 0.1]],
+  ['Названия', 'labels.back', 'colourOrNone', 'Подложка'],
+  ['Названия', 'labels.opacity', 'range', 'Непрозрачность', [0.1, 1, 0.05]],
+  ['Названия', 'labels.turn', 'range', 'Поворот, °', [-180, 180, 1]],
+  ['Названия', 'labels.wrap', 'range', 'Перенос: букв в строке, 0 — нет', [0, 40, 1]],
+  ['Названия', 'labels.short', 'select', 'Сокращение', [['auto', 'когда не помещается'], ['always', 'всегда']]],
+  ['Названия', 'labels.rank', 'select', 'Важность', [['auto', 'по типу объекта'], ['1', 'высокая'], ['2', 'средняя'], ['3', 'низкая']]],
+  ['Названия', 'labels.zoomFrom', 'range', 'Виден с масштаба, %, 0 — по важности', [0, 3000, 10]],
+  ['Названия', 'labels.zoomTo', 'range', 'Виден до масштаба, %, 0 — всегда', [0, 6000, 10]],
+  ['Знаки', 'signs.size', 'range', 'Размер ×', [0.5, 3, 0.05]],
+  ['Знаки', 'signs.plate', 'select', 'Подложка', [['round', 'круг'], ['square', 'квадрат'], ['shield', 'щит'], ['none', 'без подложки']]],
+  ['Знаки', 'signs.plateColour', 'color', 'Цвет подложки'], ['Знаки', 'signs.ink', 'color', 'Цвет рисунка'],
+  ['Фон листа', 'sheet.colour', 'colourOrNone', 'Цвет вокруг карты'],
+  ['Легенда', 'legend.back', 'color', 'Фон'], ['Легенда', 'legend.text', 'color', 'Текст'],
+  ['Легенда', 'legend.corner', 'select', 'Угол', [['left-top', 'слева сверху'], ['right-top', 'справа сверху'], ['left-bottom', 'слева внизу'], ['right-bottom', 'справа внизу']]],
   ['Постобработка в движке', 'post.pixelate', 'range', 'Пикселизация камеры', [1, 8, 1]],
   ['Постобработка в движке', 'post.tonemap', 'select', 'Тональная кривая', [['aces', 'ACES — киношная'], ['neutral', 'нейтральная'], ['none', 'нет']]],
 ];
@@ -115,14 +167,17 @@ const getPath = (o, p) => p.split('.').reduce((a, k) => a == null ? a : a[k], o)
 function setPath(o, p, v){ const ks = p.split('.'); let a = o; for (let k = 0; k < ks.length - 1; k++) { if (a[ks[k]] == null || typeof a[ks[k]] !== 'object') a[ks[k]] = {}; a = a[ks[k]]; } a[ks[ks.length - 1]] = v; }
 const styleName = (st) => !st ? '' : typeof st.name === 'string' ? st.name : (st.name && (st.name[lang()] || st.name.ru || st.name.en)) || st.id;
 // a complete style: its base preset with its own values on top (unknown keys are kept, wrong types fall back)
+const COLOURS_OR_NONE = new Set(STYLE_FIELDS.filter(([, , type]) => type === 'colourOrNone').map(([, path]) => path));
+const colourOrNone = (value, usual) => (value === '' || /^#[0-9a-f]{6}$/i.test(value) ? value.toLowerCase() : usual);
 function styleResolve(st){
   st = st || {}; const baseId = STYLE_PRESETS[st.base] ? st.base : STYLE_PRESETS[st.id] ? st.id : 'realism';
   const out = deepCopy(STYLE_PRESETS[baseId]); out.id = st.id || baseId; out.base = baseId; out.format = 'kartograf-style/1';
   if (st.name) out.name = st.name; if (st.blurb) out.blurb = st.blurb;
-  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation']) {
+  for (const sec of STYLE_SECTIONS) {
     const src = st[sec]; if (!src || typeof src !== 'object') continue;
     for (const k of Object.keys(src)) { const def = out[sec][k], v = src[k];
       if (def === undefined) out[sec][k] = v;
+      else if (COLOURS_OR_NONE.has(`${sec}.${k}`)) out[sec][k] = colourOrNone(v, def);
       else if (typeof def === 'number') { const n = +v; if (Number.isFinite(n)) out[sec][k] = n; }
       else if (typeof def === 'string' && def[0] === '#') { if (/^#[0-9a-f]{6}$/i.test(v)) out[sec][k] = v.toLowerCase(); }
       else if (typeof v === typeof def) out[sec][k] = v; }
@@ -132,7 +187,7 @@ function styleResolve(st){
 // only what differs from the base: what a custom style file carries
 function styleDiff(st){
   const base = STYLE_PRESETS[st.base] || STYLE_PRESETS.realism, out = {format: 'kartograf-style/1', id: st.id, name: st.name, base: st.base};
-  for (const sec of ['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation']) for (const k of Object.keys(st[sec] || {})) if (JSON.stringify(st[sec][k]) !== JSON.stringify(base[sec][k])) { out[sec] = out[sec] || {}; out[sec][k] = st[sec][k]; }
+  for (const sec of STYLE_SECTIONS) for (const k of Object.keys(st[sec] || {})) if (JSON.stringify(st[sec][k]) !== JSON.stringify(base[sec][k])) { out[sec] = out[sec] || {}; out[sec][k] = st[sec][k]; }
   return out;
 }
 let STYLE = styleResolve({id: 'realism'});
@@ -227,11 +282,16 @@ function sfxPixelate(x0, y0, x1, y1, d){
 // the style of the open project: kept in the world, shared by its regions
 function currentStyleDoc(){ return docs.world && docs.world.style ? docs.world.style : null; }
 const styleHooks = [];
-function styleDocOf(st){ const d = styleDiff(st); return st.id === st.base && !['map', 'palette', 'ground', 'trees', 'buildings', 'water', 'sky', 'post', 'vegetation'].some(k => d[k]) ? {id: st.id} : d; }
+function styleDocOf(st){ const d = styleDiff(st); return st.id === st.base && !STYLE_SECTIONS.some(k => d[k]) ? {id: st.id} : d; }
 function applyStyle(st, opt = {}){
+  endStyleTrial();
+  const before = STYLE;
   STYLE = styleResolve(st); styleFx(); stylePalette();
   if (docs.world && !opt.noSave) { docs.world.style = styleDocOf(STYLE); scheduleSave(); }
-  if (typeof baseImg !== 'undefined' && baseImg) markDirty(0, 0, N, N);
-  for (const h of styleHooks) try { h(STYLE); } catch (e) { console.warn(e); }
+  refreshFlatStyle();
+  if (baseImg) markDirty(0, 0, N, N);
+  needsDraw = true;
+  restyleScene3D(before);
+  appearanceChanged();
+  for (const h of styleHooks) try { h(STYLE, before); } catch (e) { console.warn(e); }
 }
-

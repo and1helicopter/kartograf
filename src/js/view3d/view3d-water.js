@@ -31,7 +31,7 @@ const WATER_FRAGMENT = `
 #include <clipping_planes_pars_fragment>
 ${AIR_GLSL}
 uniform sampler2D uWaves, uShade;
-uniform vec3 uDeep, uLight;
+uniform vec3 uDeep, uLight, uWaterLook, uShallow, uDeepTint, uFoamTint;
 uniform float uFootprint, uSheet; // uSheet: 1 over the map, 0 the open sea around it
 varying vec3 vPlace;
 #ifdef RIVER
@@ -78,6 +78,7 @@ void main() {
     float foam = uSheet * (1.0 - smoothstep(0.15, 0.9, depth)) * smoothstep(0.45, 0.62, beat)
       * (1.0 - smoothstep(3.0, 14.0, foot)) * 0.75;
   #endif
+  slope *= uWaterLook.z;
   // gusts and slicks keep a wide sea from looking like one sheet
   float gust = texture2D(uWaves, at / 5200.0 + uTime * 0.0006).b * 0.34
     + texture2D(uWaves, mat2(0.788, 0.616, -0.616, 0.788) * at / 7300.0).b * 0.33 // no rows of tiles
@@ -93,11 +94,23 @@ void main() {
   // unseen small waves spread the glint
   float spread = smoothstep(0.02, 4.0, foot), aim = max(dot(normalize(mirrored), uSun), 0.0);
   float glint = mix(1.1 * pow(aim, 300.0), 0.26 * pow(aim, 36.0), spread) * shade.r * (0.6 + 0.8 * gust);
-  vec3 light = sky * shine + vec3(1.0, 0.86, 0.66) * glint;
+  vec3 light = sky * shine + vec3(1.0, 0.86, 0.66) * uSunTint * glint;
+  // drawn water is a colour of its own with a hard edge of foam; real water is only as clear as the style says
+  bool isDrawn = uWaterLook.x > 0.5;
+  float veil = isDrawn ? uWaterLook.y * 0.92 : max(0.0, (uWaterLook.y - 0.78) / 0.22) * 0.6;
+  float deepness = smoothstep(0.0, 30.0, depth);
+  if (uWaterLook.x > 1.5) deepness = floor(deepness * 3.0 + 0.5) / 3.0;
+  vec3 own = mix(uShallow, uDeepTint, deepness) * (0.35 + 0.65 * shade.r) * (0.9 + 0.2 * gust);
+  if (isDrawn) {
+    light = sky * min(shine, 0.22) + uSunTint * step(0.5, glint) * 0.5;
+    shine = min(shine, 0.22);
+    glint = step(0.5, glint) * 0.5;
+  }
 
   #ifdef RIVER
     vec3 body = (uDeep * 0.35 + vec3(0.018, 0.040, 0.034)) * (0.85 + 0.4 * current.g);
-    vec3 colour = mix(body + light, vec3(0.62, 0.68, 0.70) * (0.35 + 0.65 * shade.r) * (0.5 + 0.7 * current.g), foam);
+    body = mix(body, own, isDrawn ? 1.0 : veil);
+    vec3 colour = mix(body + light, vec3(0.62, 0.68, 0.70) * uFoamTint * (0.35 + 0.65 * shade.r) * (0.5 + 0.7 * current.g), foam);
     // the water does not end at a ruler: small bays and spits, 5 to 60 m long
     float bays = texture2D(uWaves, at / 210.0).b * 0.09 + texture2D(uWaves, at.yx / 37.0).b * 0.05 - 0.045;
     float edge = smoothstep(0.0, 0.05, min(vFlow.x, 1.0 - vFlow.x) - max(0.0, bays));
@@ -106,8 +119,17 @@ void main() {
     // the light of the surface over the ground that is already drawn
     float cover = clamp(shine + glint, 0.0, 0.95);
     vec3 surface = light / max(cover, 0.02);
+    if (veil > 0.0) {
+      surface = own * (1.0 - cover) + light;
+      cover = mix(cover, 1.0, veil);
+    }
+    if (uWaterLook.x > 1.5) {
+      // two lines of foam that breathe along the shore
+      float line = depth + 0.35 * sin(uTime * 0.9 + at.x * 0.05) + 0.5 * (gust - 0.5);
+      foam = uSheet * (1.0 - step(0.7, line) + step(1.5, line) * (1.0 - step(1.9, line))) * (1.0 - smoothstep(10.0, 40.0, foot));
+    }
     cover *= smoothstep(-0.1, 0.5, depth);
-    surface = mix(surface, vec3(0.80, 0.84, 0.86) * (0.3 + 0.7 * shade.r), foam);
+    surface = mix(surface, vec3(0.80, 0.84, 0.86) * uFoamTint * (0.3 + 0.7 * shade.r), foam);
     cover = max(cover, foam);
     vec3 top = finished(throughAir(surface, vPlace));
     #ifdef OPEN_SEA

@@ -90,6 +90,7 @@ function writeTransfer(work, {changes, link}) {
     for (const [side, doc] of changed) {
       startStep(doc, {...stepNameFor(side, work.comparison), isOnGround: true});
       writeDoc(doc, changes[side]);
+      bringSigns(doc, side === 'world' ? region : work.comparison.world);
       absorbTerrain(doc);
     }
     region.link = link;

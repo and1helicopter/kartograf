@@ -36,7 +36,7 @@ function docAtStep(doc, step) {
 const styleLookText = (style) => JSON.stringify({...styleDiff(style), id: '', name: ''});
 /** @param {?object} style as documents and steps keep it; without one the map has never had its own @returns {boolean} */
 const isOtherStyle = (style) =>
-  !!style && styleLookText(styleResolve(style)) !== styleLookText(STYLE);
+  !!style && styleLookText(styleResolve(style)) !== styleLookText(committedStyle());
 
 /** The spots of moisture that the climate of a map has from its seed: made aside, those of the open map stay. */
 function moistureOf({N: n, seed}) {

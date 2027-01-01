@@ -340,9 +340,9 @@ function drawRipples(pts, w) {
     const [x, y] = toScreen(...pts[i - 1]),
       [u, v] = toScreen(...pts[i]);
     if (
-      Math.min(x, u) > cv.clientWidth + w ||
+      Math.min(x, u) > mapWidthPx() + w ||
       Math.max(x, u) < -w ||
-      Math.min(y, v) > cv.clientHeight + w ||
+      Math.min(y, v) > mapHeightPx() + w ||
       Math.max(y, v) < -w
     )
       continue;

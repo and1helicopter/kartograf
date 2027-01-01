@@ -339,7 +339,7 @@ function groundTexture(id, kind, hexCol, st) {
 }
 // style.json for the engine plus a texture pair per ground layer
 async function styleFiles(progress) {
-  const st = styleResolve(STYLE),
+  const st = engineStyleOf(STYLE),
     files = [],
     layers = [];
   for (const [id, kind, tile] of GROUND_LAYERS) {
@@ -1241,7 +1241,7 @@ async function exportFiles(opt, progress = () => {}) {
     // every style of the library goes into the archive too; the one in use is style/style.json, the rest are listed here
     const lib = styleLib()
       .filter((s) => s.id !== STYLE.id)
-      .map((s) => styleResolve(s));
+      .map(engineStyleOf);
     worldJson.styles = [
       {id: STYLE.id, name: styleName(STYLE), file: 'style/style.json', active: true},
     ].concat(
@@ -1374,51 +1374,6 @@ async function buildExport(opt, progress = () => {}) {
     names: files.map((f) => f.name),
     filename: `${main.base}${main.reg ? '_region' : '_world'}.zip`,
   };
-}
-/**
- * Flat map export shares the feature painters but omits editing handles and HUD. It always has the same layers: what is
- * hidden on the screen is still part of the map.
- */
-function mapPicture(town = null) {
-  // the lakes lie in the picture of the ground, which the screen shares
-  const areLakesHidden = shownLakeLevels() !== lakeLvl;
-  try {
-    return withFixedLayers(() => {
-      if (areLakesHidden) repaintLakes();
-      return paintMapPicture(town);
-    });
-  } finally {
-    if (areLakesHidden) repaintLakes();
-  }
-}
-function paintMapPicture(town) {
-  const size = town ? 2048 : N,
-    c = document.createElement('canvas');
-  c.width = c.height = size;
-  const savedCtx = ctx,
-    savedCam = {...cam},
-    selected = selectedRefs(),
-    mpp = mppNow();
-  try {
-    putSelection([]); // its marks belong to the screen
-    flushBase();
-    ctx = c.getContext('2d');
-    const box = town ? townBounds(town.outline) : {x: N / 2, y: N / 2, span: N};
-    cam.zoom = (size / box.span) * (town ? 0.86 : 1);
-    cam.x = size / 2 - box.x * cam.zoom;
-    cam.y = size / 2 - box.y * cam.zoom;
-    ctx.drawImage(base, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
-    for (const rd of roads) drawLine(rd.pts, 'road', rd.width / mpp);
-    drawTowns();
-    for (const r of rivers) drawRiverFeature(r, mpp);
-    drawBridges(mpp);
-    if (!town) drawPoisLayer();
-  } finally {
-    ctx = savedCtx;
-    Object.assign(cam, savedCam);
-    putSelection(selected);
-  }
-  return new Promise((res) => c.toBlob(res, 'image/png'));
 }
 // The project file out of an export archive: the entry whose name ends in .kartograf.json, stored or deflated.
 async function projectFromZip(file) {
@@ -1672,6 +1627,8 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
     vmode === 'height'
       ? null
       : biomeBlendRect(bx0, by0, bx1, by1, vmode === 'relief' ? blendNat : blendMap);
+  if (vmode === 'relief') tintGround(BL, [bx0, by0, bx1, by1]);
+  else if (vmode === 'map') tintGround(BL, [bx0, by0, bx1, by1], {isOverHeights: true});
   const ex = look > 20 ? 2.3 : look > 4 ? 1.4 : 1.05,
     k3 = Math.max(2, Math.round(30 / cs)),
     lnDeep = Math.log(1 + 3000 / 30),

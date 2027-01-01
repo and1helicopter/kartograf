@@ -356,7 +356,7 @@ function writeInertPage(dir) {
     const line = await cardOf(page);
     check('a street has a height', same(line.facts, ['Зданий', 'Над морем']), line.facts);
     check('and a way there', same(line.actions, NAVIGATION), line.actions);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Руины А');
     const ruin = await cardOf(page);
     check('a ruin keeps its card', same(ruin.actions, NAVIGATION), ruin);

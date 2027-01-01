@@ -142,6 +142,10 @@ function syncSelection() {
   $('selectionBody').innerHTML = parts.join('');
   for (const bind of binds) bind();
   tidyToolBody($('selectionBody'));
+  if (isHome() && object)
+    $('selectionBody').append(...nameSections([{list: 'pois', record: object}]));
+  else if (isHome() && town)
+    $('selectionBody').append(...nameSections([{list: 'towns', record: town}]));
 }
 
 /* ---------- the name ---------- */
@@ -314,10 +318,8 @@ $('townScene').onclick = () => {
   inspectScene(selectionOutline());
   if (space === 'scene') revealRecords(refs);
 };
-$('townPng').onclick = async () => {
-  const town = selectedTown();
-  offerFile(`${slug(town.name)}.png`, await mapPicture(town));
-};
+$('townPng').onclick = () =>
+  openImageDialog('town', {town: townsWithPlan().indexOf(selectedTown())});
 $('townFromPoi').onclick = () => {
   const object = pois[selectedPoi];
   setTool('town');

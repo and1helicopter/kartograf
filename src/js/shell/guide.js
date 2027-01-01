@@ -254,6 +254,43 @@
 <p><b>Свой стиль.</b> «Настроить стиль» открывает все параметры: свет на карте (плавный, ступенчатый, грани), постеризацию, пиксель, тушь и пену у берега, цвета каждого биома и воды, вид и разрешение текстур земли, деревья и постройки, небо, солнце, дымку и постобработку. Настроенный стиль сохраняется в списке; «Сохранить стиль в файл» даёт .json, которым можно поделиться, а «Загрузить стиль» добавляет чужой. В файле стиля достаточно указать <code>base</code> — встроенный стиль-основу — и только те параметры, которые меняются.</p>`,
     ],
     [
+      'looks',
+      'Оформление и библиотека',
+      `
+<ul>
+<li><b>Стиль всей сцены.</b> «Настройки» → «Стиль карты» открывает карточки. Щелчок по карточке примеряет стиль в 3D, проект пока не меняется: <kbd>Esc</kbd> возвращает прежний, «Применить» делает один шаг отмены. Закреплённая часть (например, «Вода») при смене стиля остаётся прежней. Своё сочетание частей можно сохранить.</li>
+<li><b>2D отдельно от 3D.</b> Каждую часть стиля можно отвязать: 2D-карта получит свои цвета. В игру уходит стиль 3D. Азимут солнца отсчитывается от обычного направления света, а не от севера.</li>
+<li><b>Оформление.</b> Одна панель задаёт вид всего мира, области, биома, маски, типа объектов или выделенного. У каждого значения подписано, откуда оно взято, рядом — возврат к наследованию. Сначала действует значение самого объекта, затем верхнее правило, затем стиль мира.</li>
+<li><b>Правила и кисть стиля</b> меняют только вид: биомы, высоты и файлы для игры остаются прежними.</li>
+<li><b>Библиотека ресурсов</b> хранит стили, палитры, знаки, компоненты, наборы кисти, высот и операций, рощи и рецепты в этом браузере. Взятое копируется в проект, поэтому карта работает и без библиотеки. На другой компьютер библиотеку переносят файлом.</li>
+<li><b>Потерянный ресурс</b> отмечен ярким кубом в 3D или «?» на карте. «Связать заново» возвращает ему вид; сам объект ничего не теряет.</li>
+</ul>`,
+    ],
+    [
+      'names',
+      'Названия и знаки',
+      `
+<ul>
+<li><b>Размещение.</b> Вкладка «Названия и знаки» задаёт, что делать при тесноте: сдвинуть, сократить, уменьшить, вынести с линией или скрыть менее важное. Правила общие для 2D, 3D и картинок.</li>
+<li><b>Рукой.</b> Выделите объект, откройте вид названия в его карточке и тяните рамку на 2D-карте: место закрепится. «Открепить место» возвращает автоматику.</li>
+<li><b>Формы названия.</b> В карточке задают короткую форму, другие языки и исторические названия. Карта может показывать выбранный язык; файлы для игры пока содержат основное название.</li>
+<li><b>Выноска.</b> Текст на карте можно связать с объектом: он покажет его данные и проведёт линию.</li>
+<li><b>Знаки</b> собирают из фигур и картинок PNG, JPEG, WebP или SVG. SVG сразу превращается в точки; файл со скриптом или внешними ссылками не принимается. Знак дают одному объекту или всему типу правилом.</li>
+<li><b>Что подписано.</b> Поселения, реки, озёра, участки и объекты подписаны в 2D и в 3D, пока видны их слой и слой «Названия». Название появляется, когда ему хватает места и оно не закрывает более важное. Названия биомов, а в 3D и областей, включают в «Названия и знаки» → «Что подписывать». Там, где биом подписан вами, остаётся ваш текст.</li>
+</ul>`,
+    ],
+    [
+      'images',
+      'Сохранить изображение',
+      `
+<ul>
+<li>«Файл» или поиск → «Сохранить изображение…». Источник — вся карта, видимая часть 2D, 3D-вид, план поселения, эскиз или схема.</li>
+<li>У карты можно взять область (и обрезать по её границе), регион, выделенное или прямоугольник, выбрать слои, легенду, масштаб и прозрачный фон.</li>
+<li>Размер карты и листов — до 8192 точек по стороне, 3D — до 4096. Во время прогулки сохраняется только размер окна.</li>
+<li>Настройки картинки запоминаются отдельно и не влияют ни на экран, ни на экспорт в игру.</li>
+</ul>`,
+    ],
+    [
       'export',
       'Экспорт',
       `
@@ -265,7 +302,7 @@
 <li><b>Terrain Diffusion</b> — климатические TIFF и скрипты для нейросетевого рельефа. <b>Magna Urbis</b> — рельеф для генератора городов.</li>
 <li><b>Файл проекта</b> в архиве — чтобы продолжить работу: «Открыть» принимает и сам архив. В архиве всегда есть README с описанием файлов.</li>
 <li><b>Все регионы</b> — галочка под «Дополнительно» кладёт каждый регион в свою папку <code>regions/…</code> того же архива. Импортёру Unity такую папку указывают кнопкой «Папка…».</li>
-<li><b>Карта картинкой (PNG)</b> — открытый вид карты в её пикселях, с реками и дорогами.</li>
+<li><b>Картинка PNG</b> — «Сохранить изображение…», отдельно от экспорта.</li>
 </ul>`,
     ],
     [
@@ -593,6 +630,43 @@
 <p><b>Your own style.</b> «Customise style» opens every parameter: map light (smooth, stepped, facets), posterization, pixel size, ink and foam at the shore, the colour of each biome and of the water, the kind and resolution of ground textures, trees and buildings, sky, sun, haze and post-processing. A customised style is kept in the list; «Save style to a file» gives a .json to share, and «Load a style» adds someone else's. A style file only needs <code>base</code> — the built-in style it starts from — and the parameters it changes.</p>`,
     ],
     [
+      'looks',
+      'Appearance and library',
+      `
+<ul>
+<li><b>Style of the whole scene.</b> «Settings» → «Map style» opens the cards. A click on a card tries the style on in 3D, the project does not change yet: <kbd>Esc</kbd> brings the previous one back, «Apply» makes one undo step. A pinned part (for example «Water») stays as it is when the style changes. Your own mix of parts can be saved.</li>
+<li><b>2D apart from 3D.</b> Each part of the style can be unlinked: the 2D map gets its own colours. The game gets the 3D style. The azimuth of the sun is counted from the usual direction of light, not from north.</li>
+<li><b>Appearance.</b> One panel sets the look of the whole world, an area, a biome, a mask, a type of objects or the selection. Every value says where it comes from, with a way back to the inherited one next to it. The value of the object itself comes first, then the upper rule, then the world style.</li>
+<li><b>Rules and the style brush</b> change only the look: biomes, heights and files for the game stay the same.</li>
+<li><b>The resource library</b> keeps styles, palettes, signs, components, sets of brushes, heights and operations, groves and recipes in this browser. What you take is copied into the project, so the map works without the library too. A file carries the library to another computer.</li>
+<li><b>A missing resource</b> is marked with a bright cube in 3D or «?» on the map. «Link again» gives the look back; the object itself loses nothing.</li>
+</ul>`,
+    ],
+    [
+      'names',
+      'Names and signs',
+      `
+<ul>
+<li><b>Placing.</b> The «Names and signs» tab says what to do in a crowd: move, shorten, shrink, move away with a line or hide the less important. The rules are the same for 2D, 3D and images.</li>
+<li><b>By hand.</b> Select an object, open the look of the name in its card and drag the frame on the 2D map: the place gets pinned. «Unpin the place» brings the automatic one back.</li>
+<li><b>Forms of a name.</b> The card has a short form, other languages and historical names. The map can show the chosen language; files for the game still contain the main name.</li>
+<li><b>Leader line.</b> A text on the map can be linked to an object: it shows its data and draws a line to it.</li>
+<li><b>Signs</b> are put together from shapes and PNG, JPEG, WebP or SVG pictures. An SVG is turned into pixels at once; a file with a script or external links is refused. A sign is given to one object, or to a whole type by a rule.</li>
+<li><b>What has a name.</b> Settlements, rivers, lakes, plots and objects have names in 2D and in 3D while their layer and the «Names» layer are shown. A name appears when there is room for it and it does not cover a more important one. Names of biomes, and of areas in 3D, are turned on in «Names and signs» → «What to name». A biome that you have named yourself keeps your text.</li>
+</ul>`,
+    ],
+    [
+      'images',
+      'Save an image',
+      `
+<ul>
+<li>«File» or search → «Save an image…». The source is the whole map, the visible part of 2D, the 3D view, the plan of a settlement, the sketch or the diagram.</li>
+<li>On the map you can take an area (and cut along its border), a region, the selection or a rectangle, and choose layers, a legend, a scale and a transparent background.</li>
+<li>The map and the sheets go up to 8192 pixels a side, 3D up to 4096. During a walk only the size of the window can be saved.</li>
+<li>Settings of an image are remembered separately and affect neither the screen nor the export to a game.</li>
+</ul>`,
+    ],
+    [
       'export',
       'Export',
       `
@@ -604,7 +678,7 @@
 <li><b>Terrain Diffusion</b> — climate TIFFs and scripts for neural relief. <b>Magna Urbis</b> — relief for the city generator.</li>
 <li><b>The project file</b> in the archive — to carry on working: «Open» takes the archive itself as well. The archive always has a README describing the files.</li>
 <li><b>All regions</b> — a checkbox under «More» puts every region into its own folder <code>regions/…</code> of the same archive. Point the Unity importer at such a folder with «Папка…».</li>
-<li><b>Map as a picture (PNG)</b> — the open view of the map in its pixels, with rivers and roads.</li>
+<li><b>A PNG picture</b> — «Save an image…», apart from the export.</li>
 </ul>`,
     ],
     [
@@ -721,8 +795,8 @@ const GUIDE_GROUPS = [
     en: 'Map',
     sections: ['relief', 'cliffs', 'water', 'biomes', 'struct', 'objects', 'regions'],
   },
-  {ru: 'Вид', en: 'View', sections: ['views', 'cameras', 'styles']},
-  {ru: 'Работа с файлами', en: 'Files', sections: ['save', 'export', 'unity']},
+  {ru: 'Вид', en: 'View', sections: ['views', 'cameras', 'styles', 'looks', 'names']},
+  {ru: 'Работа с файлами', en: 'Files', sections: ['save', 'images', 'export', 'unity']},
   {ru: 'Справка', en: 'Reference', sections: ['keys']},
 ];
 const GUIDE_TITLE = {ru: 'Гайд', en: 'Guide'};
@@ -824,9 +898,6 @@ function guideSection() {
 $('toolHelp').onclick = () => openGuide(guideSection());
 i18nHooks.push(() => {
   if (!$('guideModal').hidden) renderGuide();
-  if (!$('setModal').hidden) {
-    styleCards();
-    if (!$('stEditor').hidden) styleEditor();
-  }
+  renderAppearance();
   $('setLang').value = lang();
 });

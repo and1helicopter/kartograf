@@ -234,7 +234,7 @@ function placePois3D() {
   T3.plainGrounds = (T3.plainGrounds || 0) + 1;
   disposeGroup(T3.poiGroup);
   disposeGroup(T3.structGroup);
-  T3.poiGroup.visible = v3.labels;
+  T3.poiGroup.visible = arePlaceMarksShown();
   const {upm} = built;
   T3.anchors = [];
   cutRoads3D();
@@ -278,6 +278,7 @@ function placePois3D() {
   }
   syncPlaced3D();
   settlePlaced3D();
+  placeSceneNames3D();
   fadeObjects3D();
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
@@ -309,7 +310,7 @@ const builtKey = () =>
   [
     hasRichLook3D(),
     // colours are part of the mesh, and a style that is being edited keeps its name
-    JSON.stringify([STYLE.id === 'natural', STYLE.palette.road, STYLE.buildings]),
+    JSON.stringify([STYLE.palette.road, STYLE.palette.rock, STYLE.buildings]),
     meta.km,
     N,
     built.upm,
@@ -329,7 +330,8 @@ function cutTowns3D() {
   T3.towns = [];
   for (const town of shownRecords('towns', 'scene')) {
     const {x, y, buildings, streets, walls} = town,
-      key = common + JSON.stringify([x, y, buildings, streets, walls]),
+      own = localLook('towns', town).values,
+      key = common + JSON.stringify([x, y, buildings, streets, walls, own]),
       blocks = kept.get(key) || townBlocks(town).map((block) => ({...block, key, mesh: null}));
     kept.delete(key);
     T3.towns.push(...blocks);
@@ -363,7 +365,7 @@ function settleTowns3D(slice) {
   });
   moved.sort((a, b) => away(a) - away(b));
   for (const block of moved) {
-    const mesh = blockMesh3D(block, hasDetails);
+    const mesh = withStyle(styleFor('towns', block.town), () => blockMesh3D(block, hasDetails));
     dropBlock(block); // not before the new one is there
     Object.assign(block, {mesh, stamp: block.wants});
     if (mesh) {
@@ -385,8 +387,8 @@ function settleObjects3D() {
   syncPlaced3D();
   if (!settlePlaced3D()) return false;
   if (!settleTowns3D(TOWN_SLICE_MS) || !settleBores3D()) return false; // one tunnel per frame
-  for (const anchor of T3.anchors) {
-    const y = anchorHeight(anchor.p);
+  for (const anchor of [...T3.anchors, ...T3.nameAnchors]) {
+    const y = anchor.heightOf ? anchor.heightOf() : anchorHeight(anchor.p);
     if (y === anchor.y) continue;
     for (const object of anchor.objects) object.position.y += y - anchor.y;
     anchor.y = y;
@@ -408,65 +410,4 @@ function settleFalls3D() {
   T3.falls.mesh.geometry.dispose();
   T3.falls.mesh.geometry =
     waterGeometry(T3.THREE, fallsGround(), falling) || new T3.THREE.BufferGeometry();
-}
-
-/** @returns {THREE.Object3D[]} what was added */
-function addPoiLabel3D(anchor, {x, z, labelY, pinned}) {
-  const {p, y} = anchor;
-  const {THREE} = T3;
-  let pin = null;
-  if (pinned) {
-    pin = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.45, 0.45, 16, 6),
-      new THREE.MeshBasicMaterial({color: '#24313a', toneMapped: false}),
-    );
-    pin.position.set(x, y + 8, z);
-    T3.poiGroup.add(pin);
-  }
-  const c = document.createElement('canvas');
-  const g = c.getContext('2d');
-  const fs = 44;
-  g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  const w = Math.ceil(g.measureText(p.name).width) + 36;
-  c.width = w;
-  c.height = fs + 16;
-  g.font = `600 ${fs}px "Barlow Condensed", "Arial Narrow", sans-serif`;
-  g.fillStyle = 'rgba(18,29,38,.84)';
-  const rr = 12;
-  g.beginPath();
-  g.moveTo(rr, 0);
-  g.lineTo(w - rr, 0);
-  g.quadraticCurveTo(w, 0, w, rr);
-  g.lineTo(w, c.height - rr);
-  g.quadraticCurveTo(w, c.height, w - rr, c.height);
-  g.lineTo(rr, c.height);
-  g.quadraticCurveTo(0, c.height, 0, c.height - rr);
-  g.lineTo(0, rr);
-  g.quadraticCurveTo(0, 0, rr, 0);
-  g.fill();
-  g.fillStyle = '#fff4db';
-  g.textBaseline = 'middle';
-  g.fillText(p.name, 18, c.height / 2 + 2);
-  const tex = new THREE.CanvasTexture(c);
-  tex.encoding = THREE.sRGBEncoding;
-  // labels keep the same size on screen at any distance: layoutPlaceNames3D() sets it
-  const sprite = new THREE.Sprite(
-    new THREE.SpriteMaterial({
-      map: tex,
-      depthTest: true,
-      depthWrite: false,
-      transparent: true,
-      toneMapped: false,
-      sizeAttenuation: false,
-    }),
-  );
-  sprite.center.set(0.5, 0);
-  sprite.position.set(x, labelY, z);
-  sprite.renderOrder = 10;
-  const tier = POI_TIER[p.type] || 3;
-  // among equals the name of a sea or a region gives way to a settlement
-  const rank = p.type === 'label' ? tier + 0.5 : tier;
-  sprite.userData = {tier, rank, pin, aspect: c.width / c.height, anchor, rise: labelY - y};
-  T3.poiGroup.add(sprite);
-  return pin ? [pin, sprite] : [sprite];
 }

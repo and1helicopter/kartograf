@@ -120,7 +120,7 @@ function paperLabels(g, p) {
       g.textAlign = 'center';
       g.font = 'italic 20px ' + p.font;
       g.letterSpacing = '2px';
-      g.fillText(q.name || '', x, y);
+      g.fillText(writtenName('pois', q), x, y);
     } else {
       g.beginPath();
       g.arc(x, y, 4, 0, Math.PI * 2);
@@ -128,8 +128,8 @@ function paperLabels(g, p) {
       g.font = 'bold 17px ' + p.font;
       g.lineWidth = 3;
       g.strokeStyle = 'rgb(' + p.land + ')';
-      g.strokeText(q.name || '', x + 7, y + 4);
-      g.fillText(q.name || '', x + 7, y + 4);
+      g.strokeText(writtenName('pois', q), x + 7, y + 4);
+      g.fillText(writtenName('pois', q), x + 7, y + 4);
     }
     g.restore();
   }

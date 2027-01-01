@@ -1,8 +1,6 @@
 // Inspect the same seamless tiles that styleFiles writes into the game package.
 let materialLayer = 'meadow';
-function materialPanel(parts, binds, add, esc) {
-  const styles = STYLE_ORDER.map((id) => styleResolve({id})).concat(styleLib().map(styleResolve));
-  if (!styles.some((s) => s.id === STYLE.id)) styles.push(STYLE);
+function materialPanel(parts, binds) {
   const layers = GROUND_LAYERS.map(([id, kind, tile]) => ({
     id,
     kind,
@@ -15,59 +13,14 @@ function materialPanel(parts, binds, add, esc) {
       ],
   }));
   const layer = layers.find((l) => l.id === materialLayer);
-  parts.push(`<div class="style-grid">${styles.map((s, i) => `<button data-look="${i}" aria-pressed="${s.id === STYLE.id}"><canvas width="150" height="54"></canvas><span data-noi18n>${esc(styleName(s))}</span></button>`).join('')}</div>
-  <div class="field"><label for="materialLayer">Материал</label>
+  parts.push(`<div class="field"><label for="materialLayer">Материал</label>
   <select id="materialLayer">${layers.map((l) => `<option value="${l.id}">${l.name}</option>`).join('')}</select></div>
   <div class="material-pair"><div><canvas id="materialColor"></canvas>Цвет</div><div><canvas id="materialNormals"></canvas>Нормали</div></div>
-  <div class="row"><label for="materialTint">Оттенок</label><input type="color" id="materialTint" value="${STYLE.palette[layer.id]}">
+  <p class="hint">Так плитка выглядит в игре. Оттенок, масштаб и рельефность — в «Оформлении», часть «Почва».</p>
+  <div class="row wrap"><button class="btn small" id="materialLook">Открыть «Оформление»</button>
   ${layer.bi > 0 ? '<button class="btn small" id="paintMaterial">К кисти</button>' : ''}</div>`);
-  add(
-    sliderRow(
-      'Масштаб плитки ×',
-      'materialTile',
-      0.25,
-      6,
-      0.05,
-      STYLE.ground.tile,
-      (v) => fmtLen(layer.tile * v),
-      () => {},
-    ),
-  );
-  if (['natural', 'painted'].includes(STYLE.ground.kind))
-    add(
-      sliderRow(
-        'Рельефность',
-        'materialBump',
-        0,
-        2,
-        0.05,
-        STYLE.ground.bump,
-        (v) => v.toFixed(2),
-        () => {},
-      ),
-    );
-  parts.push(
-    '<p class="hint">Масштаб и рельефность применяются ко всем текстурам земли при экспорте.</p><button class="btn" id="moreStyles">Настройки стиля</button>',
-  );
   binds.push(() => {
-    function update(change) {
-      pushUndo({name: 'Стиль карты', hasStyle: true});
-      if (typeof change === 'function') {
-        ownStyle();
-        change();
-        applyStyle(STYLE);
-      } else applyStyle(change);
-      setView('relief');
-      renderToolBody();
-    }
-    document.querySelectorAll('[data-look]').forEach((b, i) => {
-      stylePreview(b.querySelector('canvas'), styles[i]);
-      b.onclick = () => {
-        if (styles[i].id !== STYLE.id) update(styles[i]);
-        else setView('relief');
-      };
-    });
-    $('moreStyles').onclick = () => openSettings('setStyle');
+    $('materialLook').onclick = () => openAppearance();
     $('materialLayer').value = layer.id;
     $('materialLayer').onchange = (e) => {
       materialLayer = e.target.value;
@@ -79,13 +32,6 @@ function materialPanel(parts, binds, add, esc) {
         setView('relief');
         setTool('biome');
       };
-    $('materialTint').onchange = (e) => {
-      const v = e.target.value;
-      update(() => (STYLE.palette[layer.id] = v));
-    };
-    $('materialTile').onchange = (e) => update(() => (STYLE.ground.tile = +e.target.value));
-    if ($('materialBump'))
-      $('materialBump').onchange = (e) => update(() => (STYLE.ground.bump = +e.target.value));
     const demo = styleResolve(STYLE);
     demo.ground.res = Math.min(128, demo.ground.res);
     const {S, alb, nrm} = groundTexture(layer.id, layer.kind, demo.palette[layer.id], demo);

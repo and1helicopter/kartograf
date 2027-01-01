@@ -293,7 +293,7 @@ function renderToolBody(){
     parts.push('<p class="hint">Биом задаёт климат для генерации рельефа и растительность. «Авто» стирает нарисованный биом.</p><div id="biomePanel"></div>');
     binds.push(() => $('biomePanel').replaceWith(biomePanel()));
   }
-  if(tool==='materials') materialPanel(parts,binds,add,esc);
+  if(tool==='materials') materialPanel(parts,binds);
   if (tool === 'town') townPanel(parts,binds,add,esc);
   if (tool === 'plot') {
     if(plots.length) {
@@ -428,6 +428,7 @@ function syncInspector() {
   syncSelection();
   syncPanels();
   followReveals();
+  if (lookScope.kind === 'selection' || armedTool() === 'mask') renderAppearance();
 }
 // Folded blocks remember whether they were open; a long explanation folds to three lines with «Подробнее».
 const moreOpen = {}, hintOpen = {};

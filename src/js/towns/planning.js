@@ -274,6 +274,7 @@ function drawRoof(b) {
   ctx.fill();
   townPath(ctx, b.pts, true);
 }
+const TOWN_SIGN_PX = 26; // a smaller settlement is only a sign
 function drawTownBase(t, mpp) {
   const box = townBounds(t.outline),
     [x, y] = toScreen(box.x, box.y),
@@ -285,15 +286,7 @@ function drawTownBase(t, mpp) {
     y - w > (ctx.canvas.clientHeight || ctx.canvas.height)
   )
     return false;
-  if (w < 26) {
-    if (!pois.some((p) => townMarker(p) && pointInPoly(p.x, p.y, t.outline)))
-      drawPoi(
-        {...t, type: t.options.layout === 'village' ? 'village' : 'city'},
-        isTownMarked(t),
-        isLayerShown('namesOn', 'map'),
-      );
-    return false;
-  }
+  if (w < TOWN_SIGN_PX) return false; // it is a sign now: see flat-names.js
   townPath(ctx, t.outline, true);
   ctx.fillStyle = 'rgba(219,190,143,.32)';
   ctx.fill();

@@ -173,14 +173,14 @@ $('traceWorld').onchange = () => (needsDraw = true);
 /* ---------- pictures ---------- */
 
 /** The whole sheet of the sketch, without the frames of what is selected. */
-function sketchPicture() {
+function sketchPicture(side = SKETCH_PICTURE_SIDE) {
   const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = SKETCH_PICTURE_SIDE;
+  canvas.width = canvas.height = side;
   const [screen, place] = [ctx, {...cam}];
   const held = {picks: skPicks, mark: skSel, curve: skCurve};
   try {
     ctx = canvas.getContext('2d');
-    Object.assign(cam, {x: 0, y: 0, zoom: SKETCH_PICTURE_SIDE / N});
+    Object.assign(cam, {x: 0, y: 0, zoom: side / N});
     skPicks = [];
     skSel = -1;
     skCurve = null;

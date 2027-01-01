@@ -90,7 +90,7 @@ $('revealHidden').append(
 
 /** The layers of a tool whatever part of the interface is open. */
 const layersOfTool = (id) =>
-  id === 'poi' ? ['natureOn', 'showStruct', 'namesOn'] : TOOL_LAYERS[id] || [];
+  id === 'poi' ? ['natureOn', 'showStruct', 'signsOn', 'namesOn'] : TOOL_LAYERS[id] || [];
 
 /** @returns {MenuItem[]} */
 function extraLayerItems() {

@@ -82,7 +82,7 @@ function drawFlatPlants(mpp) {
   const perMetre = cam.zoom / mpp;
   for (const record of allFilled('map')) {
     const [x, y] = toScreen(record.x, record.y);
-    if (x < -50 || y < -50 || x > cv.clientWidth + 50 || y > cv.clientHeight + 50) continue;
+    if (x < -50 || y < -50 || x > mapWidthPx() + 50 || y > mapHeightPx() + 50) continue;
     if (shapeOfPlaced(record).box[2] * record.scale * perMetre * 2 < LEAST_PLACED_PX)
       drawPlacedDot(record);
     else drawPlacedPlan(record);

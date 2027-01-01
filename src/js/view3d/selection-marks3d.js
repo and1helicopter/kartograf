@@ -22,7 +22,10 @@ function placesToMark3D() {
       const {outline} = record;
       const isOwn = (p) => townMarker(p) && isShown('pois', p) && pointInPoly(p.x, p.y, outline);
       const sign = (outline && pois.find(isOwn)) || null;
-      return {...(sign ? {x: sign.x, y: sign.y} : townBounds(recordOutline(list, record))), sign};
+      return {
+        ...(sign ? {x: sign.x, y: sign.y} : townBounds(recordOutline(list, record))),
+        sign: sign || record,
+      };
     });
 }
 
@@ -42,7 +45,7 @@ function followMarks3D() {
   need3D = true;
 }
 
-const areMarksShown3D = () => space !== 'caves' && !isWalkMoving();
+const areMarksShown3D = () => space !== 'caves' && !isWalkMoving() && !gameViewHid;
 
 function markPicture3D(colour) {
   const canvas = document.createElement('canvas');

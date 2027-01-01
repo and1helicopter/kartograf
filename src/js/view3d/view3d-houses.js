@@ -142,7 +142,10 @@ const linearRgb = (colour) => {
     .map((v) => v * tone);
 };
 /** The colour of a skin, or the one it has on the map in the looks without skins. */
-const builtRgb = (colour, onMap) => linearRgb(hasRichLook3D() ? colour : onMap);
+const builtRgb = (colour, onMap, path = 'buildings.walls') =>
+  hasRichLook3D() ? shiftedRgb(colour, path) : linearRgb(onMap);
+/** A colour of the 3D view, moved as far as the style has moved the colour at a path. */
+const shiftedRgb = (colour, path) => times(linearRgb(colour), colourShift(path));
 const PLASTERS = ['#e6dcc6', '#dccaa6', '#d8bd92', '#e4dfd3', '#d3c3b0', '#cdb79c'];
 const STONES = ['#a89c88', '#9c917f', '#b0a48e'];
 
@@ -198,17 +201,11 @@ function addHouse(sketch, building, details) {
     floor = high + 0.3,
     eaves = high + building.h - rise;
   const onMap = STYLE.buildings.walls,
-    stone = builtRgb(STONES[Math.floor(other * STONES.length)], onMap);
+    stone = builtRgb(STONES[Math.floor(other * STONES.length)], onMap, 'palette.rock');
   sketch.block(here, low - 0.5, floor, {colour: stone, kind: SKIN.masonry});
-  const isWood = building.material === 'wood',
-    plaster = STYLE.id && STYLE.id !== 'natural' ? STYLE.buildings.walls : null;
+  const isWood = building.material === 'wood';
   const wall = {
-    colour: isStone
-      ? stone
-      : builtRgb(
-          isWood ? '#8a6a48' : plaster || PLASTERS[Math.floor(dice * PLASTERS.length)],
-          onMap,
-        ),
+    colour: isStone ? stone : isWood ? builtRgb('#8a6a48', onMap) : linearRgb(onMap),
     kind: isStone ? SKIN.masonry : isWood ? SKIN.boards : SKIN.plaster,
     house: other,
   };
@@ -254,13 +251,19 @@ function addDoor(sketch, a, b, floor, isWood) {
   sketch.wall(at(middle - 0.52), at(middle + 0.52), floor - 0.3, floor + 2.16, leaf);
 }
 
+/** The style names the colour of tiles; the other roofs move with it. */
+const roofRgb = (building) =>
+  building.roof === 'gable'
+    ? linearRgb(STYLE.buildings.roofs)
+    : shiftedRgb(roofColor(building), 'buildings.roofs');
+
 /** Two or four slopes with eaves that stand out over the walls. */
 function addPitchedRoof(sketch, body, {eaves, rise, building, wall, dice, details}) {
   const isThatch = building.roof === 'thatch-round',
     inset = PITCHED[building.roof],
     over = isThatch ? 0.7 : 0.45;
   const worn = hasRichLook3D() ? 0.62 + 0.4 * dice : 1,
-    colour = linearRgb(roofColor(building)).map((v) => v * worn),
+    colour = roofRgb(building).map((v) => v * worn),
     look = {colour, kind: isThatch ? SKIN.thatch : SKIN.tiles},
     under = {colour: linearRgb('#4c3a29'), kind: SKIN.boards};
   const middle = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
@@ -380,7 +383,10 @@ function addPitchedRoof(sketch, body, {eaves, rise, building, wall, dice, detail
 /** A low wall around a flat roof. */
 function addFlatRoof(sketch, body, eaves, wall, colour) {
   const inner = shrunk(body, 0.3);
-  sketch.lid(inner, eaves, {colour: linearRgb(colour), kind: SKIN.earth});
+  sketch.lid(inner, eaves, {
+    colour: shiftedRgb(colour, 'buildings.roofs'),
+    kind: SKIN.earth,
+  });
   body.forEach((a, k) => {
     const next = (k + 1) % body.length;
     sketch.wall(a, body[next], eaves, eaves + 0.6, {...wall, bay: 0});
@@ -466,7 +472,11 @@ function addTownWall(sketch, a, b, half, middle) {
   // the outside is where the town is not
   const right = [-way[1], way[0]],
     isOutRight = right[0] * (a[0] - middle[0]) + right[1] * (a[1] - middle[1]) > 0;
-  const look = {colour: builtRgb(STONES[1], '#8a7a66'), kind: SKIN.masonry, isFromBelow: true};
+  const look = {
+    colour: builtRgb(STONES[1], '#8a7a66', 'palette.rock'),
+    kind: SKIN.masonry,
+    isFromBelow: true,
+  };
   const point = (s, side) => [
     a[0] + way[0] * s + right[0] * half * side,
     a[1] + way[1] * s + right[1] * half * side,
@@ -498,7 +508,11 @@ function addTower(sketch, [x, y, scale = 1], isSquare) {
       });
   const {low, high} = groundUnder(ring(radius)),
     top = high + 12.4,
-    look = {colour: builtRgb(STONES[0], '#7d6d5a'), kind: SKIN.masonry, isFromBelow: true};
+    look = {
+      colour: builtRgb(STONES[0], '#7d6d5a', 'palette.rock'),
+      kind: SKIN.masonry,
+      isFromBelow: true,
+    };
   const first = sketch.count,
     here = (r) => ring(r).map(([px, pz]) => [px - ox, pz - oz]);
   sketch.block(here(radius * 1.12), low - 0.6, high + 1.2, look);

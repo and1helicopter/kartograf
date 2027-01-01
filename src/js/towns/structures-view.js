@@ -138,7 +138,7 @@ function loop() {
     needsDraw = false;
     if (isReadoutStale()) refreshReadout();
     resizeCanvas();
-    runInView('map', draw);
+    runInView('map', () => withFlatStyle(draw));
   }
   followStroke3D();
   watchCameras(performance.now());

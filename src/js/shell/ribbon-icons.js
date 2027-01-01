@@ -245,6 +245,15 @@ const RIBBON_ICONS = {
   mark_text: 's M4 3h16v5h-3V6h-3.500v12H16v3H8v-3h2.500V6H7v2H4z',
   mark_trail:
     '-r M3 19c5 2 6-4 9-6s2-7 9-8|r M21 2.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5zM3 16.500a2.500 2.500 0 100 5 2.500 2.500 0 000-5z',
+  // the parts of a style
+  labels: 's M4 4h16v5h-3V7h-3.500v11H16v2.500H8V18h2.500V7H7v2H4z',
+  light: 'y M12 7a5 5 0 100 10 5 5 0 000-10z|-y M12 1v3M12 20v3M1 12h3M20 12h3M4.500 4.500l2 2M17.500 17.500l2 2M4.500 19.500l2-2M17.500 6.500l2-2',
+  legend: 'l M3 3h18v18H3z|g M6 6h4v3H6z|b M6 11h4v3H6z|n M6 16h4v3H6z|-s M12 7.500h6M12 12.500h6M12 17.500h6',
+  effects: 'v M10 2l2 6 6 2-6 2-2 6-2-6-6-2 6-2z|y M18 14l1 3 3 1-3 1-1 3-1-3-3-1 3-1z',
+  appearance: 'v M14 2l8 8-8 4-4-4z|o M10 10l4 4-4 4-4-4z|t M6 14l4 4-5 4H2v-3z',
+  lookRules: 's M2 4h20v3H2z|o M2 10h14v3H2z|g M2 16h9v3H2z|-b M18 14v7m-3-3h6',
+  styleBrush: 'n M14 9L20 1l3 3-7 7z|v M13 8l4 4-4 4-4-4z|r M9 12l4 4q-3 6-11 6 3-2 3-5 1-4 4-5z',
+  gameView: 'b M1 12C5 5 19 5 23 12 19 19 5 19 1 12z|l M12 8a4 4 0 100 8 4 4 0 000-8z|s M12 10a2 2 0 100 4 2 2 0 000-4z',
   paperLayers: 'c M5 2h14v14H5z|t M12 11l10 5-10 6-10-6z',
   paperPng: 'l M3 3h18v11H3z|g M3 14l6-7 4 4 3-3 5 6z|-b M12 14v8m-3-3l3 3 3-3',
   // menus and search

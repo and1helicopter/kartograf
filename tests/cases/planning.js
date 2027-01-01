@@ -29,7 +29,7 @@ const ui = require('../ui');
     await page.selectOption('#townList', '1');
     await page.waitForTimeout(850);
     await shot('town');
-    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#townPng')]);
+    const [download] = await Promise.all([page.waitForEvent('download'), page.click('#townPng').then(() => page.click('#imageSave'))]);
     const png = require('node:fs').readFileSync(await download.path());
     assert.equal(png.readUInt32BE(16), 2048);
     assert(png.length > 70000);

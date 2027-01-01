@@ -31,6 +31,7 @@ function sameRecord(index, before, after) {
  * @param {(index: number, before: object[], after: object[]) => number} [follow] finds a selected object again
  */
 function changeByHistory(work, follow = sameIndex) {
+  endStyleTrial();
   const {caves, atlas} = active;
   const {marks} = atlas; // read before the work: an exclusion puts another list into the same `atlas`
   work(active);
@@ -47,6 +48,8 @@ function showRestored(follow = sameIndex) {
   const followSelections = holdSelections();
   ({rivers, roads, pois, cliffs, canyons, plots, zones, lakes, vegZones, vegBiome} = active);
   ({towns, proposals} = active);
+  refreshFlatStyle();
+  appearanceChanged();
   rebuildLakes();
   followSelections(follow === sameIndex);
   markDirty(0, 0, N, N);

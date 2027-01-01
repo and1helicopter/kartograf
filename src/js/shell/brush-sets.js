@@ -37,14 +37,19 @@ function readBrushSets() {
   }
 }
 let brushSets = readBrushSets();
+/** @returns {boolean} whether the browser has kept them */
 function putBrushSets(list) {
   brushSets = list;
+  let isStored = true;
   try {
     localStorage.setItem(BRUSH_SETS_KEY, JSON.stringify(list));
   } catch {
+    isStored = false;
     toast('Браузер не дал сохранить наборы кисти: они останутся до закрытия страницы');
   }
   renderToolBody();
+  libraryChanged();
+  return isStored;
 }
 
 /** The brush as it is now. The size is kept in metres, so a set means the same on a map of another scale. */
@@ -123,5 +128,6 @@ function fillBrushSets(box) {
     ),
     ...rows,
     cardButton('brushSetSave', 'Сохранить эту кисть', saveBrushSet),
+    cardButton('brushSetLibrary', 'Библиотека ресурсов', () => openLibrary('brush')),
   );
 }

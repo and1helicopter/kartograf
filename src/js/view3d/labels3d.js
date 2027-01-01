@@ -31,12 +31,6 @@ function spriteBox3D(sprite, width, height) {
   };
 }
 
-const areNamesTouching = (a, b) =>
-  a.left < b.left + b.width + NAME_GAP_PX &&
-  b.left < a.left + a.width + NAME_GAP_PX &&
-  a.low < b.low + b.height + NAME_GAP_PX &&
-  b.low < a.low + a.height + NAME_GAP_PX;
-
 /**
  * The name of a selected place stands right over its mark, at any distance; the others stand over their pins and models.
  * @param {number} height of the plate, CSS px
@@ -51,43 +45,61 @@ function lowerPlaceName3D(sprite, isMarked, height) {
 }
 
 /**
- * Of names that would cover each other the more important one is shown, then the nearer one; its pin stays. Selected
- * places come first and have no farthest or nearest distance.
+ * The same rules as on the 2D map decide which plates are seen: see `layoutNames`. Selected places come first and have no
+ * farthest or nearest distance; the pin of a hidden name stays.
  */
 function layoutPlaceNames3D() {
   const {camera, renderer, poiGroup} = T3;
   if (!poiGroup.visible) return;
   const {share, least, most} = NAME_PLATE;
   const paneHeight = renderer.domElement.height / renderer.getPixelRatio();
-  const height = clamp(paneHeight * share, least, most);
-  const size = height * pixelAt3D(1);
+  const line = clamp(paneHeight * share, least, most);
   camera.updateMatrixWorld();
   const areShown = !WALK.isOn && orbit.r > NAMES_FROM_ORBIT;
-  const names = poiGroup.children
-    .filter((object) => object.userData.tier)
-    .map((sprite) => ({
-      sprite,
-      away: camera.position.distanceTo(sprite.position),
-      isMarked: areMarksShown3D() && markedSigns3D.has(sprite.userData.anchor.p),
-    }));
-  names.sort(
-    (a, b) =>
-      b.isMarked - a.isMarked || a.sprite.userData.rank - b.sprite.userData.rank || a.away - b.away,
-  );
-  const taken = [];
-  for (const {sprite, away, isMarked} of names) {
-    const {tier, pin, aspect} = sprite.userData;
-    const isNear = areShown && away < NAME_REACH[tier];
+  const items = [];
+  for (const sprite of poiGroup.children) {
+    const {tier, rank, pin, aspect, tall, anchor, list} = sprite.userData;
+    if (!tier) continue;
+    const away = camera.position.distanceTo(sprite.position);
+    const isMarked = areMarksShown3D() && markedSigns3D.has(anchor.record || anchor.p);
+    const height = line * tall;
+    // an object is small: its name comes with its size on the screen and not with the distance
+    const isInReach = list === 'placed' ? !WALK.isOn : areShown && away < NAME_REACH[tier];
+    const isNear = isInReach && hasRoomForName3D(sprite.userData, away, height);
     if (pin) pin.visible = isNear && !isMarked;
-    sprite.visible = isNear || isMarked;
-    if (!sprite.visible) continue;
+    sprite.visible = false;
+    if (!isNear && !isMarked) continue;
     lowerPlaceName3D(sprite, isMarked, height);
-    sprite.scale.set(size * aspect, size, 1);
     sprite.material.depthTest = !isMarked && !isSeenFromAbove() && !isSeenThrough('namesOn');
-    const box = spriteBox3D(sprite, height * aspect, height);
-    sprite.visible = !!box && !taken.some((other) => areNamesTouching(box, other));
-    if (sprite.visible) taken.push(box);
+    const spots = (scale, lift = 0) =>
+      plateSpots3D(sprite, {width: height * aspect, height}, scale, lift);
+    items.push({
+      ...{sprite, away, isMarked, rank, height, spots},
+      leads: pin && ((scale) => [1.3, 2.6].flatMap((lines) => spots(scale, lines * line))),
+    });
   }
+  const rules = namingRules();
+  const {placed} = layoutNames(items, {...rules, gap: Math.max(rules.gap, NAME_GAP_PX)});
+  for (const {item, scale, lift} of placed) showPlate3D(item, scale, lift);
+}
+/** @param {number} lift px above the usual place @returns {NameSpot[]} empty: behind the camera */
+function plateSpots3D(sprite, {width, height}, scale, lift) {
+  const box = spriteBox3D(sprite, width * scale, height * scale);
+  if (!box) return [];
+  const bottom = -box.low - lift;
+  return [{lift, box: [box.left, bottom - box.height, box.left + box.width, bottom]}];
+}
+function showPlate3D({sprite, height, away}, scale, lift) {
+  const {aspect, pin, anchor, rise} = sprite.userData;
+  const size = height * scale * pixelAt3D(1);
+  sprite.visible = true;
+  sprite.scale.set(size * aspect, size, 1);
+  if (lift) sprite.center.y -= lift / (height * scale);
+  if (!pin) return;
+  // the pin is the leader of a plate that had to go higher
+  const tall = lift ? rise + lift * pixelAt3D(away) : PIN_HEIGHT;
+  pin.scale.y = tall / PIN_HEIGHT;
+  pin.position.y = anchor.y + tall / 2;
 }
 
 /** Brings everything of constant size up to date; called before a picture is drawn. */

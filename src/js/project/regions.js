@@ -262,6 +262,7 @@ function createRegion(rect, name, size, detailAmp) {
   R.grovePresets = structuredClone(W.grovePresets || []);
   copyPlacedLinks(W, R);
   copyArrangement(W, R);
+  copyLocalLook(W, R);
   docs.regions.push(R);
   activate(R);
   for (const rv of rivers) carveRiver(rv);
@@ -273,6 +274,7 @@ function createRegion(rect, name, size, detailAmp) {
 }
 function activate(d) {
   const from = active;
+  if (from !== d) dropPickedStyle(); // a style is tried on for the map that is seen
   if (from && from !== d) {
     leaveDrafts();
     rememberMap(from);
@@ -293,6 +295,8 @@ function activate(d) {
         applyStyle(d.style, {noSave: true});
     } else d.style = styleDocOf(STYLE);
   }
+  refreshFlatStyle();
+  renderAppearance();
   buildFields();
   resetBase();
   // every document keeps its own history; a caller that clears `active` first (a new or changed document) gets an

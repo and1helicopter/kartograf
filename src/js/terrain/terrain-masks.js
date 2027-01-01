@@ -109,6 +109,8 @@ function isTileFilled(values, n, [x0, y0], fill) {
 /** What has to be put together again after a mask has changed. */
 function scopeOfMask(mask) {
   masksMade.version++;
+  followMaskLook(mask.id);
+  if (isMaskInLook(mask.id) && isSceneShown() && T3 && built) build3D(true);
   const layers = layersWithMask(mask);
   return {
     kinds: TERRAIN_KINDS.filter((kind) => layers.some((layer) => layer.kind === kind)),
@@ -414,6 +416,7 @@ function maskDab(cx, cy, sign, share) {
   });
   growStrokeBox(...inMap);
   masksMade.version++;
+  followMaskLook(mask.id, [inMap[0], inMap[1], inMap[2] + 1, inMap[3] + 1]);
 }
 
 /** Fills the outline of a stroke that went around a place. */
@@ -487,6 +490,7 @@ function drawMaskOverlay() {
   if (!active || (!maskView.isShown && armedTool() !== 'mask')) return;
   const mask = chosenMask();
   if (!mask) return;
+  if (isMaskInLook(mask.id) && !maskView.isShown && !stroke?.outline) return; // the colours are the picture
   const key = [active.id, mask.id, mask.fill, masksMade.version, newestStep().id, N].join();
   if (maskPicture.key !== key) Object.assign(maskPicture, {key, canvas: makeMaskPicture(mask)});
   const [x, y] = toScreen(0, 0);

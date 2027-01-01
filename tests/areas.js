@@ -165,6 +165,15 @@ const AREAS = {
       'targets',
     ],
   },
+  appearance: {
+    folder: 'src/js/appearance',
+    cases: ['style', 'ui', 'layers', 'view3d-edit', 'relief3d', 'dialogs'],
+  },
+  library: {folder: 'src/js/library', cases: ['ui', 'panels', 'save', 'objects']},
+  labels: {
+    folder: 'src/js/labels',
+    cases: ['map-names', 'layers', 'hidden-objects', 'unseen-changes', 'objects', 'cards'],
+  },
   surface: {
     folder: 'src/js/surface',
     cases: [

@@ -274,10 +274,17 @@ const objectLimits = () => ({...USUAL_LIMITS, ...active.objectLimits});
 const placedById = (id) => active.placed.find((record) => record.id === id) || null;
 const componentById = (id, doc = active) => doc.components?.find((one) => one.id === id) || null;
 const arrayById = (id) => active.arrays.find((one) => one.id === id) || null;
+/** What stands for an object whose series is not in the map: bright, so that nobody takes it for a house. */
+const LOST_PARTS = [
+  {
+    ...{id: 'lost', model: 'house', size: [4, 4, 4], colour: '#d6338a'},
+    ...{x: 0, y: 0, z: 0, turn: 0},
+  },
+];
 /** The parts of a version of a series; the newest one when that version is not there any more. */
 function componentParts(id, version, doc = active) {
   const component = componentById(id, doc);
-  if (!component) return [];
+  if (!component) return LOST_PARTS;
   const old = component.past.find((one) => one.version === version);
   return (component.version !== version && old ? old : component).parts;
 }

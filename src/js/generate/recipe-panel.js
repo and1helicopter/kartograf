@@ -23,6 +23,7 @@ function stagesPart() {
       partButton('Открыть узлы', openNodes),
       partButton('Копия', copyRecipe),
       partButton('Переименовать', renameRecipe),
+      partButton('Библиотека', () => openLibrary('recipe')),
       partButton('Удалить', removeRecipe, {
         block: recipes.length > 1 ? '' : 'Это единственный рецепт карты',
       }),

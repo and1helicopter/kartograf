@@ -47,7 +47,7 @@ const POI_TYPES = [
   {id:'ring', name:'Кольцо'}, {id:'arch', name:'Арка'}, {id:'skyisle', name:'Парящий остров'}, {id:'oasis', name:'Оазис'},
   {id:'techruin', name:'Техно-руины'}, {id:'rockcity', name:'Скальный город'}, {id:'outpost', name:'Аванпост'},
   {id:'special', name:'Особое место'},
-  {id:'peak', name:'Вершина'}, {id:'landmark', name:'Природный ориентир'}, {id:'label', name:'Подпись на карте'},
+  {id:'peak', name:'Вершина'}, {id:'landmark', name:'Природный ориентир'}, {id:'label', name:'Текст на карте'},
 ];
 // Natural places live in the «Природа» tab; everything people built (or the ancients did) is a structure.
 const NATURE_POI = new Set(['cave', 'oasis', 'peak', 'landmark', 'label']);

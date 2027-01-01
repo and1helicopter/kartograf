@@ -60,6 +60,7 @@ function stepBack() {
   if (isDialogOpen()) closeTopModal();
   else if (isArranging) stopArranging();
   else if (travel) stopTravel();
+  else if (dropPickedStyle()) return;
   else if (comparison) closeCompare();
   else if (isDrawingPaused()) resumeDrawing();
   else if (['sketch', 'atlas', 'caves'].includes(space)) escapeSpace();

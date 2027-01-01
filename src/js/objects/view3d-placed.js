@@ -84,7 +84,10 @@ function addRock(sketch, {ring}, low, high, look) {
 }
 
 const BODY_LOOKS = {
-  stone: () => ({colour: builtRgb(STONES[0], STYLE.buildings.walls), kind: SKIN.masonry}),
+  stone: () => ({
+    colour: builtRgb(STONES[0], STYLE.buildings.walls, 'palette.rock'),
+    kind: SKIN.masonry,
+  }),
   plaster: () => ({colour: builtRgb(PLASTERS[0], STYLE.buildings.walls), kind: SKIN.plaster}),
   wood: () => ({colour: builtRgb('#8a6a48', STYLE.buildings.walls), kind: SKIN.boards}),
 };
@@ -264,7 +267,10 @@ function dropPlacedMesh(item) {
 }
 /** What the look of an object depends on besides the ground. */
 const placedKey = (record, common) =>
-  common + solidKeyOf(record, 'scene') + [record.scale, record.isMirrored, record.axis].join();
+  common +
+  solidKeyOf(record, 'scene') +
+  [record.scale, record.isMirrored, record.axis].join() +
+  JSON.stringify(localLook('placed', record).values);
 const placedStamp = (record) => {
   const places = placedOutline(record);
   const [xs, ys] = [0, 1].map((axis) => places.map((place) => place[axis]));
@@ -318,7 +324,7 @@ function settlePlaced3D(slice = PLACED_SLICE_MS) {
   for (const [record, item] of items) {
     if (item.wantsKey === item.key && item.wantsStamp === item.stamp) continue;
     if (performance.now() > until) return false;
-    const mesh = placedMesh3D(record, hasDetails);
+    const mesh = withStyle(styleFor('placed', record), () => placedMesh3D(record, hasDetails));
     dropPlacedMesh(item);
     Object.assign(item, {mesh, key: item.wantsKey, stamp: item.wantsStamp});
     if (!mesh) continue;

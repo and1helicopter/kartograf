@@ -66,7 +66,7 @@ function drawCavePlan() {
 function drawCaves3D() {
   if (!T3 || !built) return;
   const {THREE: T, scene} = T3;
-  T3.poiGroup.visible = space !== 'caves' && v3.labels && !WALK.isOn;
+  T3.poiGroup.visible = space !== 'caves' && arePlaceMarksShown() && !WALK.isOn;
   if (!T3.caverns) {
     T3.caverns = new T.Group();
     scene.add(T3.caverns);

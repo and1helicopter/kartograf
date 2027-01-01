@@ -117,7 +117,7 @@ function shadeSource(limit) {
     heights = new Float32Array(size * size);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) heights[y * size + x] = data[y * stride * side + x * stride];
-  const [x, y, z] = SUN_3D;
+  const [x, y, z] = sunOf();
   // the sun belongs to the stretched picture
   return {
     heights,
@@ -129,7 +129,7 @@ function shadeSource(limit) {
 }
 
 async function refreshShade() {
-  const key = [REFINE.hasWhole, REFINE.wholeVersion, vExag()].join();
+  const key = [REFINE.hasWhole, REFINE.wholeVersion, vExag(), ...sunOf()].join();
   if (RELIEF.isShading || RELIEF.shadeKey === key || !REFINE.hasWhole || SURF.edits.length > 6)
     return;
   const {surface} = RELIEF;

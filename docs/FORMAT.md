@@ -424,6 +424,45 @@ Kartograf 0.0.0.15 and older open such a file. **Saving** there may drop `genera
 names of variants are lost, and the whole map counts as made by hand afterwards. Older editors open the sketch only for
 the world and may rebuild the map from it. Keep a copy before such a map is opened in an older version.
 
+### Appearance, names and signs
+
+All these fields are optional and were added in 0.0.0.17 to the same `kartograf/3`. They change only the look in the
+editor and never the ground, places or lists of a map. The archive for a game gets the 3D style alone. Every field is
+checked when it is read; a broken entry of a list is dropped, a broken `appearance` as a whole is dropped with a message.
+
+`appearance` of a document goes through the history with the map:
+
+| Field | Where | Meaning |
+|---|---|---|
+| `source` | world | the style that was chosen last; `style` of the document stays the finished one |
+| `pins[]` | world | ids of categories that a change of style leaves alone |
+| `flat` | world | category id to `{path: value}`: what the 2D map has of its own; a category that is missing follows 3D |
+| `naming` | world | placing of names: `mode` (`auto`, `mixed`, `manual`), `gap` px, `least`, `sides[]`, `order[]`, `dense`, `language`, `exportLanguage` (kept, not used by the archive yet), `auto[]` of `biomes`, `biomes3D`, `areas3D`: names that are written only on request. Names of biomes are made from the biomes of the map and are not stored |
+| `rules[]` | both | at most 60 rules `{id, name, isOn, scope, when, soft, values, preset}`; `scope.kind`: `map`, `area`, `biome`, `mask`, `type`. The first one is the strongest |
+| `signs[]` | both | `{id, name, layers[]}`; a layer is a built-in shape, a sign of a place or `picture` (a key of `signPictures`) |
+| `signRules[]` | both | `{id, type, sign, view, zoom, prop}`; the first one that fits gives the sign |
+| `resources[]` | both | which copies came from the library: `{id, lib, version}`. The copy itself is in the map |
+
+`signPictures` of the world is `{key: data URL of a PNG}`, 128 px at most. It has no steps of its own; pictures that
+neither the maps nor their history name are left out on saving.
+
+Fields of a record (place, settlement, river, lake, plot, area, grove, placed object):
+
+| Field | Meaning |
+|---|---|
+| `ownLook` | `{path: value}`: values of the object itself; they go over every rule |
+| `ownSign` | id of a sign |
+| `naming` | `short`; `by` (language to text); `past[]` of `{when, text}`; `pin` `[east, south]` in metres from the usual place; `side`; `bend`, −1 to 1; `note` `{value, uid}`: a text that shows a value of an object |
+
+A new region takes the rules, signs and sign rules of its place in the world, except rules of masks, which stay in the
+world. A transfer between a region and the world carries the fields of the records and the signs that they name.
+
+Kartograf 0.0.0.16 and older open such a file with the finished 3D style, usual signs and main names. **Saving** there
+loses `appearance` and `signPictures`, and a history with steps about `appearance` may be dropped.
+
+A file of the resource library is `{"format": "kartograf-library/1", …}`. It is separate from the project: the library
+belongs to the browser, and a project never needs it to open.
+
 ### 3.1 `history`
 
 Optional, and used by the editor only. A file without it is valid; the archive for a game never holds it, and importers

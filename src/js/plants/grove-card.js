@@ -91,7 +91,10 @@ function presetRows(zone) {
   select.onchange = () => select.value && usePreset(zone, select.value);
   return [
     labelledField('grovePreset', 'Готовые настройки', select),
-    buttonRow(cardButton('grovePresetSave', 'Сохранить свои', () => savePreset(zone))),
+    buttonRow(
+      cardButton('grovePresetSave', 'Сохранить свои', () => savePreset(zone)),
+      cardButton('groveLibrary', 'Библиотека', () => openLibrary('grove')),
+    ),
   ];
 }
 function compositionRows(zone) {

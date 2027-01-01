@@ -80,8 +80,11 @@ function addHiddenPart(root) {
 
 /** After the places have been put on the ground anew. */
 function fadeObjects3D() {
+  fadeAnchors3D([...T3.anchors, ...T3.nameAnchors]);
+}
+function fadeAnchors3D(anchors) {
   const {dimmed} = layerSights.scene;
-  for (const {p, objects} of T3.anchors) {
+  for (const {p, objects} of anchors) {
     const layer = layerOfRecord('pois', p);
     for (const object of objects) {
       const isSign = object.parent === T3.poiGroup; // a pin or a name

@@ -4788,3 +4788,538 @@ Y, м	Y, m
 Удалить выбранное	Delete the selection
 Закреплённый этап посчитан для другой сетки карты: посчитайте его заново	The pinned stage was counted for another grid of the map: count it again
 В показанном варианте нет этапа «{0}»: закрепить нечего	The shown variant has no stage “{0}”: there is nothing to pin
+Сохранить план…	Save the plan…
+Библиотека ресурсов	Resource library
+Сохранить изображение	Save an image
+Сохранить PNG	Save PNG
+Картинка PNG карты, 3D-вида, плана, эскиза или схемы. На экспорт не влияет	A PNG picture of the map, the 3D view, a plan, the sketch or the diagram. The export is not affected
+Сохранить изображение…	Save an image…
+Стиль — под какую игру делается карта. Он меняет вид 3D-мира и карты, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.	A style is the kind of game the map is made for. It changes the look of the 3D world and of the map, and in the export the ground textures, trees, buildings, water, sky and light for the engine. The style is stored in the project.
+Открыть «Оформление»	Open “Appearance”
+Текст на карте	Text on the map
+Текстовый	Text face
+С засечками	Serif
+Курсив с засечками	Serif italic
+Старинный	Old style
+Рукописный	Handwritten
+Плакатный	Poster
+Моноширинный	Monospaced
+Форма растений в 3D	Shape of plants in 3D
+по виду деревьев	by the kind of trees
+природная	natural
+округлая	rounded
+гранёная	faceted
+из кубов	made of cubes
+Отделка построек в 3D	Finish of buildings in 3D
+по виду построек	by the kind of buildings
+рисованная	painted
+гладкая	smooth
+мультяшная	cartoon
+пиксельная	pixel
+Толщина линий ×	Line width ×
+как у вида области	as the kind of area has it
+сплошная	solid
+штрихи	dashes
+точки	dots
+Заливка областей ×	Fill of areas ×
+Шрифт	Font
+по виду названия	by the kind of name
+Размер ×	Size ×
+Цвет текста	Text colour
+Цвет обводки	Outline colour
+Обводка ×	Outline ×
+Разрядка, доля буквы	Letter spacing, share of a letter
+Буквы	Letters
+как написано	as written
+прописные	capitals
+Тень	Shadow
+Перенос: букв в строке, 0 — нет	Wrap: letters in a line, 0 is none
+Сокращение	Short form
+когда не помещается	when there is no room
+всегда	always
+по типу объекта	by the type of object
+высокая	high
+низкая	low
+Виден с масштаба, %, 0 — по важности	Visible from zoom, %, 0 is by importance
+Виден до масштаба, %, 0 — всегда	Visible up to zoom, %, 0 is always
+круг	circle
+квадрат	square
+щит	shield
+без подложки	no plate
+Цвет подложки	Plate colour
+Цвет рисунка	Drawing colour
+Фон листа	Sheet background
+Цвет вокруг карты	Colour around the map
+Легенда	Legend
+Фон	Background
+Текст	Text
+Угол	Corner
+слева сверху	top left
+справа сверху	top right
+слева внизу	bottom left
+справа внизу	bottom right
+Это свойство всей сцены: у отдельного места своего нет	This property belongs to the whole scene: a single place has none of its own
+Общий характер	General character
+Скалу и снег 3D рисует один материал на всю сцену. У места свой цвет почвы: часть «Почва»	One material draws the rock and snow of 3D for the whole scene. A place has its own ground colour: the “Ground” part
+Почва	Ground
+Объекты и застройка	Objects and buildings
+Цвет дорог общий. Вид одной дороги задаёт её тип в карточке дороги	Roads share one colour. The look of one road comes from its type in the card of the road
+Небо и дымка	Sky and haze
+Эффекты	Effects
+{0} (свой)	{0} (own)
+Стиль мира общий для всех карт проекта. Его меняют на карте мира	The style of the world is shared by all maps of the project. It is changed on the world map
+Стиль мира	World style
+Свойство стиля	Style property
+Закрепить часть стиля	Pin a part of the style
+Открепить часть стиля	Unpin a part of the style
+Связать 2D со стилем 3D	Link 2D to the 3D style
+Отвязать 2D от стиля 3D	Unlink 2D from the 3D style
+Свойство стиля 2D-карты	Style property of the 2D map
+Отдельные места	Separate places
+Рисунки на месте городов, вершин и других объектов. Названия — отдельный слой	Drawings in place of towns, peaks and other objects. Names are a separate layer
+оформление	appearance
+картинки знаков	pictures of signs
+оформление карты	appearance of the map
+Файл слишком велик для стиля	The file is too large for a style
+Браузер не сохранил его: нет места или хранение запрещено	The browser did not save it: there is no room or storage is forbidden
+Откройте 3D: картинка берётся из него	Open 3D: the picture is taken from it
+3D-вид ещё строится	The 3D view is still being built
+Лист всегда сохраняется целиком	The sheet is always saved whole
+Лист имеет свой состав: он меняется в самом разделе	The sheet has its own contents: they are changed in the section itself
+Видимая часть 2D	Visible part of 2D
+Откройте 2D-карту	Open the 2D map
+Берётся то, что видно на экране	What is seen on the screen is taken
+Берётся то, что видит камера	What the camera sees is taken
+Слои берутся с экрана: переключите их в 3D	Layers are taken from the screen: switch them in 3D
+В 3D знак и название стоят на одной табличке	In 3D the sign and the name stand on one plate
+Легенда есть у картинок 2D-карты	Pictures of the 2D map have a legend
+В перспективе у картинки нет одного масштаба	A picture in perspective has no single scale
+Таблички растут вместе с картинкой	Plates grow together with the picture
+Фон 3D — небо или прозрачность	The background of 3D is the sky or transparency
+На карте нет поселений с планом	There are no settlements with a plan on the map
+План показывает одно поселение целиком	The plan shows one settlement whole
+План всегда имеет один состав	The plan always has the same contents
+На плане нет названий	There are no names on the plan
+На плане нет знаков	There are no signs on the plan
+На плане нет знаков, объяснять нечего	There are no signs on the plan, so nothing to explain
+План растёт целиком	The plan grows as a whole
+У карты нет эскиза	The map has no sketch
+У карты нет схемы	The map has no diagram
+У листа своя бумага	The sheet has its own paper
+Обычный набор	Usual set
+Как на экране	As on the screen
+Выбрать	Choose
+Ширина и высота — от 16 точек	Width and height start at 16 pixels
+Сторона не больше {0} точек: больше не даст браузер	A side can have at most {0} pixels: the browser gives no more
+Слишком большая картинка: не больше {0} млн точек	The picture is too large: at most {0} million pixels
+Во время прогулки сохраняется только размер окна	During a walk only the size of the window can be saved
+Ничего не выделено	Nothing is selected
+Выбранная часть пуста или вне карты	The chosen part is empty or outside the map
+Что сохранить	What to save
+Целиком	Whole
+Вокруг выделенного	Around the selection
+Какая часть	Which part
+Обрезать по границе области	Cut along the border of the area
+От западного края, км	From the western edge, km
+От северного края, км	From the northern edge, km
+Ширина, км	Width, km
+Высота, км	Height, km
+Взять видимую часть	Take the visible part
+Сохранять пропорции	Keep proportions
+Ширина, точек	Width, pixels
+Высота, точек	Height, pixels
+Эта картинка всегда квадратная	This picture is always square
+Названия и знаки	Names and signs
+Что нарисовать	What to draw
+Размер надписей и линий	Size of text and lines
+Прозрачный фон вместо неба	Transparent background instead of the sky
+Цвет фона	Background colour
+Прозрачный фон	Transparent background
+Рисую…	Drawing…
+браузер не дал столько памяти	the browser did not give enough memory
+Картинка не сохранена	The image was not saved
+Стиль игры	Game style
+Это стиль 3D-мира: земля, растения, постройки, вода, небо и свет	This is the style of the 3D world: ground, plants, buildings, water, sky and light
+Открыть 3D	Open 3D
+Так плитка выглядит в игре. Оттенок, масштаб и рельефность — в «Оформлении», часть «Почва».	This is how a tile looks in the game. Tint, scale and relief are in “Appearance”, the “Ground” part.
+Объекты, стили, палитры, наборы кисти и высот, рощи и рецепты этого браузера. Взятое копируется в проект.	Objects, styles, palettes, sets of brushes and heights, groves and recipes of this browser. What you take is copied into the project.
+ресурсы компоненты избранное импорт экспорт метки папки	resources components favourites import export tags folders
+Как выглядят 3D-мир и карта: природа, постройки, вода, свет. Карточку можно примерить до применения.	How the 3D world and the map look: nature, buildings, water, light. A card can be tried on before it is applied.
+стиль карты реализм рисованный пиксель аниме low-poly сочетание закрепить	map style realism hand-painted pixel anime low-poly mix pin
+Цвета, линии, названия и знаки: всего мира, области, биома, маски или выделенных объектов.	Colours, lines, names and signs: of the whole world, an area, a biome, a mask or the selected objects.
+свойства инспектор палитра цвет шрифт граница вода почва небо свет наследование	properties inspector palette colour font border water ground sky light inheritance
+Правила оформления	Appearance rules
+Свои цвета и линии для места, биома, типа объектов или по условию: высота, уклон, влажность.	Own colours and lines for a place, a biome, a type of object or by a condition: height, slope, moisture.
+локальные условия правило область биом	local conditions rule area biome
+Кисть стиля	Style brush
+Красит местность в 2D и 3D по маске, не меняя биомы и рельеф.	Paints the land in 2D and 3D by a mask without changing biomes or terrain.
+покрасить раскрасить цвет почвы маска	paint colour ground mask
+Игровой вид	Game look
+Убрать из 3D названия, сетку и пометки редактора. Повторное нажатие вернёт их.	Remove names, the grid and marks of the editor from 3D. Press again to bring them back.
+скрыть значки подписи чистый вид	hide signs labels clean view
+Игровой вид есть у 3D	The game look belongs to 3D
+Сохранить лист схемы картинкой.	Save the sheet of the diagram as an image.
+Картинка PNG карты, её части, 3D-вида, плана поселения, эскиза или схемы.	A PNG of the map, its part, the 3D view, the plan of a settlement, the sketch or the diagram.
+красит местность	paints the land
+Серии этого объекта нет в проекте: он отмечен цветом	The project does not have the series of this object: it is marked with a colour
+Связать заново	Link again
+В библиотеку	To the library
+Цвет почвы	Ground colour
+Сила цвета	Strength of the colour
+Яркость	Brightness
+Влажность, мм в год	Moisture, mm a year
+Температура, °C	Temperature, °C
+До воды, м	To water, m
+Масштаб 2D, %	2D zoom, %
+равно	equals
+содержит	contains
+больше	more than
+меньше	less than
+Область удалена	The area is deleted
+Маска удалена	The mask is deleted
+Ничего не меняет: задайте значения	Changes nothing: set some values
+Правил не больше {0}	At most {0} rules
+Новое правило	New rule
+Правило оформления	Appearance rule
+Порядок правил	Order of rules
+Оформлено	Appearance changed
+Тип объектов	Type of objects
+Палитру можно взять из PNG, JPEG или WebP до 20 МБ	A palette can be taken from a PNG, JPEG or WebP up to 20 MB
+Браузер не открыл эту картинку	The browser did not open this picture
+В этой части оформления нет цветов. Выберите другую	This part of the appearance has no colours. Choose another one
+Пипетка есть в Chrome и Edge. В этом браузере впишите цвет в поле	The eyedropper works in Chrome and Edge. In this browser type the colour into the field
+Цвет попадёт в свойство:	The colour goes to the property:
+Взять цвет с экрана	Take a colour from the screen
+Недавние цвета	Recent colours
+Цвета стиля	Colours of the style
+Палитра	Palette
+Палитра из картинки…	Palette from a picture…
+Первый цвет перехода	First colour of the gradient
+Последний цвет перехода	Last colour of the gradient
+Скопировано свойств	Properties copied
+Вставить свойства	Paste properties
+Сначала скопируйте свойства	Copy some properties first
+У этого места нет таких свойств	This place has no such properties
+Размер, точек карты	Size, pixels of the map
+Кисть красит местность по маске правила. С Shift она стирает.	The brush paints the land by the mask of the rule. With Shift it erases.
+Кисть в руке	The brush is in hand
+Взять кисть стиля	Take the style brush
+Своё сочетание	Own mix
+Нажмите карточку: 3D покажет стиль, проект пока не изменится.	Press a card: 3D shows the style, the project does not change yet.
+Примерка в 3D. Esc вернёт прежний стиль.	Trying on in 3D. Esc brings the previous style back.
+Примерить стиль можно в 3D.	A style can be tried on in 3D.
+Держите: прежний стиль	Hold: the previous style
+Закреплённые части стиля	Pinned parts of the style
+Закреплено: смена стиля эту часть не тронет	Pinned: a change of style leaves this part alone
+Закреплённая часть остаётся прежней при смене стиля.	A pinned part stays as it is when the style changes.
+Браузер не сохранил сочетание: нет места или хранение запрещено	The browser did not save the mix: there is no room or storage is forbidden
+Сохранить сочетание	Save the mix
+В файл	To a file
+Убрать из списка	Remove from the list
+Убрано из списка	Removed from the list
+В проекте стиль остался	The style stays in the project
+Закрепить части	Pin parts
+Эта карта	This map
+Выделенное	Selected
+Выделите объекты на карте, в 3D или в дереве	Select objects on the map, in 3D or in the tree
+Выберите, к чему относится оформление	Choose what the appearance belongs to
+Это правило	This rule
+Нет на этой странице: {0}	Not on this page: {0}
+разные	different
+Код цвета	Colour code
+Число	Number
+Только в игре	Only in the game
+Только на 2D-карте	Only on the 2D map
+К чему относится	What it belongs to
+На карте нет областей. Обведите область: «Местность → Область».	There are no areas on the map. Outline one: “Terrain → Area”.
+Рисовать по маске	Paint by a mask
+Новая маска и кисть	New mask and brush
+Выделено объектов: {0}	Objects selected: {0}
+Части оформления	Parts of the appearance
+У объекта нет почвы. Выберите область, биом или маску	An object has no ground. Choose an area, a biome or a mask
+Вернуть наследование всей части	Inherit the whole part again
+Взять из стиля	Take from a style
+Выберите стиль	Choose a style
+Закрепить: смена стиля не тронет	Pin: a change of style leaves it alone
+Взять эту часть из стиля	Take this part from a style
+2D-карта берёт эту часть из 3D	The 2D map takes this part from 3D
+Только для 2D-карты	Only for the 2D map
+вида	of the look
+здесь нет, показан природный	is not here, the natural one is shown
+Простой вид 3D: цвета и свет берутся из стиля, а формы растений, отделка стен и рисунок земли упрощены.	Simple 3D view: colours and light come from the style, while shapes of plants, finish of walls and the pattern of the ground are simplified.
+Кратко	Brief
+Подробно	Detailed
+Одна часть оформления	One part of the appearance
+Все части и инструменты	All parts and tools
+Палитра и пипетка	Palette and eyedropper
+Копировать свойства	Copy properties
+Правило меняет оформление части карты. Верхнее сильнее. Своё значение объекта сильнее любого правила.	A rule changes the appearance of a part of the map. The upper one is stronger. A value of the object itself is stronger than any rule.
+Правил пока нет: везде действует стиль мира.	There are no rules yet: the world style works everywhere.
+Действует	Works
+Включить правило	Turn the rule on
+Выше: сильнее	Up: stronger
+Ниже: слабее	Down: weaker
+Переименовать правило	Rename the rule
+Мягкость края	Softness of the edge
+Для местности. У объектов правило действует целиком.	For land. On objects the rule works in full.
+Значения	Values
+Открыть в «Свойствах»	Open in “Properties”
+Правило	Rule
+Где действует	Where it works
+На карте нет ничего такого	There is nothing like that on the map
+Условие правила	Condition of the rule
+Условия	Conditions
+Пустое поле условия не ограничивает.	An empty field sets no limit.
+Поперечник, м	Width across, m
+Любое свойство	Any property
+С чем сравнить	What to compare with
+Свойство объекта	Property of the object
+Добавить значение	Add a value
+Добавить значение…	Add a value…
+Вид из библиотеки:	Look from the library:
+Отвязать	Unlink
+Правила	Rules
+Разделы оформления	Sections of the appearance
+Палитру в библиотеку	Palette to the library
+Палитры из библиотеки	Palettes from the library
+Вид в библиотеку	Look to the library
+Вид из библиотеки	Look from the library
+По центру	In the centre
+Смешанно	Mixed
+Вручную	By hand
+Скрыть менее важное	Hide the less important
+Уменьшить до предела	Shrink to the limit
+Отодвинуть с выноской	Move away with a leader line
+Показывать все	Show all
+Скрывать менее важные	Hide the less important ones
+Собирать в группы с числом	Gather into groups with a number
+Правила названий и знаков	Rules of names and signs
+Свой текст	Own text
+Главное свойство	Main property
+Домов	Houses
+Круг	Circle
+Квадрат	Square
+Щит	Shield
+Ромб	Diamond
+Треугольник	Triangle
+Звезда	Star
+Крест	Cross
+Полоса	Stripe
+Половина	Half
+Полумесяц	Crescent
+Полотнище	Cloth
+Флаг	Flag
+Древко	Pole
+Знак на круге	Sign on a circle
+Герб	Coat of arms
+нужен файл PNG, JPEG, WebP или SVG	a PNG, JPEG, WebP or SVG file is needed
+SVG больше 500 КБ	the SVG is larger than 500 KB
+файл больше 4 МБ	the file is larger than 4 MB
+картинка больше 8192 точек	the picture is larger than 8192 pixels
+браузер не открыл эту картинку	the browser did not open this picture
+картинка слишком сложная для знака	the picture is too complex for a sign
+Знак не добавлен	The sign was not added
+в SVG есть внешние ссылки	the SVG has external links
+это не SVG	this is not an SVG
+в SVG есть скрипт или чужая страница	the SVG has a script or a foreign page
+Знаков не больше {0}	At most {0} signs
+Новый знак	New sign
+Изменить знак	Change the sign
+Знак «{0}» используется: {1}. На его месте останется пометка «?», её можно связать с другим знаком.	The sign “{0}” is in use: {1}. A “?” mark will take its place, and it can be linked to another sign.
+Удалить знак?	Delete the sign?
+Знак потерян	The sign is missing
+Знак из модели	Sign from a model
+Из модели…	From a model…
+Новый знак составляется из фигур и картинок. Картинка уменьшается до 128 точек и хранится в проекте.	A new sign is put together from shapes and pictures. A picture is reduced to 128 pixels and kept in the project.
+Из картинки…	From a picture…
+Из библиотеки	From the library
+Объектов: {0}, правил: {1}	Objects: {0}, rules: {1}
+Связать знак заново	Link the sign again
+Связать заново…	Link again…
+Знака нет в проекте. Объектов с пометкой «?»: {0}, правил: {1}.	The project does not have the sign. Objects marked “?”: {0}, rules: {1}.
+Переименовать знак	Rename the sign
+Добавить слой…	Add a layer…
+Добавить слой	Add a layer
+Слой знака	Layer of the sign
+Слой из картинки…	Layer from a picture…
+Слоёв не больше {0}	At most {0} layers
+Дать выделенным	Give to the selected
+Убрать слой	Remove the layer
+Цвет контура	Outline colour
+Слой выше	Layer up
+Слой ниже	Layer down
+Вправо	To the right
+Вниз	Down
+Знак объекта	Sign of the object
+Знак изменён	The sign is changed
+Знак по типу	Sign by type
+Новое правило знака	New sign rule
+Правил слишком много	Too many rules
+Первое подходящее правило сверху даёт знак всем объектам типа. Знак, заданный самому объекту, сильнее.	The first rule from the top that fits gives the sign to all objects of the type. A sign set on the object itself is stronger.
+Каким объектам	Which objects
+Без знака	No sign
+На 2D-карте и в 3D	On the 2D map and in 3D
+Только в 3D	Only in 3D
+Убрать правило	Remove the rule
+Знак в проекте. Выделите объекты и нажмите «Дать выделенным»	The sign is in the project. Select objects and press “Give to the selected”
+Новая версия знака	New version of the sign
+На карте пока нет объектов со знаками.	There are no objects with signs on the map yet.
+Сейчас на 2D-карте: не поместились — {0}, накладываются — {1}	On the 2D map now: no room for {0}, overlapping {1}
+Размещение названий	Placing of names
+Языки названий	Languages of names
+Знаки проекта	Signs of the project
+Знаки по типу объектов	Signs by the type of object
+Когда знаки стоят тесно	When signs stand close together
+Вид названий и знаков	Look of names and signs
+Нужна хотя бы одна сторона	At least one side is needed
+Размещение	Placing
+Смешанно: закреплённые названия стоят на месте, остальные ищут место сами. Автоматически: закрепление не учитывается. Вручную: ничего не скрывается, накладки обведены красным.	Mixed: pinned names stay in place, the others look for a place themselves. Automatic: pinning is ignored. By hand: nothing is hidden, overlaps have a red outline.
+Просвет между названиями, точек	Gap between names, pixels
+Где можно писать у знака	Where a name may stand at its sign
+Если места нет, по порядку	If there is no room, in this order
+После «Скрыть» следующие шаги не пробуются.	Steps after “Hide” are not tried.
+Предел уменьшения	Limit of shrinking
+Те же правила у 3D и у сохранённых картинок. В 3D название поднимается над объектом.	The same rules work in 3D and in saved images. In 3D a name rises above its object.
+Основные названия	Main names
+Другие языки и исторические названия добавляют в карточке объекта.	Other languages and historical names are added in the card of an object.
+Для игры	For the game
+Выбор хранится в проекте. Файлы для игры пока содержат основные названия.	The choice is kept in the project. Files for the game still contain the main names.
+Тесные знаки	Crowded signs
+Действует на 2D-карте и на картинках. Сами объекты не меняются.	Works on the 2D map and in images. The objects themselves do not change.
+Сторона	Side
+По правилам проекта	By the rules of the project
+На 2D-карте вокруг названия есть рамка: тяните её, чтобы передвинуть, угол — размер, кружок — поворот.	On the 2D map the name has a frame: drag it to move the name, the corner changes the size, the circle turns it.
+Короткая форма	Short form
+Где писать	Where to write
+Изгиб строки	Bend of the line
+Открепить место	Unpin the place
+Вид: шрифт, цвет, подложка…	Look: font, colour, plate…
+Выноска к объекту	Leader line to an object
+Объект удалён	The object is deleted
+Показывать данные	Show data
+Значение берётся из объекта и меняется вместе с ним. Без объекта — из точки, где стоит текст.	The value is taken from the object and changes with it. Without an object it comes from the point where the text stands.
+Название на другом языке	Name in another language
+Историческое название	Historical name
+en, de или «до 1200 года»	en, de or “before 1200”
+Язык или время	Language or time
+Добавить форму	Add a form
+Форм названия слишком много	Too many forms of the name
+Другие языки и времена	Other languages and times
+По типу объекта	By the type of the object
+Свой знак	Own sign
+Дан правилом	Given by a rule
+У объектов этого типа знака нет	Objects of this type have no sign
+Закрепить название	Pin the name
+Закрепление действует, когда размещение названий смешанное или ручное	Pinning works when names are placed mixed or by hand
+Меньше	Smaller
+Больше	Larger
+Повернуть влево	Turn left
+Повернуть вправо	Turn right
+Закрепить или открепить место	Pin or unpin the place
+Вернуть обычный вид	Bring the usual look back
+Размер: тяните	Size: drag
+Поворот: тяните	Turn: drag
+Браузер не дал открыть библиотеку. Встроенные ресурсы и ресурсы проекта работают	The browser did not let the library open. Built-in resources and those of the project work
+Библиотека не сохранена: в браузере нет места или хранение запрещено	The library is not saved: the browser has no room or storage is forbidden
+Ресурс слишком велик для библиотеки	The resource is too large for the library
+Ресурсов в библиотеке не больше {0}	The library holds at most {0} resources
+Стили и сочетания	Styles and mixes
+Палитры	Palettes
+Цветов	Colours
+Вид названий и границ	Look of names and borders
+Виды названий и границ	Looks of names and borders
+Компоненты объектов	Object components
+Частей	Parts
+Вложенных	Nested
+Набор кисти	Brush set
+Набор высот	Set of heights
+Высот	Heights
+Набор операций	Set of operations
+Операций	Operations
+Набор «{0}» лежит в проекте: добавьте его к слою рельефа	The set “{0}” is in the project: add it to a terrain layer
+Слоёв	Layers
+Настройки рощи	Grove settings
+Настройки рощ	Grove settings
+Рецепт генерации	Generation recipe
+Рецепты генерации	Generation recipes
+Этапов	Stages
+Вид применён	The look is applied
+Взять объект из библиотеки	Take an object from the library
+Щёлкните по карте, чтобы поставить	Click the map to place it
+У серии слишком много старых версий	The series has too many old versions
+Новая версия из библиотеки	New version from the library
+Связать объект заново	Link the object again
+Взять настройки рощи	Take grove settings
+Выделите рощу: настройки появились в её списке готовых	Select a grove: the settings are now in its list of ready ones
+Нечего сохранять: список пуст	Nothing to save: the list is empty
+Получился слишком большой файл. Отберите меньше ресурсов	The file came out too large. Choose fewer resources
+это не файл библиотеки Картографа	this is not a Kartograf library file
+неизвестный тип	unknown type
+повреждён	damaged
+слишком велик	too large
+Сверх предела	Over the limit
+не сохранён	not saved
+Файл не прочитан	The file was not read
+Уже были	Already there
+Пропущено	Skipped
+Все	All
+Свои	Own
+Взятое из библиотеки копируется в проект. Удаление здесь карту не меняет.	What you take from the library is copied into the project. Deleting it here does not change the map.
+Библиотека открывается…	The library is opening…
+Добавить из проекта	Add from the project
+Взято в эту карту	Taken into this map
+Знаки на этой карте	Signs on this map
+Наборы ресурсов	Sets of resources
+Найти ресурс	Find a resource
+Все типы	All types
+Какие ресурсы	Which resources
+Все папки	All folders
+Все метки	All tags
+Все наборы	All sets
+Тип ресурса	Type of resource
+Карточки	Cards
+Списком	List
+Показанное в файл	What is shown to a file
+Ничего не нашлось. Снимите отбор или добавьте ресурс из проекта.	Nothing found. Clear the filter or add a resource from the project.
+Показаны первые {0}. Уточните поиск.	The first {0} are shown. Make the search narrower.
+Убрать из избранного	Remove from favourites
+Использовать	Use
+через запятую	separated by commas
+Встроенный ресурс не меняется. Сделайте копию.	A built-in resource does not change. Make a copy.
+Метки	Tags
+Изменить оригинал	Change the original
+Прежние версии	Earlier versions
+Ресурс	Resource
+Копия в библиотеке	Copy in the library
+«{0}» исчезнет из библиотеки этого браузера вместе с прежними версиями. В проектах, где ресурс уже взят, он останется.	“{0}” will leave the library of this browser together with its earlier versions. It stays in the projects that have already taken it.
+Удалить из библиотеки?	Delete from the library?
+Эта версия повреждена	This version is damaged
+Возвращена версия	Version brought back
+Обычно меняют копию. Оригинал получит содержимое из открытого проекта, прежняя версия останется в списке версий. Другие проекты сохранят свою версию.	Usually a copy is changed. The original will get the contents from the open project, and the previous version stays in the list of versions. Other projects keep their own version.
+В проекте нет другого содержимого этого типа. Сначала создайте его.	The project has no other contents of this type. Create them first.
+Взять содержимое	Take the contents
+Затронет на этой карте: {0}	Affects on this map: {0}
+Сохранят свою версию карты:	Maps that keep their version:
+Выберите содержимое	Choose the contents
+Оригинал изменён, версия	The original is changed, version
+Уже есть	Already exists
+Такой же ресурс уже лежит в библиотеке	The same resource is already in the library
+В открытой карте нет ничего этого типа.	The open map has nothing of this type.
+Этот ресурс не удалось прочитать	This resource could not be read
+В библиотеке	In the library
+В этой библиотеке его нет. Копия в проекте работает	This library does not have it. The copy in the project works
+Есть новая версия	There is a new version
+Последняя версия	The latest version
+Обновить	Update
+Карта ещё ничего не брала из библиотеки.	The map has not taken anything from the library yet.
+библиотека	library
+Объектов без своей серии: {0}. Они отмечены на карте и ничего не потеряли.	Objects without their series: {0}. They are marked on the map and have lost nothing.
+В наборах	In sets
+Создать набор	Create a set
+Ресурсов: {0}	Resources: {0}
+Биомы на 2D-карте	Biomes on the 2D map
+Биомы в 3D	Biomes in 3D
+Области и зоны растительности в 3D	Areas and vegetation zones in 3D
+Что подписывать	What to name
+Названия биомов берутся с самой карты и меняются вместе с ней. Там, где вы подписали биом сами, остаётся ваша подпись.	Names of biomes come from the map itself and change with it. Where you have named a biome yourself, your text stays.
+Поселения, реки, озёра, участки и объекты подписаны в 2D и в 3D, пока видны их слой и слой «Названия».	Settlements, rivers, lakes, plots and objects have names in 2D and in 3D while their layer and the “Names” layer are shown.

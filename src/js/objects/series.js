@@ -287,6 +287,7 @@ function setSeriesSight(sight) {
   seriesSight = sight;
   needsDraw = true;
   followPlaced3D();
+  sceneNames.revision = -1; // objects that go take their names along
 }
 /** Nothing is selected any more: what was shown for it goes. */
 function leaveObjectWork() {

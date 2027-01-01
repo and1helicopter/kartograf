@@ -1,0 +1,372 @@
+/* ================= Panel «Оформление» ================= */
+.lookcards {
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+}
+.lookcards .stylecard {
+  padding: 6px;
+}
+.lookcards .stylecard b {
+  font-size: var(--fs-sm);
+  overflow-wrap: anywhere;
+}
+.looktabs {
+  flex-wrap: wrap;
+}
+.lookpicked {
+  margin: 0;
+}
+.lookpins {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(128px, 1fr));
+  gap: 4px;
+}
+.lookpin {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  text-align: left;
+}
+.lookpin .cmdicon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+.lookpin .cmdicon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.lookpin[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.looknav {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 4px;
+}
+.looktile {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding: 6px 2px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font-size: var(--fs-xs);
+  line-height: 1.15;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.looktile .cmdicon,
+.looktile .cmdicon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.looktile.far {
+  opacity: 0.55;
+}
+.looktile[aria-pressed='true'] {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.lookscope {
+  display: grid;
+  gap: 8px;
+  padding: 8px;
+  border-left: 3px solid var(--accent);
+}
+.lookrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 2px 8px;
+}
+.lookrow.own .lookname {
+  font-weight: 600;
+}
+.looksource {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  color: var(--muted);
+}
+.lookcolour,
+.looknumber,
+.lookgradient {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.lookcolour input[type='color'],
+.lookgradient input[type='color'] {
+  flex: none;
+  width: 36px;
+  height: 28px;
+  padding: 2px;
+}
+.lookhex {
+  flex: 1;
+  min-width: 0;
+}
+.looknumber input[type='range'] {
+  flex: 1;
+  min-width: 40px;
+}
+.looknumber input[type='number'] {
+  flex: none;
+  width: 64px;
+}
+.lookswatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.lookswatches .swatch {
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--swatch);
+}
+.lookchecks {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 4px 8px;
+}
+.looklist {
+  display: grid;
+  gap: 4px;
+}
+.looklistrow {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.looklistname {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.looklistname[aria-pressed='true'] {
+  border-color: var(--accent);
+}
+.lookcard {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.lookrange {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 76px 76px;
+  align-items: center;
+  gap: 6px;
+}
+.lookprop {
+  display: grid;
+  gap: 4px;
+}
+
+/* ================= Panel «Библиотека ресурсов» ================= */
+.liblist {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+  gap: 8px;
+}
+.liblist.compact {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+}
+.liblist > .hint,
+.libdetails {
+  grid-column: 1 / -1;
+}
+.libcard {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 6px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.libcard.chosen {
+  border-color: var(--accent);
+}
+.liblist.compact .libcard {
+  flex-direction: row;
+  align-items: center;
+}
+.libname {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.libname canvas {
+  width: 100%;
+  border-radius: var(--r-sm);
+}
+.libname .cmdicon,
+.libname .cmdicon svg {
+  display: block;
+  width: 28px;
+  height: 28px;
+}
+.libname small {
+  color: var(--muted);
+}
+.liblist.compact .libname {
+  flex: 1;
+  grid-template-columns: 24px minmax(0, 1fr);
+  align-items: center;
+}
+.liblist.compact .libname .cmdicon,
+.liblist.compact .libname .cmdicon svg {
+  width: 20px;
+  height: 20px;
+}
+.liblist.compact .libname small {
+  grid-column: 2;
+}
+.libdetails {
+  padding: 8px;
+  border-left: 3px solid var(--accent);
+}
+.libselects {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(90px, 1fr));
+  gap: 4px;
+}
+.libskipped {
+  max-height: 160px;
+  margin: 0;
+  padding-left: 18px;
+  overflow: auto;
+}
+
+/* ================= Names and signs ================= */
+.signpicture {
+  flex: none;
+  border-radius: var(--r-sm);
+}
+.signhead {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.signhead > .field,
+.signhead > select {
+  flex: 1;
+  min-width: 0;
+}
+.signcard {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.signlayer {
+  display: grid;
+  gap: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.signlayerhead,
+.signlayerrow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.signlayerhead b {
+  flex: 1;
+  min-width: 0;
+  font-size: var(--fs-sm);
+}
+.signlayerrow input[type='color'] {
+  width: 36px;
+}
+.signnumber {
+  display: grid;
+  flex: 1 1 60px;
+  min-width: 0;
+}
+.signnumber small {
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.signnumber input {
+  width: 100%;
+  min-width: 0;
+}
+.nameform {
+  display: grid;
+  gap: 4px;
+}
+.nameform small {
+  color: var(--muted);
+}
+.nameframe {
+  position: absolute;
+  border: 1.5px dashed var(--accent);
+  border-radius: var(--r-sm);
+  cursor: move;
+  touch-action: none;
+}
+.namegrip {
+  position: absolute;
+  top: -8px;
+  right: -8px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--accent);
+  border-radius: 50%;
+  background: var(--panel);
+  cursor: grab;
+}
+.namegrip[data-kind='size'] {
+  top: auto;
+  bottom: -8px;
+  border-radius: 2px;
+  cursor: nwse-resize;
+}
+.namebar {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+
+/* ================= Saving an image ================= */
+.imagelack {
+  display: block;
+  color: var(--muted);
+  font-size: var(--fs-xs);
+}
+.imageback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}

@@ -131,10 +131,21 @@ function updateExportInfo() {
   $('exTDInfo').textContent =
     `Ячейка ≈ ${TD_CELL_KM[model]} км. На выходе ≈ ${px}×${px} px по ${model} м (≈ ${((px * model) / 1000).toFixed(0)} км). Для вашего мира реалистично ${tdCellsAuto(model)} ячеек.`;
 }
+/** From the export to the place where its style is seen and chosen. */
+function showStyleInScene() {
+  closeTopModal();
+  switchSpace('scene');
+  openAppearance('style');
+}
 /** Brings the export dialog in line with the open map and opens it. */
 function fillExportDialog() {
-  $('exStyle').textContent =
-    `Стиль карты: ${styleName(STYLE)} — текстуры земли, деревья, постройки, вода и небо в движке будут в этом стиле. Сменить — «Настройки» → «Стиль карты».`;
+  dropPickedStyle(); // the game gets the style of the project, not one that is tried on
+  $('exStyle').replaceChildren(
+    `${tr('Стиль игры')}: `,
+    namePart(styleName(STYLE), 'b'),
+    `. ${tr('Это стиль 3D-мира: земля, растения, постройки, вода, небо и свет')}. `,
+    partButton('Открыть 3D', showStyleInScene, {className: 'linkbtn'}),
+  );
   const reg = isRegion();
   $('tdSet').hidden = reg;
   $('tdRegionNote').hidden = !reg;
@@ -222,30 +233,10 @@ $('exGo').onclick = async () => {
 let exportCancel = false;
 $('exImpGet').onclick = () =>
   offerFile(UNITY_PKG_NAME, new Blob([unityPackage()], {type: 'application/octet-stream'}));
-/** What a picture is taken of: the open view, and for the sketch and the diagram their sheets. */
-const PICTURE_SOURCES = {
-  map: {name: 'Сохранить 2D-карту (PNG)', part: () => mode2d, make: () => mapPicture()},
-  scene: {name: 'Сохранить 3D-вид (PNG)', part: () => '3d', make: () => sceneImage()},
-  sketch: {name: 'Сохранить эскиз (PNG)', part: () => 'sketch', make: () => sketchPicture()},
-  atlas: {name: 'Сохранить схему (PNG)', part: () => 'atlas'},
+$('exPng').onclick = () => {
+  closeModals();
+  openImageDialog();
 };
-const pictureSource = () => (space === 'caves' ? 'scene' : space);
-
-async function saveMapPicture() {
-  const source = PICTURE_SOURCES[pictureSource()];
-  if (!source.make) {
-    printAtlas();
-    return;
-  }
-  $('exPng').disabled = true;
-  try {
-    const picture = await source.make();
-    if (picture) await offerFile(`${slug(meta.name)}_${source.part()}.png`, picture);
-  } finally {
-    $('exPng').disabled = false;
-  }
-}
-$('exPng').onclick = saveMapPicture;
 // Terrain Diffusion strictness: five sliders write the comma-separated value its scripts take
 {
   const names = ['Рельеф', 'Температура', 'Сезонность температуры', 'Осадки', 'Сезонность осадков'],

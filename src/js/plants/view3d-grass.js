@@ -76,6 +76,7 @@ const GRASS_FRAGMENT = `
 #include <lights_pars_begin>
 #include <shadowmap_pars_fragment>
 #include <shadowmask_pars_fragment>
+#define NO_INK
 ${AIR_GLSL}
 ${PLANT_GLSL}
 uniform vec3 uFresh, uDried;
@@ -174,8 +175,6 @@ function openGrass3D(THREE) {
       uLawn: {value: GRASS.lawn.heights},
       uKind: {value: GRASS.lawn.kinds},
       uLawnAt: {value: new THREE.Vector4()},
-      uFresh: {value: new THREE.Vector3(0.062, 0.098, 0.022)},
-      uDried: {value: new THREE.Vector3(0.2, 0.158, 0.066)},
     }),
   };
   GRASS.material = new THREE.ShaderMaterial({
@@ -217,7 +216,7 @@ function grassAt(x, z, height, obstacles) {
   if (isUnderWater(mx, my, height)) return [0, 0, 0];
   const veg = vegetationAt(x, z),
     biome = BIOMES[resolvedBiome(Math.floor(my) * N + Math.floor(mx))]?.id;
-  let cover = veg.grass * (0.55 + 0.9 * patchiness(x, z, 5.5, 21));
+  let cover = veg.grass * STYLE.vegetation.grass_mul * (0.55 + 0.9 * patchiness(x, z, 5.5, 21));
   if (veg.perHa > 100) cover *= smooth((patchiness(x, z, 11, 22) - 0.25) / 0.4); // light spots only
   cover *= 1 - smooth((groundTilt(x, z, height) - 27) / 11);
   for (const obstacle of obstacles) {

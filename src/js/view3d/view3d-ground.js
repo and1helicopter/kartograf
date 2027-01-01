@@ -89,6 +89,7 @@ vec2 lakeAt(vec2 at) {
 }
 
 uniform float uSeaLevel;
+${GROUND_LOOK_GLSL}
 vec3 paintGround(vec3 metres, vec3 meshNormal) {
   vec2 at = metres.xz / (uMetres * 1000.0) + 0.5;
   vec3 way = fromEye(), dx = dFdx(way), dy = dFdy(way);
@@ -105,7 +106,7 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
   float near = vFine * (1.0 - smoothstep(uFineReach.x, uFineReach.y, away / uMetres));
   vec3 normal = normalize(mix(meshNormal, fine, isKnown * (1.0 - near)));
   vec4 shade = texture2D(uShade, at);
-  groundSun = shade.r;
+  groundSun = mix(1.0 - uShadow, 1.0, shade.r);
   groundSky = shade.g;
   float ridge = shade.a * 2.0 - 1.0, height = metres.y, rise = height - uSeaLevel;
 
@@ -159,11 +160,12 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
     colour *= bladed;
     bump += lawn * 0.5 * mix(blades.xy * spin, (others.yx * spin), smoothstep(-0.1, 0.1, turf.z));
   }
-  float fleck = 0.0;
+  float fleck = 0.0, wood = 0.0;
   // a wood: its floor under the trees that are drawn, farther away the crowns from above
   if (mask.g > 0.02) {
     float forest = smoothstep(0.25, 0.75, mask.g + 1.2 * wide.z + 0.8 * patchy) * (1.0 - smoothstep(34.0, 44.0, slope)) * (1.0 - barren);
     float roof = forest * smoothstep(uWood.x, uWood.y, away);
+    wood = forest;
     if (roof < 0.99) {
       // needles, old leaves and moss in the shade; the shadow map darkens only what is near
       float moss = smoothstep(-0.12, 0.2, patchy + 0.7 * grain + 0.5 * turf.z);
@@ -287,9 +289,15 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
     * (1.0 - smoothstep(40.0, 52.0, firm + 18.0 * wide.z + 12.0 * patchy + 14.0 * ridge + 1.5 * length(push)));
   snow *= 1.0 - mouth;
   if (snow > 0.01) {
-    colour = mix(colour, vec3(0.80, 0.84, 0.90) * (1.0 + 0.10 * turf.z), snow);
+    colour = mix(colour, uSnow * (1.0 + 0.10 * turf.z), snow);
     push = mix(push, vec3(turf.x, 0.0, turf.y) * mix(0.14, 0.03, lawn), snow);
     groundRough = mix(groundRough, 0.62, snow);
+  }
+  push *= uGroundLook.z;
+  if (uGroundLook.x > 0.5) {
+    Soils soils = Soils(max(bare, 0.75 * max(scree, 0.6 * barren)), sand, snow, wood);
+    colour = drawnGround(metres, away, isKnown, soils, normal, push);
+    groundFill = 1.0 + 1.6 * fleck;
   }
   // wet ground at rivers and at the waterline
   float wet = max(smoothstep(0.35, 0.9, mask.a + 0.5 * patchy) * 0.6, 1.0 - smoothstep(0.1, 0.9, -waterDepth + 0.6 * grain));
@@ -323,6 +331,9 @@ vec3 throughWater(vec3 colour, vec3 point) {
   return colour * left + (uDeep + vec3(0.0, 0.055, 0.060) * murky) * (1.0 - left);
 }
 `;
+
+const woodColour = () =>
+  saturated(times(WOOD_COLOUR, colourShift('palette.mixed')), STYLE.trees.sat);
 
 /** How far the crowns of so many trees a hectare close over the ground, 0..255. */
 const woodShare = (perHa) => Math.round(255 * smooth((perHa - 15) / 110));
@@ -490,9 +501,8 @@ const groundSwitches = {
   uFineReach: {value: null}, // world units between which the finest level takes over from the mesh
 };
 
-/** Whether the ground can have the natural material: other styles paint their own detail. */
-const hasNaturalGround3D = () =>
-  hasRichLook3D() && !built.window && STYLE.ground.kind === 'natural';
+/** Whether the ground can have the natural material; what kind of ground it draws is a matter of the style. */
+const hasNaturalGround3D = () => hasRichLook3D() && !built.window;
 
 /** @param {THREE.MeshStandardMaterial} material with the colours of the map as its texture */
 function addNaturalGround3D(material, THREE) {
@@ -518,7 +528,8 @@ function addNaturalGround3D(material, THREE) {
     uGrass: {value: tiles.grass},
     uCrowns: {value: tiles.crowns},
     uNoise: {value: tiles.wave},
-    uWoodColour: {value: new THREE.Vector3(...WOOD_COLOUR)},
+    // as the trees look from above: some broadleaf ones among conifers
+    uWoodColour: {value: new THREE.Vector3(...woodColour())},
     uRockColour: {value: lin(THREE, STYLE.palette.rock)},
     uSandColour: {
       value: lin(THREE, STYLE.palette.sand)
@@ -549,6 +560,7 @@ function addNaturalGround3D(material, THREE) {
         `${AIR_GLSL}
          ${OCTAVES_GLSL}
          ${GROUND_GLSL}
+         ${PALE_SHADOW_GLSL}
          void main() {`,
       )
       .replace(
@@ -562,7 +574,7 @@ function addNaturalGround3D(material, THREE) {
       )
       .replace(
         'vec3 outgoingLight =',
-        `reflectedLight.directDiffuse *= groundSun;
+        `reflectedLight.directDiffuse = steppedSun(reflectedLight.directDiffuse * groundSun, diffuseColor.rgb, uGroundLook.w);
          reflectedLight.directSpecular *= groundSun * step(waterDepth, 0.0) * mix(1.0, 0.35, smoothstep(0.86, 0.95, groundRough)); // plants do not shine
          // light thrown back by the ground around shapes the side away from the sun
          reflectedLight.indirectDiffuse *= groundSky * groundFill * (1.05 - 0.8 * dot(groundNormal, normalize(vec3(uSun.x, 0.0, uSun.z))));

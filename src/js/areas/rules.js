@@ -77,11 +77,20 @@ function hasRuleFlag(record, flag, doc = active) {
   return ruleValue(record, key, doc) === value;
 }
 
+/** Width, line and fill of a border: the own ones, those of a rule, or those of the style. */
+const bordersOf = (record) =>
+  Object.fromEntries(
+    ['width', 'line', 'fill'].map((key) => [
+      key,
+      lookValue({list: 'zones', record}, `borders.${key}`),
+    ]),
+  );
 /** How the 2D map draws an area. */
 const zoneLook = (record) => ({
   ...zoneTypeOf(record),
   color: ruleValue(record, 'colour'),
   outlineLook: ruleValue(record, 'outline'),
+  borders: bordersOf(record),
 });
 
 /* ---------- a lock that a parameter gives ---------- */

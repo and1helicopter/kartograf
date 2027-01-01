@@ -21,12 +21,13 @@ function openProjectsDb() {
 /**
  * Runs one transaction. The promise resolves only when the transaction is complete, so a result is evidence that the
  * records are stored.
+ * @param {() => Promise<IDBDatabase>} open
  * @param {string[]} names of the stores
  * @param {'readonly'|'readwrite'} mode
  * @param {(stores: Object<string, IDBObjectStore>) => ?IDBRequest} work its request gives the result
  */
-async function inProjectsDb(names, mode, work) {
-  const db = await openProjectsDb();
+async function inDatabase(open, names, mode, work) {
+  const db = await open();
   try {
     return await new Promise((resolve, reject) => {
       const transaction = db.transaction(names, mode);
@@ -48,6 +49,7 @@ async function inProjectsDb(names, mode, work) {
   }
 }
 
+const inProjectsDb = (names, mode, work) => inDatabase(openProjectsDb, names, mode, work);
 const listStored = (name) => inProjectsDb([name], 'readonly', (stores) => stores[name].getAll());
 const readStored = (name, id) => inProjectsDb([name], 'readonly', (stores) => stores[name].get(id));
 const putStored = (name, id, value) =>

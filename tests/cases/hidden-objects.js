@@ -119,7 +119,7 @@ const RIVER = {pts: [[200, 340], [235, 340]], width: 20, kind: 'river', role: 's
   async function openMixed() {
     const page = await openWith();
     await openTree(page);
-    for (const kind of ['Области', 'Озёра', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Озёра', 'Места']) await openKind(page, kind);
     await pick(page, 'Руины А');
     await pick(page, 'Озеро А', 'Control');
     await pick(page, 'Область А', 'Control');
@@ -246,7 +246,7 @@ const RIVER = {pts: [[200, 340], [235, 340]], width: 20, kind: 'river', role: 's
     const page = await openWith();
     await hide(page, 'zonesOn', 'waterOn');
     await openTree(page);
-    for (const kind of ['Области', 'Озёра', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Озёра', 'Места']) await openKind(page, kind);
     const two = 'Скрыто · 2';
     check('two are hidden', (await hiddenNote(page)) === two, await hiddenNote(page));
     await pick(page, 'Область А');
@@ -293,7 +293,7 @@ const RIVER = {pts: [[200, 340], [235, 340]], width: 20, kind: 'river', role: 's
     const page = await openMixed();
     const before = await objects(page);
     const again = async () => {
-      for (const kind of ['Области', 'Озёра', 'Значки и места']) await openKind(page, kind);
+      for (const kind of ['Области', 'Озёра', 'Места']) await openKind(page, kind);
       await pick(page, 'Руины А');
       await pick(page, 'Озеро А', 'Control');
       await pick(page, 'Область А', 'Control');
@@ -391,7 +391,7 @@ const RIVER = {pts: [[200, 340], [235, 340]], width: 20, kind: 'river', role: 's
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await openTree(page);
-    for (const kind of ['Области', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Места']) await openKind(page, kind);
     await pick(page, 'Руины А');
     await ui.openLayers(page);
     await eye(page, 'showStruct3D').click();

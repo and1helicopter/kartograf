@@ -15,6 +15,7 @@ const HISTORY_FIELDS = [
   ...['guides', 'hierarchies', 'terrainLayers', 'terrainMasks', 'biomeEdges'],
   'genBaseline',
   ...['placed', 'components', 'arrays', 'pickSets', 'accepted', 'grovePresets'],
+  'appearance',
 ];
 
 /**
@@ -272,6 +273,7 @@ function settleStep(doc) {
  * @returns {Step}
  */
 function startStep(doc, options = {}) {
+  endStyleTrial(); // what is only tried on must not get into a step
   const {name = '', of = null, hasStyle = false} = options;
   const {excludes = [], continues = [], isOnGround = false} = options;
   settleStep(doc);

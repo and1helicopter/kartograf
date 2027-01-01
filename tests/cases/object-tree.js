@@ -34,7 +34,7 @@ const MANY = 3000;
       rows.map((one) => one.textContent),
     );
     const wanted =
-      'Значки и места,Поселения,Реки,Озёра,Дороги,Участки,Области,Зоны растительности,Обрывы,Каньоны';
+      'Места,Поселения,Реки,Озёра,Дороги,Участки,Области,Зоны растительности,Обрывы,Каньоны';
     check('the kinds stand in their order', kinds.join() === wanted, kinds);
     const steps = await read.undoN(page);
 
@@ -79,7 +79,7 @@ const MANY = 3000;
     await drag(page, [180, 200], [190, 210]);
     check('the object is moved', (await read.undoN(page)) === 1, await read.undoN(page));
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await openKind(page, 'Озёра');
     await pick(page, 'Руины А');
     await pick(page, 'Пик А', 'Control');
@@ -182,7 +182,7 @@ const MANY = 3000;
       ...OBJECTS,
       pois: [...OBJECTS.pois, {type: 'ruins', name: '<b>x</b>', x: 230, y: 200}],
     });
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     check('a name is shown as text', await treeRow(page, '<b>x</b>').isVisible());
     check('and makes no element', (await page.locator('#treeList b').count()) === 0);
     const places = [
@@ -346,7 +346,7 @@ const MANY = 3000;
     check('no step is made', (await read.undoN(page)) === 0);
     await page.keyboard.press('h');
     await page.click('#objectsTab');
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await drag(page, [180, 200], [195, 215]);
     check('«Выбор» moves the map only', (await signs()) === before);
   }

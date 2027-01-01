@@ -76,7 +76,9 @@ const ui = require('../ui');
   // the map as a picture
   await page.click('#exportBtn'); await page.waitForTimeout(300);
   const regionsOffered = await page.isVisible('#exRegionsRow').catch(() => false);
-  const [png] = await Promise.all([page.waitForEvent('download', {timeout: 30000}), page.click('#exPng')]);
+  const [png] = await Promise.all([page.waitForEvent('download', {timeout: 30000}), page.click('#exPng').then(() => page.click('#imageSave'))]);
+  await page.click('#exportBtn');
+  await page.waitForTimeout(300);
   const pngSize = require('fs').statSync(await png.path()).size;
   check('picture', /_map\.png$/.test(png.suggestedFilename()) && pngSize > 20000, [png.suggestedFilename(), pngSize]);
   await K(() => { document.querySelectorAll('#exportModal details').forEach(d => d.open = true); }); await page.waitForTimeout(100);

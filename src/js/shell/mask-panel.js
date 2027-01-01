@@ -17,7 +17,9 @@ function maskStatus(mask) {
   if (mask.isAuto)
     parts.push(isMaskStale(mask) ? 'следит за картой, ждёт пересчёта' : 'следит за картой');
   const {length: uses} = layersWithMask(mask);
-  parts.push(uses > 1 ? `общая, слоёв: ${uses}` : uses ? 'у одного слоя' : 'не используется');
+  if (isMaskInLook(mask.id)) parts.push('красит местность');
+  if (uses || !isMaskInLook(mask.id))
+    parts.push(uses > 1 ? `общая, слоёв: ${uses}` : uses ? 'у одного слоя' : 'не используется');
   const source = calculatedFrom.get(mask.id);
   if (mask.rules && !mask.isAuto && source !== undefined && source !== editVer)
     parts.push('карта изменилась после расчёта');

@@ -90,7 +90,7 @@ const {structureSteps, putObjects, square, OBJECTS} = require('../structure-step
   /** A locked object: no way to change it, and the way out is offered. */
   async function locked() {
     const page = await openWith({pois: OBJECTS.pois, plots: FIELDS.plots});
-    for (const kind of ['Значки и места', 'Участки']) await openKind(page, kind);
+    for (const kind of ['Места', 'Участки']) await openKind(page, kind);
     await chooseForRow(page, 'Руины А', 'Запретить правку');
     await chooseForRow(page, 'Поле А', 'Запретить правку');
     const state = () =>
@@ -311,7 +311,7 @@ const {structureSteps, putObjects, square, OBJECTS} = require('../structure-step
   /** 3D for itself: what is hidden there stands on the 2D map, and the other way round. */
   async function scene() {
     const page = await openWith({});
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await openTree(page);
@@ -416,7 +416,7 @@ const {structureSteps, putObjects, square, OBJECTS} = require('../structure-step
   /** The window of 3D follows what is hidden there and leaves the map alone. */
   async function detached() {
     const page = await openWith({});
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await page.click('#vPair');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await page.click('[data-pane-bar="scene"] [data-pane-menu]');

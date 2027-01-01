@@ -103,6 +103,7 @@ function fillSelectionCard(refs) {
     ...lakeSections(refs),
     ...placedSections(refs),
     ...groveSections(refs),
+    ...nameSections(refs),
   );
   const button = document.createElement('button');
   button.className = 'btn danger';

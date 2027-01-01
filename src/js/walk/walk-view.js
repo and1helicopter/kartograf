@@ -37,7 +37,7 @@ function sunTarget(place, extent) {
   const {THREE, dir} = T3,
     texel = (2 * extent) / dir.shadow.mapSize.x;
   const sun = new THREE.Vector3(
-      ...(v3.look === 'natural' ? SUN_3D : [-650, 900, -450]),
+      ...(v3.look === 'natural' ? sunOf() : [-650, 900, -450]),
     ).normalize(),
     aside = new THREE.Vector3(0, 1, 0).cross(sun).normalize(),
     above = sun.clone().cross(aside);

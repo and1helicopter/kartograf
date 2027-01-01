@@ -97,6 +97,7 @@ vec4 windowAt(vec2 at, float bay, float house, vec3 sky) {
   }
   return aside < 0.52 && middle < 0.76 ? vec4(vec3(0.30, 0.27, 0.22), 1.0) : vec4(0.0);
 }
+uniform vec3 uSkinLook; // kind, steps of light, outline
 vec3 skinSlope; // of the surface, along the picture
 vec3 paintSkin(vec3 colour) {
   float kind = floor(vSkin.z + 0.5), house = fract(vSkin.z + 0.5);
@@ -104,16 +105,29 @@ vec3 paintSkin(vec3 colour) {
   if (kind < 0.5) return colour;
   vec2 at = vSkin.xy, dx = dFdx(at), dy = dFdy(at);
   float foot = max(length(dx), length(dy)), fine = 1.0 - smoothstep(0.05, 0.22, foot);
+  float drawn = uSkinLook.x;
+  if (drawn > 2.5 && drawn < 3.5) at = (floor(at / 0.16) + 0.5) * 0.16; // square texels
   vec2 here = vec2(0.0, 1.0);
   if (fine > 0.0) {
     here = skinAt(at, kind);
     if (foot < 0.06) skinSlope = vec3(skinAt(at + dx, kind).x - here.x, skinAt(at + dy, kind).x - here.x, 1.0 - smoothstep(0.02, 0.06, foot));
   }
+  if (drawn > 0.5) skinSlope.xy *= drawn < 1.5 ? 0.4 : 0.0;
+  // a drawn surface has less of its stones, or none
+  if (drawn > 0.5) here.y = mix(1.0, here.y, drawn < 1.5 ? 0.5 : drawn < 2.5 ? 0.0 : drawn < 3.5 ? 0.6 : 0.18);
+  if (drawn > 2.5 && drawn < 3.5) here.y = floor(here.y * 5.0 + 0.5) / 5.0;
   float mean = kind < 1.5 || kind > 3.5 ? 1.0 : 0.86; // joints and gaps darken from afar as well
   float blotch = 1.0 + 0.35 * (texture2D(uNoise, at / 11.0).b - 0.5);
+  if (drawn > 0.5 && drawn < 1.5) here.y *= 0.9 + 0.5 * (texture2D(uNoise, at * vec2(0.5, 0.06)).b - 0.3); // brush strokes
+  if (drawn > 1.5) { mean = 1.0; blotch = 1.0; }
   colour *= mix(mean * blotch, here.y, fine);
+  // ink under the eaves and along the rows of a roof
+  if (uSkinLook.z > 0.0 && kind < 5.5) {
+    float line = 0.05 * uSkinLook.z + foot;
+    colour *= 1.0 - 0.8 * min(1.0, uSkinLook.z) * (1.0 - smoothstep(line * 0.5, line, abs(at.y))) * (1.0 - smoothstep(0.1, 0.5, foot));
+  }
   if (kind < 1.5) {
-    vec4 bay = windowAt(at, vSkin.w, house, vec3(0.35, 0.45, 0.6));
+    vec4 bay = windowAt(at, vSkin.w, house, 0.7 * uSkyLow);
     colour = mix(colour, bay.rgb, bay.a);
   }
   return colour;
@@ -167,7 +181,7 @@ function skinMaterial3D(THREE) {
          vPlace = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
       );
     shader.fragmentShader = shader.fragmentShader
-      .replace('void main() {', `${AIR_GLSL}\n${SKIN_GLSL}\nvoid main() {`)
+      .replace('void main() {', `${AIR_GLSL}\n${SKIN_GLSL}\n${PALE_SHADOW_GLSL}\nvoid main() {`)
       .replace(
         '#include <color_fragment>',
         '#include <color_fragment>\ndiffuseColor.rgb = paintSkin(diffuseColor.rgb);',
@@ -179,7 +193,8 @@ function skinMaterial3D(THREE) {
       .replace(
         'vec3 outgoingLight =',
         `float mountain = ${isWindow ? '1.0' : 'texture2D(uShade, vPlace.xz * 0.001 + 0.5).r'};
-         reflectedLight.directDiffuse *= mountain;
+         mountain = mix(1.0 - uShadow, 1.0, mountain);
+         reflectedLight.directDiffuse = steppedSun(reflectedLight.directDiffuse * mountain, diffuseColor.rgb, uSkinLook.y);
          reflectedLight.directSpecular *= 0.3 * mountain;
          vec3 outgoingLight =`,
       )

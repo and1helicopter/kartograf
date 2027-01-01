@@ -63,7 +63,7 @@ function drawPlacedDot(record) {
 
 /** @param {number} mpp metres in a cell */
 function drawPlaced(mpp) {
-  const {clientWidth, clientHeight} = cv;
+  const [wide, tall] = [mapWidthPx(), mapHeightPx()];
   const perMetre = cam.zoom / mpp;
   for (const record of shownRecords('placed', 'map')) {
     const tone = placedTone(record);
@@ -72,15 +72,13 @@ function drawPlaced(mpp) {
     const size = Math.max(east - west, south - north) * record.scale * perMetre;
     const [x, y] = toScreen(record.x, record.y);
     const reach = size + 20;
-    if (x < -reach || y < -reach || x > clientWidth + reach || y > clientHeight + reach) continue;
+    if (x < -reach || y < -reach || x > wide + reach || y > tall + reach) continue;
     const {globalAlpha} = ctx;
     if (tone === 'pale') ctx.globalAlpha = globalAlpha * 0.25;
     if (size < LEAST_PLACED_PX) drawPlacedDot(record);
     else drawPlacedPlan(record);
     if (tone === 'kin') drawKinOutline(record, size);
     ctx.globalAlpha = globalAlpha;
-    if (size >= PLACED_NAME_PX && isLayerShown('namesOn', 'map'))
-      drawPlacedName(record, x, y, size);
   }
 }
 /** An object of the series in question; one with own values has a second line. */
@@ -98,14 +96,4 @@ function drawKinOutline(record, size) {
   ctx.strokeStyle = '#fff';
   ctx.lineWidth = 2;
   ctx.stroke();
-}
-function drawPlacedName({name}, x, y, size) {
-  ctx.font = '600 11px "Barlow Condensed", "Arial Narrow", sans-serif';
-  ctx.textAlign = 'center';
-  ctx.strokeStyle = 'rgba(255,255,255,.85)';
-  ctx.lineWidth = 3;
-  ctx.fillStyle = '#2b2018';
-  ctx.strokeText(name, x, y + size / 2 + 13);
-  ctx.fillText(name, x, y + size / 2 + 13);
-  ctx.textAlign = 'start';
 }

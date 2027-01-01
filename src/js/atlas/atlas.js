@@ -324,15 +324,18 @@ function dropMark() {
   commitArt();
 }
 
-function printAtlas() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 2000;
-  const g = c.getContext('2d');
-  g.drawImage(atlasPaper(), 0, 0, 2000, 2000);
-  const l = makeArtwork(false);
-  g.drawImage(l.toCanvas({x: 0, y: 0, width: 1000, height: 1000, pixelRatio: 2}), 0, 0);
-  l.destroy();
-  c.toBlob((b) => offerFile('atlas.png', b));
+const ATLAS_PICTURE_SIDE = 2000; // px
+const ATLAS_SHEET = 1000; // units of the sheet
+/** The sheet of the diagram with its signs. @returns {HTMLCanvasElement} */
+function atlasPicture(side = ATLAS_PICTURE_SIDE) {
+  const canvas = pictureCanvas(side, side);
+  const context = canvas.getContext('2d');
+  context.drawImage(atlasPaper(), 0, 0, side, side);
+  const artwork = makeArtwork(false);
+  const whole = {x: 0, y: 0, width: ATLAS_SHEET, height: ATLAS_SHEET};
+  context.drawImage(artwork.toCanvas({...whole, pixelRatio: side / ATLAS_SHEET}), 0, 0, side, side);
+  artwork.destroy();
+  return canvas;
 }
 
 function selectionHandles(layer, node, m) {

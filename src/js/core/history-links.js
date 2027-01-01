@@ -33,7 +33,11 @@ const RECORD_KINDS = {
   accepted: 'намеренное пересечение',
 };
 /** The parts that are values under a key and not lists. */
-const VALUE_KINDS = {vegBiome: 'растения биома', atlas: 'оформление схемы'};
+const VALUE_KINDS = {
+  vegBiome: 'растения биома',
+  atlas: 'оформление схемы',
+  appearance: 'оформление карты',
+};
 
 /**
  * @typedef {object} RecordOp one record or value that a step has added, removed or changed

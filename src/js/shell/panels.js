@@ -9,10 +9,13 @@ const PANEL_NAMES = {
   history: 'История и версии',
   generation: 'Генерация',
   nodes: 'Узлы рецепта',
+  appearance: 'Оформление',
+  resources: 'Библиотека ресурсов',
 };
 /** Of several panels on one side. */
 const SIDE_ORDER = [
   ...['structure', 'areas', 'props', 'aids', 'looks', 'compare', 'history', 'generation', 'nodes'],
+  ...['appearance', 'resources'],
 ];
 const HEAD_HEIGHT = 34; // of a panel: at least this much stays in the stage
 const DOCK_REACH = 24; // px from the edge of the stage where a dragged panel docks

@@ -200,6 +200,8 @@ function changeSection(record) {
 /** What the status line of the card says about the links of an object. */
 function seriesStatus(record) {
   if (!record.component) return 'Независимый объект';
+  if (!componentById(record.component))
+    return 'Серии этого объекта нет в проекте: он отмечен цветом';
   const {name} = componentById(record.component) || {name: ''};
   return `${tr('Экземпляр серии')} «${name}»${record.overrides ? `, ${tr('свои значения')}` : ''}`;
 }
@@ -221,13 +223,19 @@ function seriesSections(refs) {
   );
   if (refs.length === 1) {
     const [{record}] = refs;
+    const isLost = record.component && !componentById(record.component);
+    const library = cardButton('placedLibrary', isLost ? 'Связать заново' : 'В библиотеку', () => {
+      openLibraryParts.add(isLost ? 'inProject' : 'put');
+      openLibrary('component');
+    });
     const status = makeElement('p', 'hint mono', tr(seriesStatus(record)));
     status.dataset.noi18n = '';
     return [
       status,
       buttons,
+      buttonRow(library),
       objectSection('objectParts', 'Серия и варианты', () => partRows(record)),
-      ...(record.component ? [linkedSection(record), changeSection(record)] : []),
+      ...(record.component && !isLost ? [linkedSection(record), changeSection(record)] : []),
     ];
   }
   return [

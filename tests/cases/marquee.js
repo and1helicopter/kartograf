@@ -126,7 +126,7 @@ const [LEFT, RIGHT] = [
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     const spot = (x, y) =>
       page.evaluate((at) => window.__kartograf.project3D(...at).slice(0, 2), [x, y]);
     const pull = async (from, to, key) => {
@@ -243,7 +243,7 @@ const [LEFT, RIGHT] = [
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     if (isPair) await page.locator('[data-pane-bar="scene"] b').click();
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await page.locator('#treeList .treename >> text="Руины А"').click();
     await settle(page);
     return page;
@@ -437,7 +437,7 @@ const [LEFT, RIGHT] = [
     await page.click('#v3d');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     // the wheel cannot tilt the camera: a drag of «Выбор» does
     const pane = await page.locator('#sceneBody').boundingBox();
     const at = (x, y) => [pane.x + pane.width * x, pane.y + pane.height * y];

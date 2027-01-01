@@ -109,6 +109,7 @@ function randomWay(random) {
 
 /** Twigs over the surface of a rounded mass of leaves. */
 function leafMass(sketch, random, {at, size, count, card, twig, heart, flatness = 0}) {
+  sketch.mass?.({at, size, heart}); // a family of solid crowns, see plant-families.js
   for (let k = 0; k < count; k++) {
     const way = randomWay(random);
     if (way[1] < -0.7) way[1] *= 0.6; // less grows on the underside
@@ -322,10 +323,9 @@ function buildShrub(sketch, random, {height, twig}) {
 }
 
 /** @returns {{geometry: THREE.BufferGeometry, reach: number, height: number}} one variant */
-function plantShape(THREE, kind, variant) {
-  const sketch = plantSketch(),
-    spec = PLANT_KINDS[kind];
-  spec.build(sketch, seeded(kind * 97 + variant * 31 + 11), spec);
+function plantShape(THREE, kind, variant, family) {
+  const random = seeded(kind * 97 + variant * 31 + 11),
+    sketch = sketchPlant(PLANT_KINDS[kind], random, family);
   const geometry = new THREE.BufferGeometry();
   for (const [name, list] of Object.entries(sketch.lists))
     geometry.setAttribute(

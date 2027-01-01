@@ -291,6 +291,7 @@ function stepPlants3D(now) {
     closePlants3D();
     return;
   }
+  if (PLANTS.group && plantModels.family !== plantShapeId()) closePlants3D();
   if (!PLANTS.group) {
     if (!REFINE.hasWhole) return; // the ground first
     openPlants3D(T3.THREE);

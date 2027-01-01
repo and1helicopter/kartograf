@@ -39,7 +39,7 @@ function texturePatch(patch, img) {
     const mpp = mppNow();
     const shown = shownStructures3D();
     for (const pl of shown.plots)
-      drawPlot(pl.pts, PLOT_TYPES.find((t) => t.id === pl.type) || PLOT_TYPES[0], '', false);
+      drawPlot(pl.pts, PLOT_TYPES.find((t) => t.id === pl.type) || PLOT_TYPES[0]);
     for (const t of shown.towns)
       for (const st of t.streets) {
         townPath(ctx, st.pts, false);
@@ -129,6 +129,7 @@ function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
     if (by0 < 0 || y >= by0 + 256) {
       by0 = y;
       BL = biomeBlendRect(x0, y, x1, Math.min(y1, y + 256), blendNat);
+      tintGround(BL, [x0, y, x1, Math.min(y1, y + 256)]);
     }
     const yu = (y > 0 ? y - 1 : 0) * N,
       yd = (y < N - 1 ? y + 1 : N - 1) * N,

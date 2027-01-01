@@ -2,13 +2,18 @@
 // All of them may be missing: the map then works as it did before they existed. A damaged one is dropped when the project
 // opens, the person is told once and the map stays.
 
-/** @type {Record<string, {read: (raw: any, doc: object) => any, name: string, isOfWorld?: boolean}>} */
+/** @type {Record<string, {read: (raw: any, doc: object) => any, name: string, isOfWorld?: boolean, save?: () => any}>} */
 const NATURE_FIELDS = {
   heights: {read: readWorldHeights, name: 'высоты мира', isOfWorld: true},
   seaLevel: {read: readSeaLevel, name: 'уровень моря', isOfWorld: true},
   biomeEdges: {read: readBiomeEdges, name: 'границы биомов'},
   generation: {read: readGeneration, name: 'настройки генерации'},
   genBaseline: {read: readBaselines, name: 'отпечаток генерации'},
+  appearance: {read: readAppearance, name: 'оформление'},
+  signPictures: {
+    ...{read: readSignPictures, name: 'картинки знаков', isOfWorld: true},
+    save: signPicturesToSave, // what the session has seen and nobody needs is left out
+  },
   objectLimits: {read: readObjectLimits, name: 'пороги проверки объектов'},
 };
 
@@ -30,6 +35,8 @@ function readNatureFields(doc, raw) {
   }
   doc.biomeEdges ||= []; // a step of undo compares it
   doc.genBaseline ||= [];
+  doc.appearance ||= {};
+  readOwnLooks(doc);
   // points of watercourses: see `cleanRiver`
   if ((doc.rivers || []).map(cleanRiver).some(Boolean)) noteDamaged(doc, 'точки русел');
   if ((doc.roads || []).map(cleanRoad).some(Boolean)) noteDamaged(doc, 'свойства дорог');
@@ -38,10 +45,11 @@ function readNatureFields(doc, raw) {
 /** The optional fields that a document has, for a file, a record of the browser or a version. */
 const natureFieldsOf = (doc) =>
   Object.fromEntries(
-    Object.keys(NATURE_FIELDS)
-      .filter((field) => doc[field] !== undefined && doc[field] !== null)
-      .filter((field) => !Array.isArray(doc[field]) || doc[field].length)
-      .map((field) => [field, doc[field]]),
+    Object.entries(NATURE_FIELDS)
+      .filter(([, {isOfWorld}]) => !isOfWorld || doc.kind === 'world')
+      .map(([field, {save}]) => [field, save ? save() : doc[field]])
+      .filter(([, value]) => value !== undefined && value !== null)
+      .filter(([, value]) => typeof value !== 'object' || Object.keys(value).length),
   );
 
 /** @returns {string} empty when nothing was dropped */

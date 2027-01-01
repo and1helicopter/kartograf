@@ -3,8 +3,8 @@
 // the hidden objects get ids in the same step, so the set finds them again after any change.
 
 const ALL_CONTENT = null;
-const NATURE_LAYERS = ['natureOn', 'waterOn', 'vegOn', 'cliffsOn', 'canyonsOn', 'namesOn'];
-const BUILT_LAYERS = ['showStruct', 'townsOn', 'roadsOn', 'plotsOn', 'namesOn'];
+const NATURE_LAYERS = ['natureOn', 'waterOn', 'vegOn', 'cliffsOn', 'canyonsOn', 'signsOn', 'namesOn'];
+const BUILT_LAYERS = ['showStruct', 'townsOn', 'roadsOn', 'plotsOn', 'signsOn', 'namesOn'];
 /** The sets that every map has. @type {{name: string, layers: ?string[]}[]} null: everything */
 const BUILT_IN_SETS = [
   {name: 'Всё на карте', layers: ALL_CONTENT},

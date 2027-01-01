@@ -182,7 +182,10 @@ function renderView3D() {
       stepPlants3D(started);
       if (hasMovingWater3D()) need3D = true;
     }
-    if (isSceneShown() && T3) refreshHover3D();
+    if (isSceneShown() && T3) {
+      refreshHover3D();
+      followSceneNames3D(performance.now());
+    }
     if (isSceneShown() && need3D && T3) {
       need3D = false;
       measureFrame3D(performance.now());
@@ -238,7 +241,7 @@ function aimSun3D({x, y, z}, extent) {
   const {dir} = T3,
     scale = extent / 720;
   dir.target.position.set(x, y, z);
-  if (v3.look === 'natural') dir.position.set(...SUN_3D);
+  if (v3.look === 'natural') dir.position.set(...sunOf());
   else dir.position.set(-650, 900, -450);
   dir.position.multiplyScalar(scale).add(dir.target.position);
   Object.assign(dir.shadow.camera, {
@@ -338,22 +341,17 @@ function applyLook3D() {
   const nat = v3.look === 'natural',
     THREE = T3.THREE,
     R = T3.renderer;
-  R.toneMapping = nat ? THREE.ACESFilmicToneMapping : THREE.NoToneMapping;
-  R.toneMappingExposure = nat ? 1.05 : 1;
   const sky = new THREE.Color('#18232e');
   T3.scene.background = sky;
   AIR.uMetres.value = meta.km;
   AIR.uSeaLevel.value = seaLevel();
+  syncSceneStyle(THREE);
   if (hasRichLook3D()) addSky3D(THREE);
   if (T3.sky) T3.sky.visible = hasRichLook3D();
-  if (nat) {
-    T3.dir.position.set(...SUN_3D);
-    T3.dir.intensity = 3.1;
-    T3.dir.color.set(0xffe6c4);
-    T3.hemi.intensity = 1.35;
-    T3.hemi.color.set(0xbccfe6);
-    T3.hemi.groundColor.set(0x6a5a48);
-  } else {
+  if (nat) lightNaturalLook3D(THREE);
+  else {
+    setToneCurve3D(THREE.NoToneMapping);
+    R.toneMappingExposure = 1;
     T3.dir.position.set(-650, 900, -450);
     T3.dir.intensity = 1.05;
     T3.dir.color.set(0xfff3e0);

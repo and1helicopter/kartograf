@@ -27,7 +27,7 @@ const BOTH_VIEWS = ['map', 'scene'];
 const LAYERS = [
   {
     id: 'showStruct',
-    name: 'Значки объектов',
+    name: 'Отдельные места',
     icon: 'poi',
     views: BOTH_VIEWS,
     lists: ['pois'],
@@ -138,13 +138,20 @@ const LAYERS = [
     isAid: true,
   },
   {
+    id: 'signsOn',
+    name: 'Знаки',
+    icon: 'poi',
+    views: BOTH_VIEWS,
+    canDim: true,
+    note: 'Рисунки на месте городов, вершин и других объектов. Названия — отдельный слой',
+  },
+  {
     id: 'namesOn',
     name: 'Названия',
     icon: 'mark_text',
     views: BOTH_VIEWS,
     lists: ['pois'],
     sceneSwitch: 'v3Labels',
-    sceneName: 'Подписи объектов',
   },
   {
     id: 'dpOn',
@@ -334,15 +341,20 @@ const isLayerLinked = (id) =>
   layerLink.isOn && layerById(id).views.length > 1 && !layerLink.apart.has(id);
 
 let hasFixedLayers = false;
+/** @type {?{ids: Set<string>, isAsSeen: boolean}} layers of a picture; `isAsSeen`: hidden objects stay hidden */
+let fixedSight = null;
 /** Runs a synchronous job as if every layer were as at the beginning: a picture for a file is not the screen. */
-function withFixedLayers(work) {
+function withFixedLayers(work, sight = null) {
   hasFixedLayers = true;
+  fixedSight = sight;
   try {
     return work();
   } finally {
     hasFixedLayers = false;
+    fixedSight = null;
   }
 }
+const isEveryRecordShown = () => hasFixedLayers && !fixedSight?.isAsSeen;
 
 /** What the person has chosen, isolation included: the state of the eye in the list. */
 function isLayerChosen(id, viewId) {
@@ -358,7 +370,7 @@ function isLayerChosen(id, viewId) {
  */
 function isLayerShown(id, viewId) {
   if (!canShowLayer(id, viewId)) return false;
-  if (hasFixedLayers) return layerById(id).isOnFirst;
+  if (hasFixedLayers) return fixedSight ? fixedSight.ids.has(id) : layerById(id).isOnFirst;
   return isLayerChosen(id, viewId) || isLayerRevealed(id, viewId);
 }
 
@@ -381,8 +393,8 @@ function recordHiding(viewId) {
  */
 function recordSight(viewId) {
   const known = {};
-  const isHidden = hasFixedLayers ? () => false : recordHiding(viewId);
-  const uncovered = hasFixedLayers ? null : revealedRecords(viewId);
+  const isHidden = isEveryRecordShown() ? () => false : recordHiding(viewId);
+  const uncovered = isEveryRecordShown() ? null : revealedRecords(viewId);
   return (list, record) => {
     const id = layerOfRecord(list, record);
     const isShown = (known[id] ??= isLayerShown(id, viewId));
@@ -401,7 +413,7 @@ function shownRecords(list, viewId) {
 }
 /** The same whatever the layer does: for pictures that are made once and then shown and hidden with the layer. */
 function recordsLeftIn(list, viewId) {
-  if (hasFixedLayers) return objectLists()[list];
+  if (isEveryRecordShown()) return objectLists()[list];
   const isHidden = recordHiding(viewId);
   const uncovered = revealedRecords(viewId);
   return passingRecords(
@@ -538,7 +550,7 @@ function redrawMapLayers(changed) {
 
 /** These are painted into the picture on the ground, so it has to be made again. */
 const GROUND_PAINTED = ['townsOn', 'roadsOn', 'plotsOn', 'cliffsOn'];
-const STANDING_LAYERS = ['showStruct', 'natureOn', 'namesOn'];
+const STANDING_LAYERS = ['showStruct', 'natureOn', 'signsOn', 'namesOn'];
 const PLACED_LAYER = 'placedOn';
 
 function redrawSceneLayers(changed) {
@@ -553,7 +565,7 @@ function redrawSceneLayers(changed) {
   if (has(['xray'])) drawCaves3D();
   if (!isSceneShown()) return;
   if (has(GROUND_PAINTED)) build3D(true);
-  else if (has([...STANDING_LAYERS, PLACED_LAYER])) placePois3D();
+  else if (has([...STANDING_LAYERS, PLACED_LAYER, 'waterOn'])) placePois3D(); // names go with the water
 }
 
 /** Some objects of a layer have come or gone while the layer itself stays. */

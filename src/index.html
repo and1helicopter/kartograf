@@ -17,6 +17,7 @@
 @include looks.css
 @include compare.css
 @include generation.css
+@include appearance.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -295,7 +296,7 @@
         <div class="cardactions" id="cardActions">
           <button class="btn" id="townFocus" data-icon="eye">Показать на карте</button>
           <button class="btn" id="townScene" data-icon="cube">Показать в 3D</button>
-          <button class="btn" id="townPng" data-icon="save">Сохранить план (PNG)</button>
+          <button class="btn" id="townPng" data-icon="save">Сохранить план…</button>
           <button class="btn" id="townFromPoi" data-icon="town" hidden>План поселения</button>
         </div>
         <section class="card" id="cardArrange" hidden>
@@ -492,6 +493,26 @@
         </div>
       </section>
     </div>
+  </aside>
+  <aside class="panel" id="appearance" data-panel="appearance" tabindex="-1" aria-label="Оформление">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Оформление</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody"><div class="pane stack genbody" id="appearanceBody"></div></div>
+  </aside>
+  <aside class="panel" id="resources" data-panel="resources" tabindex="-1" aria-label="Библиотека ресурсов">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Библиотека ресурсов</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody"><div class="pane stack genbody" id="resourcesBody"></div></div>
   </aside>
   <aside class="panel" id="generation" data-panel="generation" tabindex="-1" aria-label="Генерация">
     <div class="panelhead">
@@ -741,6 +762,18 @@
   </div>
 </div>
 
+<div class="modal" id="imageModal" hidden role="dialog" aria-modal="true" aria-labelledby="imageTitle">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="imageTitle">Сохранить изображение</h3></header>
+    <div class="dlgbody"><div class="stack" id="imageBody"></div></div>
+    <footer class="actions">
+      <div class="progress grow" id="imageNote" aria-live="polite"></div>
+      <button class="btn" data-close>Отмена</button>
+      <button class="btn primary" id="imageSave">Сохранить PNG</button>
+    </footer>
+  </div>
+</div>
+
 <div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="expTitle">
   <div class="dialog export">
     <header class="dlghead"><h3 id="expTitle">Экспорт</h3></header>
@@ -811,7 +844,7 @@
       </div>
     </div>
     <footer class="actions">
-      <button class="btn" id="exPng" title="Картинка карты в том виде, который сейчас открыт: один пиксель карты — один пиксель картинки, реки и дороги нарисованы поверх">Карта картинкой (PNG)</button>
+      <button class="btn" id="exPng" title="Картинка PNG карты, 3D-вида, плана, эскиза или схемы. На экспорт не влияет">Сохранить изображение…</button>
       <div class="progress grow" id="exProgress" aria-live="polite"></div>
       <button class="btn" data-close>Закрыть</button>
       <button class="btn" id="exStop" hidden>Остановить</button>
@@ -848,10 +881,8 @@
         <section class="stack" id="setWalk" hidden></section>
         <section class="stack" id="setKeys" hidden></section>
         <section class="stack" id="setStyle" hidden>
-      <p class="hint">Стиль — под какую игру делается карта. Он меняет вид карты в редакторе, цвета земли и воды, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.</p>
-      <div class="stylecards" id="styleCards"></div>
-      <div class="row wrap"><button class="btn small" id="stEdit">Настроить стиль</button><button class="btn small" id="stLoad">Загрузить стиль (.json)</button><button class="btn small" id="stSave">Сохранить стиль в файл</button><button class="btn small danger" id="stDel" hidden>Удалить из списка</button><input type="file" id="stFile" accept=".json,application/json" hidden></div>
-      <div id="stEditor" class="steditor" hidden></div>
+      <p class="hint">Стиль — под какую игру делается карта. Он меняет вид 3D-мира и карты, а в экспорте — текстуры земли, деревья, постройки, воду, небо и свет для движка. Стиль хранится в проекте.</p>
+      <div class="row"><button class="btn" id="stOpen">Открыть «Оформление»</button><input type="file" id="stFile" accept=".json,application/json" hidden></div>
         </section>
         <section class="stack" id="setSaving" hidden></section>
         <section class="stack" id="setGrid" hidden>
@@ -1087,7 +1118,12 @@
 @include js/surface/climate-biome.js
 @include js/surface/biome-borders.js
 @include js/map2d/colors.js
+@include js/labels/label-fonts.js
 @include js/map2d/map-styles.js
+@include js/appearance/categories.js
+@include js/appearance/composition.js
+@include js/appearance/scene-style.js
+@include js/appearance/ground-looks.js
 @include js/map2d/rendering.js
 @include js/map2d/analysis.js
 @include js/map2d/overlays.js
@@ -1228,6 +1264,8 @@
 @include js/shell/save-dialog.js
 @include js/shell/save-marks.js
 @include js/project/project-file.js
+@include js/export/image-painters.js
+@include js/export/image-dialog.js
 @include js/export/export-dialog.js
 @include js/export/export-summary.js
 @include js/export/export-target-ui.js
@@ -1250,6 +1288,7 @@
 @include js/atlas/atlas.js
 @include js/atlas/atlas-paper.js
 @include js/underground/cave-shape.js
+@include js/plants/plant-families.js
 @include js/underground/cave-export.js
 @include js/underground/cave-profile.js
 @include js/underground/cave-contacts.js
@@ -1370,6 +1409,26 @@
 @include js/shell/snap-marker.js
 @include js/selection/marquee.js
 @include js/shell/panels.js
+@include js/appearance/rules.js
+@include js/appearance/style-tools.js
+@include js/appearance/style-picker.js
+@include js/appearance/value-rows.js
+@include js/appearance/rule-list.js
+@include js/appearance/inspector.js
+@include js/labels/label-records.js
+@include js/labels/label-layout.js
+@include js/labels/signs.js
+@include js/labels/sign-files.js
+@include js/labels/sign-editor.js
+@include js/labels/biome-names.js
+@include js/labels/flat-names.js
+@include js/labels/scene-names.js
+@include js/labels/names-panel.js
+@include js/labels/name-handles.js
+@include js/library/store.js
+@include js/library/adapters.js
+@include js/library/exchange.js
+@include js/library/library-panel.js
 @include js/generate/world-link.js
 @include js/generate/world-link-panel.js
 @include js/generate/review-view.js

@@ -228,7 +228,7 @@ function compareChecks(session) {
     await scene3d(page);
     await page.click('#view3d', {position: {x: 120, y: 60}});
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await treeRow(page, 'Кольцо А').locator('.treename').click();
     await ui.openPropsTab(page, 'selection');
     await ui.setSlider(page, 'pD', 1000);

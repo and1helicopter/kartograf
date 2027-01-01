@@ -1,8 +1,9 @@
 /* ================= Settings: language and map style ================= */
 const STYLE_LIB_KEY = 'kartograf.styles', LANG_KEY = 'kartograf.lang';
 function styleLib(){ try { const a = JSON.parse(localStorage.getItem(STYLE_LIB_KEY) || '[]'); return Array.isArray(a) ? a.filter(s => s && s.id) : []; } catch { return []; } }
-function styleLibSave(list){ try { localStorage.setItem(STYLE_LIB_KEY, JSON.stringify(list)); } catch {} }
-function styleLibPut(st){ const d = styleDiff(st), list = styleLib().filter(s => s.id !== d.id); list.push(d); styleLibSave(list); }
+/** @returns {boolean} whether the browser has kept it */
+function styleLibSave(list){ try { localStorage.setItem(STYLE_LIB_KEY, JSON.stringify(list)); return true; } catch { return false; } }
+function styleLibPut(st){ const d = styleDiff(st), list = styleLib().filter(s => s.id !== d.id); list.push(d); return styleLibSave(list); }
 // a small painted scene of the style: sky, a hill with its light, trees of its kind, water with its depths
 function stylePreview(cv, st){
   const W = cv.width, H = cv.height, px = Math.max(1, st.map.pixel | 0), w = Math.ceil(W / px), h = Math.ceil(H / px);
@@ -32,61 +33,28 @@ function stylePreview(cv, st){
   const out = cv.getContext('2d'); out.imageSmoothingEnabled = px === 1; out.clearRect(0, 0, W, H); out.drawImage(c, 0, 0, w * px, h * px);
   if (st.map.grain > 0) { const id = out.getImageData(0, 0, W, H), d = id.data; for (let i = 0; i < d.length; i += 4) { const n = (Math.random() - 0.5) * 40 * st.map.grain; d[i] += n; d[i + 1] += n; d[i + 2] += n; } out.putImageData(id, 0, 0); }
 }
-function styleCards(){
-  const box = $('styleCards'); box.innerHTML = '';
-  const lib = styleLib(), cur = STYLE.id, items = STYLE_ORDER.map(id => styleResolve({id})).concat(lib.map(s => styleResolve(s)));
-  if (!items.some(s => s.id === cur)) items.push(STYLE);
-  for (const st of items) {
-    const b = document.createElement('button'); b.className = 'opt stylecard'; b.setAttribute('aria-pressed', String(st.id === cur)); b.dataset.id = st.id;
-    const cv = document.createElement('canvas'); cv.width = 168; cv.height = 72; stylePreview(cv, st);
-    const nm = document.createElement('b'); nm.textContent = styleName(st); nm.setAttribute('data-noi18n', '');
-    const bl = document.createElement('span'); bl.setAttribute('data-noi18n', ''); bl.textContent = st.blurb ? (st.blurb[lang()] || st.blurb.ru || '') : (lang() === 'en' ? 'Custom style based on ' : 'Свой стиль на основе: ') + styleName(STYLE_PRESETS[st.base]);
-    b.append(cv, nm, bl);
-    b.onclick = () => { if (!mayEditProject()) return; applyStyle(STYLE_PRESETS[st.id] ? {id: st.id} : st, {custom: !STYLE_PRESETS[st.id]}); styleCards(); if (!$('stEditor').hidden) styleEditor(); toast(tr('Стиль карты') + ': ' + styleName(STYLE)); };
-    box.appendChild(b);
-  }
-  $('stDel').hidden = !lib.some(s => s.id === cur);
+/** Writes a style into a file of its own. */
+function keepStyleFile(style) {
+  const full = {...styleResolve(style), format: 'kartograf-style/1'};
+  offerFile(`${slug(styleName(full))}.style.json`, JSON.stringify(full, null, 2));
 }
-// the editor is built from STYLE_FIELDS; editing a built-in style makes an own copy of it first
-let stEditTimer = 0;
-function styleEditor(){
-  const box = $('stEditor'); box.innerHTML = '';
-  const nameRow = document.createElement('div'); nameRow.className = 'field';
-  nameRow.innerHTML = '<label for="stName">Название стиля</label><input id="stName" maxlength="60" data-noi18n>';
-  box.appendChild(nameRow); $('stName').value = styleName(STYLE);
-  $('stName').oninput = () => { if (!mayEditProject(() => { $('stName').value = styleName(STYLE); })) return; ownStyle(); STYLE.name = {ru: $('stName').value, en: $('stName').value}; styleLibPut(STYLE); if (docs.world) docs.world.style = styleDiff(STYLE); clearTimeout(stEditTimer); stEditTimer = setTimeout(styleCards, 400); };
-  let sec = null, body = null;
-  for (const [s, path, kind, label, ex] of STYLE_FIELDS) {
-    if (s !== sec) { sec = s; const d = document.createElement('details'); d.className = 'stsec'; if (s === 'Карта в редакторе') d.open = true; const sm = document.createElement('summary'); sm.textContent = s; d.appendChild(sm); body = document.createElement('div'); body.className = 'stgrid'; d.appendChild(body); box.appendChild(d); }
-    const row = document.createElement('div'); row.className = 'row strow'; const id = 'st_' + path.replace('.', '_');
-    const lb = document.createElement('label'); lb.htmlFor = id; lb.textContent = label.startsWith('biome:') ? BIOMES.find(q => q.id === label.slice(6)).name : label; row.appendChild(lb);
-    const v = getPath(STYLE, path); let inp;
-    if (kind === 'color') { inp = document.createElement('input'); inp.type = 'color'; inp.value = v; }
-    else if (kind === 'range') { inp = document.createElement('input'); inp.type = 'range'; [inp.min, inp.max, inp.step] = ex; inp.value = v; }
-    else { inp = document.createElement('select'); for (const [val, t] of ex) { const o = document.createElement('option'); o.value = val; o.textContent = t; inp.appendChild(o); } inp.value = String(v); }
-    inp.id = id; row.appendChild(inp);
-    if (kind === 'range') { const o = document.createElement('output'); o.textContent = (+v).toFixed(ex[2] < 1 ? 2 : 0); row.appendChild(o); inp.oninput = () => { o.textContent = (+inp.value).toFixed(ex[2] < 1 ? 2 : 0); }; }
-    const showValue = () => {
-      inp.value = String(getPath(STYLE, path));
-      inp.oninput?.();
-    };
-    inp.addEventListener(kind === 'range' ? 'change' : 'input', () => {
-      if (!mayEditProject(showValue)) return;
-      ownStyle(); let val = inp.value; if (kind === 'range' || (kind === 'select' && typeof getPath(STYLE_PRESETS.realism, path) === 'number')) val = +val;
-      setPath(STYLE, path, val); applyStyle(STYLE, {custom: true}); styleLibPut(STYLE);
-      clearTimeout(stEditTimer); stEditTimer = setTimeout(styleCards, 250);
-    });
-    body.appendChild(row);
+const MAX_STYLE_FILE = 200000; // bytes
+/** @returns {object} a style of a file, complete, with an id and a name of its own */
+function readStyleFile(text, fileName) {
+  const raw = JSON.parse(text);
+  const isStyle = isPlainRecord(raw) && (raw.base || raw.map || raw.palette || STYLE_PRESETS[raw.id]);
+  if (!isStyle) throw new Error(tr('Это не файл стиля Картографа'));
+  const style = {...raw};
+  if (!style.id || typeof style.id !== 'string' || STYLE_PRESETS[style.id]) {
+    style.base ||= STYLE_PRESETS[style.id] ? style.id : 'realism';
+    style.id = `custom-${Date.now().toString(36)}`;
   }
-  const reset = document.createElement('button'); reset.className = 'btn small'; reset.textContent = 'Сбросить к основе';
-  reset.onclick = () => { if (!mayEditProject()) return; const keep = {id: STYLE.id, name: STYLE.name, base: STYLE.base}; applyStyle(STYLE_PRESETS[keep.id] ? {id: keep.id} : keep, {custom: !STYLE_PRESETS[keep.id]}); if (!STYLE_PRESETS[keep.id]) styleLibPut(STYLE); styleEditor(); styleCards(); };
-  box.appendChild(reset);
-}
-// a built-in style turns into the user's own copy the moment it is edited
-function ownStyle(){
-  if (!STYLE_PRESETS[STYLE.id]) return;
-  const base = STYLE.id, nm = STYLE_PRESETS[base].name; STYLE.id = 'custom-' + Date.now().toString(36); STYLE.base = base;
-  STYLE.name = {ru: nm.ru + ' (свой)', en: nm.en + ' (custom)'}; delete STYLE.blurb; if ($('stName')) $('stName').value = styleName(STYLE);
+  const own = fileName.replace(/\.(style\.)?json$/i, '');
+  const name = typeof raw.name === 'string' ? {ru: raw.name, en: raw.name} : raw.name;
+  const isNamed = typeof name?.ru === 'string' && typeof name?.en === 'string';
+  style.name = isNamed ? {ru: name.ru.slice(0, 60), en: name.en.slice(0, 60)} : {ru: own, en: own};
+  delete style.blurb;
+  return styleResolve(style);
 }
 /* ---------- the look of the interface: a theme (colours, fonts, corners) and the light or dark mode ----------
    A theme is a set of token values under [data-ui="…"] in styles.css; choosing one only sets that attribute. */
@@ -141,9 +109,6 @@ function openSettings(section = 'setLook'){
   renderSavingSettings();
   $('setLang').value = lang();
   $('setVscale').value = (active && active.vscale) || 1;
-  styleCards();
-  $('stEditor').hidden = true;
-  $('stEdit').textContent = 'Настроить стиль';
   openModal('setModal', $('setNav').querySelector(`[data-section="${section}"]`));
   showSettingsSection(section);
 }
@@ -151,19 +116,23 @@ function openSettings(section = 'setLook'){
 document.addEventListener('input', ({target}) => { if (target.type === 'range') target.style.setProperty('--filled', `${(target.value - target.min) / (target.max - target.min) * 100}%`); });
 $('setLang').onchange = () => { setLang($('setLang').value); try { localStorage.setItem(LANG_KEY, lang()); } catch {} };
 $('setVscale').onchange = (e) => { if (!active || !mayEditProject(() => { e.target.value = active.vscale || 1; })) return; const before = vExag(); active.vscale = clamp(+e.target.value || 1, 0.1, 10); stretchWalk(vExag() / before); e.target.value = active.vscale; if (T3) { T3.group.scale.y = vExag(); drawCaves3D(); placePois3D(); applyOrbit(); } needsDraw = true; scheduleSave(); };
-$('stEdit').onclick = () => { const ed = $('stEditor'); ed.hidden = !ed.hidden; $('stEdit').textContent = ed.hidden ? 'Настроить стиль' : 'Скрыть параметры'; if (!ed.hidden) styleEditor(); };
-$('stSave').onclick = () => { const full = styleResolve(STYLE); full.format = 'kartograf-style/1'; offerFile(slug(styleName(STYLE)) + '.style.json', JSON.stringify(full, null, 2)); };
-$('stLoad').onclick = () => $('stFile').click();
-$('stFile').onchange = async (e) => {
-  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-  try {
-    const o = JSON.parse(await f.text()); if (!o || typeof o !== 'object' || (!o.base && !o.map && !o.palette && !STYLE_PRESETS[o.id])) throw new Error(tr('Это не файл стиля Картографа'));
-    if (!mayEditProject()) return; // asked only now: a task may have begun while the file was read
-    if (!o.id || STYLE_PRESETS[o.id]) { o.base = o.base || o.id || 'realism'; o.id = 'custom-' + Date.now().toString(36); }
-    if (!o.name) o.name = {ru: f.name.replace(/\.(style\.)?json$/i, ''), en: f.name.replace(/\.(style\.)?json$/i, '')};
-    const st = styleResolve(o); styleLibPut(st); applyStyle(st, {custom: true}); styleCards(); toast(tr('Стиль загружен') + ': ' + styleName(st));
-  } catch (err) { toast(tr('Не удалось загрузить стиль') + ': ' + (err.message || err)); }
+$('stOpen').onclick = () => {
+  closeTopModal();
+  openAppearance('style');
 };
-$('stDel').onclick = () => { if (!mayEditProject()) return; const id = STYLE.id; styleLibSave(styleLib().filter(s => s.id !== id)); applyStyle({id: STYLE.base || 'realism'}); styleCards(); if (!$('stEditor').hidden) styleEditor(); };
-styleHooks.push(() => { needsDraw = true; if (isSceneShown() && typeof build3D === 'function' && T3) build3D(true); });
-
+$('stFile').onchange = async ({target}) => {
+  const [file] = target.files;
+  target.value = '';
+  if (!file) return;
+  try {
+    if (file.size > MAX_STYLE_FILE) throw new Error(tr('Файл слишком велик для стиля'));
+    const style = readStyleFile(await file.text(), file.name);
+    if (!styleLibPut(style)) throw new Error(tr('Браузер не сохранил его: нет места или хранение запрещено'));
+    libraryChanged();
+    openAppearance('style');
+    pickStyle(style);
+    toast(`${tr('Стиль загружен')}: ${styleName(style)}`);
+  } catch (error) {
+    toast(`${tr('Не удалось загрузить стиль')}: ${error.message || error}`);
+  }
+};

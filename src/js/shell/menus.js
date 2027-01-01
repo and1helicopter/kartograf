@@ -26,7 +26,7 @@ const MENUS = [
       'setControls',
       'setWalking',
       'setShortcuts',
-      'mapStyle',
+      ...['mapStyle', 'appearance'],
       'set3d',
       'setSaving',
       '',

@@ -149,7 +149,7 @@ const NOTE_MS = 7000; // a note stays for so long
     check('at the end they are back', same(await listed(page), hidden), await listed(page));
 
     await choose('Только видимые');
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     const scroll = () => page.$eval('#treeList', (list) => list.scrollTop);
     await page.$eval('#treeList', (list) => (list.scrollTop = 420));
     await settle(page);
@@ -168,9 +168,9 @@ const NOTE_MS = 7000; // a note stays for so long
   /* ---------- one press is one decision ---------- */
 
   const BUTTONS = {
-    '#poiDel': {kind: 'Значки и места', names: ['Руины А'], layer: 'showStruct'},
+    '#poiDel': {kind: 'Места', names: ['Руины А'], layer: 'showStruct'},
     '#dropSelected': {
-      kind: 'Значки и места',
+      kind: 'Места',
       names: ['Руины А', 'Пик А'],
       layer: 'showStruct',
     },
@@ -219,7 +219,7 @@ const NOTE_MS = 7000; // a note stays for so long
       await putBack();
     }
     for (const key of ['Delete', 'Backspace']) {
-      await openKind(page, 'Значки и места');
+      await openKind(page, 'Места');
       await pick(page, 'Руины А');
       await hide(page, 'showStruct');
       await hold(page, key);
@@ -277,8 +277,8 @@ const NOTE_MS = 7000; // a note stays for so long
 
   /** A small place, a cave and a settlement stay marked while they are selected, near and far. */
   const PLACES = {
-    ruin: {name: 'Руины А', kind: 'Значки и места', at: [180, 200], layer: 'showStruct3D'},
-    cave: {name: 'Пещера А', kind: 'Значки и места', at: [230, 230], layer: 'natureOn3D'},
+    ruin: {name: 'Руины А', kind: 'Места', at: [180, 200], layer: 'showStruct3D'},
+    cave: {name: 'Пещера А', kind: 'Места', at: [230, 230], layer: 'natureOn3D'},
     town: {name: 'Город А', kind: 'Поселения', at: [210, 375], layer: 'townsOn3D'},
   };
   async function markOf(id) {
@@ -335,7 +335,7 @@ const NOTE_MS = 7000; // a note stays for so long
     const page = await openWith();
     await openScene(page);
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Руины А');
     await setEye(page, false, 'showStruct3D');
     await openTree(page);
@@ -349,7 +349,7 @@ const NOTE_MS = 7000; // a note stays for so long
     await pick(page, 'Пик А');
     await page.locator('#selectionPane button:visible', {hasText: 'Показать в 3D'}).click();
     await page.waitForTimeout(500);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Южный пролив');
     await setEye(page, false, 'v3Labels');
     await press(page, 'Delete');
@@ -497,7 +497,7 @@ const NOTE_MS = 7000; // a note stays for so long
   async function noteButton() {
     const page = await openWith();
     await openTree(page);
-    for (const kind of ['Области', 'Дороги', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Дороги', 'Места']) await openKind(page, kind);
     await ui.openLayers(page);
     await steps.chooseForLayer(page, 'roadsOn', 'Запретить правку');
     const before = await objects(page);
@@ -551,7 +551,7 @@ const NOTE_MS = 7000; // a note stays for so long
   async function outsideClick() {
     const page = await openWith();
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Руины А');
     await page.waitForTimeout(600);
     const middleOf = async (locator) => {
@@ -626,7 +626,7 @@ const NOTE_MS = 7000; // a note stays for so long
     const page = await openWith();
     await openScene(page);
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Руины А');
     await page.locator('#selectionPane button:visible', {hasText: 'Показать в 3D'}).click();
     for (const theme of ['dark', 'light']) {
@@ -678,7 +678,7 @@ const NOTE_MS = 7000; // a note stays for so long
     const page = await openWith({...OBJECTS, pois: [...OBJECTS.pois, CAVE]});
     await openScene(page);
     await openTree(page);
-    for (const kind of ['Области', 'Дороги', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Дороги', 'Места']) await openKind(page, kind);
     await pick(page, 'Руины А');
     await pick(page, 'Пещера А', 'Control');
     await pick(page, 'Область А', 'Control');
@@ -691,7 +691,7 @@ const NOTE_MS = 7000; // a note stays for so long
     await press(page, 'Delete');
     const text = await note(page);
     check('the first Delete changes nothing', (await objects(page)) === before);
-    check('one was hidden', text.includes('Было скрыто: 1 из 3, «Значки объектов»'), text);
+    check('one was hidden', text.includes('Было скрыто: 1 из 3, «Отдельные места»'), text);
     check('one is never shown', text.includes('не показывается: 1 из 3, «Области»'), text);
     const label = await page.textContent('#blockedFix');
     check('the button counts the locked one', label === 'Удалить: 3, заблокировано 1', label);
@@ -715,7 +715,7 @@ const NOTE_MS = 7000; // a note stays for so long
     await page.click('#vPair');
     await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
     await openTree(page);
-    for (const kind of ['Области', 'Значки и места']) await openKind(page, kind);
+    for (const kind of ['Области', 'Места']) await openKind(page, kind);
     const flat = async () => clickPlace(page, 320, 200);
     const sky = async (view) => {
       const {x, y} = await view.locator('#view3d').boundingBox();
@@ -778,7 +778,7 @@ const NOTE_MS = 7000; // a note stays for so long
     const page = await openWith({...OBJECTS, pois: [...OBJECTS.pois, ...pois]});
     await openScene(page);
     await openTree(page);
-    await openKind(page, 'Значки и места');
+    await openKind(page, 'Места');
     await pick(page, 'Руины А');
     await page.locator('#selectionPane button:visible', {hasText: 'Показать в 3D'}).click();
     await cameraRests(page); // the walk begins where the camera looks
