@@ -1,0 +1,413 @@
+/* ================= «Генерация», the nodes of a recipe and the sections of the sketch ================= */
+.genbody {
+  gap: 10px;
+  padding: 12px;
+  background: none;
+}
+.genbody select,
+.genbody input[type='range'] {
+  width: 100%;
+  min-width: 0;
+}
+.genpart > .stack {
+  padding-bottom: 10px;
+}
+.genpart b {
+  font-size: var(--fs-md);
+}
+.genbusy {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  padding: 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  font-size: var(--fs-md);
+}
+.genbusy.warn {
+  border-left-color: var(--warn);
+}
+.genbusy span {
+  flex: 1 1 160px;
+}
+
+.genbody .field input[type='range'] {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:is(.genbody, .skpart, #toolBody) .btn[aria-disabled='true'],
+.worldcard:disabled {
+  opacity: 0.55;
+}
+
+#nodesBody .btn.primary {
+  flex: none;
+}
+
+/* ---------- lists ---------- */
+:is(.genvariants, .genstages, .genitems, .genplanned, .sklayers, .linkrows) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.genvariants li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.genvariants li.on {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.genpick {
+  display: grid;
+  flex: 1 1 0;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.genpick canvas {
+  grid-row: span 2;
+  border-radius: var(--r-sm);
+}
+.genpick :is(b, small) {
+  grid-column: 2;
+}
+.genpick b {
+  align-self: end;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.genbody, .skpart) small {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.genvariants .props-actions {
+  flex: 1 0 100%;
+}
+.genstages li {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.genstagehead {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.genstagehead b {
+  flex: 1 1 auto;
+}
+.genstagehead select {
+  flex: 0 1 120px;
+}
+.genplanned li {
+  display: grid;
+}
+.dimmed {
+  opacity: 0.65;
+}
+
+/* ---------- the review ---------- */
+.genlegend,
+.worldlegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  font-size: var(--fs-sm);
+}
+:is(.genlegend, .worldlegend) > span {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+}
+:is(.genlegend, .worldlegend) i {
+  width: 20px;
+  border-top: 3px solid;
+}
+.genlegend .removed {
+  border-top-style: dashed;
+}
+.genlegend .guarded {
+  border-top-style: dotted;
+}
+.gencounts {
+  margin: 0;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.genset {
+  padding: 4px 0;
+  border-top: 1px solid var(--line);
+}
+.genset > :not(.genrow) {
+  margin-top: 6px;
+}
+.genrow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.genrow .check {
+  flex: 1 1 auto;
+}
+.gencategory {
+  display: grid;
+  flex: 1 1 0;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.gencategory:hover {
+  background: var(--hover);
+}
+.genitems {
+  padding-left: 10px;
+}
+.genitems .yes .gencategory {
+  box-shadow: inset 3px 0 #1f9d55;
+}
+.genitems .no {
+  opacity: 0.6;
+}
+.genitems .guarded .gencategory {
+  box-shadow: inset 3px 0 #5b6b78;
+}
+.gendecide {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+.gendecide:hover {
+  background: var(--hover);
+}
+.gendecide[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+:is(.genpick, .gencategory, .gendecide, .linkrow, .nodehead, .port):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- the nodes ---------- */
+.nodesheet {
+  overflow: auto;
+  height: min(400px, 48vh);
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.nodeplane {
+  position: relative;
+  min-width: 100%;
+  min-height: 100%;
+}
+.nodeplane svg {
+  position: absolute;
+  pointer-events: none;
+}
+.nodeplane path {
+  fill: none;
+  stroke: var(--muted);
+  stroke-width: 2;
+}
+.nodeplane path.loose {
+  stroke: var(--accent);
+  stroke-dasharray: 5 4;
+}
+.node {
+  position: absolute;
+  width: 150px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--panel);
+}
+.node.picked {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1px var(--accent);
+}
+.node.skip {
+  border-style: dashed;
+}
+.node.skip .nodehead {
+  color: var(--muted);
+}
+.nodehead {
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  height: 34px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  color: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: grab;
+  touch-action: none;
+}
+.node small {
+  display: block;
+  padding: 3px 14px;
+}
+.port {
+  position: absolute;
+  top: 7px;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 2px solid var(--edge);
+  border-radius: var(--r-pill);
+  background: var(--panel);
+  cursor: crosshair;
+  touch-action: none;
+}
+.port.in {
+  left: -11px;
+}
+.port.out {
+  right: -11px;
+}
+.port:hover,
+.port.on {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.nodefoot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.nodefoot .skpart {
+  flex: 1 1 220px;
+}
+.nodefoot canvas {
+  width: 180px;
+  height: 180px;
+  border: 1px solid var(--line);
+}
+
+/* ---------- the sketch ---------- */
+.skpart {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  align-content: start;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.nodefoot .skpart {
+  border-top: 0;
+}
+.skpart h3 {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+.skpart textarea {
+  width: 100%;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.sklayers li {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}
+.sklayers li > span:first-child {
+  flex: 1 1 auto;
+}
+.sklayers .num {
+  color: var(--muted);
+}
+.sklayers .plain {
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sklayers .plain[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.sklayers svg {
+  width: 15px;
+  height: 15px;
+}
+.linkrow {
+  display: flex;
+  gap: 8px;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.linkrow:hover {
+  background: var(--hover);
+}
+.worldlegend {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  z-index: 2;
+  padding: 6px 12px;
+  transform: translateX(-50%);
+}
+.worldlegend .world {
+  border-color: #e0701c;
+}
+.worldlegend .author {
+  border-top-style: dashed;
+  border-color: #7b3fc4;
+}
+.worldlegend .lost {
+  border-top-style: dashed;
+  border-color: #d04a35;
+}
+:is(.worldlegend, .worldlegend > span)[hidden] {
+  display: none;
+}

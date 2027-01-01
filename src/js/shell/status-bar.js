@@ -3,6 +3,14 @@
 const REVERSED_TOOLS = ['raise', 'ridge', 'rock', 'mask'];
 /** What a press on the map does with a tool that is not a brush. */
 const TOOL_HINTS = {
+  sk_select: 'Щелчок или рамка — выбрать, перетаскивание — двигать',
+  sk_curve: 'Щелчки — точки, Enter — завершить, Esc — отменить',
+  sk_rect: 'Протяните прямоугольник',
+  sk_ellipse: 'Протяните эллипс',
+  sk_note: 'Щелчок — поставить заметку',
+  sk_rub: 'Проведите по линии, чтобы стереть часть',
+  sk_smooth: 'Проведите по линии, чтобы сгладить',
+  sk_pick: 'Щёлкните по образцу',
   select: 'Щелчок — выбрать',
   erase: 'Щелчок — удалить',
   peak: 'Щелчок — поставить вершину',

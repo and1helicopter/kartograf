@@ -2,12 +2,24 @@
 const LAYOUT_KEY = 'kartograf.layout';
 const OLD_STUDIO_KEY = 'kartograf.studio'; // the page before 0.0.0.8: «Studio» docked the settings on the right
 const PANEL_WIDTH = {min: 240, max: 480};
+const WIDEST_PANELS = {nodes: 960}; // the sheet with the nodes needs more room than a list
+const widestPanel = (id) => WIDEST_PANELS[id] || PANEL_WIDTH.max;
 const STRIP_PLACES = ['top', 'bottom', 'left', 'right', 'float'];
 const PANEL_PLACES = ['float', 'left', 'right'];
 const PROPS_PLACES = [...PANEL_PLACES, 'between']; // «Свойства» can also stand between the two views
 const PRESENTATIONS = ['map', 'scene', 'pair'];
 const SIDE_MODES = ['stack', 'row', 'tabs'];
-const PANEL_IDS = ['props', 'structure', 'areas', 'aids', 'looks', 'compare', 'history'];
+const PANEL_IDS = [
+  'props',
+  'structure',
+  'areas',
+  'aids',
+  'looks',
+  'compare',
+  'history',
+  'generation',
+  'nodes',
+];
 const MAX_NAMED_LAYOUTS = 20;
 
 const OPTION_CHOICES = {
@@ -99,6 +111,24 @@ function defaultLayout() {
         isFolded: false,
         isAuto: false,
       },
+      generation: {
+        isOpen: false,
+        place: 'right',
+        x: null,
+        y: null,
+        width: 340,
+        isFolded: false,
+        isAuto: false,
+      },
+      nodes: {
+        isOpen: false,
+        place: 'float',
+        x: 24,
+        y: 64,
+        width: 720,
+        isFolded: false,
+        isAuto: false,
+      },
     },
     sides: {
       left: {mode: 'stack', active: 'props'},
@@ -143,14 +173,14 @@ function readStrip(raw, base) {
   };
 }
 
-function readPanel(raw, base, places = PANEL_PLACES) {
+function readPanel(raw, base, places = PANEL_PLACES, widest = PANEL_WIDTH.max) {
   const {isOpen, place, x, y, width, isFolded, isAuto} = asObject(raw);
   return {
     isOpen: pickFlag(isOpen, base.isOpen),
     place: pickOne(place, places, base.place),
     x: pickPlace(x, base.x),
     y: pickPlace(y, base.y),
-    width: Number.isFinite(width) ? clamp(width, PANEL_WIDTH.min, PANEL_WIDTH.max) : base.width,
+    width: Number.isFinite(width) ? clamp(width, PANEL_WIDTH.min, widest) : base.width,
     isFolded: pickFlag(isFolded, base.isFolded),
     isAuto: pickFlag(isAuto, base.isAuto),
   };
@@ -192,6 +222,13 @@ function readLayout(raw) {
       looks: readPanel(asObject(panels).looks, base.panels.looks),
       compare: readPanel(asObject(panels).compare, base.panels.compare),
       history: readPanel(asObject(panels).history, base.panels.history),
+      generation: readPanel(asObject(panels).generation, base.panels.generation),
+      nodes: readPanel(
+        asObject(panels).nodes,
+        base.panels.nodes,
+        PANEL_PLACES,
+        widestPanel('nodes'),
+      ),
     },
     sides: {left: readSide('left'), right: readSide('right')},
     pins: pickList(pins, (id) => COMMANDS.has(id)),

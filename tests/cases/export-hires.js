@@ -12,8 +12,8 @@ const { chromium } = require('playwright'); const fs = require('fs');
       lines: [{kind: 'ridge', h: 'high', w: 0.09 * n, pts: P([[0.05, 0.14], [0.3, 0.2], [0.55, 0.16], [0.8, 0.24], [0.98, 0.3]]), label: 'Главный хребет'},
               {kind: 'valley', w: 0.08 * n, pts: P([[0.5, 0.25], [0.45, 0.45], [0.38, 0.65], [0.22, 0.88]]), river: true, label: 'Долина'}],
       marks: [{kind: 'forest', x: 0.3 * n, y: 0.5 * n, r: 0.15 * n, label: ''}, {kind: 'town', x: 0.42 * n, y: 0.5 * n, r: 0, label: 'Город'}]}); document.getElementById('banner').hidden = true; });
-  await K(() => window.__kartograf.skStage('points')); await page.waitForTimeout(400); await K(() => window.__kartograf.skStage('model'));
-  await page.waitForFunction(() => !window.__kartograf.inSketch() && /Модель построена|готов/.test(document.getElementById('toast').textContent), null, {timeout: 600000}).catch(() => {});
+  await K(() => window.__kartograf.skStage('points')); await page.waitForTimeout(400); await require('../ui').buildFromSketch(page);
+  await page.waitForFunction(() => !window.__kartograf.inSketch() && /Применено изменений/.test(document.getElementById('toast').textContent), null, {timeout: 600000}).catch(() => {});
   await page.click('#exportBtn'); await page.waitForTimeout(300);
   o.ui = await K(() => ({hi: document.getElementById('exHi').checked, tile: document.getElementById('exTile').value, tiles: document.getElementById('exTiles').value, info: document.getElementById('exHiInfo').textContent}));
   const t0 = Date.now();

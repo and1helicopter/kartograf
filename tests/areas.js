@@ -193,7 +193,7 @@ const AREAS = {
   },
   generate: {
     folder: 'src/js/generate',
-    cases: ['sketch', 'simple', 'dialogs'],
+    cases: ['sketch', 'simple', 'dialogs', 'export-hires'], // the last one builds its map from a sketch
   },
   map2d: {
     folder: 'src/js/map2d',

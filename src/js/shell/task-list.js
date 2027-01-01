@@ -67,6 +67,8 @@ const TASK_NOTES = {
   nothing:
     'Карту можно править: после правки расчёт начнётся заново. До конца на карте прежний вид.',
 };
+const GENERATION_NOTE =
+  'Карту и эскиз можно править. Вариант считается для карты, какой она была в начале.';
 function taskRow(task) {
   const row = document.createElement('li');
   row.dataset.task = task.id;
@@ -81,7 +83,7 @@ function taskRow(task) {
   bar.append(document.createElement('i'));
   const note = document.createElement('p');
   note.className = 'hint';
-  note.textContent = TASK_NOTES[task.locks];
+  note.textContent = task.isGeneration ? GENERATION_NOTE : TASK_NOTES[task.locks];
   row.append(name, stage, bar, note);
   if (task.canStop) {
     const stop = document.createElement('button');

@@ -7,6 +7,8 @@ const NATURE_FIELDS = {
   heights: {read: readWorldHeights, name: 'высоты мира', isOfWorld: true},
   seaLevel: {read: readSeaLevel, name: 'уровень моря', isOfWorld: true},
   biomeEdges: {read: readBiomeEdges, name: 'границы биомов'},
+  generation: {read: readGeneration, name: 'настройки генерации'},
+  genBaseline: {read: readBaselines, name: 'отпечаток генерации'},
   objectLimits: {read: readObjectLimits, name: 'пороги проверки объектов'},
 };
 
@@ -27,6 +29,7 @@ function readNatureFields(doc, raw) {
     else doc[field] = value;
   }
   doc.biomeEdges ||= []; // a step of undo compares it
+  doc.genBaseline ||= [];
   // points of watercourses: see `cleanRiver`
   if ((doc.rivers || []).map(cleanRiver).some(Boolean)) noteDamaged(doc, 'точки русел');
   if ((doc.roads || []).map(cleanRoad).some(Boolean)) noteDamaged(doc, 'свойства дорог');

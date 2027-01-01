@@ -141,7 +141,8 @@ file" write; `format: "kartograf/3"`. Other versions are refused, see the compat
 A document has: `kind` (`world` or `region`), `id`, `name`, `size` (grid N x N), `km` (side, km), `latN`, `latS`, `seed`,
 `elevation_q05_int16_b64` (heights in 0.5 m steps, int16, base64), `biome_u8_b64`, `vscale`, `manual`, `style`, **`exportTarget`** (the export target of the project; present on every document, only the
 world's is used; missing or unknown means `unity`), and the drawn objects `rivers`, `roads`, `pois`, `cliffs`, `canyons`,
-`plots`, `zones`, `lakes`, `vegZones`, `vegBiome`, `towns`, `proposals`, `sketch`, `ref`.
+`plots`, `zones`, `lakes`, `vegZones`, `vegBiome`, `towns`, `proposals`, `sketch`, `ref`. For `sketch`, `generation` and
+`genBaseline` see «Sketch and generation».
 
 **What the person has arranged** is optional and used by the editor only. It is part of the document and of its history.
 
@@ -382,6 +383,46 @@ the first table, so all placed objects, series, arrays, saved selections and acc
 parts of towns are not used there: a grove looks as it would without rules and edits, a bridge or a tunnel is a road on the
 ground, moving a road leaves `ctrl` behind its line, and a new plan of a town does not spare the kept parts. Keep a copy
 before such a map is opened in an older version.
+
+## Sketch and generation
+
+All these fields are optional and were added in 0.0.0.16 to the same `kartograf/3`. They belong to the editor only and
+never go into a game package. Every one is checked when it is read; a broken one is dropped.
+
+`sketch` may stand in the world and in every region; each is a drawing of its own. Coordinates are cells of the document.
+
+| Field | Meaning |
+|---|---|
+| `sketch.stage` | `sketch` or `points`: the sketch was open last; `model`: the map was |
+| `sketch.land[]`, `.lines[]`, `.marks[]` | as before; each element may have the fields below |
+| `id` | id of an element, given when something has to name it |
+| `nodes[]`, `isSharp` | points the curve was drawn by; `true` for straight pieces between them. `pts` stays the finished line |
+| `follow` | `exact`, `approx` or `ignore`: how closely the generator keeps to the element |
+| `links[]` | uids of the records of the map that stand for the element, at most 200 |
+| `isLinkOff`, `worldShape[]` | `true`: the world view is frozen, and the outlines it showed then |
+| `sketch.notes[]` | `{id, x, y, text}`, at most 400 characters; the generator does not read them |
+| `sketch.layers` | category id to `{isHidden, isLocked}` |
+| `sketch.underlay` | `{src, x, y, w, h, opacity}`: a picture under the drawing, `src` is a data URL of PNG, JPEG or WebP |
+
+`generation` of a document is a setting and makes no step of the history:
+
+| Field | Meaning |
+|---|---|
+| `recipes[]` | at most 30 `{id, name, ops[]}`; the list of stages and the nodes show the same `ops` |
+| `recipes[].ops[]` | at most 20 `{id, kind, mode, input, params, x, y}`. `kind`: `sketch`, `map`, `relief`, `erosion`, `soften`, `rivers`, `biomes`, `places`, `roads`, `zones`; `mode`: `run`, `skip`, `keep`; `input`: id of the operation it takes its data from; `params`: only the values that differ from the sketch or the usual ones; `x`, `y`: place of the node |
+| `recipe` | id of the open recipe |
+| `rules[]` | rules of acceptance `{id, category, type, isOn}`; an empty `type` means every type |
+| `variants[]` | at most 40 notes `{id, name, seed, at, isFavourite, recipe}`. The grids of a variant are not saved: it is counted again from its recipe and seed |
+| `shields[]` | uids of areas that no proposal touches |
+
+`genBaseline` is a list of at most one `{id, n, ground, biomes, records}` and goes through the history with the map:
+prints of 64 × 64 blocks of heights and biomes (`Uint16`, base64, 0 means «not from the generator») and of the records the
+generator has placed (list, uid, print). What does not match its print counts as made by hand and is protected. A
+document without it is protected as a whole.
+
+Kartograf 0.0.0.15 and older open such a file. **Saving** there may drop `generation` and `genBaseline`: recipes, rules and
+names of variants are lost, and the whole map counts as made by hand afterwards. Older editors open the sketch only for
+the world and may rebuild the map from it. Keep a copy before such a map is opened in an older version.
 
 ### 3.1 `history`
 

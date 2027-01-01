@@ -26,6 +26,13 @@ const papers = [
   },
 ];
 const markTypes = {town: 'Город', peak: 'Гора', wood: 'Лес', text: 'Подпись', trail: 'Маршрут'};
+const SIGN_LAYER_NAMES = {
+  town: 'Знаки городов',
+  peak: 'Знаки гор',
+  wood: 'Знаки лесов',
+  text: 'Подписи',
+  trail: 'Маршруты',
+};
 const pageCoord = (v) => clamp(Number(v) || 0, 0, 1000);
 const cleanName = (v) => (typeof v === 'string' ? v.slice(0, 80) : '');
 function normalizeArtwork(d) {
@@ -36,6 +43,9 @@ function normalizeArtwork(d) {
     style: Number.isInteger(a?.style) && papers[a.style] ? a.style : 0,
     marks: [],
   };
+  // only when something is hidden, so that a diagram that nobody has changed stays as it was
+  const hidden = Object.keys(markTypes).filter((type) => a?.hiddenSigns?.includes?.(type));
+  if (hidden.length) d.atlas.hiddenSigns = hidden;
   if (Array.isArray(a?.marks))
     for (const m of a.marks) {
       if (!m || !Object.hasOwn(markTypes, m.type)) continue;
@@ -138,6 +148,7 @@ function makeArtwork(edit) {
     layer = new K.Layer(),
     a = active.atlas;
   a.marks.forEach((m, i) => {
+    if (a.hiddenSigns?.includes(m.type)) return;
     const node = markShape(m, papers[a.style], edit && !isDrawingPaused());
     layer.add(node);
     if (!edit || isDrawingPaused()) return;
@@ -256,6 +267,7 @@ function renderAtlasPanel() {
       commitArt();
     };
   }
+  renderSignLayers();
   $('paper').replaceChildren(...papers.map((p, i) => new Option(p.name, i)));
   $('paper').value = String(a.style);
   $('paper').onchange = (e) => {
@@ -270,6 +282,36 @@ function renderAtlasPanel() {
     : 'Выберите знак и щёлкните на карте. Готовые знаки можно перетаскивать.';
   syncSelection();
   syncRibbon();
+}
+
+/** «Слои схемы»: which kinds of signs belong to the sheet, the overlay and the picture. */
+function renderSignLayers() {
+  const a = active.atlas;
+  const rows = Object.entries(SIGN_LAYER_NAMES).map(([type, name]) => {
+    const row = document.createElement('label');
+    row.className = 'check';
+    const box = document.createElement('input');
+    box.type = 'checkbox';
+    box.id = `signs_${type}`;
+    box.checked = !a.hiddenSigns?.includes(type);
+    box.onchange = () => {
+      pushUndo();
+      const hidden = Object.keys(markTypes).filter((one) =>
+        one === type ? !box.checked : a.hiddenSigns?.includes(one),
+      );
+      if (hidden.length) a.hiddenSigns = hidden;
+      else delete a.hiddenSigns;
+      deselectMark();
+      overlayCanvas = null;
+      commitArt();
+      $(`signs_${type}`).focus({preventScroll: true});
+    };
+    const text = document.createElement('span');
+    text.textContent = name;
+    row.append(box, text);
+    return row;
+  });
+  $('signLayers').replaceChildren(...rows);
 }
 
 /** Deletes the selected mark. */

@@ -167,7 +167,7 @@ function worldItems(row) {
     {label: 'Открыть', blocked: isOpenBlock(row.doc), key: 'Ctrl+Enter', run: () => openArea(row)},
     {label: 'Показать целиком', key: 'Enter', run: () => goToArea(row)},
     '',
-    commandItem('sketch'),
+    {...commandItem('sketch'), run: () => openSketchOf(row.doc)},
     ...(row.doc === active ? [commandItem('project')] : []),
   ];
 }
@@ -199,7 +199,8 @@ function regionItems(row) {
     },
     {
       ...commandItem('sketch'),
-      blocked: blockOf(COMMANDS.get('sketch'))?.reason || 'Эскиз рисуют только для всего мира',
+      label: 'Эскиз региона',
+      run: () => openSketchOf(region),
     },
     '',
     {

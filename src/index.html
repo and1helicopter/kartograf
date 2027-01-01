@@ -16,6 +16,7 @@
 @include aids.css
 @include looks.css
 @include compare.css
+@include generation.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -70,6 +71,12 @@
           <div class="hleg floating" id="hLegend" hidden>
             <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
             <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
+          </div>
+          <div class="floating worldlegend" id="worldLegend" role="group" aria-label="Эскиз и мир" hidden>
+            <span><i class="author"></i><span>Линия автора</span></span>
+            <span><i class="world"></i><span>Мир сейчас</span></span>
+            <span id="worldLegendLost"><i class="lost"></i><span id="worldLegendLostText"></span></span>
+            <span id="worldLegendNone"></span>
           </div>
           <div class="lookkeys" id="mapKeys" role="group" aria-label="Обозначения цветов" hidden></div>
           <div class="north" aria-hidden="true"><svg viewBox="0 0 60 76" fill="none" stroke="currentColor"><text x="30" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="600">N</text><circle cx="30" cy="45" r="20"/><circle cx="30" cy="45" r="23" stroke-dasharray="1 5"/><path d="M3 45h54M30 16l7 36-7-6-7 6z" /><path d="M30 16v30l-7 6z" fill="currentColor"/><path d="M30 46v26"/></svg></div>
@@ -339,6 +346,10 @@
           <h3 id="layersContent">Что видно</h3>
           <div data-layer-group="content"></div>
           <label class="check" data-for="sketch"><input type="checkbox" id="trace" checked> Карта под эскизом</label>
+          <label class="check" data-for="sketch" id="traceWorldRow"><input type="checkbox" id="traceWorld" checked> Эскиз мира под эскизом региона</label>
+          <h3 data-for="atlas">Слои схемы</h3>
+          <p class="hint" data-for="atlas">Действуют на лист, на «Схему поверх карты» и на картинку PNG.</p>
+          <div class="stack" data-for="atlas" id="signLayers"></div>
           <label class="check" data-for="atlas"><input type="checkbox" id="ornament"> Орнамент и рельеф</label>
           <label class="check" data-for="atlas"><input type="checkbox" id="labels"> Названия с карты</label>
         </div>
@@ -481,6 +492,26 @@
         </div>
       </section>
     </div>
+  </aside>
+  <aside class="panel" id="generation" data-panel="generation" tabindex="-1" aria-label="Генерация">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Генерация</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody"><div class="pane stack genbody" id="generationBody"></div></div>
+  </aside>
+  <aside class="panel" id="nodes" data-panel="nodes" tabindex="-1" aria-label="Узлы рецепта">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Узлы рецепта</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody"><div class="pane stack genbody" id="nodesBody"></div></div>
   </aside>
   <aside class="panel" id="aids" data-panel="aids" tabindex="-1" aria-label="Сетка и привязки">
     <div class="panelhead">
@@ -645,6 +676,8 @@
           <button class="opt worldcard" data-tpl="ocean" aria-pressed="false" title="Пусто, рисуйте сушу"><img alt="" width="400" height="400"><b>Океан</b></button>
           <div class="optcap">Нарисовать или загрузить</div>
           <button class="opt worldcard" data-tpl="sketch" aria-pressed="false" title="Набросать сушу, горы, леса, города — потом построить"><img alt="" width="400" height="400"><b>Эскиз от руки</b></button>
+          <button class="opt worldcard" data-tpl="blank" aria-pressed="false" title="Ровная суша без гор, воды и объектов"><img alt="" width="400" height="400"><b>Чистая карта</b></button>
+          <button class="opt worldcard" data-tpl="openSketch" aria-pressed="false" title="Новый пустой мир с эскизом и рецептами открытой карты"><img alt="" width="400" height="400"><b>По открытому эскизу</b></button>
           <button class="opt worldcard" data-tpl="image" aria-pressed="false" title="Своя карта высот PNG/JPG"><img alt="" width="400" height="400"><b>Из картинки</b></button>
           <div class="optcap">Готовые примеры</div>
           <button class="opt worldcard" data-tpl="island" aria-pressed="false" title="Готовый пример: 4 × 4 км, 2 м на пиксель, ~20 с"><img alt="" width="400" height="400"><b>Детальный остров</b></button>
@@ -659,11 +692,12 @@
         <div class="field"><label for="newName">Название</label><input id="newName" value="Новый мир" maxlength="60"></div>
         <div class="field"><label for="newKm">Ширина мира, км</label><input id="newKm" type="number" min="0.5" max="5000" step="0.5" value="40"></div>
       </div>
-      <details class="more" id="newMore"><summary>Дополнительно: сетка и сид</summary><div class="morebody">
+      <details class="more" id="newMore"><summary>Дополнительно: сетка, сид и уровень моря</summary><div class="morebody">
         <div class="grid2">
           <div class="field"><label for="newSize">Сетка рисования</label>
         <select id="newSize"><option value="512" selected>512 × 512 (быстро)</option><option value="1024">1024 × 1024 (детально)</option><option value="2048">2048 × 2048 (крупный мир)</option><option value="4096">4096 × 4096 (огромный мир, медленнее)</option></select></div>
           <div class="field"><label for="newSeed">Сид</label><input id="newSeed" type="number" min="1" max="999999" value="7"></div>
+          <div class="field" id="newSeaField"><label for="newSea">Уровень моря, м</label><input id="newSea" type="number" min="-9000" max="9000" step="1" value="0"></div>
         </div>
         <p class="hint">Сетка — сколько точек высоты в карте. 512 хватает для карты мира: детали дорисовываются в регионах, а сетку можно удвоить позже. Сид — число, от которого зависит случайный рельеф: тот же сид даёт ту же карту.</p>
       </div></details>
@@ -1108,6 +1142,18 @@
 @include js/shell/tool-options.js
 @include js/shell/pause.js
 @include js/generate/sketch.js
+@include js/generate/sketch-documents.js
+@include js/generate/sketch-layers.js
+@include js/generate/sketch-tools.js
+@include js/generate/sketch-drawing.js
+@include js/generate/sketch-panel.js
+@include js/generate/sketch-underlay.js
+@include js/generate/sketch-generator.js
+@include js/generate/generation-store.js
+@include js/generate/recipe.js
+@include js/generate/variants.js
+@include js/generate/review.js
+@include js/generate/apply-review.js
 @include js/shell/poi-panel.js
 @include js/shell/select-tool.js
 @include js/shell/keymap.js
@@ -1324,6 +1370,14 @@
 @include js/shell/snap-marker.js
 @include js/selection/marquee.js
 @include js/shell/panels.js
+@include js/generate/world-link.js
+@include js/generate/world-link-panel.js
+@include js/generate/review-view.js
+@include js/generate/review-panel.js
+@include js/generate/recipe-panel.js
+@include js/generate/recipe-nodes.js
+@include js/generate/generation-panel.js
+@include js/generate/generation-commands.js
 @include js/shell/guideline-actions.js
 @include js/shell/guide-group-actions.js
 @include js/shell/guideline-card.js

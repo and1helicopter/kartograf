@@ -458,3 +458,7 @@ body:has(#areaModal:not([hidden])) .app > .popover {
     align-self: start;
   }
 }
+.crumbsheet {
+  padding: 3px 4px;
+  color: var(--ink);
+}

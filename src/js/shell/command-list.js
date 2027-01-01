@@ -717,14 +717,10 @@ addCommands([
     id: 'backToSketch',
     group: 'generate',
     name: 'Вернуться к эскизу',
-    desc: 'Открыть эскиз, по которому построена карта, на шаге «Точки».',
-    run: returnToSketch,
-    block() {
-      if (isRegion()) return {reason: 'Эскиз есть только у карты мира', ...FIX_TO_WORLD};
-      return sketch ? null : {reason: 'У этой карты нет эскиза'};
-    },
+    desc: 'Открыть эскиз этой карты на шаге «Точки»: так его читает генератор.',
+    run: openSketchPoints,
+    block: () => (sketch ? null : {reason: 'У этой карты ещё нет эскиза'}),
   },
-  ...planned('generate', {algorithms: 'Алгоритмы', variants: 'Варианты'}),
 ]);
 
 /* ---------- sketch and diagram ---------- */
@@ -732,13 +728,21 @@ addCommands([
 addCommands([
   toolCommand('sk_land', 'skLand', {isLarge: true}),
   toolCommand('sk_sea', 'skLand'),
+  toolCommand('sk_rect', 'skLand', {words: 'фигура квадрат суша вода'}),
+  toolCommand('sk_ellipse', 'skLand', {words: 'фигура круг овал остров озеро'}),
   toolCommand('sk_ridge', 'skForms', {isLarge: true}),
   toolCommand('sk_valley', 'skForms'),
   toolCommand('sk_gorge', 'skForms'),
   toolCommand('sk_river', 'skLines', {isLarge: true}),
   toolCommand('sk_road', 'skLines'),
+  toolCommand('sk_curve', 'skLines', {words: 'плавная линия точки безье контур'}),
   toolCommand('sk_mark', 'skMarks', {isLarge: true}),
+  toolCommand('sk_note', 'skMarks', {words: 'комментарий текст пометка'}),
+  toolCommand('sk_select', 'skMarks', {words: 'выделить рамка узлы точки двигать разрезать'}),
   toolCommand('sk_erase', 'skMarks'),
+  toolCommand('sk_rub', 'skMarks', {words: 'ластик частичный резинка'}),
+  toolCommand('sk_smooth', 'skMarks', {words: 'плавно выровнять'}),
+  toolCommand('sk_pick', 'skMarks', {words: 'образец взять настройки'}),
   toolCommand('hand', 'skMarks'),
   ...Object.entries(markTypes).map(([type, name], i) => ({
     id: `mark_${type}`,
@@ -763,7 +767,8 @@ addCommands([
     group: 'paper',
     isLarge: true,
     name: 'Слои схемы',
-    desc: 'Стиль бумаги, орнамент и названия с карты.',
+    words: 'знаки подписи маршруты орнамент состав',
+    desc: 'Что входит в схему: знаки по видам, подписи, маршруты, орнамент и названия с карты.',
     run: () => openStructure('mapOpts'),
     isOn: () => isStructureShown('mapOpts'),
   },
@@ -863,8 +868,11 @@ addCommands([
   },
   {
     id: 'mapPicture',
-    name: 'Сохранить картинку карты (PNG)',
-    desc: 'Карта в том виде, который сейчас открыт; у схемы — её лист.',
+    get name() {
+      return PICTURE_SOURCES[pictureSource()].name;
+    },
+    words: 'картинка изображение снимок скачать png',
+    desc: 'Сохраняет то, что сейчас открыто: 2D-карту, 3D-вид, эскиз или схему.',
     run: saveMapPicture,
   },
   {id: 'export', name: 'Экспорт…', desc: 'Собрать архив для игрового движка.', run: openExport},
@@ -971,10 +979,14 @@ addCommands([
   aloneCommand('view2d', 'map', '2D-карта', '1', 'Карта сверху.'),
   aloneCommand('view3d', 'scene', '3D-карта', '2', 'Объёмная карта.'),
   {
-    ...spaceCommand('sketch', 'sketch', 'Эскиз', '3', 'Нарисовать мир от руки и построить карту.'),
+    ...spaceCommand(
+      'sketch',
+      'sketch',
+      'Эскиз',
+      '3',
+      'Рисунок открытой карты от руки: мира или региона. По нему считают предложения.',
+    ),
     group: 'generate',
-    block: () =>
-      isRegion() ? {reason: 'Эскиз рисуют для всего мира, а открыт регион', ...FIX_TO_WORLD} : null,
   },
   spaceCommand('atlas', 'atlas', 'Схема', '4', 'Лист со знаками и подписями поверх карты.'),
   {

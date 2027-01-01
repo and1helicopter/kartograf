@@ -58,9 +58,10 @@
 <ul>
 <li><b>Материк, Архипелаг, Равнина, Океан</b> — быстрые основы, которые затем правятся кистями.</li>
 <li><b>Эскиз от руки</b> — набросать сушу, хребты, долины, реки и подписи, а модель построится сама (см. «Эскиз от руки»). «Эскиз: Грузия» — готовый пример эскиза.</li>
+<li><b>Чистая карта</b> — ровная суша. <b>По открытому эскизу</b> — новый пустой мир с эскизом и рецептами открытой карты.</li>
 <li><b>Из картинки</b> — цветная карта (синее — вода, жёлтое — пустыня, зелёное — луга и леса, серое и белое — горы) или карта высот (светлее — выше). Картинка остаётся подложкой: «Отображение» → «Подложка».</li>
 <li><b>Детальный остров</b> и <b>мир «Кольца»</b> — готовые примеры.</li>
-<li><b>Название</b> и <b>ширина мира</b> — на виду; ширина задаёт размер пикселя. Под «Дополнительно» — <b>сетка рисования</b> (сколько точек по стороне: 512 быстро, 4096 для огромных миров; её можно удвоить позже кнопкой «Сетка ×2») и <b>сид</b> — вариант случайного рельефа.</li>
+<li><b>Название</b> и <b>ширина мира</b> — на виду; ширина задаёт размер пикселя. Под «Дополнительно» — <b>сетка рисования</b> (сколько точек по стороне: 512 быстро, 4096 для огромных миров; её можно удвоить позже кнопкой «Сетка ×2») <b>сид</b> — вариант случайного рельефа — и <b>уровень моря</b>.</li>
 </ul>`,
     ],
     [
@@ -73,7 +74,24 @@
 <li><b>Хребет</b> (G), <b>Долина</b> (V), <b>Ущелье, каньон</b> (K) — линии с высотой и подписью. <b>Метка</b> (M) — лес, пустыня, болото, снега, озеро, город; для областей протяните, чтобы задать размер.</li>
 <li><b>Река</b> (R), <b>Дорога</b> (D), <b>Ластик</b> (E).</li>
 <li>На карте точек видно, как генератор понял эскиз; там же ползунки: изрезанность берега, высота и ширина гор, днища долин, густота рек.</li>
-<li>«Построить модель» выращивает рельеф реками: хребты с отрогами, долины с ровными днищами, сеть рек. Кнопка «✎ Вернуться к эскизу» возвращает к рисунку; пересборка заменяет рельеф.</li>
+<li><b>Выбор</b> (S), <b>Кривая</b> (C), <b>Прямоугольник</b> (Q), <b>Эллипс</b> (O), <b>Заметка</b> (T), <b>Стереть часть</b> (X), <b>Сгладить линию</b> (F), <b>Пипетка</b> (I). Выбранную линию правят по точкам и разрезают. Картинку можно положить под эскиз и найти на ней берега.</li>
+<li>У мира и у каждого региона <b>свой эскиз</b>. Он не меняется, когда вы правите карту, и отменяется отдельно от неё. Закрытый эскиз открывается на том же месте.</li>
+<li><b>Связь с миром</b> в «Свойствах»: линия автора и нынешняя линия карты рядом. Линию карты можно перенести в эскиз, а элемент эскиза — предложить на карту.</li>
+<li>«Модель» открывает <b>«Генерацию»</b>: она считает вариант, но карту не меняет.</li>
+</ul>`,
+    ],
+    [
+      'generation',
+      'Генерация и варианты',
+      `
+<p>Группа «Генерация» → «Генерация». Генератор предлагает, а решаете вы.</p>
+<ul>
+<li><b>Посчитать вариант</b> — расчёт идёт в «Задачах», карту и эскиз в это время можно править. Вариантов может быть несколько: с другим сидом, местом или рецептом. Сетки вариантов хранятся только до закрытия проекта, потом вариант считается заново.</li>
+<li><b>Предложенные изменения</b> видны на 2D-карте: зелёное — новое, жёлтое — изменится, красный пунктир — исчезнет, серое — защищено. Землю можно показать «Как станет» или «Отличия». Принимайте и отклоняйте по одному, категорией или всё сразу. Что не решено, на карту не попадёт.</li>
+<li><b>Применить принятое</b> — один шаг истории, он отменяется целиком. Если карта изменилась после расчёта, вариант сначала нужно сопоставить заново.</li>
+<li><b>Защита</b> — сделанное вручную, замки и выбранные области генератор не трогает. Разрешить можно отдельно для каждой категории. Старая карта целиком считается сделанной вручную.</li>
+<li><b>Правила</b> сами принимают выбранные виды, например ручьи. Сначала они выключены.</li>
+<li><b>Этапы</b> и <b>Узлы</b> — один рецепт в двух видах. Этап можно считать, пропустить или закрепить. Рецепты сохраняются в проекте.</li>
 </ul>`,
     ],
     [
@@ -91,7 +109,7 @@
 <li><b>Эрозия</b> (W) — капли дождя прорезают овраги и откладывают осадок; «Размыть всю карту» и «Прорезать речные долины» работают по всей карте.</li>
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
-<li><b>После мазка</b> — блок в настройках каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
+<li><b>После мазка</b> — блок в настройках каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Генератор такие правки не тронет, пока вы сами не разрешите.</li>
 <li><b>Слои рельефа</b> — «Структура» → «Рельеф». Слой высот или биомов лежит над основой и хранит правки отдельно. Строка с карандашом принимает правки кистей, её имя видно рядом с кистью. Кнопка с горой убирает слой из самой карты и из игры в обоих видах, это не глаз из «Слоёв». Режим говорит, как слой сочетается с тем, что ниже: прибавить, вычесть, заменить, оставить большее или меньшее, смешать. <kbd>Alt+↑</kbd> и <kbd>Alt+↓</kbd> меняют порядок, <kbd>F2</kbd> — название.</li>
 <li><b>Маска</b> решает, где слой действует. Её рисуют кистью, обводят с заливкой или рассчитывают по высоте, склону, биомам и области. Рассчитанная маска заморожена, пока не включено «Следить за картой»: тогда она считается заново после правок. Маска с условием по биомам следить не может. Если маску делят несколько слоёв, перед изменением Картограф назовёт их все.</li>
 <li><b>Операции слоя</b> — сглаживание, террасы, неровности, сдвиг и выравнивание высот, дождевая эрозия, осыпи, речные долины. Они лежат внутри слоя высот и не стирают нарисованное. <b>Слой операций</b> меняет всё, что ниже него. Операции действуют сверху вниз по списку, <kbd>Alt+↑</kbd> и <kbd>Alt+↓</kbd> меняют порядок. Каждую можно настроить, ограничить маской, скрыть кнопкой с горой, заморозить или применить навсегда.</li>
@@ -383,7 +401,7 @@
 <li><b>Hand sketch</b> — sketch land, ridges, valleys, rivers and labels, and the model builds itself (see «Hand sketch»). «Sketch: Georgia» is a ready sample sketch.</li>
 <li><b>From an image</b> — a colour map (blue is water, yellow is desert, green is meadows and forests, grey and white are mountains) or a heightmap (lighter is higher). The image stays as a reference: «Display» → «Reference».</li>
 <li><b>Detailed island</b> and the <b>«Rings» world</b> — ready examples.</li>
-<li><b>Name</b> and <b>world width</b> are in view; the width sets the pixel size. Under «More» are the <b>drawing grid</b> (points per side: 512 is fast, 4096 is for huge worlds; it can be doubled later with «Grid ×2») and the <b>seed</b>, which picks a variant of the random relief.</li>
+<li><b>Name</b> and <b>world width</b> are in view; the width sets the pixel size. Under «More» are the <b>drawing grid</b> (points per side: 512 is fast, 4096 is for huge worlds; it can be doubled later with «Grid ×2») the <b>seed</b>, which picks a variant of the random relief, and the <b>sea level</b>. <b>Blank map</b> is flat land; <b>From the open sketch</b> is a new empty world with the sketch and the recipes of the open map.</li>
 </ul>`,
     ],
     [
@@ -396,7 +414,24 @@
 <li><b>Ridge</b> (G), <b>Valley</b> (V), <b>Gorge, canyon</b> (K) — lines with a height and a label. <b>Marker</b> (M) — forest, desert, swamp, snow, lake, town; for areas, drag to set the size.</li>
 <li><b>River</b> (R), <b>Road</b> (D), <b>Eraser</b> (E).</li>
 <li>The point map shows how the generator understood the sketch; it also has sliders: coast raggedness, mountain height and width, valley floors, river density.</li>
-<li>«Build the model» grows the relief with rivers: ridges with spurs, flat-floored valleys, a river network. «✎ Back to the sketch» returns to the drawing; rebuilding replaces the relief.</li>
+<li><b>Select</b> (S), <b>Curve</b> (C), <b>Rectangle</b> (Q), <b>Ellipse</b> (O), <b>Note</b> (T), <b>Erase a part</b> (X), <b>Smooth a line</b> (F), <b>Eyedropper</b> (I). A selected line is edited by points and can be cut. A picture can lie under the sketch, and its coasts can be found.</li>
+<li>The world and every region have <b>a sketch of their own</b>. Editing the map does not change it, and it has its own undo. A closed sketch opens where you left it.</li>
+<li><b>Link with the world</b> in «Properties» shows the author's line beside the present line of the map. A line of the map can be taken into the sketch, and an element of the sketch can be proposed for the map.</li>
+<li>«Model» opens <b>«Generation»</b>: it counts a variant and does not change the map.</li>
+</ul>`,
+    ],
+    [
+      'generation',
+      'Generation and variants',
+      `
+<p>The «Generation» group → «Generation». The generator proposes, you decide.</p>
+<ul>
+<li><b>Count a variant</b> — it runs in «Tasks», and the map and the sketch can be edited meanwhile. There can be several variants: with another seed, place or recipe. Their grids last until the project is closed; after that a variant is counted again.</li>
+<li><b>Proposed changes</b> are seen on the 2D map: green is new, yellow will change, red dashes will go, grey is protected. The ground can be shown «As it will be» or as «Differences». Accept and reject one by one, by category or all at once. What is undecided does not go onto the map.</li>
+<li><b>Apply accepted</b> is one step of the history and is undone as a whole. If the map has changed since the count, match the variant again first.</li>
+<li><b>Protection</b> — the generator leaves handmade things, locks and the chosen areas alone. You can allow changes for each category. An older map counts as handmade as a whole.</li>
+<li><b>Rules</b> accept the chosen kinds by themselves, streams for example. They are off at first.</li>
+<li><b>Stages</b> and <b>Nodes</b> are one recipe in two views. A stage can be counted, skipped or pinned. Recipes are saved in the project.</li>
 </ul>`,
     ],
     [
@@ -414,7 +449,7 @@
 <li><b>Erosion</b> (W) — raindrops cut gullies and drop sediment; «Erode the whole map» and «Carve river valleys» work on the whole map.</li>
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
-<li><b>After the stroke</b> — a block in the settings of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
+<li><b>After the stroke</b> — a block in the settings of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. The generator leaves these edits alone until you allow it.</li>
 <li><b>Terrain layers</b> — «Structure» → «Relief». A layer of heights or biomes lies over the ground and keeps its edits apart. The row with the pencil takes the edits of the brushes, and its name is shown beside the brush. The button with a mountain takes the layer out of the map itself and out of the game in both views; it is not the eye of «Layers». The mode says how a layer joins what is below: add, subtract, replace, keep the larger or the smaller, blend. <kbd>Alt+↑</kbd> and <kbd>Alt+↓</kbd> change the order, <kbd>F2</kbd> the name.</li>
 <li><b>A mask</b> decides where a layer acts. Paint it with the brush, outline and fill it, or calculate it by height, slope, biomes and area. A calculated mask is frozen until «Follow the map» is on: then it is made again after edits. A mask with a biome rule cannot follow. When several layers share a mask, Kartograf names them all before it changes.</li>
 <li><b>Layer operations</b> are smoothing, terraces, roughness, shifting and levelling heights, rain erosion, scree and river valleys. They lie inside a height layer and erase nothing that is drawn. An <b>operations layer</b> changes everything below it. Operations act from the top of the list down, <kbd>Alt+↑</kbd> and <kbd>Alt+↓</kbd> change the order. Each can be adjusted, limited by a mask, left out with the mountain button, frozen or applied for good.</li>
@@ -680,7 +715,7 @@ const GUIDE_FOR = {
 };
 /*I18N-SKIP-BEGIN*/
 const GUIDE_GROUPS = [
-  {ru: 'Начало', en: 'Start', sections: ['start', 'screen', 'newmap', 'sketch']},
+  {ru: 'Начало', en: 'Start', sections: ['start', 'screen', 'newmap', 'sketch', 'generation']},
   {
     ru: 'Карта',
     en: 'Map',

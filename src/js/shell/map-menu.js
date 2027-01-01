@@ -122,7 +122,8 @@ function caveItems() {
 
 function sketchItems() {
   const items = [];
-  if (sketch?.marks[skSel]) items.push({label: 'Удалить метку', run: deleteSelected}, '');
+  if (skPicks.length) items.push({label: 'Удалить выбранное', run: deleteSelected}, '');
+  else if (sketch?.marks[skSel]) items.push({label: 'Удалить метку', run: deleteSelected}, '');
   const tools = ['hand', 'sk_erase'].filter((id) => id !== tool).map(commandItem);
   return [...items, ...tools, '', commandItem('zoomFit')];
 }

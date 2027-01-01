@@ -227,6 +227,13 @@ window.__kartograf = {
     renderToolBody();
   },
   skStage: (s) => setSkStage(s),
+  generation: {
+    count: () => countVariant(),
+    review: openReview,
+    decideAll: decideWholeReview,
+    allow: setAllowed,
+    apply: applyReview,
+  },
   newSketch: (size, km, seed, name) => newSketchWorld(size, km, seed, name),
   inSketch: () => inSketch(),
   heightStats: (pts) => {

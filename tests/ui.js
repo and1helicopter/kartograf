@@ -179,6 +179,19 @@ const placeOf = (page, name) =>
 /** Turns sculpting in 3D on or off: a brush sculpts, «Выбор» gives the button back to the camera. */
 const setSculpting = (page, isOn) => runCommand(page, isOn ? 'raise' : 'select');
 
+/** Counts a variant from the open sketch, accepts everything and applies it. @returns {Promise<string>} the last message */
+const buildFromSketch = (page) =>
+  page.evaluate(async () => {
+    const kartograf = window.__kartograf;
+    kartograf.skStage('model');
+    await kartograf.generation.count();
+    for (const category of ['relief', 'biomes', 'rivers', 'places', 'roads', 'zones'])
+      kartograf.generation.allow(category, true);
+    kartograf.generation.decideAll('yes');
+    kartograf.generation.apply();
+    return document.getElementById('toast').textContent;
+  });
+
 module.exports = {
   whenReady,
   listCommands,
@@ -207,4 +220,5 @@ module.exports = {
   chooseExportTarget,
   placeOf,
   setSculpting,
+  buildFromSketch,
 };

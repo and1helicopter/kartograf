@@ -27,6 +27,8 @@ const MAIN_ROWS = {
   sk_gorge: ['skGW'],
   sk_mark: ['skR'],
   sk_river: ['skRvW'],
+  sk_rub: ['skRub'],
+  sk_smooth: ['skRub'],
 };
 // shorter than in the declaration: the panel names the tool already
 const ROW_LABELS = {pkH: 'Высота', vgDen: 'Деревьев на га'};
@@ -36,7 +38,7 @@ const isMainRow = (id) => !!MAIN_ROWS[tool]?.includes(id);
 const TYPED_ROWS = {
   bSize: (metres) => metres / mppNow(),
   ...Object.fromEntries(
-    ['skRW', 'skVW', 'skGW', 'skR'].map((id) => [id, (metres) => metres / (N * mppNow())]),
+    ['skRW', 'skVW', 'skGW', 'skR', 'skRub'].map((id) => [id, (metres) => metres / (N * mppNow())]),
   ),
   bStr: (percent) => percent / 100,
   ...Object.fromEntries(
@@ -193,6 +195,29 @@ const TOOL_TARGETS = {
     current: () => skBrush.ridgeH,
     choose: (id) => (skBrush.ridgeH = id),
   },
+  sk_curve: {
+    label: 'Что рисовать',
+    attribute: 'data-curve',
+    items: () => SKETCH_CURVES,
+    current: () => skBrush.curve,
+    choose(id) {
+      skBrush.curve = id;
+      if (skCurve) skCurve.kind = id; // the points that are there already become a line of the new kind
+      needsDraw = true;
+    },
+  },
+  ...Object.fromEntries(
+    ['sk_rect', 'sk_ellipse'].map((id) => [
+      id,
+      {
+        label: 'Что рисовать',
+        attribute: 'data-shape',
+        items: () => SKETCH_CURVES.filter(({id: kind}) => isLandKind(kind)),
+        current: () => skBrush.shape,
+        choose: (kind) => (skBrush.shape = kind),
+      },
+    ]),
+  ),
   sk_mark: {
     label: 'Метка',
     attribute: 'data-sk',

@@ -222,15 +222,25 @@ $('exGo').onclick = async () => {
 let exportCancel = false;
 $('exImpGet').onclick = () =>
   offerFile(UNITY_PKG_NAME, new Blob([unityPackage()], {type: 'application/octet-stream'}));
-/** The open view as a picture; for the diagram, its sheet. */
+/** What a picture is taken of: the open view, and for the sketch and the diagram their sheets. */
+const PICTURE_SOURCES = {
+  map: {name: 'Сохранить 2D-карту (PNG)', part: () => mode2d, make: () => mapPicture()},
+  scene: {name: 'Сохранить 3D-вид (PNG)', part: () => '3d', make: () => sceneImage()},
+  sketch: {name: 'Сохранить эскиз (PNG)', part: () => 'sketch', make: () => sketchPicture()},
+  atlas: {name: 'Сохранить схему (PNG)', part: () => 'atlas'},
+};
+const pictureSource = () => (space === 'caves' ? 'scene' : space);
+
 async function saveMapPicture() {
-  if (space === 'atlas') {
+  const source = PICTURE_SOURCES[pictureSource()];
+  if (!source.make) {
     printAtlas();
     return;
   }
   $('exPng').disabled = true;
   try {
-    await offerFile(`${slug(meta.name)}_${view === '3d' ? 'map' : view}.png`, await mapPicture());
+    const picture = await source.make();
+    if (picture) await offerFile(`${slug(meta.name)}_${source.part()}.png`, picture);
   } finally {
     $('exPng').disabled = false;
   }

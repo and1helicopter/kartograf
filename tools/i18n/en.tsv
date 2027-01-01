@@ -4463,3 +4463,328 @@ Y, м	Y, m
 Правила расстановки	Placement rules
 Сгенерировать заново	Generate again
 Обведите зону на карте. Потом выделите её: правила расстановки — в «Свойствах»	Outline a zone on the map. Then select it: the placement rules are in “Properties”
+Эскиз и мир	Sketch and world
+Линия автора	Author's line
+Мир сейчас	World now
+Эскиз мира под эскизом региона	World sketch under the region sketch
+Действуют на лист, на «Схему поверх карты» и на картинку PNG.	They apply to the sheet, to “Diagram over the map” and to the PNG picture.
+Узлы рецепта	Recipe nodes
+Ровная суша без гор, воды и объектов	Flat land without mountains, water or objects
+Чистая карта	Blank map
+Новый пустой мир с эскизом и рецептами открытой карты	A new empty world with the sketch and the recipes of the open map
+По открытому эскизу	From the open sketch
+Дополнительно: сетка, сид и уровень моря	More: grid, seed and sea level
+настройки генерации	generation settings
+отпечаток генерации	generation baseline
+Выбор в эскизе	Selection in the sketch
+Щелчок или рамка выбирает элементы эскиза: их можно двигать, править по точкам, разрезать и удалять.	A click or a frame selects elements of the sketch: they can be moved, edited by points, cut and deleted.
+Кривая по точкам	Curve by points
+Кривая	Curve
+Щелчки ставят точки плавной линии или контура. Enter или двойной щелчок завершает.	Clicks place the points of a smooth line or outline. Enter or a double click finishes it.
+Прямоугольник	Rectangle
+Протяните прямоугольник суши или воды.	Drag out a rectangle of land or water.
+Эллипс	Ellipse
+Протяните эллипс суши или воды.	Drag out an ellipse of land or water.
+Заметка	Note
+Щелчок ставит заметку для себя. Генератор её не читает.	A click places a note for yourself. The generator does not read it.
+Стереть часть	Erase a part
+Проведите по линиям: сотрётся только то, чего коснулся ластик.	Drag over the lines: only what the eraser touches goes.
+Сгладить линию	Smooth a line
+Проведите по линии или берегу: изломы под кистью сгладятся.	Drag over a line or a coast: the bends under the brush become smooth.
+Пипетка	Eyedropper
+Щелчок по элементу берёт его вид и размеры для следующих.	A click on an element takes its look and sizes for the next ones.
+Что рисовать	What to draw
+Шаг «Модель» открывает «Генерацию»: она считает предложение по эскизу, а карту меняет только кнопка «Применить». Сам эскиз остаётся как есть.	The “Model” step opens “Generation”: it counts a proposal from the sketch, and only “Apply” changes the map. The sketch itself stays as it is.
+Эскиз: рисуйте как на салфетке. «Суша» (L) — обвести материк и острова, «Хребет» (G) — провести горы, «Метка» (M) — отметить лес, пустыню, болото, города, «Река» (R) — реку. Подписи — по желанию. Потом «Точки» и «Модель».	Sketch: draw as on a napkin. “Land” (L) outlines the continent and islands, “Ridge” (G) draws mountains, “Mark” (M) marks forest, desert, swamp and cities, “River” (R) draws a river. Labels are optional. Then “Points” and “Model”.
+Пример эскиза: Грузия и соседи, 480 км. Хребты, долины (бледные полосы), ущелья (линии со штрихами), нагорья, реки и города — всё правится. «Точки» → «Модель». Предгорья и речные долины — ползунки на втором шаге.	Example sketch: Georgia and its neighbours, 480 km. Ridges, valleys (pale bands), gorges (hatched lines), highlands, rivers and cities — all of it can be edited. “Points” → “Model”. Foothills and river valleys are sliders on the second step.
+3D-вид ещё строится: сохраните картинку, когда он появится	The 3D view is still being built: save the picture when it appears
+Заметки	Notes
+Категория эскиза «{0}» закрыта от правок	The sketch category “{0}” is closed for edits
+Категория эскиза «{0}» скрыта: правка была бы не видна	The sketch category “{0}” is hidden: the edit would not be seen
+Точно	Exactly
+Примерно	Roughly
+Не учитывать	Ignore
+Дорога и так ложится ровно по линии	A road follows the line exactly anyway
+Форму достраивает генератор: линия задаёт только место. Точного повторения он не умеет	The generator completes the shape: the line only gives the place. It cannot repeat it exactly
+Берег генератор делает изрезанным. Для ровного уменьшите «Изрезанность берега»	The generator makes the coast rugged. For an even one lower “Coast ruggedness”
+Подпись и так стоит там, где вы её поставили	A label already stands where you put it
+Заметки генератор не читает	The generator does not read notes
+Контуру нужно хотя бы три точки	An outline needs at least three points
+Линии нужно хотя бы две точки	A line needs at least two points
+Щёлкните по линии, метке или контуру, с которых взять настройки	Click a line, a mark or an outline to take the settings from
+Настройки взяты: рисуйте такой же элемент	Settings taken: draw another element like it
+Меньше точек линии не оставить. Чтобы удалить её всю, снимите выбор с точки	A line cannot have fewer points. To delete all of it, deselect the point
+Выберите одну линию	Select one line
+Контур суши замкнут: его не разрезают	An outline of land is closed: it cannot be cut
+Выберите точку внутри линии	Select a point inside the line
+Перетаскивание двигает выбранное. У одной линии видны точки: тяните их, чтобы изменить форму.	Dragging moves the selection. A single line shows its points: drag them to change its shape.
+Ставьте точки щелчками: линия пройдёт через них плавно. Начатая линия подождёт, если уйти на карту.	Place points with clicks: the line goes smoothly through them. An unfinished line waits if you go to the map.
+Протяните от угла до угла. Потом прямоугольник можно править по точкам инструментом «Выбор».	Drag from corner to corner. Then the rectangle can be edited by points with “Select”.
+Протяните от края до края. Эллипс станет сушей или вырежет воду.	Drag from edge to edge. The ellipse becomes land or cuts out water.
+Заметки видны только на эскизе. Генератор их не читает, в игру они не попадают.	Notes are seen only in the sketch. The generator does not read them and they never go into the game.
+Стирает часть хребта, реки, дороги, долины или ущелья. Линия распадётся на куски. Сушу убирайте инструментом «Вода».	Erases a part of a ridge, river, road, valley or gorge. The line falls into pieces. Remove land with “Water”.
+Сглаживает изломы линий и берегов. Концы линий остаются на месте.	Smooths the bends of lines and coasts. The ends of lines stay where they are.
+Вид, ширина и высота образца станут настройками инструмента, который рисует такой же элемент.	The kind, width and height of the sample become the settings of the tool that draws such an element.
+недоступно	unavailable
+Щёлкните по элементу или обведите рамкой. Shift добавляет.	Click an element or draw a frame. Shift adds.
+Выбрано элементов: {0}	Elements selected: {0}
+Тяните точки линии. Двойной щелчок по линии добавляет точку, Delete удаляет выбранную.	Drag the points of the line. A double click on the line adds a point, Delete removes the selected one.
+Разрезать в точке	Cut at the point
+Текст заметки	Text of the note
+Заметку видите только вы: генератор её не читает.	Only you see the note: the generator does not read it.
+Разное	Mixed
+Следовать эскизу	Follow the sketch
+Закрыть от правок	Close for edits
+Категории эскиза	Sketch categories
+Скрытую категорию не видно, и генератор её не читает. Закрытую нельзя изменить.	A hidden category is not seen, and the generator does not read it. A closed one cannot be changed.
+Сначала поставьте точки на листе	Place points on the sheet first
+Линия ещё не начата	No line has been started
+Не получилось прочитать картинку: нужен файл PNG, JPG или WebP	Could not read the picture: a PNG, JPG or WebP file is needed
+Убрать картинку из-под эскиза?	Remove the picture from under the sketch?
+Сам эскиз останется. Картинку можно будет загрузить снова.	The sketch itself stays. The picture can be loaded again.
+Берегов на картинке не нашлось: вода должна быть синей или голубой	No coasts found in the picture: the water must be blue or light blue
+Картинка-подложка	Picture underneath
+Картинка ляжет под линии, чтобы обводить по ней. В игру она не попадает.	The picture lies under the lines so that you can trace it. It never goes into the game.
+Найдено контуров: {0}. Зелёный пунктир — суша, синий — вода.	Outlines found: {0}. Green dashes are land, blue ones are water.
+Добавить в эскиз	Add to the sketch
+Не добавлять	Do not add
+Найти берега	Find coasts
+Убрать картинку	Remove the picture
+Русла врезаны	River beds cut
+Алгоритма пока нет: нужна отдельная модель данных	No algorithm yet: it needs a data model of its own
+Ресурсы и месторождения	Resources and deposits
+Подземелья	Underground
+Цивилизации	Civilizations
+Политика	Politics
+Сеть поселений и дорог	Network of settlements and roads
+Пока на карту идут только те города и дороги, что есть в эскизе	For now only the cities and roads of the sketch go onto the map
+Нынешний рельеф	Present terrain
+Считать	Count
+Пропустить	Skip
+Основной	Main
+Узел нельзя соединить с самим собой	A node cannot be connected to itself
+У узла «{0}» нет входа	The node “{0}” has no input
+Узел «{0}» ничего не передаёт дальше	The node “{0}” passes nothing on
+Узел «{0}» читает эскиз, а не рельеф	The node “{0}” reads the sketch, not the terrain
+Узлу «{0}» нужен рельеф, а не эскиз	The node “{0}” needs terrain, not the sketch
+Получилось бы кольцо: результат узла вернулся бы в него самого	That would make a loop: the result of the node would come back into it
+Рельеф идёт одной цепочкой, и после узла «{0}» уже стоит «{1}»	Terrain goes in one chain, and “{1}” already stands after “{0}”
+Узел «{0}» ни к чему не подключён	The node “{0}” is not connected to anything
+В рецепте две отдельные цепочки рельефа: оставьте одну	The recipe has two separate terrain chains: keep one
+Все этапы пропущены или закреплены: считать нечего	All stages are skipped or pinned: there is nothing to count
+Закрепить можно этап показанного варианта, а его пока нет	Only a stage of a shown variant can be pinned, and there is none yet
+Такой узел в рецепте уже есть	The recipe already has such a node
+Вариант уже считается	A variant is already being counted
+В эскизе пока нечего читать: обведите сушу или проведите хребет	There is nothing to read in the sketch yet: outline land or draw a ridge
+Генерация: {0}	Generation: {0}
+Расчёт остановлен. Карта и эскиз не изменились	Counting stopped. The map and the sketch have not changed
+Не получилось посчитать вариант: {0}	Could not count the variant: {0}
+готов. Он показан на 2D-карте, карта не изменилась	is ready. It is shown on the 2D map, the map has not changed
+Память для вариантов занята. Выгружены, их можно пересчитать	The memory for variants is full. Unloaded, can be counted again
+Название варианта	Name of the variant
+Сделано или изменено вручную	Made or changed by hand
+Генератор эту карту ещё не заполнял, поэтому она считается сделанной вручную	The generator has not filled this map yet, so it counts as made by hand
+То, что видно на 2D-карте	What the 2D map shows
+Объект или его папка заблокированы	The object or its folder is locked
+Лежит в защищённой области	Lies in a protected area
+Всё это место изменено вручную или защищено	All of this place is changed by hand or protected
+Слой или объект заблокирован	The layer or the object is locked
+Сетка карты изменилась: посчитайте вариант заново	The grid of the map has changed: count the variant again
+Вариант сопоставлен с нынешней картой. Решения нужно принять заново	The variant has been matched with the present map. Decide again
+Предложение добавлено в «Генерацию». Карта не изменилась	The proposal is in “Generation”. The map has not changed
+Реки без нового рельефа: русла врежутся в нынешнюю землю.	Rivers without new terrain: their beds will be cut into the present ground.
+Рельеф без новых рек: в нём останутся сухие русла.	Terrain without new rivers: dry beds will stay in it.
+Заменённые и удалённые реки оставят старые русла в рельефе.	Replaced and removed rivers will leave their old beds in the ground.
+Биомы без нового рельефа лягут только на нынешнюю сушу.	Biomes without new terrain will cover only the present land.
+Поселения, участки, обрывы и каньоны останутся на своих местах: проверьте их на новом рельефе.	Settlements, plots, cliffs and canyons stay in their places: check them on the new terrain.
+Карта изменилась после расчёта. Сопоставьте вариант с ней ещё раз или посчитайте заново	The map has changed since the count. Match the variant with it again or count anew
+Сопоставить заново	Match again
+Ни одно изменение не принято	No change has been accepted
+Сначала закончите начатое движение на карте	Finish the movement on the map first
+Генерация: принятые изменения	Generation: accepted changes
+Применено изменений	Changes applied
+Отменить можно одним шагом	It can be undone in one step
+У открытой карты нет эскиза	The open map has no sketch
+Сохранить 2D-карту (PNG)	Save the 2D map (PNG)
+Сохранить 3D-вид (PNG)	Save the 3D view (PNG)
+Сохранить эскиз (PNG)	Save the sketch (PNG)
+Сохранить схему (PNG)	Save the diagram (PNG)
+Знаки городов	City signs
+Знаки гор	Mountain signs
+Знаки лесов	Forest signs
+Открыть эскиз этой карты на шаге «Точки»: так его читает генератор.	Open the sketch of this map on the “Points” step: the way the generator reads it.
+У этой карты ещё нет эскиза	This map has no sketch yet
+фигура квадрат суша вода	shape square land water
+фигура круг овал остров озеро	shape circle oval island lake
+плавная линия точки безье контур	smooth line points bezier outline
+комментарий текст пометка	comment text remark
+выделить рамка узлы точки двигать разрезать	select frame nodes points move cut
+ластик частичный резинка	eraser partial rubber
+плавно выровнять	smoothly even
+образец взять настройки	sample take settings
+знаки подписи маршруты орнамент состав	signs labels routes ornament contents
+Что входит в схему: знаки по видам, подписи, маршруты, орнамент и названия с карты.	What the diagram contains: signs by kind, labels, routes, ornament and names from the map.
+картинка изображение снимок скачать png	picture image snapshot download png
+Сохраняет то, что сейчас открыто: 2D-карту, 3D-вид, эскиз или схему.	Saves what is open now: the 2D map, the 3D view, the sketch or the diagram.
+Рисунок открытой карты от руки: мира или региона. По нему считают предложения.	A hand drawing of the open map, a world or a region. Proposals are counted from it.
+Щелчок или рамка — выбрать, перетаскивание — двигать	Click or frame — select, drag — move
+Протяните прямоугольник	Drag out a rectangle
+Протяните эллипс	Drag out an ellipse
+Щелчок — поставить заметку	Click — place a note
+Проведите по линии, чтобы стереть часть	Drag over a line to erase a part
+Проведите по линии, чтобы сгладить	Drag over a line to smooth it
+Щёлкните по образцу	Click a sample
+Карту и эскиз можно править. Вариант считается для карты, какой она была в начале.	The map and the sketch can be edited. The variant is counted for the map as it was at the start.
+Связь с эскизом	Link with the sketch
+Элемент не связан с объектом карты	The element is not linked with an object of the map
+Хребет в эскизе — линия, а на карте ему отвечает контур области	A ridge is a line in the sketch, and an outline of an area stands for it on the map
+Из линии хребта контур области не получить: пересчитайте рельеф в «Генерации»	An outline cannot be made from the line of a ridge: count the terrain again in “Generation”
+Связанного объекта на карте уже нет: сначала уберите связь	The linked object is gone from the map: remove the link first
+Без связи с картой: {0}	Without a link to the map: {0}
+Связь потеряна: {0}	Link lost: {0}
+Сравнить с миром	Compare with the world
+Сравнить эскиз с миром	Compare the sketch with the world
+линия автора мир отличия эскиз связь	author line world differences sketch link
+Показать линии эскиза и нынешние линии карты вместе. Ничего не меняет.	Show the lines of the sketch and the present lines of the map together. Changes nothing.
+Сравнивать не с чем: эскиз этой карты пуст	There is nothing to compare: the sketch of this map is empty
+Не связан с картой.	Not linked with the map.
+Связь потеряна: этого объекта на карте уже нет.	Link lost: this object is gone from the map.
+Часть связанных объектов с карты удалена.	Some of the linked objects are deleted from the map.
+Связан с объектом карты.	Linked with an object of the map.
+Объект на карте	Object on the map
+Объектов: {0}	Objects: {0}
+Не выбран	Not chosen
+Обновлять вид мира	Update the world view
+Пунктир — какой станет линия эскиза. Связь и карта не изменятся.	The dashed line is what the sketch line will become. The link and the map will not change.
+Заменить в эскизе	Replace in the sketch
+Оставить как есть	Leave as it is
+Перенести в эскиз…	Take into the sketch…
+Предложить на карту	Propose for the map
+На карту попадёт только предложение. Если принять его, старое русло останется в рельефе.	Only a proposal goes to the map. If it is accepted, the old bed stays in the ground.
+На карту попадёт только предложение: решать будете в «Генерации».	Only a proposal goes to the map: you decide in “Generation”.
+Все элементы связаны с картой.	All elements are linked with the map.
+связь потеряна	link lost
+не связан	not linked
+Без связи: {0}	Without a link: {0}
+Связь с миром	Link with the world
+Только объекты	Objects only
+Как станет	As it will be
+Отличия	Differences
+Новое	New
+Изменится	Will change
+Исчезнет	Will go
+Горная река	Mountain river
+Судоходная река	Navigable river
+Предложений нет. Посчитайте вариант или отправьте элемент из эскиза.	No proposals. Count a variant or send an element from the sketch.
+Принять всё	Accept all
+Отклонить всё	Reject all
+Сбросить решения	Reset decisions
+Карта изменилась после расчёта, поэтому применить вариант нельзя.	The map has changed since the count, so the variant cannot be applied.
+Земля	Ground
+новое	new
+исчезнет	will go
+защищено	protected
+оранжевое — выше, синее — ниже, лиловое — другой биом	orange is higher, blue is lower, violet is another biome
+Принято {0}, отклонено {1}, не решено {2}, защищено {3}	Accepted {0}, rejected {1}, undecided {2}, protected {3}
+И ещё {0}: решение по категории действует и на них.	And {0} more: the decision on the category covers them too.
+Отклонить	Reject
+Взять из варианта	Take from the variant
+разметил прежний генератор	marked by the earlier generator
+из эскиза	from the sketch
+правило	rule
+решение категории	decision on the category
+Показать на 2D-карте	Show on the 2D map
+Останется как есть: {0}	Stays as it is: {0}
+Применить принятое: {0}	Apply accepted: {0}
+Один шаг истории: его можно отменить целиком	One step of the history: it can be undone as a whole
+Сделанное вручную защищено. Менять можно только то, что оставил генератор и никто не правил.	What was made by hand is protected. Only what the generator left and nobody has edited can change.
+Эта карта целиком считается сделанной вручную, поэтому всё защищено.	This whole map counts as made by hand, so everything is protected.
+Разрешить менять ручное в этом предложении	Allow changing handmade things in this proposal
+После «Применить» разрешение снимается. Замки слоёв и объектов действуют всегда.	After “Apply” the permission ends. Locks of layers and objects always work.
+Области, которые нельзя трогать	Areas that must not be touched
+На карте нет областей.	The map has no areas.
+Удалить правило	Delete the rule
+Категория правила	Category of the rule
+Любой вид	Any kind
+Включённое правило само принимает подходящие предложения, но не применяет их. Защищённое правила не трогают.	A rule that is on accepts fitting proposals by itself but does not apply them. Rules never touch protected things.
+Категория	Category
+Добавить правило	Add a rule
+Правил уже слишком много	There are too many rules already
+Такое правило уже есть	There is such a rule already
+Рецепт	Recipe
+Открыть узлы	Open the nodes
+Это единственный рецепт карты	This is the only recipe of the map
+«Закрепить» берёт этап из показанного варианта без пересчёта. «Пропустить» не трогает такие объекты на карте.	“Pin” takes the stage from the shown variant without counting. “Skip” leaves such objects on the map alone.
+Убрать этап	Remove the stage
+Режим этапа «{0}»	Mode of the stage “{0}”
+Как в настройках эскиза.	As in the settings of the sketch.
+Вернуть, как в эскизе	Back to the sketch value
+Вернуть обычное	Back to the usual value
+Добавить этап	Add a stage
+Добавить этап…	Add a stage…
+В карте уже {0} рецептов: удалите лишний	The map already has {0} recipes: delete one you do not need
+Рецепт варианта добавлен к рецептам карты	The recipe of the variant is added to the recipes of the map
+Название рецепта	Name of the recipe
+Удалить рецепт?	Delete the recipe?
+Варианты останутся.	The variants stay.
+Посчитать вариант	Count a variant
+К списку этапов	To the list of stages
+Выберите вход узла, куда передать результат. Повторный щелчок по выходу отменяет.	Choose the input of a node to pass the result to. Another click on the output cancels.
+Соедините выход справа со входом слева: перетащите или щёлкните по очереди.	Connect an output on the right with an input on the left: drag, or click one after the other.
+Перетащите узел или двигайте стрелками	Drag the node or move it with the arrows
+Не подключён	Not connected
+Вход	Input
+Выход	Output
+Узел	Node
+Выберите узел, чтобы настроить его.	Select a node to set it up.
+Отсоединить вход	Disconnect the input
+Убрать узел	Remove the node
+Результат	Result
+Посчитайте вариант: он появится здесь и на 2D-карте.	Count a variant: it will appear here and on the 2D map.
+Показанный вариант	The shown variant
+Решить, что принять	Decide what to accept
+Этапы	Stages
+Предложенные изменения	Proposed changes
+Правила принятия	Acceptance rules
+Чего генератор пока не умеет	What the generator cannot do yet
+Генератор предлагает, решаете вы. Карта меняется только по кнопке «Применить».	The generator proposes, you decide. The map changes only by “Apply”.
+Вариант считается. Карту в это время можно править.	A variant is being counted. The map can be edited meanwhile.
+3D показывает карту сейчас. Предложения видны на 2D-карте.	3D shows the map as it is now. Proposals are seen on the 2D map.
+Предложения видны на 2D-карте.	Proposals are seen on the 2D map.
+Открыть 2D-карту	Open the 2D map
+Другой вариант	Another variant
+Тот же рецепт с другим сидом	The same recipe with another seed
+Где предлагать	Where to propose
+Один и тот же сид с тем же эскизом даёт тот же вариант.	The same seed with the same sketch gives the same variant.
+Плавный край: {0}	Soft edge: {0}
+На такой полосе новый рельеф переходит в нынешний.	Over this band the new terrain turns into the present one.
+Вариантов пока нет.	No variants yet.
+Занято памяти: {0} из {1}. Сетки вариантов не сохраняются: после открытия проекта вариант считается заново по рецепту и сиду.	Memory used: {0} of {1}. The grids of variants are not saved: after the project is opened a variant is counted again from its recipe and seed.
+Сид {0}	Seed {0}
+Сид {0} · выгружен, посчитайте заново	Seed {0} · unloaded, count again
+Избранный: выгружается последним	Favourite: unloaded last
+Избранный	Favourite
+Взять рецепт	Take the recipe
+Добавить рецепт этого варианта к вашим рецептам	Add the recipe of this variant to your recipes
+Зоны ресурсов и отдельные месторождения появятся вместе со своей моделью данных. Области и места уже сейчас принимают и отклоняют так же, по одному.	Resource zones and single deposits will come with their own data model. Areas and places can already be accepted and rejected the same way, one by one.
+предложения кандидат построить рельеф эскиз принять отклонить варианты	proposals candidate build terrain sketch accept reject variants
+Посчитать вариант по эскизу и решить, что из него перенести на карту.	Count a variant from the sketch and decide what of it goes onto the map.
+Следующий вариант	Next variant
+варианты сид сравнить переключить	variants seed compare switch
+Показать по очереди варианты, которые уже посчитаны.	Show the counted variants one after another.
+Посчитанных вариантов нет	There are no counted variants
+Открыть «Генерацию»	Open “Generation”
+Этапы генерации	Stages of generation
+алгоритмы рецепт операции эрозия пропустить закрепить	algorithms recipe operations erosion skip pin
+Порядок этапов рецепта: что считать, что пропустить и что закрепить.	The order of the stages of the recipe: what to count, skip or pin.
+Узлы	Nodes
+граф ноды соединения рецепт алгоритм	graph nodes connections recipe algorithm
+Тот же рецепт в виде узлов и связей между ними.	The same recipe as nodes and connections between them.
+Применить принятое	Apply accepted
+генерация предложения перенести на карту	generation proposals move to the map
+Перенести на карту только принятые изменения, одним шагом истории.	Move only the accepted changes onto the map, in one step of the history.
+Применять пока нечего	Nothing to apply yet
+Эскиз региона	Sketch of the region
+Удалить выбранное	Delete the selection
+Закреплённый этап посчитан для другой сетки карты: посчитайте его заново	The pinned stage was counted for another grid of the map: count it again
+В показанном варианте нет этапа «{0}»: закрепить нечего	The shown variant has no stage “{0}”: there is nothing to pin

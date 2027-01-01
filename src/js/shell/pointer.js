@@ -346,6 +346,7 @@ function dropRepeatedPoint() {
     draft.pts.pop();
 }
 cv.addEventListener('dblclick', (e) => {
+  if (!e.button && inSketch() && !isDrawingPaused() && doubleClickSketch(e)) return;
   if (!e.button && tool === 'select' && space === 'map' && !draft && (openTownAt(e) || openGroveAt(e))) return;
   if (e.button || !draft || space !== 'map' || isDrawingPaused() || !isWholeDoubleClick()) return;
   if (!linePresses.every(Boolean)) return;
