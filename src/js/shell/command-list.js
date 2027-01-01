@@ -21,7 +21,7 @@ function blockOfTool({id, name}) {
     const fix = () => runCommand('sketch');
     return {reason: `«${name}» — инструмент эскиза`, fixLabel: 'Открыть эскиз', fix};
   }
-  const is3D = id === 'select' || BRUSH_TOOLS.includes(id);
+  const is3D = id === 'select' || isBrushOf3D(id);
   if (space === 'map' || (is3D && ['scene', 'caves'].includes(space))) return null;
   const isPlural = PLURAL_TOOLS.includes(id);
   const reason = isPlural ? `${name} работают на 2D-карте` : `${name} работает на 2D-карте`;
@@ -167,6 +167,40 @@ addCommands([
     'cliff',
     'canyon',
   ].map((id) => toolCommand(id, 'relief')),
+  {
+    id: 'terrainLayers',
+    group: 'relief',
+    name: 'Слои рельефа',
+    words: 'высоты биомы маска непрозрачность основа',
+    desc: 'Слои высот и биомов над основой: режим, непрозрачность, порядок и маски.',
+    keepsPause: true,
+    run: () => openStructure('terrainPane'),
+    isOn: () => isStructureShown('terrainPane'),
+  },
+  {
+    id: 'terrainOps',
+    group: 'relief',
+    name: 'Слой операций',
+    words: 'модификатор сглаживание террасы эрозия неразрушающий набор операций',
+    desc: 'Добавляет слой, который меняет рельеф под ним и ничего не стирает: сглаживание, террасы, эрозия.',
+    run() {
+      openStructure('terrainPane');
+      addShownOpsLayer();
+    },
+  },
+  {
+    id: 'recalcOps',
+    group: 'relief',
+    name: 'Пересчитать операции',
+    words: 'модификатор слои рельефа маска обновить устарело',
+    desc: 'Считает заново устаревшие операции слоёв и маски, которые следят за картой.',
+    run: askRecalc,
+    block() {
+      if (recalc.job) return {reason: 'Операции уже пересчитываются'};
+      return needsRecalc() ? null : {reason: 'Все операции уже рассчитаны'};
+    },
+  },
+  toolCommand('mask', 'relief', {words: 'слой рельефа область обвести залить'}),
   ...planned('relief', {
     stamp: 'Штамп',
     clone: 'Клон',

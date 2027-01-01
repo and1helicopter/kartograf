@@ -26,6 +26,21 @@ const ID_LISTS = {
     over: 'Иерархий стало бы больше, чем помещается',
   },
   guides: {read: readGuide, most: MAX_GUIDES, over: 'Построений стало бы больше, чем помещается'},
+  terrainLayers: {
+    read: readTerrainLayer,
+    most: MAX_TERRAIN_LAYERS,
+    over: 'Слоёв рельефа стало бы больше, чем помещается',
+  },
+  terrainMasks: {
+    read: readTerrainMask,
+    most: MAX_TERRAIN_MASKS,
+    over: 'Масок стало бы больше, чем помещается',
+  },
+  operationSets: {
+    read: readOpSet,
+    most: MAX_OP_SETS,
+    over: 'Наборов операций стало бы больше, чем помещается',
+  },
 };
 
 /* ---------- reading ---------- */
@@ -66,12 +81,13 @@ function leftOutText() {
       projectDocs().reduce((sum, doc) => sum + (leftOut.get(doc[field]) || 0), 0),
     ])
     .filter(([, count]) => count);
-  if (!counts.length) return lostLinksText();
+  const lost = joinProblems(lostTerrainText(), lostLinksText());
+  if (!counts.length) return lost;
   const all = counts.map(([field, count]) => `${field} ${count}`).join(', ');
   console.warn(`Damaged or surplus entries were left out: ${all}`);
   const total = counts.reduce((sum, [, count]) => sum + count, 0);
   const text = `Повреждённые или лишние папки, наборы показа, сочетания и построения пропущены: ${total}. Остальное на месте`;
-  return joinProblems(text, lostLinksText());
+  return joinProblems(text, lost);
 }
 
 /* ---------- before two lists are joined ---------- */

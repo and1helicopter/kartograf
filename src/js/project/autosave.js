@@ -40,6 +40,7 @@ function idbGet(key) {
 // `isOfWorld` is false for records that are not drawn in the world: 3D has nothing to rebuild then
 function scheduleSave(isOfWorld = true) {
   if (isProjectClosed) return;
+  takeOpenEdits();
   fileDirty = true;
   projectRevision++;
   editRevision++;
@@ -88,18 +89,26 @@ const plainDoc = (d) => ({
   folders: d.folders || [],
   sightSets: d.sightSets || [],
   mapLooks: d.mapLooks || [],
+  operationSets: d.operationSets || [],
   guideGroups: d.guideGroups || [],
   guides: d.guides || [],
   hierarchies: d.hierarchies || [],
+  terrainLayers: d.terrainLayers || [],
+  terrainMasks: d.terrainMasks || [],
+  terrainActive: d.terrainActive || {},
   isExcluded: !!d.isExcluded,
   link: d.link || null,
 });
 /** A document as it is now: the map may be edited before the database has taken the record. */
-const copiedDoc = (doc) => ({
-  ...structuredClone({...plainDoc(doc), elev: null, biome: null}),
-  elev: doc.elev.slice(),
-  biome: doc.biome.slice(),
-});
+function copiedDoc(doc) {
+  const ground = groundToSave(doc);
+  return {
+    ...structuredClone({...plainDoc(doc), elev: null, biome: null}),
+    elev: ground.elev.slice(),
+    biome: ground.biome.slice(),
+    terrainTiles: tilesToSave(doc),
+  };
+}
 /** The open project as a record of the database. Only `current` holds its place; a copy knows the key of it. */
 function projectRecord() {
   saveActive();
@@ -283,7 +292,7 @@ function readStoredDoc(stored, kind) {
   for (const field of RECORD_LISTS) doc[field] ||= [];
   const cells = doc.N * doc.N;
   if (doc.elev?.length !== cells || doc.biome?.length !== cells) return null;
-  return cleanLink(cleanArrangement(doc));
+  return cleanLink(cleanArrangement(readTerrain(doc, stored)));
 }
 
 /** @returns {?object} the project of a record of any version; null when it cannot be read */

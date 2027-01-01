@@ -30,6 +30,7 @@ function syncLayers() {
   syncAids();
   renderTree(); // its rows, its filter and its numbers say what is shown
   followAreas();
+  renderTerrainSoon();
 }
 $('newRegionBtn').onclick = () => {
   if (isProjectBusy()) {

@@ -12,7 +12,7 @@ const MEGABYTE = 1048576;
 const HISTORY_FIELDS = [
   ...['atlas', 'caves', 'rivers', 'roads', 'pois', 'cliffs', 'canyons', 'plots', 'zones', 'lakes'],
   ...['vegZones', 'vegBiome', 'towns', 'proposals', 'folders', 'sightSets', 'guideGroups'],
-  ...['guides', 'hierarchies'],
+  ...['guides', 'hierarchies', 'terrainLayers', 'terrainMasks'],
 ];
 
 /**
@@ -25,6 +25,7 @@ const HISTORY_FIELDS = [
  * @property {Map<number, Tile>} tiles
  * @property {Object<string, string>} objects the JSON of every changed field
  * @property {?object} style
+ * @property {Map<string, ?(Float32Array|Uint8Array)>} terrain tiles of the terrain layers; null for one that was absent
  *
  * @typedef {object} Step
  * @property {number} id
@@ -152,6 +153,7 @@ function snapshotOf(doc, hasStyle) {
   return {
     elev: doc.elev.slice(),
     biome: doc.biome.slice(),
+    terrainTiles: new Map(doc.terrainTiles), // the tiles themselves are never changed in place
     objects: fieldTexts(doc),
     style: hasStyle ? styleDocOf(STYLE) : null,
   };
@@ -216,14 +218,15 @@ function patchFrom(snapshot, doc) {
   const now = fieldTexts(doc);
   const changed = HISTORY_FIELDS.filter((field) => now[field] !== snapshot.objects[field]);
   const objects = Object.fromEntries(changed.map((field) => [field, snapshot.objects[field]]));
-  return {tiles, objects, style: snapshot.style};
+  const terrain = terrainPatch(snapshot.terrainTiles, doc.terrainTiles);
+  return {tiles, terrain, objects, style: snapshot.style};
 }
 
 /** The patch of a step on the way to the open map. The newest one is only read: its snapshot stays. */
 const patchOf = (step, doc) => step.patch || patchFrom(step.snapshot, doc);
 
-function patchBytes({tiles, objects}) {
-  let bytes = 0;
+function patchBytes({tiles, terrain, objects}) {
+  let bytes = terrainPatchBytes(terrain);
   for (const {elev: heights, biome: biomes, mask} of tiles.values())
     bytes += mask.length + (heights?.byteLength || 0) + (biomes?.byteLength || 0);
   for (const text of Object.values(objects)) bytes += text.length * 4; // and what is read out of it for the list
@@ -234,6 +237,7 @@ function patchBytes({tiles, objects}) {
 
 /** The newest step gives its snapshot up for a patch; edits without a step of their own join the last one. */
 function settleStep(doc) {
+  absorbTerrain(doc);
   const history = historyOf(doc);
   const step = history.at;
   const texts = fieldTexts(doc);
@@ -242,6 +246,7 @@ function settleStep(doc) {
     step.ops = opsBetween(step.snapshot.objects, texts);
     step.snapshot = null;
     step.live = null;
+    step.known = null;
     step.displaced = null;
     step.trimmed = null;
   } else if (history.texts && step.patch) {
@@ -261,11 +266,12 @@ function settleStep(doc) {
  * @param {boolean} [options.hasStyle]
  * @param {number[]} [options.excludes]
  * @param {Provenance[]} [options.continues]
+ * @param {boolean} [options.isOnGround] its heights and biomes belong to the ground under the terrain layers
  * @returns {Step}
  */
 function startStep(doc, options = {}) {
   const {name = '', of = null, hasStyle = false} = options;
-  const {excludes = [], continues = []} = options;
+  const {excludes = [], continues = [], isOnGround = false} = options;
   settleStep(doc);
   const history = historyOf(doc);
   const step = {
@@ -281,6 +287,7 @@ function startStep(doc, options = {}) {
     trimmed: {branches: history.branches, gone: new Set(), steps: []},
     excludes,
     continues,
+    isOnGround,
   };
   if (nextStep(history)) {
     step.displaced = {id: history.nextId++, name: '', tip: history.open.tip, at: Date.now()};
@@ -298,6 +305,7 @@ function swapPatch(doc, patch) {
     if (tile.elev) tile.elev = swapTile(doc.elev, n, corner, tile.elev);
     if (tile.biome) tile.biome = swapTile(doc.biome, n, corner, tile.biome);
   }
+  swapTerrain(doc, patch.terrain);
   for (const [field, text] of Object.entries(patch.objects)) {
     patch.objects[field] = JSON.stringify(doc[field]);
     doc[field] = JSON.parse(text);

@@ -29,6 +29,7 @@ const TOOLS = [
   {id:'rock', name:'Скала', key:'J', group:'shape', tab:'nature', get desc() { return `Кисть поднимает скалы: острые выступы вместо гладкого холма. С ${reverseName()} — срезает.`; }},
   {id:'flatten', name:'Выровнять до высоты', short:'Выровнять', key:'F', group:'shape', tab:'nature', desc:'Приводит рельеф к заданной высоте: плато, полка на склоне, площадка под город.'},
   {id:'smooth', name:'Сгладить', key:'S', group:'finish', tab:'nature', desc:'Сглаживает резкие перепады и швы между мазками.'},
+  {id:'mask', name:'Маска', key:'', group:'finish', tab:'nature', get desc() { return `Рисует маску слоя рельефа: где слой действует, а где нет. С ${reverseName()} — наоборот. Высоты сама не меняет.`; }},
   {id:'rough', name:'Неровность', key:'U', group:'finish', tab:'nature', desc:'Добавляет мелкие неровности, чтобы рельеф не выглядел пластиковым.'},
   {id:'erode', name:'Эрозия', key:'W', group:'finish', tab:'nature', desc:'Дождь размывает склоны: овраги, русла, осыпи. Кистью — на месте, кнопкой — по всей карте.'},
   {id:'terrace', name:'Террасы', key:'T', group:'finish', tab:'nature', desc:'Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы.'},
@@ -75,7 +76,10 @@ Object.assign(ICONS, {
   sk_gorge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5l7 1.5L11 20h2l1-13.5L21 5"/><path d="M6.5 9.5l3 .4M17.5 9.5l-3 .4M7.5 14h2.6M16.5 14h-2.6" stroke-width="1.3"/></svg>',
   sk_erase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 4l5 5-10 10H6l-3-3z"/><path d="M10 21h11M9 8l7 7"/></svg>',
 });
-const BRUSH_TOOLS = ['terrain','raise','flatten','smooth','rough','erode','terrace','biome','rock','ridge'];
+const BRUSH_TOOLS = ['terrain','raise','flatten','smooth','rough','erode','terrace','biome','rock','ridge','mask'];
+/** The brushes that work on the 3D ground too: a mask is seen only on the 2D map. */
+const isBrushOf3D = (id) => BRUSH_TOOLS.includes(id) && id !== 'mask';
+ICONS.mask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h18v16H3z"/><path d="M12 4v16"/><path d="M12 7a5 5 0 010 10z" fill="currentColor"/><path d="M12 7a5 5 0 000 10"/></svg>';
 const AUTO_ERO_TOOLS = ['terrain','raise','flatten','terrace','cliff','canyon','rock','ridge'];
 ICONS.flatten = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 19c2-1 3-4 5-6h10c2 2 3 5 5 6"/><path d="M7 13h10" stroke-width="2.4"/><path d="M12 3v6M9.5 6.5L12 9l2.5-2.5"/></svg>';
 ICONS.canyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6h6l1 4h1l1 5h2l1-5h1l1-4h6"/><path d="M11 15c0 2 1 3 1 5" stroke-width="1.4"/><path d="M2 20h20"/></svg>';
@@ -108,7 +112,7 @@ function setTool(id){
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space === 'scene') {
     // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
-    if (!BRUSH_TOOLS.includes(id) && id !== 'select') return;
+    if (!isBrushOf3D(id) && id !== 'select') return;
   }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
   if (id !== tool) setDraftAside();
@@ -159,6 +163,14 @@ function renderToolBody(){
   if (BRUSH_TOOLS.includes(tool)) {
     add(sliderRow('Размер', 'bSize', 2, 220, 1, brush.size, sizeFmt, v => { brush.size = v; needsDraw = true; syncTerrainScale(); }));
     if (tool !== 'biome') add(sliderRow('Сила', 'bStr', 0.05, 1, 0.05, brush.strength, v => Math.round(v * 100) + '%', v => brush.strength = v));
+  }
+  if (brushTargetText(tool)) {
+    parts.push('<p class="hint brushtarget" id="brushTarget"></p>');
+    binds.push(() => showBrushTarget($('brushTarget')));
+  }
+  if (tool === 'mask') {
+    parts.push('<div class="terrainsettings" id="maskTool"></div>');
+    binds.push(() => fillMaskTool($('maskTool')));
   }
   if (tool === 'terrain') {
     // the scale: how wide a mountain of this height has to be to stand, against the brush and the map pixel

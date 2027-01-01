@@ -154,6 +154,7 @@ world's is used; missing or unknown means `unity`), and the drawn objects `river
 | `guideGroups[]` | at most 100 groups of guidelines: `{id, name}` and optional `isLocked: true` |
 | `guides[]` | at most 500 guidelines: lines to draw by and to snap to, see below |
 | `hierarchies[]` | at most 20 hierarchies of areas made by the person: `{id, name}`; `geo`, `politics` and `climate` are built in and never listed |
+| `terrainLayers[]`, `terrainMasks[]`, `terrainTiles[]`, `terrainActive` | layers of heights and biomes over the ground, see «Terrain layers» below |
 
 A folder is `{id, name}` with optional `parent` (id of the outer folder), the flags of the table below and `filter`. A
 folder with `filter` is dynamic: it holds nothing and lists what the filter finds. A filter has at least one of `text`,
@@ -225,6 +226,39 @@ into the archive for a game, and importers must ignore them. What of them is hid
 browser, and the kind and the step of the grid to its settings.
 
 A zone may have `holes`: a list of rings `[[x, y], ...]` in cells, each with at least 3 points, inside its outline.
+
+**Terrain layers.** `elevation_q05_int16_b64` and `biome_u8_b64` always hold the finished map. A document may also say
+what it was put together from. Importers must ignore these keys: nothing of them is needed for the finished map.
+
+| Key | Meaning |
+|---|---|
+| `terrainLayers[]` | at most 32, the lowest first: `{id, name, kind, mode, opacity}` and optional `mask` (id), `isHidden` (left out of the finished map), `isLocked` and `mods`, see below. `kind` is `height` or `biome`; `mode` is `add`, `subtract`, `replace`, `max`, `min`, `blend` or `ops` (the layer holds only operations), for biomes only `replace`; `opacity` is 0 to 1, for biomes the share of the cells |
+| `terrainMasks[]` | at most 32: `{id, name, fill}` where `fill`, 0 or 255, is the value outside the tiles; optional `rules` (`{height: [from, to], slope: [from, to], biomes: [indexes], area: uid}`, metres and degrees) it was calculated by and `isTouched: true` when it was changed by hand later. `isAuto: true`: it is made again after edits, never with a rule about biomes; `isStale: true`: it has yet to be made again; `print`: a mark of the outline of the area it was made from |
+| `terrainTiles[]` | `[key, mark, data]` for every tile of 64 x 64 cells that holds something. `key` is `owner:index`, the index goes along the rows of tiles. The owner is the id of a layer, an operation or a mask, or `base-height` or `base-biome` for the ground under the layers, which exists only where some layer of that kind has a tile. `mark` 1: int16 in 0.5 m steps, -32768 is an empty cell; `mark` 0: one byte for a cell, 255 is empty for a biome layer, 0 to 255 is the strength for a mask. `data` is base64 |
+| `terrainActive` | `{height, biome, mask}`: ids of the layers that take the edits and of the chosen mask; empty means the ground |
+
+`mods` of a height layer is a list of at most 16 operations in the order they act: `{id, op, params, strength}` and
+optional `mask` (id), `isHidden`, `isFrozen` (never calculated again) and `isStale` (its tiles belong to older parameters
+or ground). The tiles of an operation hold the metres that it adds, with its own strength and mask already in them, and
+have no empty cells. They are added to what the layer gives at full strength, before its `opacity` and `mask`. A layer acts
+only in the cells that it has drawn; one with the mode `ops` acts everywhere and has no tiles of its own.
+
+| `op` | `params` |
+|---|---|
+| `smooth` | `radius`, m |
+| `terrace` | `step`, m; `riser`, the share of a step that is a slope, 0.02 to 1 |
+| `noise` | `amplitude`, m; `size` of the hills, m; `seed` |
+| `raise` | `metres`, negative to lower |
+| `level` | `height`, m; `way`: `both`, `up` or `down` |
+| `rain` | `amount`, 0.05 to 3; `depth`, 0 to 1; `talus`: `yes` or `no`; `seed` |
+| `scree` | `angle`, degrees; `passes` |
+| `valleys` | `power`, 0.05 to 1 |
+
+The world may have `operationSets[]`, at most 60 reusable sets for the editor: `{id, name, ops: [{op, params, strength}]}`.
+A file with sets is `{"format": "kartograf-operations/1", "sets": [{name, ops}]}`. A damaged set is left out.
+
+The layers are opened only when all of them are good and give the finished map beside them. Otherwise they are left out as
+a whole, the map opens as it is and the editor says so.
 
 **Areas.** A zone may also have these optional fields, used by the editor only; importers must ignore them:
 
@@ -301,6 +335,7 @@ A step:
 | `id`, `parent` | whole numbers, unique in the document; the parent of the first steps is `root.id` |
 | `at`, `tool` | time in milliseconds, id of the tool |
 | `name` | optional name of the step |
+| `terrain` | optional: tiles of the terrain layers that the step changed, as in `terrainTiles`; `data` is `null` where the tile was absent |
 | `of` | optional: what an operation of the history was made on, as `[{text, isUser}]`; `isUser` marks a name given by a person |
 | `excludes` | optional: ids of the steps that this one takes out; they may be older than `root` |
 | `continues` | optional: values that a merge has brought back, `[{field, key, to, steps}]`; `to` is JSON text, `steps` the ids it comes from, maybe older than `root` |

@@ -1905,6 +1905,8 @@ function scaleFeatures(d, f) {
 }
 async function upscaleGrid() {
   if (isRegion() || N >= 4096 || !mayStartProjectTask()) return;
+  const doc = active;
+  if (!(await mayDropTerrainLayers()) || active !== doc || !mayStartProjectTask()) return;
   const G = N * 2,
     m0 = mppNow(),
     mOut = m0 / 2,
@@ -1941,6 +1943,7 @@ async function upscaleGrid() {
     active.N = G;
     active.elev = out;
     active.biome = b2;
+    Object.assign(active, bareTerrain());
     const d = active;
     active = null;
     activate(d);

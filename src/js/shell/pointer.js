@@ -103,7 +103,7 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (BRUSH_TOOLS.includes(tool)) {
-    if (tool !== 'biome' && !mayChangeHeights()) return;
+    if (!mayPaintWith(tool)) return;
     const step = pushUndo();
     const sign = isReversed(e) ? -1 : 1;
     stroke = {
@@ -233,6 +233,7 @@ function holdStroke() {
 /** Ends a stroke at once, without its touch-up. */
 function dropStroke() {
   if (stroke?.timer) clearInterval(stroke.timer);
+  if (stroke?.maskTiles) takeMaskStrokeBack(stroke);
   stroke = null;
 }
 
@@ -245,6 +246,10 @@ function endStroke() {
   // that edit for the stroke
   const isLastEdit = isStillNewest(step);
   const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
+  if (done.tool === 'mask') {
+    endMaskStroke(done);
+    return;
+  }
   const isOnMap = bb[2] >= bb[0];
   if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
   if (isLastEdit && isOnMap) showLastEdit(done);

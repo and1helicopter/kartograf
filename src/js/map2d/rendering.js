@@ -281,7 +281,9 @@ function draw(){
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke();
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   }
+  drawMaskOverlay();
   drawCursorHud();
+  drawBrushTarget();
   drawPastMap(r);
   drawScaleBar(r);
 }

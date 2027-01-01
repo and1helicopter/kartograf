@@ -1,6 +1,7 @@
 /* ================= Tasks: long jobs, what they lock and how they are stopped ================= */
 // A job either works on a copy of the heights of one document («heights»: everything else there can be edited) or
-// replaces or reads the whole project («project»: nothing can be edited, the camera is free).
+// replaces or reads the whole project («project»: nothing can be edited, the camera is free). One that works beside the map
+// («nothing») locks nothing, stops by itself when the map changes, and never holds anything up.
 const TASK_SLICE = 25; // ms of work before the page may answer input
 
 /**
@@ -8,7 +9,7 @@ const TASK_SLICE = 25; // ms of work before the page may answer input
  * @property {number} id
  * @property {string} name
  * @property {object} doc
- * @property {'heights'|'project'} locks
+ * @property {'heights'|'project'|'nothing'} locks
  * @property {boolean} canStop
  * @property {string} stage
  * @property {?number} share 0..1; null while the length is not known
@@ -20,7 +21,7 @@ const TASK_SLICE = 25; // ms of work before the page may answer input
 let runningTasks = [];
 let lastTaskId = 0;
 
-/** @param {{name: string, locks: 'heights'|'project', doc?: object, canStop?: boolean, onStop?: () => void}} options `onStop`: for a
+/** @param {{name: string, locks: Task['locks'], doc?: object, canStop?: boolean, onStop?: () => void}} options `onStop`: for a
  *   job that has its own way of being stopped */
 function startTask({name, locks, doc = active, canStop = false, onStop}) {
   const task = {id: ++lastTaskId, name, doc, locks, canStop, stage: '', share: null};
@@ -80,6 +81,8 @@ async function runInSlices(task, {total, chunk, work, show}) {
 
 /* ---------- what is locked ---------- */
 
+/** The tasks that something else has to wait for. */
+const holdingTasks = () => runningTasks.filter(({locks}) => locks !== 'nothing');
 const projectTask = () => runningTasks.find(({locks}) => locks === 'project');
 /** Whether nothing in the project can be edited: a job has it, it is about to be left, or it is closed already. */
 const isProjectBusy = () => !!projectBlock();
@@ -104,9 +107,15 @@ function heightsBlock(doc = active) {
   return {reason, fixLabel: 'Показать задачи', fix: openTasks};
 }
 
+/** Whether no task has the heights; says which one has them. */
+function areHeightsFree() {
+  const block = heightsBlock();
+  if (block) showBlock(null, block);
+  return !block;
+}
 /** Asked by everything that is about to change the ground; says why when it must not. */
 function mayChangeHeights() {
-  const block = heightsBlock();
+  const block = heightsBlock() || terrainLayerBlock('height');
   if (block) showBlock(null, block);
   return !block;
 }
@@ -127,8 +136,9 @@ function mayEditProject(restore) {
 const waitText = ({name}) => `Сначала дождитесь конца задачи «${name}» или отмените её`;
 /** A job that needs the whole project waits for the others. The reason is a toast: a dialog may cover the map. */
 function mayStartProjectTask() {
-  if (!isProjectHeld && !runningTasks.length) return true;
-  toast(isProjectHeld ? HOLD_REASON : waitText(runningTasks[0]));
+  const [task] = holdingTasks();
+  if (!isProjectHeld && !task) return true;
+  toast(isProjectHeld ? HOLD_REASON : waitText(task));
   return false;
 }
 
@@ -142,12 +152,13 @@ function openDoc(doc) {
 
 /** @returns {Promise<boolean>} whether the project may be replaced although a task is running */
 async function mayLeaveTasks() {
-  if (!runningTasks.length) return true;
+  const [task] = holdingTasks();
+  if (!task) return true;
   if (projectTask()) {
     toast(waitText(projectTask()));
     return false;
   }
-  const text = `Задача «${runningTasks[0].name}» ещё не закончена. Вместе с картой пропадёт и она.`;
+  const text = `Задача «${task.name}» ещё не закончена. Вместе с картой пропадёт и она.`;
   return askBox('Прервать задачу?', text, 'Прервать');
 }
 /** Asks every task to stop and waits until the last one has left: one that cannot be stopped is short. */
@@ -176,6 +187,7 @@ async function commitHeights(task, heights, isStep = true) {
   if (isStep) startStep(doc, {name});
   else settleStep(doc);
   doc.elev.set(heights);
+  absorbTerrain(doc); // `scheduleSave` looks only at the open one
   if (doc === active) markDirty(0, 0, N, N);
   else worldAround.world = null; // the picture of the world is older than its ground
   updUndo();

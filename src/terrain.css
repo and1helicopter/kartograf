@@ -1,0 +1,195 @@
+/* ================= «Структура», tab «Рельеф»: layers of heights and biomes, and masks ================= */
+#terrainPane {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+  padding: 12px;
+}
+#terrainPane[hidden] {
+  display: none;
+}
+#terrainPane h3 {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.terrainhead {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+.terrainhead h3 {
+  flex: 1 1 auto;
+}
+.terrainhead .btn svg {
+  width: 13px;
+  height: 13px;
+}
+.terrainlist {
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--bg);
+}
+.terraingroup {
+  padding: 5px 8px 3px;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+}
+.terrainrow {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 34px;
+  padding: 2px 4px;
+  cursor: default;
+}
+.terrainrow:hover {
+  background: var(--hover);
+}
+.terrainrow.active {
+  background: var(--tint);
+  box-shadow: inset 3px 0 var(--accent);
+}
+.terrainrow:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.maskrow {
+  padding-left: 10px;
+}
+.terrainpen {
+  flex: 0 0 18px;
+  color: var(--accent);
+}
+.terrainpen svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  margin: auto;
+}
+.terrainname {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.terrainname > * {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.terrainname small {
+  color: var(--muted);
+}
+.maskrow .terrainname small {
+  white-space: normal;
+}
+.terrainrow.active .terraintitle {
+  font-weight: 600;
+}
+.terrainrow.out .terraintitle {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.terrainrow .plain {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.terrainrow .plain[aria-pressed='false'] {
+  opacity: 0.45;
+}
+.terrainrow .plain[aria-pressed='true'] {
+  color: var(--accent);
+}
+.terrainsettings {
+  display: grid;
+  gap: 8px;
+}
+.terrainopacity {
+  position: relative;
+}
+.terrainopacity output {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: var(--muted);
+}
+.terrainrange {
+  display: grid;
+  grid-template-columns: minmax(70px, 1fr) repeat(2, minmax(0, 76px));
+  gap: 6px;
+  align-items: center;
+}
+.terrainrange input {
+  min-width: 0;
+  width: 100%;
+}
+.terrainbiomes {
+  max-height: 150px;
+  margin: 0;
+  padding: 4px 8px 6px;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.brushtarget {
+  padding: 5px 8px;
+  border-left: 3px solid var(--accent);
+  background: var(--tint);
+  overflow-wrap: anywhere;
+}
+.terrainrow.shown:not(.active) {
+  background: var(--hover);
+  box-shadow: inset 3px 0 var(--muted);
+}
+.terrainrecalc {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+}
+.terrainrecalc .hint {
+  flex: 1 1 auto;
+  margin: 0;
+}
+.terrainrecalc .btn {
+  flex: none;
+}
+.oprow {
+  padding-left: 10px;
+}
+.opsettings {
+  padding-left: 8px;
+  border-left: 2px solid var(--line);
+}
+.terraindeps {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.terraindeps li {
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+}
+.terraindeps li > span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.terraindeps .linkbtn {
+  justify-self: start;
+  max-width: 100%;
+  padding: 2px 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}

@@ -91,6 +91,11 @@
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
 <li><b>Скала</b> (J), <b>Хребет</b> (X) — кисти с резким рельефом: скала даёт острые выступы, хребет — вытянутые гребни. </li>
 <li><b>После мазка</b> — блок в настройках каждой кисти рельефа. <b>Авто-эрозия</b>: когда отпускаете кнопку, по изменённому месту проходит дождь и сглаживает следы кисти. Осыпь со склона может поднять точку выше высоты, выбранной в «Местности»; чтобы получить её точно, выключите авто-эрозию. Доводка остаётся внутри правки: соседний рельеф не меняется. <b>Ручной режим</b>: мазки кладут высоту как нарисовано, без пересчёта и эрозии, так скалы и утёсы остаются как сделаны; пока он включён, на карте горит метка «Ручной режим». Пересборка из эскиза при этом спрашивает подтверждение, потому что сотрёт правки.</li>
+<li><b>Слои рельефа</b> — «Структура» → «Рельеф». Слой высот или биомов лежит над основой и хранит правки отдельно. Строка с карандашом принимает правки кистей, её имя видно рядом с кистью. Кнопка с горой убирает слой из самой карты и из игры в обоих видах, это не глаз из «Слоёв». Режим говорит, как слой сочетается с тем, что ниже: прибавить, вычесть, заменить, оставить большее или меньшее, смешать. <kbd>Alt+↑</kbd> и <kbd>Alt+↓</kbd> меняют порядок, <kbd>F2</kbd> — название.</li>
+<li><b>Маска</b> решает, где слой действует. Её рисуют кистью, обводят с заливкой или рассчитывают по высоте, склону, биомам и области. Рассчитанная маска заморожена, пока не включено «Следить за картой»: тогда она считается заново после правок. Маска с условием по биомам следить не может. Если маску делят несколько слоёв, перед изменением Картограф назовёт их все.</li>
+<li><b>Операции слоя</b> — сглаживание, террасы, неровности, сдвиг и выравнивание высот, дождевая эрозия, осыпи, речные долины. Они лежат внутри слоя высот и не стирают нарисованное. <b>Слой операций</b> меняет всё, что ниже него. Операции действуют сверху вниз по списку, <kbd>Alt+↑</kbd> и <kbd>Alt+↓</kbd> меняют порядок. Каждую можно настроить, ограничить маской, скрыть кнопкой с горой, заморозить или применить навсегда.</li>
+<li><b>Пересчёт операций</b> начинается сам после правки и виден в «Задачах». Карту при этом можно править. До конца расчёта, после отмены и при ошибке на карте остаётся прежний вид. После <kbd>Ctrl+Z</kbd> и при открытии карты сам он не начинается: нажмите «Пересчитать». Раздел «Что от чего зависит» показывает, откуда берётся каждый результат.</li>
+<li><b>Наборы операций</b> хранятся в проекте и годятся для любой его карты. Их можно переименовать, обновить, сохранить в файл и загрузить из файла. Масок в наборе нет.</li>
 <li><b>В 3D</b> взятая кисть сразу лепит рельеф, а «Выбор» (H) отдаёт левую кнопку камере. С <kbd>{reverse}</kbd> кисть опускает вместо того, чтобы поднимать; камеру при любой кисти вращает {orbit}.</li>
 </ul>`,
     ],
@@ -388,6 +393,11 @@
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
 <li><b>Rock</b> (J), <b>Ridge</b> (X) — sharp relief: rock gives angular outcrops, ridge gives long crests. </li>
 <li><b>After the stroke</b> — a block in the settings of every relief brush. <b>Auto-erosion</b>: when you release the button, rain passes over the edited spot and smooths the brush marks. Scree from a slope can lift a point above the height chosen in «Terrain»; turn auto-erosion off to get it exactly. The touch-up stays inside the edit: neighbouring relief does not change. <b>Manual mode</b>: strokes set heights as drawn, with no recalculation and no erosion, so rock and cliffs stay as made; while it is on, the map shows the «Manual mode» mark. Rebuilding from the sketch asks first, because it would erase these edits.</li>
+<li><b>Terrain layers</b> — «Structure» → «Relief». A layer of heights or biomes lies over the ground and keeps its edits apart. The row with the pencil takes the edits of the brushes, and its name is shown beside the brush. The button with a mountain takes the layer out of the map itself and out of the game in both views; it is not the eye of «Layers». The mode says how a layer joins what is below: add, subtract, replace, keep the larger or the smaller, blend. <kbd>Alt+↑</kbd> and <kbd>Alt+↓</kbd> change the order, <kbd>F2</kbd> the name.</li>
+<li><b>A mask</b> decides where a layer acts. Paint it with the brush, outline and fill it, or calculate it by height, slope, biomes and area. A calculated mask is frozen until «Follow the map» is on: then it is made again after edits. A mask with a biome rule cannot follow. When several layers share a mask, Kartograf names them all before it changes.</li>
+<li><b>Layer operations</b> are smoothing, terraces, roughness, shifting and levelling heights, rain erosion, scree and river valleys. They lie inside a height layer and erase nothing that is drawn. An <b>operations layer</b> changes everything below it. Operations act from the top of the list down, <kbd>Alt+↑</kbd> and <kbd>Alt+↓</kbd> change the order. Each can be adjusted, limited by a mask, left out with the mountain button, frozen or applied for good.</li>
+<li><b>Recalculating operations</b> starts by itself after an edit and is seen in «Tasks». The map can be edited meanwhile. Until it ends, after a cancel and after an error the map looks as before. After <kbd>Ctrl+Z</kbd> and when a map is opened it does not start by itself: press «Recalculate». «What depends on what» shows where each result comes from.</li>
+<li><b>Operation sets</b> are kept in the project and fit any of its maps. They can be renamed, updated, saved to a file and loaded from one. A set has no masks.</li>
 <li><b>In 3D</b> an armed brush sculpts the relief at once, and «Select» (H) gives the left button to the camera. With <kbd>{reverse}</kbd> the brush lowers instead of raising; whatever the brush, the {orbit} turns the camera.</li>
 </ul>`,
     ],
@@ -608,6 +618,7 @@ const GUIDE_FOR = {
   flatten: 'relief',
   smooth: 'relief',
   rough: 'relief',
+  mask: 'relief',
   erode: 'relief',
   terrace: 'relief',
   cliff: 'cliffs',

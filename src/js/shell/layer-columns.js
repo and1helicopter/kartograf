@@ -198,7 +198,7 @@ $('layerColumns').append(...COLUMN_IDS.map(buildColumnHead));
 /** «Слои и объекты вместе»: both lists in one panel, the layers above. */
 function toggleTogether() {
   const isTogether = !areListsTogether();
-  if (isTogether && structurePane === 'places') structurePane = 'mapOpts';
+  if (isTogether && isAlonePane(structurePane)) structurePane = 'mapOpts';
   setLayerListLook({isTogether});
   syncPanels();
 }

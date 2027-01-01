@@ -99,7 +99,7 @@ function cancelStep() {
 /** Steps that change the ground wait while a task has the heights; any step waits for the whole project. */
 function mayCrossTo(step) {
   const isFree = !isProjectBusy() && (!heightsTask() || !crossesHeights(active, step));
-  return isFree || mayChangeHeights();
+  return isFree || areHeightsFree();
 }
 
 function goAlong(step) {

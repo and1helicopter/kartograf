@@ -135,6 +135,7 @@ function readStep(raw, steps, n, budget) {
     of: readPieces(of),
     patch: {
       tiles: readTiles(raw.tiles, n, budget),
+      terrain: readTerrainTiles(raw.terrain, n, (amount) => spend(budget, amount)),
       objects: readObjects(raw.objects, budget),
       style: style || null,
     },

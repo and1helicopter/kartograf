@@ -171,7 +171,7 @@ function hoverTerrain3D(event) {
 // cell, and the vertices follow the heights during the stroke; the normals and the erosion touch-up come at the end.
 function start3DStroke(e) {
   if (!T3 || !T3.terrain || !built) return;
-  if (tool !== 'biome' && !mayChangeHeights()) return;
+  if (!mayPaintWith(tool)) return;
   const screenAt = [e.clientX, e.clientY];
   const place = terrainHit3D(...screenAt);
   const spot = place && snapOnScene(place, screenAt);

@@ -1,6 +1,6 @@
 /* ================= Status bar: what the pointer does now, and the last edit ================= */
 /** These brushes work the other way round while the key is held. */
-const REVERSED_TOOLS = ['raise', 'ridge', 'rock'];
+const REVERSED_TOOLS = ['raise', 'ridge', 'rock', 'mask'];
 /** What a press on the map does with a tool that is not a brush. */
 const TOOL_HINTS = {
   select: 'Щелчок — выбрать',
@@ -80,7 +80,9 @@ function toolStatus() {
   return {
     icon: id,
     name: toolLabel(toolById(id)),
-    hint: [work, reverse, free, cameraHint(context)].filter(Boolean).join(', '),
+    hint: [brushTargetText(id), work, reverse, free, cameraHint(context)]
+      .filter(Boolean)
+      .join(', '),
   };
 }
 

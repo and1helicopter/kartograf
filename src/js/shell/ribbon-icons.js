@@ -68,6 +68,10 @@ const RIBBON_ICONS = {
   ridge: 'n M0 21l4-9 3 3 4-10 4 8 3-4 6 12z|l M11 5l2 4-2 2-2-1z|o M11 5l4 8-2 8H7l0-6z',
   terrace:
     'n M1 21v-4h6v-5h6V7h5V3h5v18z|o M1 17h6v1.500H1zM7 12h6v1.500H7zM13 7h5v1.500h-5zM18 3h5v1.500h-5z',
+  terrainLayers: 'n M1 21L8 11l4 4 3-3 8 9z|-o M3 9l9-4 9 4M6 5l6-3 6 3',
+  terrainOps: 'n M1 21l7-9 4 4 3-3 8 8z|-o M2 4h12M18 4h4M2 8h4M10 8h12|o M14 2h4v4h-4zM6 6h4v4H6z',
+  recalcOps: 'n M1 21l7-8 4 4 3-3 8 7z|-o M6 9a6 6 0 0111-3M18 3v4h-4',
+  mask: '-s M3 4h18v16H3z|v M12 7a5 5 0 010 10z|-v M12 7a5 5 0 000 10',
   erode: 'n M1 21V7l6 2 5 3 5 2 6 1v6z|-a M7 3v3M12 5v4M17 7v4|-b M5 10l4 5 1 6',
   rough: 'v M1 21v-6l3-4 2 4 3-7 3 6 3-8 3 7 2-3 3 5v6z|s M1 21v-3h22v3z',
   peak: 'n M2 21L12 2l10 19z|l M12 2l3.500 6.600L13 11l-1.500-2-2.700 1.500L8 9.500z',

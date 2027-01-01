@@ -22,6 +22,8 @@ const RECORD_KINDS = {
   guideGroups: 'группа построений',
   guides: 'построение',
   hierarchies: 'иерархия',
+  terrainLayers: 'слой рельефа',
+  terrainMasks: 'маска',
 };
 /** The parts that are values under a key and not lists. */
 const VALUE_KINDS = {vegBiome: 'растения биома', atlas: 'оформление схемы'};
@@ -171,6 +173,12 @@ function actionOf({from, to}) {
   if (from === null) return 'Добавлено:';
   return to === null ? 'Удалено:' : 'Изменено:';
 }
+/** A layer or a mask that has only become older than the ground under it: it says nothing of what was done. */
+function isOnlyStaleMark({field, key, from, to}) {
+  if (key || !from || !to || !['terrainLayers', 'terrainMasks'].includes(field)) return false;
+  const [before, after] = [from, to].map((text) => text.replaceAll(',"isStale":true', ''));
+  return before === after;
+}
 const userNameIn = ({key, from, to}) => (key ? '' : nameIn(to ?? from));
 
 /**
@@ -179,7 +187,8 @@ const userNameIn = ({key, from, to}) => (key ? '' : nameIn(to ?? from));
  */
 function stepLabel(doc, step) {
   if (step.name) return [{text: step.name}, ...(step.of || [])];
-  const {patch, ops} = contentOf(doc, step);
+  const {patch, ops: all} = contentOf(doc, step);
+  const ops = all.filter((op) => !isOnlyStaleMark(op));
   if (!ops.length) {
     const t = toolById(step.tool);
     return [{text: t && !patch?.style ? toolLabel(t) : 'Правка карты'}];

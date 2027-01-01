@@ -167,7 +167,8 @@ function drainage(H, n, fillOnly=false){
    iterations scree keeps the valley sides at a natural angle. Runs on a ≤512 copy and adds the change back, so the
    fine detail stays. The result is the dendritic pattern of real ranges: spurs between valleys, gorges where rivers
    leave the mountains, foothills cut into ridges. */
-function fluvialCarve(H, n, mpp, strength = 0.6, onStep, resist){
+/** The same in stages, for a job that can be stopped between them: `H` gets the change only at the end. */
+function* fluvialStages(H, n, mpp, strength = 0.6, resist){
   if (strength <= 0) return;
   const f = Math.max(1, n / 512 | 0), m = n / f, Hm = f > 1 ? downsampleBox(H, n, f) : H.slice(), H0 = Hm.slice(), dx = mpp * f;
   const Rm = resist ? (f > 1 ? downsampleBox(resist, n, f) : resist) : null; // hard ground (plateau lava) erodes slowly
@@ -185,11 +186,15 @@ function fluvialCarve(H, n, mpp, strength = 0.6, onStep, resist){
       if (h < Hm[i]) Hm[i] = h;
     }
     thermalCore(Hm, m, dx, 2, 0, 0, m - 1, m - 1, 0.7);
-    if (onStep && it % 6 === 5) onStep(it + 1, iters);
+    yield (it + 1) / iters;
   }
   const D = new Float32Array(m * m); for (let i = 0; i < m * m; i++) D[i] = Hm[i] - H0[i];
   const Dn = f > 1 ? resampleCubic(D, m, n) : D;
   for (let i = 0; i < n * n; i++) H[i] += Dn[i];
+}
+function fluvialCarve(H, n, mpp, strength) {
+  const stages = fluvialStages(H, n, mpp, strength);
+  while (!stages.next().done);
 }
 /* ================= Natural relief: rivers grow the mountains =================
    The sketch gives only the envelope: where the land is high and where it is low. Real ranges are not raised walls

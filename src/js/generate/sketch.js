@@ -535,7 +535,7 @@ async function buildFromSketch(){
   catch (e) { if (e === GEN_STOP) toast('Остановлено. Эскиз остался как был.'); else { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); } }
   finally { task.end(); }
   if (!o) return;
-  pushUndo({name: 'Модель по эскизу'});
+  pushUndo({name: 'Модель по эскизу', isOnGround: true});
   elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
   sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');

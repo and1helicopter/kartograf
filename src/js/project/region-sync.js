@@ -88,8 +88,9 @@ function writeTransfer(work, {changes, link}) {
   const isOpenChanged = before.some(([doc]) => doc === active);
   const write = () => {
     for (const [side, doc] of changed) {
-      startStep(doc, stepNameFor(side, work.comparison));
+      startStep(doc, {...stepNameFor(side, work.comparison), isOnGround: true});
       writeDoc(doc, changes[side]);
+      absorbTerrain(doc);
     }
     region.link = link;
   };

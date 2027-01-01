@@ -3426,3 +3426,249 @@ P — настройки	P — settings
 Удалить иерархию	Delete the hierarchy
 связей: {0}	links: {0}
 Родителя задают в меню строки или в «Свойствах». Области без родителя стоят наверху.	The parent is set in the menu of a row or in «Properties». Areas without one stand at the top.
+Большее	Larger
+Меньшее	Smaller
+Смешать	Blend
+Слоёв рельефа стало бы больше, чем помещается	There would be more terrain layers than fit
+Масок стало бы больше, чем помещается	There would be more masks than fit
+слой рельефа	terrain layer
+маска	mask
+Маска	Mask
+Рисует маску слоя рельефа: где слой действует, а где нет. С {0} — наоборот. Высоты сама не меняет.	Paints the mask of a terrain layer: where the layer acts and where it does not. With {0} the other way round. It does not change heights itself.
+Слои рельефа	Terrain layers
+высоты биомы маска непрозрачность основа	heights biomes mask opacity ground
+Слои высот и биомов над основой: режим, непрозрачность, порядок и маски.	Layers of heights and biomes over the ground: mode, opacity, order and masks.
+слой рельефа область обвести залить	terrain layer area outline fill
+Слой рельефа «{0}» заблокирован	The terrain layer «{0}» is locked
+Слой рельефа «{0}» не входит в карту: правка была бы не видна	The terrain layer «{0}» is not in the map: the edit would not be seen
+Вернуть в карту	Put back into the map
+Слои рельефа заняли всю отведённую память. Объедините их или рисуйте на основе	The terrain layers have taken all their memory. Merge them or paint on the ground
+Открыть «Рельеф»	Open «Relief»
+Слой рельефа «{0}» закрыт, поэтому правка легла на основу	The terrain layer «{0}» is closed, so the edit went into the ground
+Часть правки не видна: её ограничивает маска, непрозрачность или слой выше	A part of the edit is not seen: a mask, the opacity or a layer above limits it
+Слои рельефа повреждены и не открыты. Готовая карта на месте, все высоты и биомы целы	The terrain layers are damaged and were not opened. The finished map is in place, all heights and biomes are intact
+Слой высот	Height layer
+Слой биомов	Biome layer
+Слоёв рельефа не больше {0}	At most {0} terrain layers
+копия	copy
+Копия слоя готова. Она пока не входит в карту: включите её кнопкой с горой	The copy of the layer is ready. It is not in the map yet: switch it on with the mountain button
+Слой рельефа удалён. Вернуть — Ctrl+Z	The terrain layer is deleted. Ctrl+Z brings it back
+Слой рельефа очищен	Terrain layer cleared
+Слой не входит в карту. Сначала верните его	The layer is not in the map. Put it back first
+Один из слоёв заблокирован	One of the layers is locked
+Слой ниже не входит в карту	The layer below is not in the map
+Слои объединены	The layers are merged
+Слой влит в основу	The layer is merged into the ground
+Слои рельефа сольются с картой	The terrain layers will merge into the map
+Новая сетка готовится из готовой карты. Слои и маски этой карты исчезнут, высоты и биомы останутся. Отменить это нельзя.	The new grid is made from the finished map. The layers and masks of this map will go, heights and biomes stay. This cannot be undone.
+Сложить	Join
+Оставить общее	Keep what is common
+Маску «{0}» используют слои: {1}. Изменятся все.	The mask «{0}» is used by the layers: {1}. All of them will change.
+Чтобы изменить один слой, сделайте ему отдельную копию маски в меню слоя.	To change one layer, give it a copy of the mask of its own in the menu of the layer.
+Изменить общую маску?	Change a shared mask?
+Изменить все слои	Change all layers
+Сначала выберите маску или создайте новую	Choose a mask or make a new one first
+Масок не больше {0}	At most {0} masks
+Маска удалена: её слои действуют на всей карте. Вернуть — Ctrl+Z	The mask is deleted: its layers act on the whole map. Ctrl+Z brings it back
+Маска обращена	Mask inverted
+Маска на всю карту	Mask over the whole map
+Маска очищена	Mask cleared
+Край маски растушёван	Mask edge feathered
+Маски объединены	Masks combined
+Задайте хотя бы одно условие	Set at least one condition
+Область из правила удалена. Выберите другую	The area of the rule is deleted. Choose another one
+Число «от» больше числа «до»	The number «from» is larger than the number «to»
+Маска по правилам	Mask by rules
+Маска не выбрана	No mask is chosen
+Выбрана основа: кисти меняют её, слои остаются поверх.	The ground is chosen: the brushes change it, the layers stay on top.
+Слой хранит правки отдельно от основы: его можно ослабить, ограничить маской или убрать из карты.	A layer keeps its edits apart from the ground: it can be weakened, limited by a mask or taken out of the map.
+Добавить слой высот над остальными	Add a height layer above the others
+Добавить слой биомов над остальными	Add a biome layer above the others
+Слои и маски занимают {0} МБ из {1} МБ	Layers and masks take {0} MB of {1} MB
+Сюда ложатся правки кистей	The edits of the brushes go here
+Сюда ложатся правки	Edits go here
+не в карте	not in the map
+Входит в карту и в игру	Is in the map and in the game
+Название слоя	Name of the layer
+Сделать копию	Make a copy
+Это верхний слой	This is the top layer
+Ниже только основа	Only the ground is below
+Входит в карту	Is in the map
+Заблокирован	Locked
+Отдельная копия маски	A mask copy of its own
+Маску слоя больше никто не использует	No other layer uses this mask
+Объединить с нижним	Merge with the one below
+Влить в основу	Merge into the ground
+Очистить слой	Clear the layer
+Режим	Mode
+Высоты слоя прибавляются к тому, что ниже.	The heights of the layer are added to what is below.
+Высоты слоя вычитаются из того, что ниже.	The heights of the layer are subtracted from what is below.
+Там, где слой нарисован, остаются только его высоты.	Where the layer is painted, only its heights stay.
+Остаётся та высота, что больше: слой не опускает землю.	The larger height stays: the layer never lowers the ground.
+Остаётся та высота, что меньше: слой не поднимает землю.	The smaller height stays: the layer never raises the ground.
+Среднее между слоем и тем, что ниже.	The mean of the layer and what is below.
+Доля клеток, которые занимает слой	The share of the cells that the layer takes
+Без маски: вся карта	No mask: the whole map
+вся карта	the whole map
+пустая	empty
+по правилам	by rules
+нарисована	painted
+изменена вручную	changed by hand
+общая, слоёв: {0}	shared, layers: {0}
+у одного слоя	used by one layer
+не используется	not used
+карта изменилась после расчёта	the map has changed since
+Новая маска	New mask
+Маски	Masks
+Маска решает, где слой действует. Одну маску могут делить слои.	A mask decides where a layer acts. Layers can share one mask.
+Действия с маской	Mask actions
+Название маски	Name of the mask
+Обратить	Invert
+На всю карту	Over the whole map
+Очистить маску	Clear the mask
+Рисовать кистью	Paint
+Обвести и залить	Outline and fill
+По правилам	By rules
+Изменить и сложить	Change and combine
+Любое место	Anywhere
+Внутри области	Inside the area
+Маска откроет места, где верны все условия. Пустое поле ничего не ограничивает.	The mask opens the places where all conditions hold. An empty field limits nothing.
+Высота, м	Height, m
+Склон, °	Slope, °
+Рассчитать заново	Calculate again
+Рассчитать	Calculate
+Маска считается по готовой карте один раз. После правок карты рассчитайте её заново.	The mask is calculated from the finished map once. After edits of the map calculate it again.
+Растушевать	Feather
+Ширина края, м	Edge width, m
+Чтобы сложить маски, нужна ещё одна.	To combine masks, one more is needed.
+Другая маска	Other mask
+Действие	Action
+Применить к этой маске	Apply to this mask
+Кисть	Brush
+Слои маски	Layers of the mask
+Слои и маски	Layers and masks
+Шаг менял слои рельефа: убрать его отдельно нельзя. Верните карту к нужному шагу или удалите слой	The step changed terrain layers: it cannot be taken out alone. Go back to the step you need or delete the layer
+В ветках менялись слои рельефа: объединить их нельзя. Перейдите на нужную ветку	Terrain layers were changed in the branches: they cannot be merged. Go to the branch you need
+Файл наборов операций	File with operation sets
+Убирает мелкие неровности. Радиус меньше клетки карты считается как одна клетка.	Removes small bumps. A radius below one map cell counts as one cell.
+Делит склоны на ступени.	Cuts slopes into steps.
+Высота ступени, м	Step height, m
+Доля откоса	Share of the riser
+Неровности	Roughness
+Добавляет холмы и впадины. Один и тот же вариант всегда даёт один и тот же рисунок.	Adds hills and hollows. The same variant always gives the same pattern.
+Размах, м	Amplitude, m
+Размер холмов, м	Hill size, m
+Поднять или опустить	Raise or lower
+Сдвигает высоты. Отрицательное число опускает.	Shifts the heights. A negative number lowers them.
+На сколько, м	By how much, m
+Выровнять по высоте	Level to a height
+Приводит землю к одной высоте.	Brings the ground to one height.
+Что менять	What to change
+Всё	Everything
+Только ниже	Only below
+Только выше	Only above
+Дождевая эрозия	Rain erosion
+Дождь размывает склоны и уносит землю вниз. На большой карте считается долго.	Rain washes the slopes and carries the soil down. Takes long on a large map.
+Сколько дождя	Amount of rain
+Глубина промоин	Gully depth
+Есть	Yes
+Нет	No
+Склоны круче заданного угла осыпаются.	Slopes steeper than the given angle crumble.
+Угол склона, °	Slope angle, °
+Повторов	Passes
+Реки прорезают долины по всей карте, мелкие детали остаются.	Rivers cut valleys over the whole map, small details stay.
+Сила рек	Power of rivers
+Наборов операций стало бы больше, чем помещается	There would be more operation sets than fit
+Слой операций	Operations layer
+модификатор сглаживание террасы эрозия неразрушающий набор операций	modifier smoothing terraces erosion non-destructive operation set
+Добавляет слой, который меняет рельеф под ним и ничего не стирает: сглаживание, террасы, эрозия.	Adds a layer that changes the relief under it and erases nothing: smoothing, terraces, erosion.
+Пересчитать операции	Recalculate operations
+модификатор слои рельефа маска обновить устарело	modifier terrain layers mask refresh outdated
+Считает заново устаревшие операции слоёв и маски, которые следят за картой.	Calculates outdated layer operations and the masks that follow the map again.
+Операции уже пересчитываются	Operations are being recalculated already
+Все операции уже рассчитаны	All operations are calculated already
+Карту можно править: после правки расчёт начнётся заново. До конца на карте прежний вид.	The map can be edited: the calculation starts again after an edit. Until the end the map looks as before.
+В слоях есть операции, которые не входят в карту. Верните их или удалите	The layers have operations that are left out of the map. Put them back or delete them
+Сначала рассчитайте маску по правилам	Calculate the mask by rules first
+Маска изменена вручную. Рассчитайте её заново, и она сможет следить	The mask was changed by hand. Calculate it again, then it can follow
+Маска с условием по биомам не следит за картой: биомы сами зависят от высот	A mask with a biome rule cannot follow the map: biomes themselves depend on heights
+Маска с условием по биомам больше не следит за картой	A mask with a biome rule no longer follows the map
+Операций в слое не больше {0}	A layer has at most {0} operations
+Операция удалена. Вернуть — Ctrl+Z	Operation deleted. Ctrl+Z brings it back
+Операции	Operations
+Сначала пересчитайте операции слоя	Recalculate the operations of the layer first
+Операции уже нет	The operation is gone
+Операция не входит в карту. Сначала верните её	The operation is left out of the map. Put it back first
+Операция применена навсегда: теперь это нарисованные высоты. Вернуть — Ctrl+Z	Operation applied for good: these are drawn heights now. Ctrl+Z brings it back
+Операция применена навсегда	Operation applied for good
+применено	applied
+Пересчёт операций	Recalculating operations
+Пересчёт остановлен. Карта осталась как была	Recalculation stopped. The map stays as it was
+Операции не рассчитаны, карта осталась как была	Operations were not calculated, the map stays as it was
+Маски по правилам	Masks by rules
+операция дала неверную высоту	an operation gave a wrong height
+слоям не хватает отведённой памяти	the layers do not fit their memory
+Наборов операций не больше {0}	At most {0} operation sets
+Название набора операций	Name of the operation set
+Набор операций сохранён в проекте	The operation set is saved in the project
+Заменить операции в наборе?	Replace the operations of the set?
+Набор «{0}» получит операции выбранного слоя. Слои, где он уже применён, не изменятся. Отменить это нельзя.	The set «{0}» gets the operations of the chosen layer. Layers where it was used do not change. This cannot be undone.
+Удалить набор операций?	Delete the operation set?
+«{0}» исчезнет из проекта. Карта не изменится. Отменить удаление нельзя.	«{0}» disappears from the project. The map does not change. The deletion cannot be undone.
+это не файл наборов операций	this is not a file with operation sets
+файл слишком большой	the file is too large
+в файле нет ни одного годного набора	the file has no valid set
+Добавлено наборов: {0}. Повреждённые пропущены: {1}	Sets added: {0}. Damaged ones left out: {1}
+Добавлено наборов: {0}	Sets added: {0}
+Не удалось прочитать наборы	The sets could not be read
+Добавить слой, который меняет всё ниже: сглаживание, террасы, эрозия	Add a layer that changes everything below: smoothing, terraces, erosion
+Слой операций: кисти в него не рисуют	Operations layer: brushes do not draw into it
+операций: {0}	operations: {0}
+ждёт пересчёта	waits for recalculation
+В слое операций ничего не нарисовано	Nothing is drawn in an operations layer
+заморожена, земля под ней изменилась	frozen, the ground under it has changed
+заморожена	frozen
+рассчитана	calculated
+считается…	calculating…
+Добавить операцию	Add operation
+Операции слоя	Operations of the layer
+Этот слой хранит только операции и меняет всё, что лежит ниже.	This layer holds only operations and changes everything below it.
+Операция меняет нарисованное в этом слое, но не стирает его: её можно настроить, скрыть или убрать.	An operation changes what is drawn in this layer without erasing it: it can be adjusted, hidden or removed.
+Операции пересчитываются. Карту можно править.	Operations are being recalculated. The map can be edited.
+Есть устаревшие результаты. На карте пока прежний вид.	Some results are outdated. The map still looks as before.
+Всё рассчитано. После правок карты пересчёт начнётся сам.	Everything is calculated. After edits the recalculation starts by itself.
+Пересчитать	Recalculate
+Заморозить результат	Freeze the result
+Операция входит в карту	The operation is in the map
+Действия с операцией	Operation actions
+Эта операция первая	This operation is the first
+Позже	Later
+Эта операция последняя	This operation is the last
+Заморожена	Frozen
+Результат не меняется, что бы ни было под ним	The result does not change, whatever is under it
+Применить навсегда	Apply for good
+Вместе с операциями перед ней. Карта не изменится	Together with the operations before it. The map does not change
+Сила, %	Strength, %
+От {0} до {1}	From {0} to {1}
+Что от чего зависит	What depends on what
+Меняется то, что после стрелки, — пересчитывается то, что перед ней.	When something after the arrow changes, the item before it is recalculated.
+Показать маску	Show the mask
+Показать слой	Show the layer
+Наборы операций	Operation sets
+Сохранить операции слоя	Save the layer operations
+Выберите слой, в котором есть операции	Choose a layer that has operations
+Из файла…	From a file…
+Все в файл	All to a file
+В проекте нет наборов	The project has no sets
+Набор помнит операции, их числа и порядок. Он годится для любой карты проекта.	A set keeps operations, their numbers and order. It fits any map of the project.
+Выберите слой высот	Choose a height layer
+В выбранном слое нет операций	The chosen layer has no operations
+Добавить в выбранный слой	Add to the chosen layer
+Новый слой операций из набора	New operations layer from the set
+Заменить операциями слоя…	Replace with the layer operations…
+Сохранить в файл	Save to a file
+следит за картой, ждёт пересчёта	follows the map, waits for recalculation
+следит за картой	follows the map
+Маска следит за картой: считается заново после правок, по земле под самым нижним своим слоем.	The mask follows the map: it is made again after edits, from the ground under its lowest layer.
+Маска заморожена: она посчитана один раз. После правок карты рассчитайте её заново или включите слежение.	The mask is frozen: it was calculated once. After edits of the map calculate it again or let it follow.
+Следить за картой	Follow the map

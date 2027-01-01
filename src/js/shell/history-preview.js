@@ -160,7 +160,7 @@ function markedInput(type, part, label, {isChecked, name, onChange}) {
 
 /** Runs what the card has prepared. The card closes first: the change itself is not a reason for a warning. */
 function finishCard(work, isOnGround) {
-  if (!mayChangeHistory() || (isOnGround && !mayChangeHeights())) return;
+  if (!mayChangeHistory() || (isOnGround && !areHeightsFree())) return;
   closeHistoryCard();
   work();
   updUndo();
@@ -175,6 +175,9 @@ function previewExclusion(step) {
   openCard({kind: 'exclude', step, chosen: new Set()}, 'Исключить шаг');
 }
 
+// The result of a layer depends on everything under it, so one step cannot be taken out of the middle.
+const LAYERS_NOTE =
+  'Шаг менял слои рельефа: убрать его отдельно нельзя. Верните карту к нужному шагу или удалите слой';
 function exclusionBody(card) {
   const {step, chosen} = card;
   const plan = planExclusion(active, step, chosen);
@@ -195,7 +198,8 @@ function exclusionBody(card) {
   }
   const count = 1 + chosen.size + linked.length;
   const isOnGround = plan.members.some((one) => hasHeights(contentOf(active, one).patch));
-  const blocked = listsBlock(active, opsOfExclusion(plan.members));
+  const isOfLayers = plan.members.some((one) => touchesTerrain(contentOf(active, one)));
+  const blocked = isOfLayers ? LAYERS_NOTE : listsBlock(active, opsOfExclusion(plan.members));
   const go = count > 1 ? `Исключить шаги: ${count}` : 'Исключить';
   const run = () => finishCard(() => excludeSteps(step, plan.members), isOnGround);
   return {body, go, blocked, run};
@@ -229,7 +233,13 @@ function excludeSteps(step, members) {
   // read before the new step begins: at the limit it takes the content of the oldest one away
   const contents = members.map((one) => contentOf(active, one)).reverse();
   const hasStyle = contents.some(({patch}) => patch.style);
-  pushUndo({name: 'Исключено:', of, hasStyle, excludes: members.map(({id}) => id)});
+  pushUndo({
+    name: 'Исключено:',
+    of,
+    hasStyle,
+    excludes: members.map(({id}) => id),
+    isOnGround: true,
+  });
   changeByHistory((doc) => contents.forEach((content) => takeStepOut(doc, content)), sameRecord);
 }
 
@@ -304,14 +314,23 @@ function mergeBody({branch, plan, questions}) {
     body.push(sideButtons(questions), ...questions.map(questionBox));
   } else body.push(cardText('Пересечений нет.'));
   const isOpen = questions.some(({parts}) => !parts[0].side);
+  const fitting = hasLayerSteps(branch)
+    ? 'В ветках менялись слои рельефа: объединить их нельзя. Перейдите на нужную ветку'
+    : listsBlock(active, opsOfMerge(plan.records));
   return {
     body,
     go: 'Объединить',
-    blocked: isOpen
-      ? 'Выберите сторону для каждого пересечения'
-      : listsBlock(active, opsOfMerge(plan.records)),
+    blocked: isOpen ? 'Выберите сторону для каждого пересечения' : fitting,
     run: () => finishCard(() => mergeBranch(plan), (all & HEIGHTS_MERGED) > 0),
   };
+}
+
+/** Whether either side has changed the terrain layers since the branches parted. */
+function hasLayerSteps({tip}) {
+  const here = newestStep();
+  const depth = stepDepth(commonStep(here, tip));
+  const own = [here, tip].flatMap((end) => stepsTo(end).slice(depth));
+  return own.some((step) => touchesTerrain(contentOf(active, step)));
 }
 
 const ASKED_NOTE =
@@ -384,6 +403,12 @@ function mergeBranch(plan) {
   const {branch, style, records} = plan;
   if (!mayJoinLists(opsOfMerge(records))) return;
   const continues = recordsBroughtBack(records);
-  pushUndo({name: 'Объединено:', of: branchLabel(branch), hasStyle: !!style, continues});
+  pushUndo({
+    name: 'Объединено:',
+    of: branchLabel(branch),
+    hasStyle: !!style,
+    continues,
+    isOnGround: true,
+  });
   changeByHistory((doc) => takeBranchIn(doc, plan), sameRecord);
 }

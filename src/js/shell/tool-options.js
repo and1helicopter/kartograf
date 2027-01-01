@@ -8,6 +8,7 @@ const MAIN_ROWS = {
   rough: ['bSize', 'bStr'],
   rock: ['bSize', 'bStr'],
   ridge: ['bSize', 'bStr'],
+  mask: ['bSize', 'bStr'],
   flatten: ['bSize', 'bStr'],
   biome: ['bSize'],
   erode: ['bSize', 'bStr', 'eS'],

@@ -86,7 +86,9 @@ function syncPropsContent() {
 /** The lists of layers and objects may stand in the panel together. */
 const isPaneOpen = (pane) =>
   structurePane === pane ||
-  (layerListLook.isTogether && pane !== 'places' && structurePane !== 'places');
+  (layerListLook.isTogether && !isAlonePane(pane) && !isAlonePane(structurePane));
+/** «Области» and «Рельеф» have the panel for themselves. */
+const isAlonePane = (pane) => pane === 'places' || pane === 'terrainPane';
 
 /** Whether both lists are open now: «Области» stand alone in the panel, whatever the option says. */
 const areListsTogether = () => isPaneOpen('mapOpts') && isPaneOpen('objects');
@@ -97,6 +99,7 @@ function syncStructureContent() {
     ['layersTab', 'mapOpts'],
     ['objectsTab', 'objects'],
     ['areasTab', 'places'],
+    ['terrainTab', 'terrainPane'],
   ]) {
     setHidden($(pane), !isPaneOpen(pane));
     setAttribute($(tab), 'aria-selected', String(isPaneOpen(pane)));
@@ -349,6 +352,7 @@ function syncPanels() {
   renderTree();
   followAreas();
   followLayerTab();
+  renderTerrain();
   syncLooksPanel();
   syncCompare();
   renderHistorySoon();
@@ -419,7 +423,7 @@ function closePanel(id) {
   else focusMap();
 }
 
-/** @param {'mapOpts'|'objects'|'places'} pane */
+/** @param {'mapOpts'|'objects'|'places'|'terrainPane'} pane */
 function openStructure(pane) {
   structurePane = pane;
   openPanel('structure');

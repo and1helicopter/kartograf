@@ -9,6 +9,7 @@
 @include projects.css
 @include structure.css
 @include areas.css
+@include terrain.css
 @include aids.css
 @include looks.css
 @include compare.css
@@ -301,6 +302,7 @@
           <button role="tab" id="layersTab" aria-controls="mapOpts" aria-selected="true">Слои</button>
           <button role="tab" id="objectsTab" aria-controls="objects" aria-selected="false">Объекты</button>
           <button role="tab" id="areasTab" aria-controls="places" aria-selected="false">Области</button>
+          <button role="tab" id="terrainTab" aria-controls="terrainPane" aria-selected="false">Рельеф</button>
         </div>
         <button class="plain" id="togetherBtn" data-icon="pair" title="Слои и объекты вместе" aria-pressed="false"></button>
       </div>
@@ -380,6 +382,8 @@
         <p class="hint" id="regHint">Регион — детальная карта участка мира (1–2 м на пиксель). Выберите инструмент «Регион» (M) и выделите квадрат на карте.</p>
         <button class="btn" id="newRegionBtn" data-icon="region">Выделить новый регион</button>
       </div>
+      <div class="pane" id="terrainPane" role="tabpanel" aria-labelledby="terrainTab" hidden></div>
+      <input type="file" id="opSetFile" accept=".json,application/json" aria-label="Файл наборов операций" hidden>
     </div>
   </aside>
 
@@ -1022,6 +1026,8 @@
 @include js/core/guidelines.js
 @include js/core/guide-groups.js
 @include js/core/map-looks.js
+@include js/core/terrain-fields.js
+@include js/core/modifier-fields.js
 @include js/core/arranged-lists.js
 @include js/core/locks.js
 @include js/core/history.js
@@ -1202,6 +1208,17 @@
 @include js/areas/area-ranges.js
 @include js/areas/area-card.js
 @include js/areas/contour-card.js
+@include js/terrain/terrain-layers.js
+@include js/terrain/terrain-store.js
+@include js/terrain/terrain-edits.js
+@include js/terrain/terrain-masks.js
+@include js/terrain/modifiers.js
+@include js/terrain/modifier-ops.js
+@include js/terrain/modifier-run.js
+@include js/terrain/modifier-sets.js
+@include js/shell/terrain-panel.js
+@include js/shell/modifier-panel.js
+@include js/shell/mask-panel.js
 @include js/selection/folder-game.js
 @include js/selection/folder-changes.js
 @include js/selection/folder-dialogs.js
