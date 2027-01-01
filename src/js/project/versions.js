@@ -366,6 +366,7 @@ function takeVersionIn(doc, from) {
   for (const field of [...HISTORY_FIELDS, ...SETTING_FIELDS]) doc[field] = from[field];
   doc.terrainTiles = new Map(from.terrainTiles);
   composeTerrain(doc);
+  forgetSketchSession(doc); // its steps belong to the sketch that has just been replaced
 }
 
 /**
@@ -395,6 +396,7 @@ function returnProject(name, project) {
   if (isOpenKept) {
     changeByHistory(change, sameRecord);
     mirror(open);
+    syncSketchUI(); // the version may have no sketch
     buildFields();
     resetBase();
     syncDocUI();

@@ -89,6 +89,6 @@ function resetTool() {
   propsTab = 'tool';
   v3.edit = false;
   const isDrawn = sketch && [sketch.land, sketch.marks, sketch.lines].some((part) => part?.length);
-  lastTool.sketch = isDrawn ? 'hand' : 'sk_land';
+  lastTool.sketch = isDrawn ? 'sk_select' : 'sk_land';
   tool = inSketch() ? lastTool.sketch : 'select';
 }

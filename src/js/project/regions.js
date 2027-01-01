@@ -281,8 +281,10 @@ function activate(d) {
   }
   if (from !== d) leaveHistory();
   draft = null;
+  holdSketchSession();
   saveActive();
   mirror(d);
+  takeSketchSession(d, !from);
   if (from !== d) ampFieldReset(); // its tiles belong to the document being left
   // the world carries the project's style; a world without one takes the style in use
   if (d.kind === 'world') {
@@ -311,9 +313,6 @@ function activate(d) {
   skCache.land = null;
   skCache.coast = null;
   skCache.plan = null;
-  skSel = -1;
-  skStroke = null;
-  skDrag = null;
   syncSketchUI();
   if (mode2d === 'height') {
     updHRange();

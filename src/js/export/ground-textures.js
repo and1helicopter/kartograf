@@ -1898,13 +1898,8 @@ function scaleFeatures(d, f) {
     }
   });
   if (d.sketch) {
-    (d.sketch.land || []).forEach((l) => P(l.pts));
-    (d.sketch.lines || []).forEach((l) => P(l.pts));
-    (d.sketch.marks || []).forEach((m) => {
-      m.x *= f;
-      m.y *= f;
-      if (m.r) m.r *= f;
-    });
+    scaleSketch(d.sketch, f);
+    forgetSketchSession(d); // its steps are in cells of the old grid
   }
   if (d.ref) {
     d.ref.x *= f;

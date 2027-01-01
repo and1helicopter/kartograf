@@ -9,6 +9,7 @@ function resetBase(){ base.width = N; base.height = N; baseImg = bctx.createImag
 function markDirty(x0, y0, x1, y1){
   x0 = clamp(Math.floor(x0) - 1, 0, N); y0 = clamp(Math.floor(y0) - 1, 0, N);
   x1 = clamp(Math.ceil(x1) + 1, 0, N); y1 = clamp(Math.ceil(y1) + 1, 0, N);
+  if (isGenerating) return; // a run works on its own ground: nothing on the screen has changed
   ctInvalidate(x0, y0, x1, y1); editVer++;
   repaintBase(x0, y0, x1, y1);
   noteEdit();
@@ -272,6 +273,8 @@ function draw(){
     const lbl = fmtLen(q.size * mpp); ctx.strokeText(lbl, sx + 6, sy + 16); ctx.fillText(lbl, sx + 6, sy + 16); ctx.restore();
   }
   if (sketch) drawLayer('skOverlay', () => drawSketch(true));
+  drawWorldComparison();
+  drawReview();
   // the picture of the underground draws them itself, by their depth
   if (mode2d !== 'underground') drawLayer('pathsOn', drawCavePlan);
   drawLayer('overlayOn', drawAtlasOverlay);

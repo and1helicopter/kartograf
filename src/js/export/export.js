@@ -58,7 +58,7 @@ function deDoc(o){
   const d = newDoc(o.kind === 'region' ? 'region' : 'world');
   if (o.id) d.id = String(o.id);
   Object.assign(d, {vscale: +o.vscale > 0 ? +o.vscale : 1, manual: !!o.manual, exportTarget: normalizeExportTarget(o.exportTarget), style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: readBlend(o.blend, o.kind), rect: o.rect || null, detailAmp: o.detailAmp || 0,
-    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], atlas:o.atlas,caves:o.caves,sketch: o.sketch || null, ref: o.ref || null, savedViews: readSavedViews(o.savedViews), ...readIdLists(o), isExcluded: o.isExcluded === true, link: o.link});
+    elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], atlas:o.atlas,caves:o.caves,sketch: readSketch(o.sketch), ref: o.ref || null, savedViews: readSavedViews(o.savedViews), ...readIdLists(o), isExcluded: o.isExcluded === true, link: o.link});
   readNatureFields(d, o);
   return cleanLink(cleanArrangement(readTerrain(d, o)));
 }

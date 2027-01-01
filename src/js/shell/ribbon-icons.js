@@ -214,6 +214,11 @@ const RIBBON_ICONS = {
   algorithms:
     's M9 2h6l1 4 3 1 4-1 1 5-4 2v3l2 3-4 3-3-2h-3l-3 3-4-3 1-4-3-2 0-5 4-1 1-3z|l M12 9a3 3 0 100 6 3 3 0 000-6z',
   variants: 'g M2 4h9v7H2z|b M13 4h9v7h-9z|o M2 13h9v7H2z|y M13 13h9v7h-9z',
+  generation:
+    'y M12 1l2.500 6.500L21 10l-6.500 2.500L12 19l-2.500-6.500L3 10l6.500-2.500z|g M19 15l1.200 3 2.800 1-2.800 1L19 23l-1.200-3-2.800-1 2.800-1z',
+  recipeNodes: '-s M8 7h4v10h4M12 7h4|b M1 4h7v6H1z|o M16 4h7v6h-7z|g M16 14h7v6h-7z',
+  applyReview: 'g M12 1l10 5v7c0 5-5 9-10 10C7 22 2 18 2 13V6z|-l M7 12l4 4 7-8',
+  compareSketch: '-o M2 17C7 5 12 19 22 7|-b M2 13C8 3 13 15 22 11',
   // sketch
   sk_land: 'g M3 14c-1-5 3-10 9-10s9 3 9 8-5 8-10 7-7-1-8-5z',
   sk_sea: 'b M1 6c4-4 7 3 11 0s7-3 11 0v12c-4 4-7-3-11 0s-7 3-11 0z',
@@ -223,6 +228,14 @@ const RIBBON_ICONS = {
   sk_mark: 'r M12 22S5 15 5 9a7 7 0 0114 0c0 6-7 13-7 13z|l M12 6a3 3 0 100 6 3 3 0 000-6z',
   sk_river: '-b M8 2c7 4-4 9 3 13 3 2 3 4 3 7',
   sk_road: 's M8 2h8l5 20H3z|l M11.300 5h1.400v4h-1.400zM11 13h2v5h-2z',
+  sk_select: 'b M5 2l14 9-6 1.500 3.500 6.500-3 1.500-3.500-6.500L5 18z',
+  sk_curve: '-g M3 19C5 3 15 21 21 5|o M1 17h4v4H1zM10 10h4v4h-4zM19 3h4v4h-4z',
+  sk_rect: 'g M3 6h18v12H3z',
+  sk_ellipse: 'g M12 5c6 0 10 3 10 7s-4 7-10 7S2 16 2 12s4-7 10-7z',
+  sk_note: 'y M3 3h18v13l-5 5H3z|n M7 8h10v1.500H7zM7 12h7v1.500H7z',
+  sk_rub: 'r M14 4l6 6-8 8H8l-4-4z|-s M3 21h5m3 0h3m3 0h4',
+  sk_smooth: '-s M2 9l4-5 4 6 4-6 4 6 4-5|-g M2 18c5-5 7 3 11 0s6-3 9 0',
+  sk_pick: 'b M14 7l3 3-9 9-4 1 1-4z|s M15 3l2 2 2-2 2 2-2 2 2 2-2 2-6-6z',
   sk_erase: 'r M13 3l8 8-9 9H7l-5-5z|l M6.500 9.500l8 8L12 20H7l-5-5z',
   hand: 'c M6 13V6a1.500 1.500 0 013 0V4a1.500 1.500 0 013 0v-.5a1.500 1.500 0 013 0V6a1.500 1.500 0 013 0v8c0 5-3 8-7 8-3 0-5-2-6-4l-3-5q1-3 4 0z',
   // diagram

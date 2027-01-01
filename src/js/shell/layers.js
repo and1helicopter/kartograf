@@ -3,9 +3,8 @@ let areProposalsOpen = false; // asked for while «Выбор» is in hand; the 
 
 /** Things the open map does not have at all: their layers would stay empty whatever is done. */
 function isLayerMissing(id) {
-  const hasSketch = !!(sketch?.land.length || sketch?.lines.length || sketch?.marks.length);
   const isMissing = {
-    skOverlay: !hasSketch,
+    skOverlay: isSketchEmpty(sketch),
     overlayOn: !active.atlas?.marks.length,
     pathsOn: !active.caves?.length,
     xray: !active.caves?.length,
@@ -22,6 +21,7 @@ function syncLayers() {
   const shown = isPairShown() ? BOTH_VIEWS : [space];
   for (const row of $('mapOpts').querySelectorAll('[data-for]'))
     setHidden(row, !row.dataset.for.split(' ').some((id) => shown.includes(id)));
+  setHidden($('traceWorldRow'), space !== 'sketch' || !hasWorldSketchUnder());
   syncLayerList();
   setHidden($('ctRow'), !shown.includes('map') || !isLayerShown('ctOn', 'map'));
   syncLooks();

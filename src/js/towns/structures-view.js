@@ -46,12 +46,21 @@ function paintPolyBiome(pts, bi){
 }
 // puts proposals on the map: plots level the ground first, then road beds are cut, then the objects are placed
 function addProposals(filter){
-  const order = {plot: 0, road: 1, poi: 2};
-  const take = proposals.filter(filter).sort((p, q) => order[p.kind] - order[q.kind]); if (!take.length) return 0;
+  const take = proposals.filter(filter); if (!take.length) return 0;
   const isCut = (pr) => pr.kind === 'plot' || (pr.kind === 'road' && pr.bed && mppNow() <= 12);
   if (take.some(isCut) && !mayChangeHeights()) return 0;
   if (!mayChangeLayers(take.map(({kind, item}) => layerOfRecord(`${kind}s`, item)))) return 0;
   pushUndo();
+  placeProposals(take);
+  revealRecords(take.map(({kind, item}) => ({list: `${kind}s`, record: item})));
+  propHover = null; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave();
+  if (isSceneShown() && T3) build3D(true);
+  return take.length;
+}
+/** Moves proposals onto the map inside a step that has been started. */
+function placeProposals(list){
+  const order = {plot: 0, road: 1, poi: 2};
+  const take = [...list].sort((p, q) => order[p.kind] - order[q.kind]);
   for (const pr of take) {
     const it = pr.item;
     if (pr.kind === 'plot') { applyPlot(it); plots.push(it); if (it.type === 'field') paintPolyBiome(it.pts, 6); }
@@ -59,10 +68,6 @@ function addProposals(filter){
     else pois.push(it);
   }
   const set = new Set(take); proposals = proposals.filter(pr => !set.has(pr));
-  revealRecords(take.map(({kind, item}) => ({list: `${kind}s`, record: item})));
-  propHover = null; saveActive(); renderProps(); renderToolBody(); needsDraw = true; scheduleSave();
-  if (isSceneShown() && T3) build3D(true);
-  return take.length;
 }
 function hitProposalPoi(mx, my){ const tol = 11 / cam.zoom; for (let k = proposals.length - 1; k >= 0; k--) { const q = proposals[k]; if (q.kind === 'poi' && Math.hypot(q.item.x - mx, q.item.y - my) <= tol) return q; } return null; }
 // proposals as a dashed preview: where things would go, without touching the map

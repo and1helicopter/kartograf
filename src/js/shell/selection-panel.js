@@ -233,6 +233,10 @@ function sketchMarkSettings(mark, parts, binds, add) {
   );
   binds.push(() => {
     $('skKindSel').onchange = (e) => {
+      if (!mayChangeElements([{list: 'marks', element: mark}])) {
+        e.target.value = mark.kind;
+        return;
+      }
       skPush();
       mark.kind = e.target.value;
       if (skIsArea(mark.kind) && !mark.r) mark.r = +(skBrush.r * N).toFixed(1);
@@ -240,13 +244,16 @@ function sketchMarkSettings(mark, parts, binds, add) {
       renderToolBody();
     };
     $('skDel').onclick = () => {
+      if (!mayChangeElements([{list: 'marks', element: mark}])) return;
       skPush();
+      skPicks = [];
       sketch.marks.splice(skSel, 1);
       skSel = -1;
       skChanged();
       renderToolBody();
     };
     $('skDesel').onclick = () => {
+      skPicks = [];
       skSel = -1;
       setTool('sk_mark');
     };

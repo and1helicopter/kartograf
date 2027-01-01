@@ -291,7 +291,7 @@ function readStoredDoc(stored, kind) {
     isExcluded: stored.isExcluded === true,
     blend: readBlend(stored.blend, kind),
     vegBiome: stored.vegBiome || {},
-    sketch: stored.sketch || null,
+    sketch: readSketch(stored.sketch),
   });
   for (const field of RECORD_LISTS) doc[field] ||= [];
   readNatureFields(doc, stored);

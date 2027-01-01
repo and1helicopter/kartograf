@@ -506,6 +506,7 @@ function layersChanged() {
   if (!active) return; // the page is still starting
   dropSpentReveals();
   noteReveals();
+  renderGeneration(); // a lock protects from proposals
   dropStaleChange();
   keepBrowserLayers();
   for (const viewId of BOTH_VIEWS) {

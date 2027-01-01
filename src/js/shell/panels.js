@@ -7,8 +7,13 @@ const PANEL_NAMES = {
   looks: 'Анализ и наложения',
   compare: 'Сравнение',
   history: 'История и версии',
+  generation: 'Генерация',
+  nodes: 'Узлы рецепта',
 };
-const SIDE_ORDER = ['structure', 'areas', 'props', 'aids', 'looks', 'compare', 'history']; // of several panels on one side
+/** Of several panels on one side. */
+const SIDE_ORDER = [
+  ...['structure', 'areas', 'props', 'aids', 'looks', 'compare', 'history', 'generation', 'nodes'],
+];
 const HEAD_HEIGHT = 34; // of a panel: at least this much stays in the stage
 const DOCK_REACH = 24; // px from the edge of the stage where a dragged panel docks
 const PANEL_MARGIN = 12;
@@ -356,6 +361,9 @@ function syncPanels() {
   syncLooksPanel();
   syncCompare();
   renderHistorySoon();
+  renderGeneration();
+  syncWorldLegend();
+  needsDraw = true; // proposals are drawn while their panel is open
   placeNotesBesidePeek(fitted);
   setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
 }
@@ -495,7 +503,7 @@ function panelItems(id) {
     });
   return [
     ...items,
-    {label: 'Шире', blocked: width >= PANEL_WIDTH.max ? 'Шире нельзя' : '', run: resize(40)},
+    {label: 'Шире', blocked: width >= widestPanel(id) ? 'Шире нельзя' : '', run: resize(40)},
     {label: 'Уже', blocked: width <= PANEL_WIDTH.min ? 'Уже нельзя' : '', run: resize(-40)},
     '',
     {
@@ -508,12 +516,12 @@ function panelItems(id) {
 
 /** Panels that share a column share its width. Without saving: an edge is dragged through many widths. */
 function setPanelWidth(id, width) {
-  const value = Math.round(clamp(width, PANEL_WIDTH.min, PANEL_WIDTH.max));
+  const value = Math.round(clamp(width, PANEL_WIDTH.min, widestPanel(id)));
   const side = sideOf(id);
   const isColumn = side !== 'float' && sideModeOf(side).mode !== 'row';
   for (const other of PANEL_IDS)
     if (other === id || (isColumn && sideOf(other) === side))
-      frameLayout.panels[other].width = value;
+      frameLayout.panels[other].width = Math.min(value, widestPanel(other));
   syncPanels();
 }
 function resizePanel(id, width) {

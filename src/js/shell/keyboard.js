@@ -21,9 +21,7 @@ const isControlKey = (target, key) =>
 /** The sketch, the diagram and the caves let go of what is in hand; their tool stays. */
 function escapeSpace() {
   if (space === 'sketch') {
-    skStroke = null;
-    skSel = -1;
-    renderToolBody();
+    releaseSketch();
   } else if (space === 'atlas') {
     deselectMark();
     renderAtlasPanel();
@@ -91,7 +89,7 @@ function finishWork() {
   )
     return;
   if (space === 'atlas' || space === 'caves') escapeSpace();
-  else finishDraft();
+  else if (!(inSketch() && finishSketchCurve())) finishDraft();
 }
 
 function deleteSelected() {
@@ -108,7 +106,10 @@ function deleteSelected() {
     return;
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
-  else if (space === 'sketch') $('skDel')?.click();
+  else if (space === 'sketch') {
+    if (skPicks.length) deleteSketchPicks();
+    else $('skDel')?.click();
+  }
   else if (guideInHand()) deleteGuide(pickedGuide);
   else if (['poi', 'select'].includes(armedTool())) deleteRefs(selectedRefs());
 }

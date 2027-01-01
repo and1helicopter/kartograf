@@ -17,17 +17,22 @@ const SK_CLS_RGB = [[127, 178, 201], [226, 192, 140], [169, 201, 138], [95, 143,
 const skKind = (id) => SK_AREA.find(k => k.id === id) || SK_POINT.find(k => k.id === id) || {id, name: id};
 const skIsArea = (id) => SK_AREA.some(k => k.id === id);
 const skBrush = {kind: 'forest', r: 0.06, ridgeH: 'mtn', ridgeW: 0.07, riverW: 0, label: '', valleyW: 0.05, gorgeW: 0.012, lineRiver: true};
-let skStroke = null, skDrag = null, skSel = -1, skUndoStack = [], skRedoStack = [];
+let skStroke = null, skDrag = null, skSel = -1;
+// eslint-disable-next-line prefer-const -- assigned in sketch-documents.js, which shares this scope
+let skUndoStack = [], skRedoStack = [];
 const skCache = {land: null, coast: null, plan: null};
-function inSketch(){ return !!(sketch && sketch.stage !== 'model' && active && active.kind === 'world'); }
+// which workspace is open is told by `space`; `stage` is only the step of the sketch that was open last
+function inSketch(){ return !!(sketch && active && space === 'sketch'); }
 const skDefaultRiverW = () => Math.round(clamp(meta.km * 1000 / 800, 8, 220));
 const r1 = (p) => [+p[0].toFixed(1), +p[1].toFixed(1)];
 
-function skData(){ return JSON.stringify({land: sketch.land, marks: sketch.marks, lines: sketch.lines}); }
-function skPush(){ skUndoStack.push(skData()); if (skUndoStack.length > 150) skUndoStack.shift(); skRedoStack.length = 0; updUndo(); }
+function skData(){ return JSON.stringify({land: sketch.land, marks: sketch.marks, lines: sketch.lines, notes: sketch.notes || []}); }
+function skPush(){
+  for (const {element} of sketchRefs()) element.id ||= newStructureId();
+  skUndoStack.push(skData()); if (skUndoStack.length > 150) skUndoStack.shift(); skRedoStack.length = 0; updUndo(); }
 function skUndoStep(dir){
   const from = dir < 0 ? skUndoStack : skRedoStack, to = dir < 0 ? skRedoStack : skUndoStack; if (!from.length) return;
-  to.push(skData()); Object.assign(sketch, JSON.parse(from.pop())); skSel = -1; skChanged(); renderToolBody(); updUndo();
+  to.push(skData()); takeSketchData(JSON.parse(from.pop())); skSel = -1; skChanged(); renderToolBody(); updUndo();
 }
 function skChanged(live){
   skCache.land = null; skCache.coast = null; skCache.plan = null; needsDraw = true;
@@ -41,8 +46,7 @@ function skCountText(){
 
 function syncSketchUI(){
   const sk = inSketch();
-  if (sk) space = 'sketch';
-  else if (space === 'sketch') {
+  if (!sk && space === 'sketch') {
     space = 'map';
     homeSpace = 'map';
     parkedViews.map = null;
@@ -51,7 +55,6 @@ function syncSketchUI(){
   if (sk !== (tab === 'sketch')) isPaused = false; // the tool changes with the set of groups
   if (sk && tab !== 'sketch') { savedMode=mode2d; tab = 'sketch'; tool = lastTool.sketch || 'sk_land'; if (view !== 'map') setView('map'); }
   else if (!sk && tab === 'sketch') { tab = 'nature'; tool = 'select'; }
-  if(sketch && !sk)sketch.fromMap=true;
   if (sk) $('skSteps').querySelectorAll('button').forEach(b => b.setAttribute('aria-current', b.dataset.step === sketch.stage ? 'step' : 'false'));
   // The top navigation always provides a way back to the current terrain.
   syncStudio();
@@ -61,7 +64,7 @@ function syncSketchUI(){
 }
 function setSkStage(st){
   if (!sketch) return;
-  if (st === 'model') { buildFromSketch(); return; }
+  if (st === 'model') { openGeneration(); return; }
   if (st === 'points' && !sketch.land.some(l => !l.cut) && !sketch.lines.some(l => l.kind === 'ridge') && !sketch.marks.some(m => m.kind === 'mountains' || m.kind === 'highmtn')) { toast('Сначала обведите сушу: инструмент «Суша» (L)'); return; }
   sketch.stage = st; skSel = -1; skStroke = null; skDrag = null; skCache.plan = null; syncSketchUI(); scheduleSave();
 }
@@ -75,37 +78,40 @@ function distToPolyline(px, py, pts){
 }
 function skHit(mx, my, marksOnly){
   const tol = 9 / cam.zoom; let bestArea = -1, bestR = Infinity;
-  for (let k = sketch.marks.length - 1; k >= 0; k--) { const m = sketch.marks[k], d = Math.hypot(m.x - mx, m.y - my);
+  for (let k = sketch.marks.length - 1; k >= 0; k--) { const m = sketch.marks[k], d = Math.hypot(m.x - mx, m.y - my); if (!isSketchShown('marks', m)) continue;
     if (d <= tol) return {type: 'mark', k};
     if (skIsArea(m.kind) && d <= m.r && m.r < bestR) { bestR = m.r; bestArea = k; } }
   if (bestArea >= 0) return {type: 'mark', k: bestArea};
   if (marksOnly) return null;
-  for (let k = sketch.lines.length - 1; k >= 0; k--) { const l = sketch.lines[k]; const w = l.kind === 'ridge' || l.kind === 'valley' ? (l.w || 0) / 2 : 0; if (distToPolyline(mx, my, l.pts) <= Math.max(tol, w)) return {type: 'line', k}; }
-  for (let k = sketch.land.length - 1; k >= 0; k--) if (pointInPoly(mx, my, sketch.land[k].pts)) return {type: 'land', k};
+  for (let k = sketch.lines.length - 1; k >= 0; k--) { const l = sketch.lines[k]; if (!isSketchShown('lines', l)) continue; const w = l.kind === 'ridge' || l.kind === 'valley' ? (l.w || 0) / 2 : 0; if (distToPolyline(mx, my, l.pts) <= Math.max(tol, w)) return {type: 'line', k}; }
+  for (let k = sketch.land.length - 1; k >= 0; k--) if (isSketchShown('land', sketch.land[k]) && pointInPoly(mx, my, sketch.land[k].pts)) return {type: 'land', k};
   return null;
 }
 function skDown(e, mx, my){
+  if (pressSketchTool(e, mx, my)) return;
+  if (layerOfSketchTool(tool) && !mayChangeSketch([layerOfSketchTool(tool)])) return;
   const inMap = mx >= 0 && my >= 0 && mx <= N && my <= N;
   if (tool === 'sk_erase') {
-    const h = skHit(mx, my); if (!h) return; skPush();
+    const h = skHit(mx, my); if (!h || !mayChangeElements([sketchRefAt(mx, my)])) return; skPush();
     if (h.type === 'mark') sketch.marks.splice(h.k, 1); else if (h.type === 'line') sketch.lines.splice(h.k, 1); else sketch.land.splice(h.k, 1);
     skSel = -1; skChanged(); renderToolBody(); return;
   }
   if (tool === 'sk_mark') {
     const h = skHit(mx, my, true);
-    if (h) { const m = sketch.marks[h.k]; skSel = h.k; skDrag = {mode: 'move', k: h.k, dx: m.x - mx, dy: m.y - my, pushed: false}; renderToolBody(); needsDraw = true; return; }
+    if (h) { const m = sketch.marks[h.k]; if (!mayChangeElements([{list: 'marks', element: m}])) return; skSel = h.k; skDrag = {mode: 'move', k: h.k, dx: m.x - mx, dy: m.y - my, pushed: false}; renderToolBody(); needsDraw = true; return; }
     if (!inMap) return;
     skPush(); const area = skIsArea(skBrush.kind);
-    sketch.marks.push({kind: skBrush.kind, x: +mx.toFixed(1), y: +my.toFixed(1), r: area ? +(skBrush.r * N).toFixed(1) : 0, label: skBrush.label.trim()}); skBrush.label = '';
+    sketch.marks.push({id: newStructureId(), kind: skBrush.kind, x: +mx.toFixed(1), y: +my.toFixed(1), r: area ? +(skBrush.r * N).toFixed(1) : 0, label: skBrush.label.trim()}); skBrush.label = '';
     skSel = sketch.marks.length - 1; skDrag = {mode: area ? 'size' : 'move', k: skSel, x0: mx, y0: my, dx: 0, dy: 0, pushed: true};
     skChanged(); renderToolBody(); return;
   }
   if (!inMap) return;
-  skStroke = {tool, pts: [[clamp(mx, 0, N), clamp(my, 0, N)]]}; needsDraw = true;
+  skStroke = {tool, pts: [[clamp(mx, 0, N), clamp(my, 0, N)]], pressures: e.pointerType === 'pen' ? [e.pressure] : []}; needsDraw = true;
 }
 function skMove(e, mx, my){
-  if (skStroke) { const l = skStroke.pts[skStroke.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 3) skStroke.pts.push([clamp(mx, 0, N), clamp(my, 0, N)]); needsDraw = true; return; }
+  if (skStroke) { const l = skStroke.pts[skStroke.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 3) { skStroke.pts.push([clamp(mx, 0, N), clamp(my, 0, N)]); if (e.pointerType === 'pen') skStroke.pressures.push(e.pressure); } needsDraw = true; return; }
   if (skDrag && (e.buttons & 1)) {
+    if (dragSketchTool(mx, my)) return;
     const m = sketch.marks[skDrag.k]; if (!m) return;
     if (!skDrag.pushed) { skPush(); skDrag.pushed = true; }
     if (skDrag.mode === 'size') { const d = Math.hypot(mx - skDrag.x0, my - skDrag.y0); if (d * cam.zoom > 6) m.r = +Math.max(2, d).toFixed(1); }
@@ -115,6 +121,7 @@ function skMove(e, mx, my){
 }
 function skUp(){
   if (skStroke) { const s = skStroke; skStroke = null; skFinishStroke(s); }
+  if (skDrag?.from) { endSketchGesture(); return; }
   if (skDrag) { const m = sketch.marks[skDrag.k]; if (skDrag.mode === 'size' && m) skBrush.r = m.r / N; const moved = skDrag.pushed; skDrag = null; if (moved) { skChanged(); renderToolBody(); } }
 }
 function skFinishStroke(s){
@@ -124,14 +131,10 @@ function skFinishStroke(s){
   pts = thinPts(pts, Math.max(0.4, 2.5 / cam.zoom));
   if (s.tool === 'sk_land' || s.tool === 'sk_sea') {
     if (pts.length < 3) return;
-    skPush(); sketch.land.push({pts: chaikin(pts, 1).map(r1), cut: s.tool === 'sk_sea'});
+    skPush(); sketch.land.push({id: newStructureId(), pts: chaikin(pts, 1).map(r1), cut: s.tool === 'sk_sea'});
   } else {
-    const kind = {sk_ridge: 'ridge', sk_river: 'river', sk_road: 'road', sk_valley: 'valley', sk_gorge: 'gorge'}[s.tool]; if (!kind) return;
-    skPush(); const L = {kind, pts: chaikin(pts, 2).map(r1), label: skBrush.label.trim()};
-    if (kind === 'ridge') { L.h = skBrush.ridgeH; L.w = +(skBrush.ridgeW * N).toFixed(1); }
-    if (kind === 'valley' || kind === 'gorge') { L.w = +((kind === 'valley' ? skBrush.valleyW : skBrush.gorgeW) * N).toFixed(1); L.river = skBrush.lineRiver; }
-    if (kind === 'river') L.w = skBrush.riverW || skDefaultRiverW();
-    sketch.lines.push(L); skBrush.label = ''; renderToolBody();
+    const kind = LINE_KIND_TOOLS[s.tool]; if (!kind) return;
+    skPush(); sketch.lines.push({id: newStructureId(), ...sketchLineOf(kind, chaikin(pts, 2), pressureFactor(s.pressures))}); skBrush.label = ''; renderToolBody();
   }
   skChanged();
 }
@@ -142,7 +145,7 @@ function skLandCanvas(){
   if (skCache.land) return skCache.land;
   const M = Math.min(N, 1024), s = M / N, c = document.createElement('canvas'); c.width = c.height = M; const g = c.getContext('2d');
   g.fillStyle = '#f4ead1';
-  for (const L of sketch.land) { g.globalCompositeOperation = L.cut ? 'destination-out' : 'source-over'; g.beginPath(); L.pts.forEach(([x, y], k) => k ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s)); g.closePath(); g.fill(); }
+  for (const L of sketch.land) { if (!isSketchShown('land', L)) continue; g.globalCompositeOperation = L.cut ? 'destination-out' : 'source-over'; g.beginPath(); L.pts.forEach(([x, y], k) => k ? g.lineTo(x * s, y * s) : g.moveTo(x * s, y * s)); g.closePath(); g.fill(); }
   if (!skHatch) { const h = document.createElement('canvas'); h.width = h.height = 10; const hg = h.getContext('2d'); hg.strokeStyle = 'rgba(110,92,64,.22)'; hg.lineWidth = 1; hg.beginPath(); hg.moveTo(0, 10); hg.lineTo(10, 0); hg.stroke(); skHatch = h; }
   g.globalCompositeOperation = 'source-atop'; g.fillStyle = g.createPattern(skHatch, 'repeat'); g.fillRect(0, 0, M, M);
   g.globalCompositeOperation = 'source-over'; skCache.land = c; return c;
@@ -216,7 +219,7 @@ function sketchRaster(sk, Nsk, w, seed, S){
 }
 function skPlanCanvas(){
   if (skCache.plan) return skCache.plan;
-  const w = 512, R = sketchRaster(sketch, N, w, sketch.opt.seed, meta.km * 1000), c = document.createElement('canvas'); c.width = c.height = w;
+  const w = 512, R = sketchRaster(sketchForGenerator(), N, w, sketch.opt.seed, meta.km * 1000), c = document.createElement('canvas'); c.width = c.height = w;
   const g = c.getContext('2d'), img = g.createImageData(w, w), d = img.data;
   for (let i = 0; i < w * w; i++) { let [r, gg, b] = SK_CLS_RGB[R.cls[i]]; const hl = R.hills[i] * 0.55; if (hl > 0) { r = lerp(r, 176, hl); gg = lerp(gg, 178, hl); b = lerp(b, 116, hl); }
     const land = R.cls[i] === 1 || R.cls[i] === 2 || R.cls[i] === 3, fo = land ? R.foot[i] * 0.5 : 0, pl = R.plat[i] * 0.65;
@@ -257,6 +260,8 @@ function drawSketch(overlay=false){
     if(!overlay){ctx.fillStyle = '#dbe5e4'; ctx.fillRect(X0, Y0, S, S);}else ctx.globalAlpha=.32;
     ctx.imageSmoothingEnabled = true; ctx.drawImage(skLandCanvas(), X0, Y0, S, S);
     if(overlay)ctx.globalAlpha=1;
+    if (!overlay) drawWorldSketchUnder();
+    if (!overlay) drawSketchUnderlay();
     if(!overlay&&$('trace').checked){ctx.globalAlpha=.32;ctx.drawImage(base,X0,Y0,S,S);ctx.globalAlpha=1;}
     ctx.strokeStyle = 'rgba(90,80,64,.09)'; ctx.lineWidth = 1; ctx.beginPath(); for (let k = 1; k < 8; k++) { const v = k / 8 * S; ctx.moveTo(X0 + v, Y0); ctx.lineTo(X0 + v, Y0 + S); ctx.moveTo(X0, Y0 + v); ctx.lineTo(X0 + S, Y0 + v); } ctx.stroke();
     ctx.strokeStyle = SK_INK; ctx.lineWidth = 1.7; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
@@ -267,7 +272,7 @@ function drawSketch(overlay=false){
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
   // lines: ridges as chains of peaks, rivers, roads
   for (const l of sketch.lines) {
-    const pts = l.pts.map(sp); if (pts.length < 2) continue;
+    const pts = l.pts.map(sp); if (pts.length < 2 || !isSketchShown('lines', l)) continue;
     const path = () => { ctx.beginPath(); pts.forEach(([x, y], k) => k ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); };
     if (l.kind === 'river') { path(); ctx.setLineDash([]); ctx.strokeStyle = plan ? '#2f6f9f' : '#3f74a3'; ctx.lineWidth = Math.max(1.8, Math.min(6, (l.w || 50) / mppNow() * Z)); ctx.stroke(); }
     else if (l.kind === 'road') { path(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#8a6a42'; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]); }
@@ -297,6 +302,7 @@ function drawSketch(overlay=false){
   }
   // marks
   sketch.marks.forEach((m, k) => {
+    if (!isSketchShown('marks', m)) return;
     const [x, y] = sp([m.x, m.y]), sel = k === skSel, def = skKind(m.kind), name = m.label || def.name;
     if (skIsArea(m.kind)) {
       const r = m.r * Z;
@@ -321,8 +327,9 @@ function drawSketch(overlay=false){
     if (t === 'sk_land' || t === 'sk_sea') { ctx.closePath(); ctx.fillStyle = t === 'sk_land' ? 'rgba(244,234,209,.6)' : 'rgba(127,178,201,.45)'; ctx.fill(); ctx.setLineDash([6, 4]); }
     ctx.strokeStyle = t === 'sk_river' ? '#3f74a3' : t === 'sk_road' ? '#8a6a42' : SK_INK; ctx.lineWidth = 2; ctx.stroke(); ctx.setLineDash([]);
   }
+  drawSketchWork(overlay);
   ctx.restore();
-  if (!overlay && !sketch.fromMap && !plan && !sketch.land.length && !sketch.marks.length && !sketch.lines.length) {
+  if (!overlay && !plan && isSketchEmpty(sketch) && !skCurve) {
     const r = cv.getBoundingClientRect(); skLabel('Обведите сушу от руки — инструмент «Суша» (L)', r.width / 2, r.height / 2, {font: 'italic 600 20px Georgia, "Times New Roman", serif', color: 'rgba(75,64,52,.7)'});
   }
 }
@@ -359,6 +366,8 @@ function renderSketchBody(){
     parts.push('<p class="hint">Ведите от истока к устью или наоборот — направление определится по рельефу. Русло врежется в склоны и дойдёт до моря. Если рек нет совсем, генератор проложит их сам.</p>');
   }
   if (tool === 'sk_road') parts.push('<p class="hint">Дорога из эскиза попадёт на модель как есть. Без дорог можно обойтись — их удобнее вести по готовому рельефу инструментом «Дорога».</p>');
+  if (tool === 'sk_rub' || tool === 'sk_smooth') add(sliderRow('Размер', 'skRub', 0.004, 0.1, 0.002, skBrush.rub, kmFmt, v => { skBrush.rub = v; needsDraw = true; }));
+  if (SKETCH_TOOL_NOTES[tool]) parts.push(`<p class="hint">${SKETCH_TOOL_NOTES[tool]}</p>`);
   if (tool === 'sk_erase') parts.push('<p class="hint">Щелчок удаляет метку, линию или контур суши под курсором. Ctrl+Z возвращает.</p>');
   if (tool === 'hand') parts.push('<p class="hint">Перетаскивайте лист. Колесо — масштаб.</p>');
   // stage controls
@@ -375,179 +384,23 @@ function renderSketchBody(){
     binds.push(() => { $('skCauc').onclick = () => { Object.assign(sketch.opt, {foot: 0.8, valleys: 0.9, rough: Math.max(sketch.opt.rough, 0.55), hMul: Math.max(sketch.opt.hMul, 1.1)}); skCache.plan = null; needsDraw = true; scheduleSave(); renderToolBody(); toast('Горы шире, днища долин шире, вершины чуть выше'); }; });
     parts.push(`<div class="row"><label for="skSeed">Сид</label><input id="skSeed" type="number" min="1" max="999999" value="${sketch.opt.seed}" class="span-rest"></div>`);
     binds.push(() => { $('skSeed').onchange = (e) => { sketch.opt.seed = clamp(+e.target.value || 1, 1, 999999); skCache.plan = null; needsDraw = true; scheduleSave(); }; });
-    parts.push(`<p class="hint">Модель: рельеф с эрозией и речными долинами, реки, биомы, места и зоны с вашими подписями, около ${N > 512 ? 20 : 8} с. Эскиз сохранится, к нему можно вернуться и пересобрать.</p>`);
+    parts.push(`<p class="hint">Шаг «Модель» открывает «Генерацию»: она считает предложение по эскизу, а карту меняет только кнопка «Применить». Сам эскиз остаётся как есть.</p>`);
   }
   parts.push(`<p class="hint mono" id="skCounts">${skCountText()}</p>`);
-  body.innerHTML = parts.join(''); binds.forEach(f => f()); fillToolRows(mainRows);
+  body.innerHTML = parts.join(''); binds.forEach(f => f()); fillToolRows(mainRows); appendSketchSections(body);
 }
 
-/* --- generation --- */
-function* sketchGen(sk, opt){
-  const n = opt.n, S = opt.S, w = 512, sc = n / opt.Nsk;
-  const R = sketchRaster(sk, opt.Nsk, w, opt.seed, S);
-  yield 'Эскиз прочитан';
-  // heights and feature sizes follow the map size: a 100 km continent keeps the full range, a 10 km island gets hills and modest peaks
-  const hs = clamp(Math.pow(S / 100000, 0.6), 0.16, 1) * (opt.hMul || 1), fs = clamp(Math.pow(S / 100000, 0.8), 0.1, 1);
-  const foot = sk.opt.foot ?? 0.55, valleys = sk.opt.valleys ?? 0.6;
-  const W = yield* worldFromClasses(R.cls, w, w, {n, S, seed: opt.seed, margin: 0, hScale: hs, fScale: fs, mtnBlur: 5 + Math.round(4 * foot), footAmp: 0.6 + 0.9 * foot, crest: 1, noErosion: true,
-    fields: {hills: boxMeanWH(R.hills, w, w, 2), mtnAmp: boxMeanWH(R.amp, w, w, 4), swamp: boxMeanWH(R.swamp, w, w, 1), meadow: boxMeanWH(R.meadow, w, w, 1), foot: boxMeanWH(R.foot, w, w, 2), plat: boxMeanWH(R.plat, w, w, 2)}});
-  N = n; meta.km = S / 1000;
-  const toN = (p) => [p[0] * sc, p[1] * sc];
-  // the picture gives the envelope; the rivers then grow the real relief inside it. Drawn valleys, rivers and gorges
-  // steer the river network (the ground along them goes down and erodes easier), valleys also get wide floors
-  const relLines = [], lineRivers = [];
-  for (const l of sk.lines) { if (l.pts.length < 2) continue; const pts = l.pts.map(toN);
-    if (l.kind === 'valley') { const hw = Math.max(1.5, (l.w || opt.Nsk * 0.05) * sc / 2); relLines.push({pts, hw, floor: hw * 0.3, depth: 0.5 + 0.4 * valleys}); if (l.river !== false) lineRivers.push({pts, w: l.rw || Math.round(clamp(S / 600, 10, 300)), snap: hw * 0.9}); }
-    else if (l.kind === 'river') relLines.push({pts, hw: Math.max(2, n * 0.012), floor: 0, depth: 0.3});
-    else if (l.kind === 'gorge') relLines.push({pts, hw: Math.max(1.5, (l.w || opt.Nsk * 0.012) * sc), floor: 0, depth: 0.3}); }
-  W.H = yield* evolveRelief(W.H, n, W.mpp, {seed: opt.seed, resist: W.P.plat, sMass: 0.2 - 0.13 * foot, kW: 12 + 34 * valleys, lines: relLines});
-  // the relief is capped at the editor's height limit (9 km) after the river pass
-  for (let i = 0; i < W.H.length; i++) W.H[i] = clamp(W.H[i], -H_MAX, H_MAX);
-  elev = W.H;
-  const at = (x, y) => W.H[clamp(Math.round(y), 0, n - 1) * n + clamp(Math.round(x), 0, n - 1)];
-  // gorges last, cut into the finished relief so their walls stay steep
-  const gnT = gradNoise(opt.seed * 31 + 7);
-  for (const l of sk.lines) if (l.kind === 'gorge' && l.pts.length >= 2) {
-    const hw = Math.max(1.2, (l.w || opt.Nsk * 0.012) * sc / 2);
-    const pts = carveTrench(W.H, n, l.pts.map(toN), {hw, fw: hw * 0.22, jag: 0.45, gn: gnT, floorAt: (h, lo) => Math.max(h - Math.max(50 * hs, 0.55 * Math.max(0, h - 0.5 * Math.max(0, lo))), Math.min(h, 2)), profile: (u) => stepProfile(u, 1)});
-    if (l.river !== false) lineRivers.push({pts, w: l.rw || Math.round(clamp(S / 900, 6, 160))});
-  }
-  yield 'Реки';
-  // the network the relief itself drains through: springs on the heights, tributaries, rivers to the lakes and the sea.
-  // A drawn river that the network already follows names those reaches and sets their width; one drawn elsewhere is
-  // kept as drawn, moved onto the nearest valley floor
-  const net = riverNetwork(W.H, n, W.mpp, {dens: sk.opt.rivers ?? 0.5, seed: opt.seed});
-  const Fm = n > 1024 ? n / 1024 : 1, mm = n / Fm;
-  const distTo = (lines) => { const mask = new Uint8Array(mm * mm);
-    for (const pts of lines) for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / Fm));
-      for (let t = 0; t <= L; t++) mask[clamp(Math.floor((ay + (by - ay) * t / L) / Fm), 0, mm - 1) * mm + clamp(Math.floor((ax + (bx - ax) * t / L) / Fm), 0, mm - 1)] = 1; }
-    const d = distanceField(mask, mm); return (x, y) => d[clamp(Math.floor(y / Fm), 0, mm - 1) * mm + clamp(Math.floor(x / Fm), 0, mm - 1)] * Fm; };
-  const netDist = net.length ? distTo(net.map(r => r.pts)) : () => Infinity;
-  const rivers = [], riverLabels = [];
-  const drawn = sk.lines.filter(l => l.kind === 'river' && l.pts.length >= 2).map(l => ({pts: l.pts.map(toN), w: l.w, snap: Math.max(2, n * 0.012), label: l.label, drawn: true})).concat(lineRivers);
-  for (const l of drawn) {
-    let pts = l.pts.slice(); if (l.snap) pts = snapToValley(W.H, n, pts, l.snap);
-    const r = Math.max(3, (l.snap || 4) * 1.2), smp = [];
-    for (let k = 0; k < pts.length - 1; k++) { const [ax, ay] = pts[k], [bx, by] = pts[k + 1], L = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 2)); for (let t = 0; t < L; t++) smp.push([ax + (bx - ax) * t / L, ay + (by - ay) * t / L]); }
-    const cover = smp.length ? smp.filter(([x, y]) => netDist(x, y) <= r).length / smp.length : 0;
-    if (cover >= 0.6) {
-      // the trunk is what drains the most along the line; side streams in the same valley stay as they are
-      const dl = distTo([pts]), near = net.filter(rv => rv.pts.filter(([x, y]) => dl(x, y) <= r).length >= 0.6 * rv.pts.length);
-      const Amax = near.reduce((a, rv) => Math.max(a, rv.km2), 1); let best = null, bestLen = 0;
-      for (const rv of near) { if (rv.km2 < 0.2 * Amax) continue;
-        if (l.drawn && l.w) { const w = Math.round(l.w * Math.sqrt(rv.km2 / Amax)); if (w > rv.width) { rv.width = w; rv.kind = riverKind(w, rv.slope, rv.km2, 0); } }
-        if (l.label) rv.name = l.label; if (rv.pts.length > bestLen) { bestLen = rv.pts.length; best = rv; } }
-      if (l.label && best) { const mid = best.pts[best.pts.length >> 1]; riverLabels.push({name: l.label, x: mid[0], y: mid[1]}); }
-      continue;
-    }
-    if (at(...pts[0]) < at(...pts[pts.length - 1])) pts.reverse();
-    // a stroke drawn on past the coast stops at the shore
-    while (pts.length > 2 && at(...pts[pts.length - 1]) < 0 && at(...pts[pts.length - 2]) < 0) pts.pop();
-    // a river that stops just short of the sea runs on to it
-    const [ax, ay] = pts[pts.length - 2], [bx, by] = pts[pts.length - 1], len = Math.hypot(bx - ax, by - ay) || 1;
-    if (at(bx, by) >= 0) { let x = bx, y = by; for (let q = 0; q < 30; q++) { x += (bx - ax) / len * 1.5; y += (by - ay) / len * 1.5; if (x < 0 || y < 0 || x >= n || y >= n) break; pts.push([x, y]); if (at(x, y) < 0) break; } }
-    // a river drawn where the relief has no valley for it cuts its own: a gorge through a ridge in its way (like the
-    // Kura at Borjomi), never flowing uphill; on a flat plain it meanders
-    const rw = l.w || Math.round(clamp(S / 800, 8, 220)), hwG = Math.max(1.5, rw / W.mpp + 2.5);
-    // a ruler-straight stroke gets the bends of a real river first, then meanders where the ground is flat
-    pts = wigglePath(pts, Math.max(24, n * 0.04), opt.seed * 7 + rivers.length);
-    { let Lm = 0; for (let k = 1; k < pts.length; k++) Lm += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) * W.mpp;
-      const Sd = Lm > 0 ? Math.abs(at(...pts[0]) - at(...pts[pts.length - 1])) / Lm : 0; if (Sd < 0.004) pts = meanderize(chaikin(pts, 2), W.H, n, rw / W.mpp, rw, opt.seed * 7 + rivers.length); }
-    pts = carveTrench(W.H, n, pts, {hw: hwG * 2.2, fw: hwG * 0.5, jag: 0.2, gn: gnT, floorAt: (h) => h - Math.min(8, 0.3 * Math.max(0, h)), profile: (u) => Math.pow(smooth(u), 0.8)});
-    const rv = {pts: thinPts(chaikin(pts, 1), 1.5), width: rw, kind: 'river'};
-    if (l.label) { rv.name = l.label; const mid = rv.pts[rv.pts.length >> 1]; riverLabels.push({name: l.label, x: mid[0], y: mid[1]}); }
-    carveRiver(rv); rivers.push(rv);
-  }
-  for (const rv of net) { carveRiver(rv); rivers.push(rv); }
-  yield 'Биомы и места';
-  const B = biomesFromClasses(W, 2); greenRiverBanks(B, n, rivers.filter(r => r.kind !== 'stream'));
-  let hMax = 1; for (let i = 0; i < n * n; i++) if (W.H[i] > hMax) hMax = W.H[i];
-  // ice and alpine meadows by height (valleys inside a snowy range stay green); flat valley floors in the mountains
-  // are meadows and fields — the places for villages
-  const mppG = W.mpp;
-  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * n + x, h = W.H[i]; if (h < 0) continue;
-    const sn = W.P.snow[i], mt = W.P.mtn[i];
-    if (sn > 0.15 && h > hMax * 0.6) { B[i] = 1; continue; }
-    if ((sn > 0.15 && h > hMax * 0.45) || (mt > 0.5 && h > hMax * 0.62)) { B[i] = 12; continue; }
-    if (mt > 0.25 && x > 0 && y > 0 && x < n - 1 && y < n - 1 && B[i] !== 8 && B[i] !== 6) {
-      const gx = (W.H[i + 1] - W.H[i - 1]) / (2 * mppG), gy = (W.H[i + n] - W.H[i - n]) / (2 * mppG);
-      if (gx * gx + gy * gy < 0.012) B[i] = 13; } }
-  const circle = (x, y, r, k = 24) => { const o = []; for (let q = 0; q < k; q++) { const a = q / k * Math.PI * 2; o.push([+clamp(x + Math.cos(a) * r, 0, n).toFixed(2), +clamp(y + Math.sin(a) * r, 0, n).toFixed(2)]); } return o; };
-  // swamps and meadows from the sketch, with the same ragged edges as on the map of points
-  for (let i = 0; i < n * n; i++) { if (W.H[i] < 0 || B[i] === 1 || B[i] === 12) continue; if (W.P.swamp[i] > 0.5) B[i] = 11; else if ((W.P.meadow[i] > 0.5 || W.P.plat[i] > 0.6) && B[i] !== 8) B[i] = 13; }
-  const pois = [], zones = [], roads = [], count = {};
-  for (const lb of riverLabels) pois.push({type: 'label', name: lb.name, x: +lb.x.toFixed(2), y: +lb.y.toFixed(2)});
-  const snapLand = (x, y, maxR) => { if (at(x, y) >= 0) return [x, y]; for (let r = 1; r <= maxR; r++) for (let q = 0; q < 16; q++) { const a = q / 16 * Math.PI * 2, xx = x + Math.cos(a) * r, yy = y + Math.sin(a) * r; if (xx >= 0 && yy >= 0 && xx < n && yy < n && at(xx, yy) >= 0) return [xx, yy]; } return [x, y]; };
-  const peakNear = (x, y, R0) => { let bx = x, by = y, bh = -Infinity; for (let yy = Math.max(0, Math.floor(y - R0)); yy <= Math.min(n - 1, Math.ceil(y + R0)); yy++) for (let xx = Math.max(0, Math.floor(x - R0)); xx <= Math.min(n - 1, Math.ceil(x + R0)); xx++) { const h = W.H[yy * n + xx]; if (h > bh) { bh = h; bx = xx + 0.5; by = yy + 0.5; } } return [bx, by]; };
-  const ZT = {mountains: 'highlands', highmtn: 'highlands', hills: 'highlands', snow: 'highlands', plateau: 'highlands', desert: 'desert', meadow: 'temperate', forest: 'temperate', swamp: 'custom', lake: 'custom'};
-  for (const m of sk.marks) {
-    const x = m.x * sc, y = m.y * sc;
-    if (skIsArea(m.kind)) continue;
-    if (m.kind === 'text') { pois.push({type: 'label', name: m.label || 'Подпись', x: +x.toFixed(2), y: +y.toFixed(2)}); continue; }
-    const [px, py] = m.kind === 'peak' ? peakNear(x, y, 14 * sc) : snapLand(x, y, 30);
-    count[m.kind] = (count[m.kind] || 0) + 1;
-    pois.push(Object.assign({type: m.kind, name: m.label || `${skKind(m.kind).name} ${count[m.kind]}`, x: +px.toFixed(2), y: +py.toFixed(2)}, POI_DEFAULTS[m.kind] || {}));
-  }
-  for (const l of sk.lines) {
-    if (l.kind === 'road' && l.pts.length >= 2) roads.push({pts: l.pts.map(toN).map(p => [+p[0].toFixed(2), +p[1].toFixed(2)]), width: 6});
-  }
-  // a labelled area or ridge becomes a zone whose outline follows what was actually painted
-  const kw = n / w, n2 = w + 2;
-  for (const {m, l, mask} of R.masks) {
-    const F2 = new Float32Array(n2 * n2); for (let y = 0; y < w; y++) for (let x = 0; x < w; x++) F2[(y + 1) * n2 + x + 1] = mask[y * w + x];
-    const sm = boxMeanWH(F2, n2, n2, 1), loops = contourLines(sm, n2, 0.5, () => true).filter(L => L.length > 8).sort((a, b) => b.length - a.length);
-    if (!loops.length) continue;
-    const pts = thinPts(loops[0].map(([x, y]) => [(x - 0.5) * kw, (y - 0.5) * kw]), 3).map(p => [+clamp(p[0], 0, n).toFixed(2), +clamp(p[1], 0, n).toFixed(2)]);
-    if (pts.length >= 4) zones.push({type: l ? 'highlands' : (ZT[m.kind] || 'custom'), name: (l || m).label, pts});
-  }
-  return {H: W.H, biome: B, rivers, roads, pois, zones};
-}
-/** A lock does not stop the rebuilding, which replaces whole lists: the question names what it would take. */
-function lockedLossText() {
-  const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns, placed: active.placed};
-  const lost = new Set();
-  let count = 0;
-  for (const [list, records] of Object.entries(lists))
-    for (const record of records) {
-      if (isLayerLocked(layerOfRecord(list, record))) lost.add(layerOfRecord(list, record));
-      else if (isRecordLocked(list, record)) count++;
-    }
-  const names = [...lost].map((id) => `«${layerById(id).name}»`).join(', ');
-  return [
-    lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '',
-    count ? `Заблокированные объекты тоже будут заменены: ${count}. ` : '',
-  ].join('');
-}
-async function buildFromSketch(){
-  if (!sketch || !mayStartProjectTask()) return;
-  if ((isManual()||sketch.fromMap) && !confirm(`${lockedLossText()}Пересборка из эскиза заменит весь рельеф и сотрёт ручную доводку. Продолжить?`)) return;
-  const isRebuilt = isManual() || sketch.fromMap;
-  const {world} = docs;
-  const doc = active;
-  if (isRebuilt && !(await backupBefore('Модель по эскизу'))) return;
-  // another map may have been opened while the copy was being written
-  if (docs.world !== world || active !== doc) return;
-  if (isRebuilt && (!inSketch() || !mayStartProjectTask())) return;
-  if (!sketch.land.some(l => !l.cut) && !sketch.lines.some(l => l.kind === 'ridge') && !sketch.marks.some(m => m.kind === 'mountains' || m.kind === 'highmtn')) { toast('В эскизе нет суши'); return; }
-  const task = startTask({name: 'Модель по эскизу', locks: 'project', canStop: true});
-  let o = null;
-  try { o = await runGen(sketchGen(sketch, {n: N, Nsk: N, S: meta.km * 1000, seed: sketch.opt.seed, hMul: sketch.opt.hMul}), task); }
-  catch (e) { if (e === GEN_STOP) toast('Остановлено. Эскиз остался как был.'); else { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); } }
-  finally { task.end(); }
-  if (!o) return;
-  pushUndo({name: 'Модель по эскизу', isOnGround: true});
-  elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = []; Object.assign(active, emptyObjectFields());
-  sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
-  saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');
-  showBanner('Модель построена по эскизу. Рельеф выращен реками: хребты с отрогами и седловинами, долины с ровными днищами. Реки — сеть от ручьёв в горах до устьев у моря и озёр: горные бурные, спокойные, широкие судоходные (тип и ширина — в «Под курсором»). Биомы, места и зоны — с вашими подписями. Где ставить сёла и города — галочка «Ровные места» справа вверху (зелёное — до 6°). Дальше — как с любой картой: правьте кистями, открывайте регионы, смотрите в 3D. «✎ Вернуться к эскизу» над инструментами вернёт карту точек; пересборка заменит рельеф (Ctrl+Z отменяет).');
-}
-function newSketchWorld(size, km, seed, name){
+/* --- new worlds --- */
+/** @param {{sea?: number, sketch?: object, generation?: Generation}} [given] what it starts with instead of an empty sheet */
+function newSketchWorld(size, km, seed, name, {sea = 0, sketch: drawn, generation} = {}){
   const W = newDoc('world'); Object.assign(W, {name, N: size, km, seed, latN: 50, latS: 35});
-  W.elev = new Float32Array(size * size).fill(-60); W.biome = new Uint8Array(size * size);
-  W.sketch = {stage: 'sketch', land: [], marks: [], lines: [], opt: {rough: 0.5, hMul: 1, seed, foot: 0.55, valleys: 0.6}};
-  skUndoStack = []; skRedoStack = []; skSel = -1;
+  W.elev = new Float32Array(size * size).fill(sea - 60); W.biome = new Uint8Array(size * size);
+  W.sketch = drawn || emptySketch(seed);
+  if (sea) W.seaLevel = sea;
+  if (generation) W.generation = generation;
+  W.genBaseline = baselineOfBlank(W);
   docs.world = W; docs.regions = []; active = null; activate(W); $('banner').hidden = true; scheduleSave();
-  showBanner('Эскиз: рисуйте как на салфетке. «Суша» (L) — обвести материк и острова, «Хребет» (G) — провести горы, «Метка» (M) — отметить лес, пустыню, болото, города, «Река» (R) — реку. Подписи — по желанию. Потом «Дальше: карта точек» и «Построить модель».');
+  showBanner('Эскиз: рисуйте как на салфетке. «Суша» (L) — обвести материк и острова, «Хребет» (G) — провести горы, «Метка» (M) — отметить лес, пустыню, болото, города, «Река» (R) — реку. Подписи — по желанию. Потом «Точки» и «Модель».');
 }
 /* A worked example: Georgia and its neighbours as a hand sketch (480 km, north up). Schematic, not a survey: the point is
    what the tools make of it — the Greater Caucasus wall with its gorges, Colchis and Kartli lowlands, the Likhi and
@@ -614,8 +467,7 @@ function newGeorgiaSketch(){
   ];
   sketch.opt = {rough: 0.55, hMul: 1.25, seed: 7, foot: 0.85, valleys: 0.85};
   skCache.land = null; skCache.coast = null; skCache.plan = null; saveActive(); syncSketchUI(); syncDocUI(); scheduleSave();
-  showBanner('Пример эскиза: Грузия и соседи, 480 км. Хребты, долины (бледные полосы), ущелья (линии со штрихами), нагорья, реки и города — всё правится. «Дальше: карта точек» → «Построить модель». Предгорья и речные долины — ползунки на втором шаге.');
+  showBanner('Пример эскиза: Грузия и соседи, 480 км. Хребты, долины (бледные полосы), ущелья (линии со штрихами), нагорья, реки и города — всё правится. «Точки» → «Модель». Предгорья и речные долины — ползунки на втором шаге.');
 }
 $('skSteps').querySelectorAll('button').forEach(b => b.onclick = () => setSkStage(b.dataset.step));
-function returnToSketch(){ if (!sketch) return; sketch.stage = 'points'; skSel = -1; skCache.plan = null; lastTool.sketch = lastTool.sketch || 'sk_mark'; syncSketchUI(); scheduleSave(); }
 

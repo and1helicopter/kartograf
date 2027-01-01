@@ -1,6 +1,8 @@
 /* ================= Where the person is: world → region → area over the view, the way up and the way back ================= */
 // The bar stands in the view of the map when there is somewhere to go up or back to. In a region it also tells the size.
 
+/** The sketch and the diagram are separate documents of the same map: the bar names the open one. */
+const SHEET_NAMES = {sketch: 'Эскиз', atlas: 'Схема'};
 const crumbBar = document.createElement('nav');
 crumbBar.className = 'floating crumbs';
 crumbBar.setAttribute('aria-label', 'Где вы: мир, регион, область');
@@ -11,6 +13,8 @@ function buildCrumbs() {
   back.onclick = () => runFromCrumb(goBackToMap);
   const steps = document.createElement('span');
   steps.className = 'crumbsteps';
+  const sheet = document.createElement('b');
+  sheet.className = 'crumbsheet';
   const buttons = Object.fromEntries(
     ['world', 'region', 'area'].map((id) => {
       const step = document.createElement('button');
@@ -40,8 +44,8 @@ function buildCrumbs() {
     runFromCrumb(() => openArea(crumbPlace().region)),
   );
   back.tabIndex = 0;
-  crumbBar.append(back, steps, facts, around, open);
-  return {back, ...buttons, facts, around, open};
+  crumbBar.append(back, sheet, steps, facts, around, open);
+  return {back, sheet, ...buttons, facts, around, open};
 }
 
 /** A step may take the button that was pressed away: the focus goes to the map then. */
@@ -86,7 +90,11 @@ function syncCrumbs() {
   const {area, region} = place;
   const canGoBack = !!previousMap();
   const isWalking = viewId === 'scene' && WALK.isOn;
-  setHidden(crumbBar, !isHome() || isWalking || !(area || region || canGoBack));
+  const sheet = SHEET_NAMES[space] || '';
+  const isNeeded = sheet || (isHome() && (area || region || canGoBack));
+  setHidden(crumbBar, isWalking || !isNeeded);
+  setHidden(crumbParts.sheet, !sheet);
+  setText(crumbParts.sheet, sheet);
   if (crumbBar.hidden) return;
   if (crumbBar.parentElement !== LAYER_NOTES[viewId])
     keepingPlace(() => LAYER_NOTES[viewId].prepend(crumbBar));
@@ -106,7 +114,7 @@ function syncCrumbs() {
   const text = crumbFacts(place);
   setHidden(facts, !text);
   setText(facts, text);
-  setHidden(around, !isRegion());
+  setHidden(around, !isRegion() || !isHome());
   setAttribute(around, 'aria-pressed', String(isAroundInSight()));
   setHidden(open, !region || region.doc === active);
 }

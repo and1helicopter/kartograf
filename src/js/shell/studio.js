@@ -106,9 +106,7 @@ function resetStudio() {
   endCaveEdit();
   isPaused = false; // another map opens with its tool ready
   savedMode = null;
-  skUndoStack = [];
-  skRedoStack = [];
-  space = inSketch() ? 'sketch' : view === '3d' ? 'scene' : 'map';
+  space = opensInSketch() ? 'sketch' : view === '3d' ? 'scene' : 'map';
   if (isHome()) homeSpace = space;
   else view = mode2d;
   // another map opens in 3D with the camera on the left button

@@ -174,7 +174,7 @@ function dropPress() {
  * @param {boolean} [pair] both views side by side
  */
 function openViews(next, pair = isPair) {
-  if (!canChangeViews() || (next === 'sketch' && isRegion())) return;
+  if (!canChangeViews()) return;
   if (next === space && pair === isPair) return;
   closePopover();
   $('banner').hidden = true;
@@ -226,25 +226,12 @@ function closeWorkspace() {
 
 function startSketch() {
   savedMode = mode2d;
-  sketch ||= {
-    fromMap: true,
-    land: [],
-    lines: [],
-    marks: [],
-    opt: {rough: 0.5, hMul: 1, seed: meta.seed, foot: 0.55, valleys: 0.6},
-  };
-  sketch.stage = 'sketch';
+  openSketchHere();
   saveActive();
 }
 
 function endSketch() {
-  if (sketch) {
-    sketch.stage = 'model';
-    sketch.fromMap = true;
-  }
-  skStroke = null;
-  skDrag = null;
-  skSel = -1;
+  closeSketchHere();
   if (savedMode) mode2d = savedMode;
   savedMode = null;
 }

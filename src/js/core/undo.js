@@ -143,4 +143,5 @@ function updUndo() {
   $('redoBtn').disabled = !canRedo;
   if (!isSame) syncRibbon(); // a pin of «Отменить» follows its button
   renderHistorySoon();
+  renderGeneration();
 }

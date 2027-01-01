@@ -237,6 +237,8 @@ function focusRegions() {
     'looks',
     'compare',
     'history',
+    'generation',
+    'nodes',
   ].map($);
   const edgeTabs = [...document.querySelectorAll('.edgetab')];
   const bars = isPairShown() ? Object.values(PANE_BARS) : [];

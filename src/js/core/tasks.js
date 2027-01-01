@@ -52,6 +52,7 @@ function taskLocksChanged() {
   needsDraw = true;
   syncTasksSoon();
   renderHistorySoon();
+  renderGeneration();
   syncStartPage();
 }
 
