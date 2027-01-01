@@ -224,7 +224,7 @@ namespace Kartograf.UnityImport
                 if (c.splat[c.biomeSplat[b]].Max(c.biomeCh[b], step) < 26) continue; // under 10 % everywhere: blended away
                 c.biomeLayer[b] = c.layers.Count; c.layers.Add(def);
             }
-            bool hasSea = false; for (int i = 0; i < c.H.Length; i += 3) if (c.lo + c.H[i] / 65535f * c.range < 0) { hasSea = true; break; }
+            bool hasSea = false; for (int i = 0; i < c.H.Length; i += 3) if (c.lo + c.H[i] / 65535f * c.range < c.w.world.sea_level_m) { hasSea = true; break; }
             if (hasSea || c.layers.Count == 0) { c.seabed = c.layers.Count; c.layers.Add(KAssets.Seabed); }
             if (c.rock != null && c.rock.Max(0, step) > 60) { c.rockL = c.layers.Count; c.layers.Add(KAssets.Rock); }
             if (c.rivers != null && w.rivers != null && w.rivers.Length > 0 && c.rivers.Max(0, 1) > 40) { c.riverL = c.layers.Count; c.layers.Add(KAssets.Riverbed); }
@@ -431,9 +431,11 @@ namespace Kartograf.UnityImport
             foreach (var l in lines)
             {
                 if (l.points == null || l.points.Length < 2) continue;
-                float half = Math.Max(tex * 0.5f, l.width_m * halfK), R = half + bank;
                 for (int k = 0; k < l.points.Length - 1; k++)
                 {
+                    // a watercourse may have a width of its own at each point
+                    float w0 = l.points[k].width_m > 0 ? l.points[k].width_m : l.width_m, w1 = l.points[k + 1].width_m > 0 ? l.points[k + 1].width_m : l.width_m;
+                    float R = Math.Max(tex * 0.5f, Math.Max(w0, w1) * halfK) + bank;
                     float ax = l.points[k].x_m, az = c.size - l.points[k].z_m, bx = l.points[k + 1].x_m, bz = c.size - l.points[k + 1].z_m;
                     if (Math.Max(ax, bx) + R < X0 || Math.Min(ax, bx) - R > X0 + ts || Math.Max(az, bz) + R < Z0 || Math.Min(az, bz) - R > Z0 + ts) continue;
                     int i0 = Math.Max(0, (int)((Math.Min(ax, bx) - R - X0) / tex)), i1 = Math.Min(aRes - 1, (int)((Math.Max(ax, bx) + R - X0) / tex));
@@ -445,6 +447,7 @@ namespace Kartograf.UnityImport
                         float t = l2 > 1e-6f ? Mathf.Clamp01(((px - ax) * dx + (pz - az) * dz) / l2) : 0f;
                         float qx = ax + dx * t - px, qz = az + dz * t - pz, d = Mathf.Sqrt(qx * qx + qz * qz);
                         if (d >= R) continue;
+                        float half = Math.Max(tex * 0.5f, Mathf.Lerp(w0, w1, t) * halfK); if (d >= half + bank) continue;
                         float v = d <= half ? 1f : 1f - (d - half) / bank; if (v > m[j, i]) { m[j, i] = v; any = true; }
                     }
                 }
@@ -546,7 +549,7 @@ namespace Kartograf.UnityImport
             for (int cz = 0; cz < nc; cz++) for (int cx = 0; cx < nc; cx++)
             {
                 float X = (cx + 0.5f) * cell, Z = (cz + 0.5f) * cell, fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
-                if (c.Ground(X, Z) < 0.6f) continue;
+                if (c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
                 float block = Math.Max(c.MaskAt(c.rock, fx, fy) * 1.6f, Math.Max(c.MaskAt(c.rivers, fx, fy), c.MaskAt(c.roads, fx, fy)) * 3f);
                 if (c.MaskAt(c.plots, fx, fy) > 0) block = 1;
                 foreach (var tb in townBox) if (tb.Contains(new Vector2(X, Z))) { block = 1; break; } // no forest inside towns
@@ -598,9 +601,9 @@ namespace Kartograf.UnityImport
                     {
                         float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
                         float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
-                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < 0.6f) continue;
+                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
                         VegZone vz = ZoneAt(c, zones, fx, fy); Mix m = vz == null ? DominantMix(c, mixes, fx, fy) : null;
-                        float s = m != null ? Mathf.Lerp(m.sMin, m.sMax, (float)rnd.NextDouble()) : vz != null ? Mathf.Lerp(0.85f, 1.25f, (float)rnd.NextDouble()) * vz.scale : 1f;
+                        float s = m != null ? Mathf.Lerp(m.sMin, m.sMax, (float)rnd.NextDouble()) : vz != null ? Mathf.Lerp(vz.sMin, vz.sMax, (float)rnd.NextDouble()) * vz.scale : 1f;
                         put(X, Z, p, s);
                     }
                 }
@@ -616,7 +619,7 @@ namespace Kartograf.UnityImport
                     {
                         float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
                         float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
-                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < 0.6f) continue;
+                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
                         put(X, Z, 1, 0.28f + 0.2f * (float)rnd.NextDouble()); bushes++;
                     }
                 }
@@ -627,7 +630,7 @@ namespace Kartograf.UnityImport
                 for (int k = 0; k < n; k++)
                 {
                     float a = (float)(rnd.NextDouble() * Math.PI * 2), r = d * (0.18f + 0.3f * (float)Math.Sqrt(rnd.NextDouble()));
-                    float X = X0 + Mathf.Cos(a) * r, Z = Z0 + Mathf.Sin(a) * r; if (X < 0 || Z < 0 || X > c.size || Z > c.size || c.Ground(X, Z) < 0.4f) continue;
+                    float X = X0 + Mathf.Cos(a) * r, Z = Z0 + Mathf.Sin(a) * r; if (X < 0 || Z < 0 || X > c.size || Z > c.size || c.Ground(X, Z) < c.w.world.sea_level_m + 0.4f) continue;
                     put(X, Z, 2, 0.8f + 0.5f * (float)rnd.NextDouble()); palms++;
                 }
             }
@@ -651,12 +654,16 @@ namespace Kartograf.UnityImport
         static float GrassOf(KBiome b) { if (b.vegetation != null) return b.vegetation.grass; float g; return GrassAmount.TryGetValue(b.id ?? "", out g) ? g : 0f; }
 
         // a vegetation zone: its own density, species, grass and bush cover
-        sealed class VegZone { public float perHa, grass, bush, scale; public float[] share; }
+        sealed class VegZone { public float perHa, grass, bush, scale, sMin, sMax; public float[] share; }
         static VegZone[] ZonesOf(Ctx c)
         {
             var src = c.vegZones ?? new KVegZone[0]; var list = new VegZone[src.Length];
             float ts = c.st != null && c.st.vegetation != null ? c.st.vegetation.tree_scale : 1f;
-            for (int k = 0; k < src.Length; k++) list[k] = new VegZone { perHa = src[k].trees_per_ha, grass = src[k].grass, bush = src[k].bush, share = Shares(src[k].species), scale = ts };
+            for (int k = 0; k < src.Length; k++)
+            {
+                var sizes = src[k].tree_scale; bool hasRange = sizes != null && sizes.Length == 2;   // absent in most archives
+                list[k] = new VegZone { perHa = src[k].trees_per_ha, grass = src[k].grass, bush = src[k].bush, share = Shares(src[k].species), scale = ts, sMin = hasRange ? sizes[0] : 0.85f, sMax = hasRange ? sizes[1] : 1.25f };
+            }
             return list;
         }
         // the zone under a map point, or null; the nearest pixel, so the zone edges stay sharp
@@ -775,13 +782,15 @@ namespace Kartograf.UnityImport
                 var pts = new List<Vector3>(); foreach (var q in r.points) pts.Add(new Vector3(q.x_m, 0, c.size - q.z_m));
                 bool reverse = c.Ground(pts[0].x, pts[0].z) < c.Ground(pts[pts.Count - 1].x, pts[pts.Count - 1].z);
                 if (reverse) pts.Reverse(); // walk from the source down to the mouth
-                float half = r.width_m * 0.5f + c.mpp * 0.8f, depth = Math.Min(6 + r.width_m / 12f, 3 + r.width_m / 6f);
+                var widths = new List<float>(); foreach (var q in r.points) widths.Add(q.width_m > 0 ? q.width_m : r.width_m);
+                if (reverse) widths.Reverse();
                 float level = float.MaxValue; var L = new Vector3[pts.Count]; var R = new Vector3[pts.Count];
                 for (int k = 0; k < pts.Count; k++)
                 {
                     var a = pts[Math.Max(0, k - 1)]; var b = pts[Math.Min(pts.Count - 1, k + 1)];
                     var dir = b - a; dir.y = 0; if (dir.sqrMagnitude < 1e-6f) dir = Vector3.forward; dir.Normalize();
                     var side = new Vector3(dir.z, 0, -dir.x);
+                    float half = widths[k] * 0.5f + c.mpp * 0.8f, depth = Math.Min(6 + widths[k] / 12f, 3 + widths[k] / 6f);
                     float bed = c.Ground(pts[k].x, pts[k].z);
                     float bank = Math.Min(c.Ground(pts[k].x + side.x * (half + c.mpp), pts[k].z + side.z * (half + c.mpp)), c.Ground(pts[k].x - side.x * (half + c.mpp), pts[k].z - side.z * (half + c.mpp)));
                     float y = Math.Min(bed + depth * 0.55f, bank - 0.15f); y = Math.Max(y, bed + 0.15f);

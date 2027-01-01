@@ -77,6 +77,7 @@ const RIBBON_ICONS = {
   peak: 'n M2 21L12 2l10 19z|l M12 2l3.500 6.600L13 11l-1.500-2-2.700 1.500L8 9.500z',
   rock: 's M2 21l3-10 5-6 5 2 4 6 3 8z|l M10 5l5 2-2 6-5-1z',
   cliff: 'g M1 5h12v4H1z|n M1 9h12l3 12H1z|o M16 21h7v-3h-7.800z',
+  crest: 'n M1 20l6-11 4 5 4-9 8 15z|-o M7 9l4 5 4-9|r M5.500 7.500h3v3h-3zM13.500 3.500h3v3h-3z',
   canyon: 'n M1 5h7l3 14H1zM16 5h7v14H13z|b M10.500 14h3l-.5 7h-2z',
   stamp: 'n M9 2h6l-1 8h-4z|o M4 11h16v5H4z|s M3 18h18v3H3z',
   clone: 'a M3 3h12v12H3z|b M9 9h12v12H9z',

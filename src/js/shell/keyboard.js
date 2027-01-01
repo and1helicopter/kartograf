@@ -36,7 +36,13 @@ function escapeSpace() {
 }
 
 function escapeTool() {
-  if (giveUpFrame() || pressContourKey('Escape')) return;
+  if (
+    pressWaterPlanKey('Escape') ||
+    giveUpFrame() ||
+    pressContourKey('Escape') ||
+    pressPointKey('Escape')
+  )
+    return;
   if (draft || regionDrag || stroke) {
     draft = null;
     regionDrag = null;
@@ -74,7 +80,7 @@ window.addEventListener(
 window.addEventListener('keyup', (e) => e.key === ' ' && (isSpaceHeld = false), true);
 
 function finishWork() {
-  if (isDrawingPaused() || pressContourKey('Enter')) return;
+  if (isDrawingPaused() || pressWaterPlanKey('Enter') || pressContourKey('Enter')) return;
   if (space === 'atlas' || space === 'caves') escapeSpace();
   else finishDraft();
 }
@@ -84,7 +90,7 @@ function deleteSelected() {
     mayEdit();
     return;
   }
-  if (pressContourKey('Delete')) return;
+  if (pressContourKey('Delete') || pressPointKey('Delete')) return;
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
   else if (space === 'sketch') $('skDel')?.click();

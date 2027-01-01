@@ -1089,7 +1089,7 @@ ACES — киношная	ACES — filmic
 Озеро на высоте {0} м	The lake is at {0} m
 Крутизна берегов	Bank steepness
 Не менять рельеф: залить только низину	Leave the relief alone: fill only the low ground
-Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. С галочкой «Не менять рельеф» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.	Outline the area with clicks; a double click or Enter closes the outline. The whole area becomes a lake at the height of its lowest point: the ground inside goes under water, and around it the ground is cut back to gentle banks, with no sheer walls. The higher the ground in the area was, the wider the cut. With «Leave the relief alone» the water stands above the lowest point by «Depth» and covers only what lies below; hills stay dry. The level of a finished lake is changed in the list below. Deleting removes the water; Ctrl+Z brings the relief back. In the export: lakes_mask.png and the list in world.json → lakes.
+Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. При «Только вода» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.	Outline the area with clicks; a double click or Enter closes the outline. The whole area becomes a lake at the height of its lowest point: the ground inside goes under water, and around it the ground is cut back to gentle banks, with no sheer walls. The higher the ground in the area was, the wider the cut. With «Water only» the water stands above the lowest point by «Depth» and covers only what lies below; hills stay dry. The level of a finished lake is changed in the list below. Deleting removes the water; Ctrl+Z brings the relief back. In the export: lakes_mask.png and the list in world.json → lakes.
 Обводите участок — он становится озером на высоте своей самой низкой точки, с пологими берегами.	Outline an area — it becomes a lake at the height of its lowest point, with gentle banks.
 Глубина озера вдали от берега	The depth of the lake away from the shore
 Насколько круто земля поднимается от воды: меньше — шире и положе берег	How steeply the ground rises from the water: lower means a wider, gentler bank
@@ -1259,8 +1259,8 @@ ACES — киношная	ACES — filmic
 Врезать русла в рельеф	Carve channels into terrain
 Речная сеть	River network
 Густота	Density
-Рассчитать по рельефу	Generate from terrain
-Заменяет только автоматическую сеть. Ручные реки и заданные истоки сохраняются. Старые углубления останутся в рельефе.	Replaces the automatic network. Drawn rivers, springs and existing cuts in the terrain are preserved.
+Рассчитать по рельефу…	Generate from terrain…
+Сначала покажет новые и старые русла вместе. Заменяет только автоматическую сеть. Ручные реки и заданные истоки сохраняются. Старые углубления останутся в рельефе.	Shows the new and the old channels together first. Replaces the automatic network. Drawn rivers, springs and existing cuts in the terrain are preserved.
 Минимальный перепад	Minimum drop
 Пересчитать водопады	Recalculate waterfalls
 Поиск заменит выбор на всех реках. Уклон от 55%, до четырёх водопадов на русло.	Replaces selected falls on all rivers. Finds up to four per channel at gradients of 55% or more.
@@ -2452,7 +2452,7 @@ P — настройки	P — settings
 Обрывы	Cliffs
 Линии обрывов. Форма рельефа не меняется	Lines of the cliffs. The shape of the relief does not change
 Каньоны	Canyons
-Осевые линии. Видны, когда в руках «Каньон» или «Удалить» либо каньон выделен	Centre lines. Seen while “Canyon” or “Delete” is in hand, or a canyon is selected
+Осевые линии. Видны, когда в руках «Долина» или «Удалить» либо каньон выделен	Centre lines. Seen while “Valley” or “Delete” is in hand, or a canyon is selected
 Рамки регионов	Region frames
 Оси и линии координат (Shift+G). Формат — в настройках	Axes and coordinate lines (Shift+G). Their format is in the settings
 Слой {0} заблокирован	The layer {0} is locked
@@ -3672,3 +3672,233 @@ P — настройки	P — settings
 Маска следит за картой: считается заново после правок, по земле под самым нижним своим слоем.	The mask follows the map: it is made again after edits, from the ground under its lowest layer.
 Маска заморожена: она посчитана один раз. После правок карты рассчитайте её заново или включите слежение.	The mask is frozen: it was calculated once. After edits of the map calculate it again or let it follow.
 Следить за картой	Follow the map
+Что делать с высотой	What to do with the height
+Форма кисти	Shape of the brush
+Избранные высоты	Favourite heights
+Каталог…	Catalogue…
+По первому касанию: высота места, где начат мазок	By the first touch: the height where the stroke begins
+Каталог высот	Catalogue of heights
+Наборы высот	Sets of heights
+Новая высота	New height
+высоты мира	heights of the world
+Повреждены и не открыты	Damaged and not opened
+Карта на месте	The map is in place
+Наборов высот стало бы больше, чем помещается	There would be more sets of heights than fit
+Задать высоту	Set height
+Задать	Set
+Кисть плавно приводит землю к выбранной высоте: к морю, равнине, холмам или горам.	The brush leads the ground smoothly to the chosen height: sea, plain, hills or mountains.
+Поднять	Raise
+Опустить	Lower
+Меняет высоту земли: задать, поднять, опустить или выровнять, обычной кистью, вершиной или скалой.	Changes the height of the ground: set, raise, lower or flatten, with a plain brush, a summit or a crag.
+рельеф гора холм равнина задать поднять опустить выровнять местность	relief mountain hill plain set raise lower flatten terrain
+Опускает землю под кистью, пока держите кнопку.	Lowers the ground under the brush while the button is held.
+понизить срезать яма	lower cut pit
+Высот в каталоге не больше {0}	The catalogue holds at most {0} heights
+Своя высота	Own height
+«{0}» исчезнет из каталога этого мира. Карта не изменится. Отменить удаление нельзя.	“{0}” leaves the catalogue of this world. The map does not change. This cannot be undone.
+Удалить высоту?	Delete the height?
+Название набора высот	Name of the set of heights
+Наборов высот не больше {0}	At most {0} sets of heights
+Набор «{0}» применён. Карта не изменилась	Set “{0}” applied. The map has not changed
+Набор «{0}» получит нынешние высоты и избранное. Отменить это нельзя.	Set “{0}” takes the present heights and favourites. This cannot be undone.
+Заменить набор высот?	Replace the set of heights?
+«{0}» исчезнет из проекта. Высоты в каталоге останутся. Отменить удаление нельзя.	“{0}” leaves the project. The heights in the catalogue stay. This cannot be undone.
+Удалить набор высот?	Delete the set of heights?
+уровень моря = {0} м	sea level = {0} m
+{0} от моря = {1} м	{0} from the sea = {1} m
+Браузер не дал сохранить наборы кисти: они останутся до закрытия страницы	The browser did not let the brush sets be stored: they stay until the page is closed
+Наборов кисти не больше {0}	At most {0} brush sets
+Название набора кисти	Name of the brush set
+Набор «{0}» получит нынешние настройки кисти. Отменить это нельзя.	Set “{0}” takes the present settings of the brush. This cannot be undone.
+Заменить набор кисти?	Replace the brush set?
+«{0}» исчезнет из наборов этого браузера. Отменить удаление нельзя.	“{0}” leaves the sets of this browser. This cannot be undone.
+Удалить набор кисти?	Delete the brush set?
+Взять кисть с этими настройками	Take the brush with these settings
+Действия с набором	Actions with the set
+Заменить нынешней кистью…	Replace with the present brush…
+Набор помнит форму, размер, силу, разброс и пределы. Масок в нём нет: они у каждой карты свои.	A set keeps the shape, size, strength, scatter and limits. It has no masks: every map has its own.
+Сохранить эту кисть	Save this brush
+Уклон, °	Slope, °
+маски	masks
+везде	everywhere
+Защита	Protection
+Маски рисуют в «Структуре», на вкладке «Рельеф». Они берегут землю от кисти.	Masks are painted in Structure, tab Relief. They keep the ground from the brush.
+Маски защиты	Protection masks
+Там, где отмеченная маска закрашена, кисть землю не меняет. Слои это не затрагивает.	Where a ticked mask is painted, the brush does not change the ground. Layers are not affected.
+Кисть меняет только землю, которая до мазка была в этих пределах.	The brush changes only ground that was within these limits before the stroke.
+Где действует кисть	Where the brush acts
+Разброс	Scatter
+Наборы кисти	Brush sets
+На карте, м	On the map, m
+От уровня моря, м	From sea level, m
+Как считать	Measured
+Смещение от моря, м	Offset from the sea, m
+Взять в кисть	Take into the brush
+Закрепить…	Pin…
+Эта высота уже среди шести карточек	This height is already among the six cards
+Вернуть исходную	Restore the original
+Высота и так исходная	The height is the original one
+Какую карточку заменить?	Which card to replace?
+Не закреплять	Do not pin
+Сохранить как набор…	Save as a set…
+Набор помнит все высоты этого мира и шесть карточек.	A set keeps all heights of this world and the six cards.
+Заменить нынешними…	Replace with the present ones…
+Высота в метрах	Height in metres
+задать высоту	set height
+избранное наборы море берег	favourites sets sea shore
+Разброс кисти	Scatter of the brush
+случайно	random
+Предел по высоте	Height limit
+кисть граница	brush limit
+Предел по уклону	Slope limit
+кисть склон	brush slope
+Уровень моря, м	Sea level, m
+На какой высоте стоит море мира и всех его регионов. Высоты карты при смене остаются прежними	The height of the sea in the world and all its regions. The heights of the map stay the same when it changes
+Вернуть {0} м	Back to {0} m
+Уровень моря: {0} м. Высоты и объекты не изменились	Sea level: {0} m. Heights and objects are unchanged
+уровень моря	sea level
+Плавный	Smooth
+Острый гребень	Sharp crest
+Плоский верх или дно	Flat top or floor
+Спад к краю	Falloff to the edge
+Хребет по линии	Ridge along a line
+Поднимает землю вдоль линии. Высоту и ширину задают её точки.	Raises the ground along a line. Its points set the height and the width.
+Долина по линии	Valley along a line
+Опускает землю вдоль линии. Глубину и ширину задают её точки.	Lowers the ground along a line. Its points set the depth and the width.
+Вид склона	Kind of slope
+Пологий склон	Gentle slope
+Вид долины	Kind of valley
+Речная долина	River valley
+Рисуете линию — вдоль неё встаёт обрыв или пологий склон заданной высоты.	Draw a line: a cliff or a gentle slope of the given height rises along it.
+Рисуете линию — вдоль неё прорезается каньон или речная долина.	Draw a line: a canyon or a river valley is cut along it.
+Хребет или долина линией	Ridge or valley by a line
+Линия хребта	Ridge line
+Рисуете линию с точками — вдоль неё поднимается хребет или прорезается долина. Точки, высоту и ширину можно менять и потом.	Draw a line with points: a ridge rises or a valley is cut along it. Its points, height and width can be changed later too.
+Ширина склона	Slope width
+Рисуйте верхний край склона щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз. «Ширина склона» — от верха до подножия: чем она больше, тем положе.	Draw the upper edge of the slope with clicks or by dragging; double-click or Enter builds it. The ticks point downhill. «Slope width» goes from the top to the foot: the larger it is, the gentler the slope.
+Ставьте точки или ведите мышью. Склоны долины плавно поднимаются от плоского дна к краям, без уступов и боковых ущелий. Дно только понижается по ходу долины, поэтому вода из неё вытекает. Конец у существующей долины, каньона или реки сойдёт к их дну.	Place points or drag. The sides of the valley rise smoothly from a flat floor, without benches or side gorges. The floor only goes down along the valley, so water runs out of it. An end at an existing valley, canyon or river comes down to its floor.
+{0} {1} · глубина {2}	{0} {1} · depth {2}
+обрыв уступ пологий склон откос	cliff scarp gentle slope incline
+каньон ущелье речная долина	canyon gorge river valley
+гребень горы цепь точки профиль влияние операция	crest mountains chain points profile influence operation
+Обрывы и склоны	Cliffs and slopes
+Каньоны и долины	Canyons and valleys
+Точка стоит у закреплённого отрезка. Сначала отпустите его	The point belongs to a locked stretch. Unlock it first
+Отрезок закреплён. Сначала отпустите его	The stretch is locked. Unlock it first
+У линии должно остаться хотя бы две точки	A line needs at least two points
+Точек: {0}	Points: {0}
+Тяните точку по карте. Кружок между точками добавляет новую.	Drag a point on the map. A circle between two points adds a new one.
+Добавить точку	Add a point
+Закрепить отрезок до следующей	Lock the stretch to the next one
+Ширина влияния, м	Width of influence, m
+Ширина влияния	Width of influence
+Что поднять или прорезать	What to raise or cut
+Проведите линию щелчками или с зажатой кнопкой; двойной щелчок или Enter — закончить. Она станет операцией в слое операций: высоты под ней не стираются.	Draw a line with clicks or with the button held; double-click or Enter finishes it. It becomes an operation in a layer of operations: the heights below it are kept.
+Линии этой карты	Lines of this map
+Настройки операции	Settings of the operation
+Удалить линию	Delete the line
+Править точки на карте	Edit the points on the map
+Перепад обрыва или склона	Height of a cliff or slope
+крутизна обрыв	steepness cliff
+Высота хребта по линии	Height of a ridge line
+глубина долина	depth valley
+Ширина влияния линии	Width of influence of a line
+хребет долина	ridge valley
+Глубина каньона или долины	Depth of a canyon or valley
+Это готовая линия. Точки нужны, чтобы двигать её и менять ширину по частям.	This is a finished line. Points let you move it and change its width in parts.
+Сделать точки	Make points
+Провести заново по рельефу…	Route again over the relief…
+Врезать русло	Cut the channel
+Вырезанное раньше русло остаётся в рельефе: когда точка сдвинется, вода пойдёт по новой линии, а земля не изменится. Прорежьте новое русло кнопкой ниже.	A channel cut earlier stays in the relief: when a point moves, the water follows the new line and the ground does not change. Cut the new channel with the button below.
+Ширина здесь, м	Width here, m
+Глубина здесь, м	Depth here, m
+как у русла	as the channel
+по ширине	from the width
+точки русел	points of watercourses
+изменится	will change
+останется	will stay
+пропущено	skipped
+Отрезков русла	Channel stretches
+Отрезков линии	Line stretches
+Рек	Rivers
+Новых	New
+Все отрезки закреплены: пересчитывать нечего	All stretches are locked: there is nothing to recalculate
+Земля под линией не изменилась: проводить заново нечего	The ground under the line has not changed: there is nothing to route again
+От руки	By hand
+От истока	From the spring
+Через точки к устью	Through points to the mouth
+Щёлкните по истоку на суше: вода сама найдёт путь вниз по рельефу.	Click the spring on land: the water finds its own way down the relief.
+Поставьте точки от истока до устья и закончите двойным щелчком или Enter. Между ними вода пойдёт по низинам.	Place points from the spring to the mouth and finish with a double click or Enter. Between them the water follows low ground.
+Канал	Canal
+Как вести водоток	How to lead the watercourse
+Образец водотока	Watercourse preset
+Заполнить впадину	Fill a depression
+Вырыть по контуру	Dig by the outline
+Только вода	Water only
+Обведите участок: земля внутри уйдёт под воду, а берега станут пологими.	Outline an area: the ground inside goes under water and the shores become gentle.
+Обведите участок: вода зальёт его низкие места, рельеф не изменится.	Outline an area: water fills its low places and the relief does not change.
+Как сделать озеро	How to make the lake
+Контур и уровень меняют только воду. Рельеф остаётся как есть.	The outline and the level change only the water. The relief stays as it is.
+В контуре слишком много точек, чтобы двигать их по одной. Упрощённый контур может немного отойти от берега.	The outline has too many points to move one by one. A simplified outline may leave the shore slightly.
+Упростить контур	Simplify the outline
+Водоток	Watercourse
+Ручей, река или канал: от руки, от истока по рельефу или через точки к устью.	A stream, river or canal: by hand, from the spring over the relief, or through points to the mouth.
+Предпросмотр русел	Channel preview
+Провести заново по рельефу	Route again over the relief
+Изменившиеся отрезки пройдут по нынешнему рельефу. Сначала покажет, что получится	The changed stretches will follow the relief as it is now. Shows the result first
+Принять	Accept
+река ручей канал русло исток устье приток	river stream canal channel spring mouth tributary
+С узором	Patterned
+Плавная	Smooth
+Резкая	Sharp
+границы биомов	biome borders
+граница биомов	biome border
+Переход биомов этого региона	Biome transition of this region
+Переход биомов по проекту	Biome transition of the project
+Изменить в параметрах проекта…	Change in the project settings…
+Наследовать	Inherit
+Границы на карте	Borders on the map
+На этой карте биомы не граничат друг с другом.	No two biomes meet on this map.
+своя	own
+по проекту	as the project
+Вид границы	Look of the border
+Ширина перехода, м	Transition width, m
+Назначить области или маске	Assign to an area or a mask
+Сначала обведите область или создайте маску рельефа.	First outline an area or make a terrain mask.
+Где	Where
+Показать, что изменится	Show what will change
+Изменится клеток	Cells to change
+Здесь уже стоит этот биом или нет суши	This biome is already here, or there is no land
+Назначить биом…	Assign a biome…
+Биом задаёт климат для генерации рельефа и растительность. «Авто» стирает нарисованный биом.	A biome sets the climate for terrain generation and the vegetation. “Auto” erases a painted biome.
+Породы, доли	Species, shares
+Наименьший размер, ×	Smallest size, ×
+Наибольший размер, ×	Largest size, ×
+Кусты, %	Bushes, %
+Настроить биом или зону	Set up a biome or a zone
+Где растёт	Where it grows
+Биом задаёт растительность по умолчанию. Зона, обведённая на карте, заменяет её внутри себя.	A biome gives the vegetation by default. A zone outlined on the map replaces it inside.
+изменено	changed
+Вернуть обычное значение биома	Return the usual value of the biome
+Рентген	X-ray
+Срез по высоте	Cut at a height
+Вертикальный разрез	Vertical section
+Только выбранный маршрут	Only the chosen route
+Высота среза, м	Height of the cut, m
+Поворот плоскости, °	Turn of the plane, °
+Сдвиг плоскости, %	Shift of the plane, %
+Разрез рельефа и туннелей	Section of the relief and the tunnels
+Зелёная линия — рельеф, жёлтые контуры — туннели, голубая — уровень моря.	The green line is the relief, the yellow outlines are tunnels, the blue line is the sea level.
+У этой точки нет места внутри: прогулка начата на поверхности	There is no room inside at this point: the walk has started on the surface
+Маршруты соединены общей точкой	The routes are joined by a shared point
+Пересечения	Crossings
+Касаются, оставлено так	They touch, left as it is
+Туннели соприкасаются	The tunnels touch
+Пересекаются только в плане. Между стенками	They cross only in plan. Between the walls
+Соединить	Join
+Оставить	Leave
+Напоминать снова	Remind again
+как у маршрута	as the route
+Радиус в этой точке, м	Radius at this point, m
+например, нижний ярус	for example, lower level
+Осмотреть изнутри	Look from inside

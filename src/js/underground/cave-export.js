@@ -8,7 +8,7 @@ function bakeBores(hg, G) {
   const scale = N / (meta.km * 1000),
     ground = (x, z) => meshHeight(hg, G, x * scale + N / 2, z * scale + N / 2);
   return active.caves.map((c) => {
-    const bore = boreOf(boreRoute(c, c.radius, ground)),
+    const bore = boreOf(boreRoute(c, 0, ground)),
       shape = boreMesh(bore, ground);
     return {name: c.name, isChamber: bore.isChamber, shape, pieces: openPieces(bore, shape)};
   });
@@ -18,7 +18,7 @@ const PIECE_RINGS = 8;
 const CUT_SLICE_MS = 40; // of cutting between two pauses
 
 /** The parts of a bore that may meet the ground, cut into short ones, each with a ball around it. */
-function openPieces({rings, radius}, {openings}) {
+function openPieces({rings}, {openings}) {
   const pieces = [];
   for (const [first, last] of openings)
     for (let k = first; k < last; k += PIECE_RINGS) {
@@ -27,6 +27,7 @@ function openPieces({rings, radius}, {openings}) {
         centre = [0, 1, 2].map(
           (axis) => part.reduce((sum, {at}) => sum + at[axis], 0) / part.length,
         );
+      const radius = Math.max(...part.map(({own}) => own));
       const reach = part.reduce(
         (most, {at}) => Math.max(most, Math.hypot(...minus3(at, centre))),
         0,

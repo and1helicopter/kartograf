@@ -5,7 +5,7 @@ const TILE_PAUSE = 30; // ms between two of them: the page stays free
 
 /** The ground of a sample as one of the plain pictures shows it. @returns {number[]} */
 function plainTileColour(id, i, light) {
-  const height = elev[i];
+  const height = elev[i] - seaLevel();
   const isSea = height < 0;
   const shade = isSea ? 1 : clamp(0.45 + 0.6 * light, 0.4, 1.25);
   const ofMap = () => {
@@ -57,7 +57,8 @@ function paintTile(canvas, id) {
   const isPlain = !isAnalysis(id);
   eachTileCell((i, o, step) => {
     const light = tileLight(i, step);
-    const grey = elev[i] < 0 ? [158, 178, 194] : Array(3).fill(236 * clamp(light, 0.5, 1.08));
+    const grey =
+      elev[i] < seaLevel() ? [158, 178, 194] : Array(3).fill(236 * clamp(light, 0.5, 1.08));
     const [r, g, b] = isPlain ? plainTileColour(id, i, light) : grey;
     image.data.set([r, g, b, 255], o);
   });

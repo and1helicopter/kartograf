@@ -17,13 +17,13 @@ function peakNoise(){ if (peakGNseed !== meta.seed) { peakGN = gradNoise(meta.se
 // the typical ground height on a ring around a point (the median, so a valley or a spur does not skew it)
 function ringBase(cx, cy, Rpx){
   const v = []; for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, x = Math.round(cx + Math.cos(a) * Rpx), y = Math.round(cy + Math.sin(a) * Rpx); if (x >= 0 && y >= 0 && x < N && y < N) v.push(elev[y * N + x]); }
-  if (!v.length) return 0; v.sort((a, b) => a - b); return Math.max(0, v[v.length >> 1]);
+  if (!v.length) return seaLevel(); v.sort((a, b) => a - b); return Math.max(seaLevel(), v[v.length >> 1]);
 }
 // footprint and shape constants for the current settings, with the base found iteratively (the foot depends on the base)
 function peakPlan(cx, cy){
   const b0 = brush, mpp = mppNow(), form = b0.peakForm, H = b0.peakH, steep = clamp(b0.peakSteep, 15, 70) * Math.PI / 180;
   const gam = form === 'volcano' ? 2.3 : form === 'pyramid' ? 1.25 : 1.7;
-  let base = Math.max(0, elev[clamp(Math.round(cy), 0, N - 1) * N + clamp(Math.round(cx), 0, N - 1)]), R = 0;
+  let base = Math.max(seaLevel(), elev[clamp(Math.round(cy), 0, N - 1) * N + clamp(Math.round(cx), 0, N - 1)]), R = 0;
   for (let it = 0; it < 3; it++) {
     const Hr = Math.max(50, H - base); R = b0.peakWidth > 0 ? b0.peakWidth * 1000 / 2 : gam * Hr / Math.tan(steep);
     if (form === 'twin') R += b0.peakTwin / 2; if (form === 'volcano' && b0.peakTwin > 0) R += b0.peakTwin * 0.3;
@@ -149,6 +149,7 @@ function placePeak(cx, cy) {
   pushUndo();
   const {mpp} = P;
   const reach = P.R / mpp + 2;
+  const guard = makeBrushGuard(mapBeforeStep().elev);
   const box = [
     Math.max(0, Math.floor(cx - reach)),
     Math.max(0, Math.floor(cy - reach)),
@@ -162,9 +163,10 @@ function placePeak(cx, cy) {
   const area = {x0, y0, w: x1 - x0 + 1, h: y1 - y0 + 1};
   const rnd = seeded(Math.round(cx * 7 + cy * 13));
   keepInLastEdit(box, () =>
-    erodeCore(elev, N, mpp, Math.round(area.w * area.h * 0.12), area, rnd, {depth: 0.25, life: 30}),
+    erodeCore(elev, N, mpp, Math.round(area.w * area.h * 0.12), area, rnd, {depth: 0.25, life: 30, sea: seaLevel()}),
   );
   if (brush.peakGlacier) icePeak(box, mpp, mapBeforeStep().elev);
+  restoreGuarded(box, guard, mapBeforeStep());
   markDirty(x0, y0, x1 + 1, y1 + 1);
   scheduleSave();
   toast(
@@ -215,10 +217,11 @@ function growReliefLocal(bx0, by0, bx1, by1, before) {
 
   const P = S > 200 ? 256 : 128;
   const k = S / P;
+  const sea = seaLevel(); // the solver counts from the sea
   const target = new Float32Array(P * P);
   for (let y = 0; y < P; y++)
     for (let x = 0; x < P; x++)
-      target[y * P + x] = sampleSquare(patch, S, (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5);
+      target[y * P + x] = -sea + sampleSquare(patch, S, (x + 0.5) * k - 0.5, (y + 0.5) * k - 0.5);
   // The solver limits slopes and would flatten a high range on a narrow base. So the rivers are solved as if the ground
   // were wide enough for the range to rise at about 23 degrees, and the heights survive.
   const SUPPORTED_SLOPE = 0.42;
@@ -249,8 +252,8 @@ function growReliefLocal(bx0, by0, bx1, by1, before) {
     for (let x = 0; x < S; x++) {
       const i = (Y0 + y) * N + X0 + x;
       const j = y * S + x;
-      if (softWeight[j] <= 0.001 || elev[i] <= 0) continue;
-      const solved = sampleSquare(relief, P, (x + 0.5) / k - 0.5, (y + 0.5) / k - 0.5);
+      if (softWeight[j] <= 0.001 || elev[i] <= sea) continue;
+      const solved = sea + sampleSquare(relief, P, (x + 0.5) / k - 0.5, (y + 0.5) / k - 0.5);
       elev[i] = lerp(elev[i], Math.min(solved, patch[j] + 40), softWeight[j]);
     }
   markDirty(X0, Y0, X0 + S, Y0 + S);
@@ -262,7 +265,7 @@ function naturalize(x0, y0, x1, y1, strength = ero.autoStr){
   x0 = clamp(Math.floor(x0) - pad, 0, N - 2); y0 = clamp(Math.floor(y0) - pad, 0, N - 2); x1 = clamp(Math.ceil(x1) + pad, 1, N - 1); y1 = clamp(Math.ceil(y1) + pad, 1, N - 1);
   const w = x1 - x0 + 1, h = y1 - y0 + 1; if (w < 4 || h < 4 || strength <= 0) return;
   const count = Math.round(w * h * 0.45 * strength);
-  erodeCore(elev, N, mpp, count, {x0, y0, w, h}, seeded((x0 * 73856093) ^ (y0 * 19349663) ^ count), {depth: 0.3 + 0.3 * Math.min(1, strength), life: 40});
+  erodeCore(elev, N, mpp, count, {x0, y0, w, h}, seeded((x0 * 73856093) ^ (y0 * 19349663) ^ count), {depth: 0.3 + 0.3 * Math.min(1, strength), life: 40, sea: seaLevel()});
   thermalCore(elev, N, mpp, 2, x0, y0, x1, y1, 0.9);
   softenRect(x0, y0, x1, y1, 0.25);
   markDirty(x0 - 2, y0 - 2, x1 + 3, y1 + 3);

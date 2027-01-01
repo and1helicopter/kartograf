@@ -283,7 +283,8 @@ function placePois3D() {
   followMarks3D();
   need3D = true;
 }
-const anchorHeight = (p) => (Math.max(surfaceAt(p.x, p.y), 0) - built.baseH) * built.upm * vExag();
+const anchorHeight = (p) =>
+  (Math.max(surfaceAt(p.x, p.y), seaLevel()) - built.baseH) * built.upm * vExag();
 
 // Which shapes of the ground lie under a box of map pixels: changes when one of them does.
 function groundStamp(x0, y0, x1, y1) {

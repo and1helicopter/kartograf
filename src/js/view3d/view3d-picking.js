@@ -180,7 +180,7 @@ function start3DStroke(e) {
     heldAt: spot && screenAt, // it stays at the target until the pointer leaves
     last: [0, 0],
     cur: [0, 0],
-    sign: isReversed(e) ? -1 : 1,
+    sign: strokeSign(isReversed(e)),
     bb: [Infinity, Infinity, -Infinity, -Infinity],
     is3D: true,
     tool,

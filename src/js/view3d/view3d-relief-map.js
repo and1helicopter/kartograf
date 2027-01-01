@@ -119,7 +119,13 @@ function shadeSource(limit) {
     for (let x = 0; x < size; x++) heights[y * size + x] = data[y * stride * side + x * stride];
   const [x, y, z] = SUN_3D;
   // the sun belongs to the stretched picture
-  return {heights, side: size, cell: (meta.km * 1000) / size, sun: [x, y / vExag(), z]};
+  return {
+    heights,
+    side: size,
+    cell: (meta.km * 1000) / size,
+    sun: [x, y / vExag(), z],
+    sea: seaLevel(),
+  };
 }
 
 async function refreshShade() {

@@ -92,7 +92,11 @@ function gatherObstacles() {
       noteObstacle(ends, half + CLEARING_M, {ends, half, room, isTown});
     }
   };
-  for (const river of rivers) addLine(river.course || river.pts, river.width / 2, TREE_ROOM.river);
+  for (const river of rivers)
+    for (let k = 1; k < river.pts.length; k++) {
+      const widest = Math.max(widthAt(river, k - 1), widthAt(river, k));
+      addLine(river.pts.slice(k - 1, k + 1), widest / 2, TREE_ROOM.river);
+    }
   for (const road of roads) addLine(road.pts, road.width / 2, TREE_ROOM.road);
   for (const town of towns) {
     for (const street of town.streets)
@@ -160,7 +164,7 @@ function isAtPortal(bores, x, height, z) {
 }
 
 function isUnderWater(mx, my, height) {
-  if (height < 1.2) return true;
+  if (height < seaLevel() + 1.2) return true;
   const level = lakeLvl?.[Math.floor(my) * N + Math.floor(mx)];
   return level > height - 0.6;
 }
@@ -204,7 +208,7 @@ function growPlant({x, z, column, row, layer, isShrub}, {most, obstacles, bores}
   const mx = toMapPx(x),
     my = toMapPx(z),
     height = surfaceAt(mx, my);
-  if (isUnderWater(mx, my, height) || height < BEACH_M) return null;
+  if (isUnderWater(mx, my, height) || height < seaLevel() + BEACH_M) return null;
   const [sizeDice, footing] = cellDice(column, row, salt + 2),
     [turn, tint] = cellDice(column, row, salt + 3),
     [speciesDice, shapeDice] = cellDice(column, row, salt + 4);

@@ -24,6 +24,7 @@ const RECORD_KINDS = {
   hierarchies: 'иерархия',
   terrainLayers: 'слой рельефа',
   terrainMasks: 'маска',
+  biomeEdges: 'граница биомов',
 };
 /** The parts that are values under a key and not lists. */
 const VALUE_KINDS = {vegBiome: 'растения биома', atlas: 'оформление схемы'};

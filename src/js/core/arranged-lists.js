@@ -41,6 +41,11 @@ const ID_LISTS = {
     most: MAX_OP_SETS,
     over: 'Наборов операций стало бы больше, чем помещается',
   },
+  heightSets: {
+    read: readHeightSet,
+    most: MAX_HEIGHT_SETS,
+    over: 'Наборов высот стало бы больше, чем помещается',
+  },
 };
 
 /* ---------- reading ---------- */
@@ -81,7 +86,7 @@ function leftOutText() {
       projectDocs().reduce((sum, doc) => sum + (leftOut.get(doc[field]) || 0), 0),
     ])
     .filter(([, count]) => count);
-  const lost = joinProblems(lostTerrainText(), lostLinksText());
+  const lost = joinProblems(lostTerrainText(), lostLinksText(), damagedFieldsText());
   if (!counts.length) return lost;
   const all = counts.map(([field, count]) => `${field} ${count}`).join(', ');
   console.warn(`Damaged or surplus entries were left out: ${all}`);

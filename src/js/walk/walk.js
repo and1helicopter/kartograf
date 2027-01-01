@@ -61,7 +61,7 @@ function waterAtM(x, z, ground) {
   const i = Math.floor(walkPixel(z)) * N + Math.floor(walkPixel(x)),
     lake = lakeLvl ? lakeLvl[i] : NaN;
   if (lake > ground) return lake;
-  return ground < 0 ? 0 : -Infinity;
+  return ground < seaLevel() ? seaLevel() : -Infinity;
 }
 
 /** Stretches of the tunnels that pass within `reach` metres of a point, as short bores. */

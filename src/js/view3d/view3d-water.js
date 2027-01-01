@@ -161,9 +161,10 @@ const OPEN_SEA_REACH = 14000; // world units from the middle of the map
 
 /** Most of the border of the map lies under the sea: then the sea goes on outside. */
 function isIslandMap() {
+  const sea = seaLevel();
   let wet = 0;
   for (let k = 0; k < N; k++)
-    for (const i of [k, (N - 1) * N + k, k * N, k * N + N - 1]) if (elev[i] < 0) wet++;
+    for (const i of [k, (N - 1) * N + k, k * N, k * N + N - 1]) if (elev[i] < sea) wet++;
   return wet > 0.5 * 4 * N;
 }
 
@@ -201,7 +202,7 @@ function addNaturalWater3D(THREE) {
   groundSwitches.uHasWater.value = +v3.water;
   T3.lakeMeshes = [];
   T3.ocean = null;
-  if ((built.window ? low : minH) < 0) {
+  if ((built.window ? low : minH) < seaLevel()) {
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(right - left, south - north),
       waterMaterial3D(THREE),
@@ -258,7 +259,7 @@ function seesWater3D({frustum, eye}) {
     seaReach = reach(MOVING_WATER_KM);
   if (T3.water)
     for (const {mesh, lo} of CHUNKS.shown) {
-      if (lo > 0 || !frustum.intersectsObject(mesh)) continue;
+      if (lo > seaLevel() || !frustum.intersectsObject(mesh)) continue;
       const {center, radius} = mesh.geometry.boundingSphere,
         middle = mesh.localToWorld(center.clone());
       if (middle.distanceTo(eye) - radius < seaReach) return true;

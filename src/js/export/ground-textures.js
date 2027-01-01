@@ -412,7 +412,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты от уровня моря). Перетащите в Blender, Godot или Unity для быстрого просмотра.
+      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты как в редакторе: уровень моря на ${m.sea} м). Перетащите в Blender, Godot или Unity для быстрого просмотра.
 `
       : ''
   }${
@@ -450,7 +450,7 @@ ${
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
-3. Terrain Size: X = Z = ${Math.round(m.sizeM)} м, Y = ${Math.round(m.hmax - m.hmin)} м. Позиция по Y = ${Math.round(m.hmin)} м, чтобы уровень моря был на 0.${
+3. Terrain Size: X = Z = ${Math.round(m.sizeM)} м, Y = ${Math.round(m.hmax - m.hmin)} м. Позиция по Y = ${Math.round(m.hmin)} м, чтобы уровень моря был на ${m.sea} м.${
         reg
           ? `
 4. Чтобы тайл встал на своё место в мире, поставьте Terrain в X = ${reg.origin_m[0]}, Z = −${reg.origin_m[1]} (ось Z Unity смотрит на север).`
@@ -532,7 +532,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights from sea level). Drop it into Blender, Godot or Unity for a quick look.
+      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights as in the editor: sea level is at ${m.sea} m). Drop it into Blender, Godot or Unity for a quick look.
 `
       : ''
   }${
@@ -570,7 +570,7 @@ The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
-3. Terrain Size: X = Z = ${Math.round(m.sizeM)} m, Y = ${Math.round(m.hmax - m.hmin)} m. Y position = ${Math.round(m.hmin)} m, so that sea level is at 0.${
+3. Terrain Size: X = Z = ${Math.round(m.sizeM)} m, Y = ${Math.round(m.hmax - m.hmin)} m. Y position = ${Math.round(m.hmin)} m, so that sea level is at ${m.sea} m.${
         reg
           ? `
 4. To put the tile in its place in the world, set the Terrain at X = ${reg.origin_m[0]}, Z = −${reg.origin_m[1]} (Unity's Z axis points north).`
@@ -743,6 +743,7 @@ async function buildHiRes(opt, progress, files) {
     rockCnt = new Float32Array(ML * ML),
     cellOf = new Int32Array(G);
   for (let x = 0; x < G; x++) cellOf[x] = Math.round((x * (ML - 1)) / (G - 1));
+  const sea = seaLevel();
   const prev = new Float32Array(G);
   let havePrev = false;
   await ampStream({G, mOut, gOff: 0}, relief, {
@@ -766,7 +767,7 @@ async function buildHiRes(opt, progress, files) {
             t = Math.sqrt(gx * gx + gy * gy),
             k = rb + cellOf[x];
           rockCnt[k]++;
-          if (t > 0.577 && row[x] > 0) rockAcc[k] += smooth((Math.atan(t) * 57.2958 - 30) / 15);
+          if (t > 0.577 && row[x] > sea) rockAcc[k] += smooth((Math.atan(t) * 57.2958 - 30) / 15);
         }
       }
       prev.set(row);
@@ -834,6 +835,7 @@ async function exportFiles(opt, progress = () => {}) {
   const m = {
     title,
     id: active.id,
+    sea: seaLevel(),
     date: new Date().toISOString().slice(0, 10),
     importer: !!(opt.importer && opt.engine),
     target,
@@ -897,7 +899,8 @@ async function exportFiles(opt, progress = () => {}) {
           const gy =
             (hm[Math.min(M - 1, y + 1) * M + x] - hm[Math.max(0, y - 1) * M + x]) / (2 * mppO);
           const deg = (Math.atan(Math.hypot(gx, gy)) * 180) / Math.PI;
-          rock[y * M + x] = Math.round(smooth((deg - 30) / 15) * 255) * (hm[y * M + x] > 0 ? 1 : 0);
+          rock[y * M + x] =
+            Math.round(smooth((deg - 30) / 15) * 255) * (hm[y * M + x] > seaLevel() ? 1 : 0);
         }
     files.push({name: 'engine/rock_mask.png', data: await encodePNG(M, M, 0, 8, rock)});
     progress('Природная покраска…');
@@ -1055,7 +1058,7 @@ async function exportFiles(opt, progress = () => {}) {
       world: {
         width_m: sizeM,
         depth_m: sizeM,
-        sea_level_m: 0,
+        sea_level_m: seaLevel(),
         origin: 'top-left = north-west corner; +x east, +z south; u,v in 0..1',
       },
       region: m.region || null,
@@ -1158,6 +1161,7 @@ async function exportFiles(opt, progress = () => {}) {
         name: z.name,
         trees_per_ha: +z.perHa.toFixed(2),
         species: normSpecies(z.share),
+        ...((z.sMin || z.sMax) && {tree_scale: [z.sMin ?? 0.75, z.sMax ?? 1.15]}),
         grass: +z.grass.toFixed(3),
         bush: +z.bush.toFixed(3),
         polygon: z.pts.map((q) => toW(q[0], q[1])),
@@ -1198,7 +1202,10 @@ async function exportFiles(opt, progress = () => {}) {
         Object.assign(
           {
             width_m: r.width,
-            points: r.pts.map((p) => ({...toW(...p), bed_m: hAt(...p)})),
+            points: r.pts.map((p, k) => ({
+              ...{...toW(...p), bed_m: hAt(...p)},
+              ...(widthsOf(r) && {width_m: widthAt(r, k)}),
+            })),
             waterfalls: cascades(r, lakeWater).map((f) => ({
               segment: f.index,
               drop_m: +f.drop.toFixed(2),
@@ -1312,7 +1319,7 @@ async function exportFiles(opt, progress = () => {}) {
             max: hi,
             width: widthM,
             units: 'm',
-            seaLevel: 0,
+            seaLevel: seaLevel(),
             source: 'kartograf',
           }),
       ),
@@ -1667,7 +1674,8 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
       : biomeBlendRect(bx0, by0, bx1, by1, vmode === 'relief' ? blendNat : blendMap);
   const ex = look > 20 ? 2.3 : look > 4 ? 1.4 : 1.05,
     k3 = Math.max(2, Math.round(30 / cs)),
-    lnDeep = Math.log(1 + 3000 / 30);
+    lnDeep = Math.log(1 + 3000 / 30),
+    sea = seaLevel();
   let sliceEnd = performance.now() + SHADE_SLICE;
   for (let y = 0; y < n; y++) {
     if (performance.now() > sliceEnd) {
@@ -1683,13 +1691,15 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
     const bv = w.y + (y + 0.5) / w.s - 0.5 - by0;
     for (let x = 0; x < n; x++) {
       const i = yr + x;
-      let h = H[i];
+      let h = H[i],
+        level = sea;
       if (lakesNow) {
         const x0 = clamp(Math.floor(w.x + (x + 0.5) / w.s), 0, N - 1),
           y0 = clamp(Math.floor(w.y + (y + 0.5) / w.s), 0, N - 1);
         const lv = lakesNow[y0 * N + x0];
-        if (h < lv) h -= lv;
+        if (h < lv) level = lv;
       }
+      h -= level;
       const gx = (H[yr + Math.min(n - 1, x + 1)] - H[yr + Math.max(0, x - 1)]) / (2 * cs),
         gy = (H[yd + x] - H[yu + x]) / (2 * cs);
       const nx = -gx * ex,
@@ -1765,7 +1775,7 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
           b *= mm;
           const hl = H[yr + Math.max(0, x - 1)],
             hr2 = H[yr + Math.min(n - 1, x + 1)];
-          if (hl < 0 || hr2 < 0 || H[yu + x] < 0 || H[yd + x] < 0) {
+          if (hl < sea || hr2 < sea || H[yu + x] < sea || H[yd + x] < sea) {
             r *= 0.62;
             g *= 0.62;
             b *= 0.62;
@@ -1798,7 +1808,7 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
               H[yu3 + x] +
               H[yd3 + x]) *
             0.25,
-          hollow = clamp((nb - h) / (cs * 1.5 + 4), -1, 1);
+          hollow = clamp((nb - level - h) / (cs * 1.5 + 4), -1, 1);
         const L =
           (0.2 + 0.74 * key + 0.1 * fill + 0.12 * inv) *
           (1 - 0.13 * Math.max(0, hollow) + 0.06 * Math.max(0, -hollow));

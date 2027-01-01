@@ -93,7 +93,12 @@ function fillSelectionCard(refs) {
   const parts = [];
   const isOneKind = refs.every(({list}) => list === refs[0].list);
   if (isOneKind && SHARED_TYPES[refs[0].list]) parts.push(sharedTypeField(refs));
-  parts.push(...areaSections(refs));
+  parts.push(
+    ...areaSections(refs),
+    ...areaBiomeButton(refs),
+    ...riverSections(refs),
+    ...lakeSections(refs),
+  );
   const button = document.createElement('button');
   button.className = 'btn danger';
   button.id = 'dropSelected';

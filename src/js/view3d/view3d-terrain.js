@@ -22,7 +22,7 @@ function terrainGrid3D(selection) {
     hg,
     minH,
     maxH,
-    baseH: Math.max(0, minH),
+    baseH: Math.max(seaLevel(), minH), // the zero of the scene: the sea, on a map that has any
     upm: 1 / meta.km,
     window: selection,
     x,

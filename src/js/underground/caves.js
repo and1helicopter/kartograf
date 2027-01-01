@@ -30,6 +30,8 @@ function exportCaves() {
       z_m: p.y * meta.km,
       y_m: caveHeight(p),
       depth_m: p.depth,
+      ...(p.radius && {radius_m: p.radius}),
+      ...(p.level && {level: p.level}),
     })),
   }));
 }
@@ -51,9 +53,10 @@ function drawCavePlan() {
     ctx.fillStyle = '#ffe3ab';
     ctx.strokeStyle = '#392617';
     ctx.lineWidth = 2;
-    for (const [x, y] of pts) {
+    for (const [k, [x, y]] of pts.entries()) {
+      const radius = c.points[k].radius || c.radius;
       ctx.beginPath();
-      ctx.arc(x, y, Math.max(4, (c.radius / mppNow()) * cam.zoom), 0, 2 * Math.PI);
+      ctx.arc(x, y, Math.max(4, (radius / mppNow()) * cam.zoom), 0, 2 * Math.PI);
       ctx.fill();
       ctx.stroke();
     }
@@ -80,11 +83,20 @@ function drawCaves3D() {
   digBores(group);
   group.scale.y = vExag();
   const isEditing = space === 'caves';
-  if ((isEditing || isLayerShown('xray', 'scene')) && !WALK.isOn)
+  if (isEditing && !WALK.isOn)
     active.caves.forEach((c, i) => {
-      addXray3D(group, BORES.solids.get(boreKey(c)), isEditing && i === caveIndex);
+      const {mesh} = BORES.solids.get(boreKey(c));
+      mesh.visible = isCaveShown(i);
+    });
+  else for (const {mesh} of BORES.solids.values()) mesh.visible = true;
+  const isXray = isEditing ? !isCaveCut() : isLayerShown('xray', 'scene');
+  if ((isEditing || isXray) && !WALK.isOn)
+    active.caves.forEach((c, i) => {
+      if (isEditing && !isCaveShown(i)) return;
+      if (isXray) addXray3D(group, BORES.solids.get(boreKey(c)), isEditing && i === caveIndex);
       if (isEditing) c.points.forEach((_, j) => addStation3D(group, c, i, j));
     });
+  if (isEditing && !WALK.isOn) addMeetings3D(group);
   clipOverlay3D(group);
 }
 function commitCave() {
@@ -168,7 +180,8 @@ function refreshMeasurements(c) {
   if (c.points.length > 1) caveProfile(c);
 }
 function stationLabel(pt, j) {
-  return j + 1 + ' · ' + Math.round(caveHeight(pt)) + ' ' + tr('м');
+  const level = pt.level ? ` · ${pt.level}` : '';
+  return j + 1 + ' · ' + Math.round(caveHeight(pt)) + ' ' + tr('м') + level;
 }
 function renderCavePanel() {
   const list = active.caves,
@@ -200,6 +213,8 @@ function renderCavePanel() {
     }
   };
   if (p) bindStation(list, c, p);
+  $('caveViews').replaceWith(caveViewControls());
+  $('caveMeetings').replaceWith(caveMeetingList());
   list.forEach((item, i) => {
     const b = document.createElement('button');
     b.className = 'btn';
@@ -231,6 +246,7 @@ function bindStation(list, c, p) {
     $('lowerRoute').hidden = $('profileBox').hidden = c.points.length < 2;
     if (c.points.length > 1) caveProfile(c);
     bindLocation(c, p);
+    bindSegment(c, p);
     $('portal').onclick = () => {
       pushUndo();
       p.depth = 0;
@@ -260,6 +276,30 @@ function bindStation(list, c, p) {
       commitCave();
     };
   }
+}
+
+/** The radius at this point alone and the name of its level. */
+function bindSegment(c, p) {
+  const radius = $('stationRadius');
+  radius.value = p.radius ?? '';
+  radius.placeholder = `${tr('как у маршрута')}: ${c.radius}`;
+  radius.onchange = () => {
+    const metres = parseFloat(radius.value);
+    pushUndo();
+    if (Number.isFinite(metres)) p.radius = clamp(metres, 1, 2000);
+    else delete p.radius;
+    commitCave();
+  };
+  const level = $('stationLevel');
+  level.value = p.level || '';
+  level.onchange = () => {
+    const name = cleanName(level.value).trim();
+    pushUndo();
+    if (name) p.level = name;
+    else delete p.level;
+    commitCave();
+  };
+  $('insideStation').onclick = () => lookFromInside(c, p);
 }
 
 function bindLocation(c, p) {

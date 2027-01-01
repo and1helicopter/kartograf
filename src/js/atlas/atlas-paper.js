@@ -44,6 +44,7 @@ function atlasPaper() {
 }
 // Pen strokes follow the elevation field. The seed keeps print and preview identical.
 function engrave(g, p, rand) {
+  const sea = seaLevel();
   g.save();
   g.strokeStyle = p.ink;
   g.lineWidth = 1.3;
@@ -54,7 +55,7 @@ function engrave(g, p, rand) {
       const x = col + rand() * 16,
         y = row + rand() * 14;
       const i = Math.floor((y * N) / 1000) * N + Math.floor((x * N) / 1000),
-        h = elev[i];
+        h = elev[i] - sea;
       if (h > 1150) {
         const s = clamp(h / 130, 9, 26);
         engravedPeak(g, x, y, s);
@@ -91,13 +92,14 @@ function engrave(g, p, rand) {
 }
 
 function paintPaper(g, p, w, img, rand) {
+  const sea = seaLevel();
   for (let y = 0; y < w; y++)
     for (let x = 0; x < w; x++) {
       const i = Math.floor((y * N) / w) * N + Math.floor((x * N) / w),
-        h = elev[i],
+        h = elev[i] - sea,
         o = (y * w + x) * 4;
       const land = h > 0,
-        coast = land && (elev[i + 1] < 0 || elev[i - 1] < 0 || elev[i - N] < 0 || elev[i + N] < 0);
+        coast = land && [i + 1, i - 1, i - N, i + N].some((k) => elev[k] < sea);
       const color = land ? p.land : p.sea;
       const tone =
         (rand() - 0.5) * 13 +

@@ -188,7 +188,10 @@ function renderView3D() {
       measureFrame3D(performance.now());
       layoutLabels3D();
       if (WALK.isOn) renderWalk3D();
-      else T3.renderer.render(T3.scene, T3.camera);
+      else {
+        cutSceneForCaves();
+        T3.renderer.render(T3.scene, T3.camera);
+      }
     } else restFrame3D();
     requestAnimationFrame(tick);
   })();
@@ -303,7 +306,7 @@ function resetOrbit(top) {
   orbit.tz = (north + south) / 2;
   const centreHeight = built.window ? (high + low) / 2 : (high + Math.max(low, baseH)) / 2;
   orbit.ty =
-    ((built.window && v3.water ? Math.max(0, centreHeight) : centreHeight) - baseH) *
+    ((built.window && v3.water ? Math.max(seaLevel(), centreHeight) : centreHeight) - baseH) *
     upm *
     (built.window ? 1 : 0.5);
   const span = Math.max(right - left, south - north);
@@ -340,6 +343,7 @@ function applyLook3D() {
   const sky = new THREE.Color('#18232e');
   T3.scene.background = sky;
   AIR.uMetres.value = meta.km;
+  AIR.uSeaLevel.value = seaLevel();
   if (hasRichLook3D()) addSky3D(THREE);
   if (T3.sky) T3.sky.visible = hasRichLook3D();
   if (nat) {
@@ -380,7 +384,7 @@ function addWater3D(THREE) {
 }
 function addFlatWater3D(THREE) {
   const {minH, low, baseH, upm, left, right, north, south} = built;
-  if ((built.window ? low : minH) < 0) {
+  if ((built.window ? low : minH) < seaLevel()) {
     const water = new THREE.Mesh(
       new THREE.PlaneGeometry(right - left, south - north),
       new THREE.MeshBasicMaterial({

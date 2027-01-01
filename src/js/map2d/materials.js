@@ -114,7 +114,7 @@ function wetnessMap(M, hm, riverMask, lakeMask) {
   const field = new Uint8Array(M * M),
     step = (meta.km * 1000) / (M - 1);
   for (let i = 0; i < field.length; i++)
-    field[i] = hm[i] <= 0 || lakeMask?.[i] ? 255 : riverMask[i];
+    field[i] = hm[i] <= seaLevel() || lakeMask?.[i] ? 255 : riverMask[i];
   const spread = boxBlurWH(field, M, M, clamp(Math.round(38 / step), 1, 60));
   for (let y = 0; y < M; y++)
     for (let x = 0; x < M; x++) {

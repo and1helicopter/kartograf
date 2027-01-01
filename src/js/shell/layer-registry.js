@@ -117,7 +117,7 @@ const LAYERS = [
     views: ['map'],
     lists: ['canyons'],
     canDim: true,
-    note: 'Осевые линии. Видны, когда в руках «Каньон» или «Удалить» либо каньон выделен',
+    note: 'Осевые линии. Видны, когда в руках «Долина» или «Удалить» либо каньон выделен',
   },
   {id: 'regionsOn', name: 'Рамки регионов', icon: 'region', views: ['map'], canDim: true},
   {id: 'pathsOn', name: 'Пещеры и туннели', icon: 'caves', views: ['map'], canDim: true},

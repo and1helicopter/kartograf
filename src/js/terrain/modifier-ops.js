@@ -10,6 +10,7 @@ const NOISE_OCTAVES = 5;
  * @property {number} n cells of a side
  * @property {number} mpp metres of a cell
  * @property {(share: number) => void} show 0..1 of this operation
+ * @property {{u: number, v: number, h: number, w: number}[]} [line] of an operation along a line
  */
 
 /** Goes over the rows of a map in slices. @param {(from: number, to: number) => void} work */
@@ -21,6 +22,63 @@ function changeHeights(job, change) {
   return overRows(job, (from, to) => {
     for (let y = from; y < to; y++)
       for (let x = 0; x < n; x++) heights[y * n + x] = change(heights[y * n + x], x, y);
+  });
+}
+
+/** How much of the height is left at a part of the way from the line (0) to the edge of its influence (1). */
+const FALLOFF_SHAPES = {
+  round: (q) => smooth(1 - q),
+  sharp: (q) => (1 - q) ** 1.4,
+  flat: (q) => (q < 0.4 ? 1 : smooth((1 - q) / 0.6)),
+};
+/** The stretches of a smoothed line with the height and the reach at both ends, in cells. */
+function lineStretches({line, n, mpp}) {
+  const ctrl = line.map(({u, v}) => [u * n, v * n]);
+  const reach = line.map(({w}) => Math.max(1, w / mpp));
+  const path = smoothPath(ctrl, Math.max(1, Math.min(...reach) / 5));
+  const places = nearestIndexes(path, ctrl);
+  const heights = valuesAlong(
+    path,
+    places,
+    line.map(({h}) => h),
+  );
+  const reaches = valuesAlong(path, places, reach);
+  return path.slice(1).map((to, k) => {
+    const from = path[k];
+    const most = Math.max(reaches[k], reaches[k + 1]);
+    return {
+      ...{from, dx: to[0] - from[0], dy: to[1] - from[1]},
+      ...{h0: heights[k], h1: heights[k + 1], w0: reaches[k], w1: reaches[k + 1]},
+      ...{top: Math.min(from[1], to[1]) - most, bottom: Math.max(from[1], to[1]) + most},
+    };
+  });
+}
+/** Raises or lowers the ground along the line; where two stretches meet the greater one counts. */
+function shapeAlongLine(job, {falloff, rough, seed}, sign) {
+  const {heights, n} = job;
+  const stretches = lineStretches(job);
+  const shape = FALLOFF_SHAPES[falloff];
+  const {fbm} = gradNoise(seed);
+  const scale = 4 / Math.max(...stretches.map(({w0}) => w0));
+  return overRows(job, (from, to) => {
+    for (let y = from; y < to; y++) {
+      const near = stretches.filter(({top, bottom}) => y + 0.5 >= top && y + 0.5 <= bottom);
+      if (!near.length) continue;
+      for (let x = 0; x < n; x++) {
+        let most = 0;
+        for (const one of near) {
+          const [px, py] = [x + 0.5 - one.from[0], y + 0.5 - one.from[1]];
+          const length = one.dx * one.dx + one.dy * one.dy || 1e-9;
+          const t = clamp((px * one.dx + py * one.dy) / length, 0, 1);
+          const q = Math.hypot(px - one.dx * t, py - one.dy * t) / lerp(one.w0, one.w1, t);
+          if (q < 1) most = Math.max(most, lerp(one.h0, one.h1, t) * shape(q));
+        }
+        if (most > 0) {
+          const uneven = 1 + rough * 0.9 * fbm(x * scale, y * scale, NOISE_OCTAVES);
+          heights[y * n + x] += sign * most * Math.max(0, uneven);
+        }
+      }
+    }
   });
 }
 
@@ -71,8 +129,10 @@ const OP_RUNS = {
     }
     return true;
   },
+  ridgeLine: (job, params) => shapeAlongLine(job, params, 1),
+  valleyLine: (job, params) => shapeAlongLine(job, params, -1),
   async valleys({task, heights, n, mpp, show}, {power}) {
-    for (const share of fluvialStages(heights, n, mpp, power)) {
+    for (const share of fluvialStages(heights, n, mpp, power, {sea: seaLevel()})) {
       show(share);
       await taskPause();
       if (task.isStopped) return false;

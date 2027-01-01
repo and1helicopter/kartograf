@@ -118,13 +118,15 @@ function waterGeometry(THREE, ground, list = rivers, levels = lakeLvl) {
         prev = null;
         continue;
       }
-      const ox = ((-dy / l) * r.width) / 2,
-        oy = ((dx / l) * r.width) / 2;
+      const [w0, w1] = [widthAt(r, i), widthAt(r, i + 1)];
       const c0 = course(...a),
         c1 = course(...b);
       const fall = falls.has(i) && c0 > c1;
       const along = Math.hypot(l * mpp, c1 - c0) / Math.max(4, r.width * 2);
-      if (part === (fall ? 'ribbon' : 'falls') || ground.isOutside?.(a, b, r.width / mpp)) {
+      if (
+        part === (fall ? 'ribbon' : 'falls') ||
+        ground.isOutside?.(a, b, Math.max(w0, w1) / mpp)
+      ) {
         prev = null;
         distance += along;
         continue;
@@ -142,6 +144,8 @@ function waterGeometry(THREE, ground, list = rivers, levels = lakeLvl) {
           prev = null;
           continue;
         }
+        const half = lerp(w0, w1, f) / 2;
+        const [ox, oy] = [(-dy / l) * half, (dx / l) * half];
         const bed = isRibbon ? course(x, y) : at(x, y);
         const h = (fall ? Math.max(bed, lerp(h0, h1, f * f)) : bed) + 0.28;
         const edge = (sg) => [
@@ -186,7 +190,8 @@ function waterGeometry(THREE, ground, list = rivers, levels = lakeLvl) {
               );
             }
           } else if (k) {
-            if (isRibbon || r.width * grid <= 8) drape([prev[0], next[0], next[1], prev[1]]);
+            if (isRibbon || Math.max(w0, w1) * grid <= 8)
+              drape([prev[0], next[0], next[1], prev[1]]);
             else quad(prev[0], next[0], next[1], prev[1], water);
           } else {
             const center = [(x - N / 2) * mpp, h, (y - N / 2) * mpp, 0.5, distance];
@@ -206,7 +211,7 @@ function waterGeometry(THREE, ground, list = rivers, levels = lakeLvl) {
       if (fall && prev) {
         const count = waterDetail ? 52 : 18;
         const rings = waterDetail ? 7 : 3;
-        const size = Math.min(r.width * 0.9, l * mpp * 0.65);
+        const size = Math.min(w1 * 0.9, l * mpp * 0.65);
         const center = [(b[0] - N / 2) * mpp, h1 + 0.5, (b[1] - N / 2) * mpp, 0.5, distance, 1];
         const pool = (k, t) => {
           if (!t) return center;
@@ -323,7 +328,7 @@ function meshChunkRivers(node) {
   if (!riverMaterial) return;
   const ground = chunkGround(node),
     list = recordsLeftIn('rivers', 'scene').filter(
-      (river) => !ground.isOutside(...riverBox(river), river.width / mppNow()),
+      (river) => !ground.isOutside(...riverBox(river), widestOf(river) / mppNow()),
     );
   const geometry = list.length ? waterGeometry(THREE, ground, list) : null;
   if (!geometry) return;

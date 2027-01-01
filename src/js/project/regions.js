@@ -124,11 +124,12 @@ function createRegion(rect, name, size, detailAmp) {
   const mppR = (R.km * 1000) / size;
   const [xOf, yOf] = ['x', 'y'].map((axis) => regionMiddles(R, axis));
   const biomeSource = biomeSourceOf(R, W);
+  const sea = seaLevel();
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const wx = xOf(x) - 0.5,
         wy = yOf(y) - 0.5;
-      let h = sampleCubic(W.elev, W.N, wx, wy);
+      let h = sampleCubic(W.elev, W.N, wx, wy) - sea;
       // domain-warped detail: sharper ridges on high ground, gentle undulation on lowlands
       const mx0 = x * mppR,
         my0 = y * mppR;
@@ -140,8 +141,8 @@ function createRegion(rect, name, size, detailAmp) {
       const ridge = 1 - Math.abs(nz.fbm(mx / 420 + 17, my / 420 + 9, 4) * 2 - 1);
       const amp = detailAmp * (h > 0 ? 0.35 + clamp(h / 1200, 0, 1.6) : 0.25);
       h += n1 * 2 * amp + (h > 200 ? Math.pow(ridge, 3) * amp * 1.6 * clamp(h / 900, 0, 1) : 0);
-      e[y * size + x] = clamp(h, -H_MAX, H_MAX);
-      b[y * size + x] = e[y * size + x] >= 0 ? resW[biomeSource(x, y)] : 0;
+      e[y * size + x] = clamp(h + sea, -H_MAX, H_MAX);
+      b[y * size + x] = e[y * size + x] >= sea ? resW[biomeSource(x, y)] : 0;
     }
   R.elev = e;
   R.biome = b;
@@ -174,7 +175,13 @@ function createRegion(rect, name, size, detailAmp) {
     });
   R.rivers = W.rivers
     .filter((l) => l.pts.some(inR))
-    .map((l) => Object.assign({}, l, {pts: l.pts.map(tr)}));
+    .map((l) => {
+      const moved = l.ctrl?.map(({u, v, ...own}) => {
+        const [x, y] = tr([u * W.N, v * W.N]);
+        return {...own, u: x / size, v: y / size};
+      });
+      return {...l, pts: l.pts.map(tr), ...(moved && {ctrl: moved})};
+    });
   R.roads = W.roads
     .filter((l) => l.pts.some(inR))
     .map((l) => ({...arrangementOf(l), width: l.width, pts: l.pts.map(tr)}));
@@ -247,6 +254,7 @@ function createRegion(rect, name, size, detailAmp) {
     })
     .map((z) => ({...z, pts: z.pts.map(tr)}));
   R.vegBiome = {...(W.vegBiome || {})};
+  R.biomeEdges = (W.biomeEdges || []).map((edge) => ({...edge}));
   copyArrangement(W, R);
   docs.regions.push(R);
   activate(R);
@@ -313,7 +321,7 @@ function activate(d) {
         );
     if (!brush.tsUser) brush.terraceStep = nice(clamp(m * 0.5, 2, 200));
     if (!brush.ldUser) brush.lakeDepth = Math.round(clamp(m * 0.25, 6, 60)); // a coarse world map needs a deeper lake to show at all
-    if (!brush.cnUser) {
+    if (!brush.cnUser && !isSoftForm('canyon')) {
       brush.canyonTop = Math.round(clamp(m * 10, 60, 6000) / 10) * 10;
       brush.canyonFloor = Math.round(brush.canyonTop * 0.15);
       brush.canyonDepth = Math.round(clamp(m * 2, 30, 800) / 5) * 5;

@@ -88,6 +88,7 @@ vec2 lakeAt(vec2 at) {
   return vec2(max(max(a.r, b.r), max(c.r, d.r)), mix(mix(a.g, b.g, part.x), mix(c.g, d.g, part.x), part.y));
 }
 
+uniform float uSeaLevel;
 vec3 paintGround(vec3 metres, vec3 meshNormal) {
   vec2 at = metres.xz / (uMetres * 1000.0) + 0.5;
   vec3 way = fromEye(), dx = dFdx(way), dy = dFdy(way);
@@ -106,7 +107,7 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
   vec4 shade = texture2D(uShade, at);
   groundSun = shade.r;
   groundSky = shade.g;
-  float ridge = shade.a * 2.0 - 1.0, height = metres.y;
+  float ridge = shade.a * 2.0 - 1.0, height = metres.y, rise = height - uSeaLevel;
 
   float foot = away * uFootprint; // metres in one pixel
   vec3 wide = vec3(loose(metres.xz, 9100.0, foot), loose(metres.zx, 2300.0, foot), loose(metres.xz, 610.0, foot));
@@ -134,7 +135,7 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
   waterDepth = -1e5;
   if (uHasWater > 0.5) {
     vec2 lake = lakeAt(at);
-    waterDepth = max(-height, lake.y > 0.0 ? (lake.x - height) * smoothstep(0.0, 6.0, lake.y) : -1e5);
+    waterDepth = max(-rise, lake.y > 0.0 ? (lake.x - height) * smoothstep(0.0, 6.0, lake.y) : -1e5);
   }
 
   // turf and soil
@@ -206,7 +207,7 @@ vec3 paintGround(vec3 metres, vec3 meshNormal) {
   groundRough = 0.96;
 
   // sand at the sea and in deserts
-  float shore = uHasWater * (1.0 - smoothstep(1.0, 4.0, height + 6.0 * wide.z + 2.0 * patchy)) * (1.0 - smoothstep(7.0, 15.0, slope - 60.0 * (1.0 - smoothstep(0.5, 2.5, height))));
+  float shore = uHasWater * (1.0 - smoothstep(1.0, 4.0, rise + 6.0 * wide.z + 2.0 * patchy)) * (1.0 - smoothstep(7.0, 15.0, slope - 60.0 * (1.0 - smoothstep(0.5, 2.5, rise))));
   float sand = max(shore, 0.0);
   vec4 stones = vec4(0.0);
   float uneven = 20.0 * wide.z + 5.0 * patchy + 6.0 * turf.z;
@@ -346,7 +347,7 @@ function paintGroundMask(data, side, {x0, y0, x1, y1}, {water, woods, zoneWoods,
       const i = Math.floor((y * N) / side) * N + Math.floor((x * N) / side),
         at = (y * side + x) * 4,
         id = bioIdx[i] || 0;
-      if (id === 1 && elev[i] > 0) heights.push(elev[i]);
+      if (id === 1 && elev[i] > seaLevel()) heights.push(elev[i]);
       data[at] = id === 1 ? 255 : 0;
       data[at + 1] = zoneNumbers?.[y * side + x]
         ? zoneWoods[zoneNumbers[y * side + x] - 1]

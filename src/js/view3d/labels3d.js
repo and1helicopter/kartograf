@@ -98,5 +98,5 @@ function layoutLabels3D() {
   layoutRanges3D();
   layoutPlaceNames3D();
   for (const {userData, scale} of T3.caverns?.children || [])
-    if (userData.station) scale.setScalar(userData.size * spriteUnit3D());
+    if (userData.size) scale.setScalar(userData.size * spriteUnit3D());
 }

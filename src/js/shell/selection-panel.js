@@ -28,7 +28,7 @@ let propsTab = 'tool'; // the tab of «Свойства» that is open: 'tool' o
 /** The cell of the map under an object. */
 const cellAt = ({x, y}) => clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1);
 /** The same height as in the status bar, below zero under water. */
-const heightText = (cell) => `${Math.round(elev[cell])} м`;
+const heightText = (cell) => `${Math.round(elev[cell] - seaLevel())} м`;
 
 /** Only what is known: a settlement from a file may have no number of residents and stand beyond the map. */
 function townFacts(town) {
@@ -49,7 +49,7 @@ function cardFacts({town, object, refs, guide, label, sign}) {
     const cell = cellAt(object);
     return [
       ['Над морем', heightText(cell)],
-      ['Биом', elev[cell] < 0 ? 'вода' : BIOMES[resolvedBiome(cell)].name],
+      ['Биом', elev[cell] < seaLevel() ? 'вода' : BIOMES[resolvedBiome(cell)].name],
     ];
   }
   if (label) return [['Что это', skIsArea(label.kind) ? 'область' : 'место']];
@@ -58,7 +58,8 @@ function cardFacts({town, object, refs, guide, label, sign}) {
 
 function selectionTitleText({town, object, refs, guide, label}) {
   if (guide) return GUIDE_TYPES[guide.type].name;
-  if (refs) return refs.length > 1 ? `Выделено: ${refs.length}` : OBJECT_KINDS[refs[0].list].one;
+  if (refs)
+    return refs.length > 1 ? `Выделено: ${refs.length}` : recordKind(refs[0].list, refs[0].record);
   if (town) return 'Поселение';
   if (object) return POI_TYPES.find((t) => t.id === object.type)?.name || 'Объект';
   return label ? 'Метка' : 'Знак';

@@ -9,6 +9,7 @@
  * @property {string[]} [keys] combinations that run it by default; the first one is shown
  * @property {string[]} [spaces] the open views in which its keys work; all of them when missing
  * @property {boolean} [isLarge] two rows high in its strip; one in a group
+ * @property {string} [isInside] the command whose panel holds this one: it has keys and is found, but stands in no strip
  * @property {string} [words] other words that the search finds it by
  * @property {boolean} [isPlanned] in the approved catalogue, not made yet
  * @property {string} [plan] with `isPlanned`: what it is waiting for, when that can be said
@@ -51,12 +52,13 @@ const groupById = (id) => GROUPS.find((group) => group.id === id);
 const frameKind = () => (space === 'sketch' || space === 'atlas' ? space : 'map');
 
 const TOOL_LABELS = {
-  raise: 'Высота',
   veg: 'Растения',
   sk_gorge: 'Ущелье',
   hand: 'Сдвиг',
 };
-const toolLabel = (t) => TOOL_LABELS[t.id] || t.short || t.name;
+/** @param {{id: string, name: string, short?: string}} t an entry of TOOLS */
+const toolLabel = (t) =>
+  t.id === 'raise' && brush.isLowering ? 'Опустить' : TOOL_LABELS[t.id] || t.short || t.name;
 const toolById = (id) => TOOLS.find((t) => t.id === id);
 
 /** @type {Map<string, Command>} filled by command-list.js */
@@ -82,7 +84,7 @@ const blockOf = (command) => (command.isPlanned ? planOf(command) : command.bloc
 function groupCommands(groupId) {
   const rank = ({isLarge, isPlanned}) => (isLarge ? 0 : isPlanned ? 2 : 1);
   return [...COMMANDS.values()]
-    .filter((command) => command.group === groupId)
+    .filter((command) => command.group === groupId && !command.isInside)
     .sort((a, b) => rank(a) - rank(b));
 }
 

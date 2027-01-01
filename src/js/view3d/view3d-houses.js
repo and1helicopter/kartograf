@@ -147,7 +147,7 @@ const PLASTERS = ['#e6dcc6', '#dccaa6', '#d8bd92', '#e4dfd3', '#d3c3b0', '#cdb79
 const STONES = ['#a89c88', '#9c917f', '#b0a48e'];
 
 /** Shown height in metres of the ground, or of the water over it, at metres on the map. */
-const standAt = (x, z) => toShown(Math.max(groundAtM(x, z), 0));
+const standAt = (x, z) => toShown(Math.max(groundAtM(x, z), seaLevel()));
 
 /** Lowest and highest ground along an outline in metres of the map. */
 function groundUnder(outline) {

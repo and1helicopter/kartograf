@@ -2,14 +2,41 @@
 // One line for every line tool and document, in memory only. A line that waits keeps its own values and what the ground
 // under it was like, so that a later edit shows where the line has to be looked at again.
 const DRAFT_VALUES = {
-  river: ['riverW', 'riverAutoW', 'riverMeander', 'carve', 'deltaArms', 'deltaLen'],
+  river: [
+    'riverWay',
+    'riverKind',
+    'riverW',
+    'riverAutoW',
+    'riverMeander',
+    'carve',
+    'deltaArms',
+    'deltaLen',
+  ],
   road: ['roadW', 'roadBed'],
   cliff: [
-    ...['cliffH', 'cliffSlope', 'cliffReach', 'cliffJag', 'cliffSide', 'cliffMode', 'cliffLedges'],
+    ...[
+      'slopeForm',
+      'cliffH',
+      'cliffSlope',
+      'cliffReach',
+      'cliffJag',
+      'cliffSide',
+      'cliffMode',
+      'cliffLedges',
+    ],
   ],
   canyon: [
-    ...['canyonDepth', 'canyonTop', 'canyonFloor', 'canyonSteps', 'canyonJag', 'canyonRiver'],
+    ...[
+      'valleyForm',
+      'canyonDepth',
+      'canyonTop',
+      'canyonFloor',
+      'canyonSteps',
+      'canyonJag',
+      'canyonRiver',
+    ],
   ],
+  crest: ['crestKind', 'crestHeight', 'crestWidth', 'crestFalloff'],
   plot: ['plotType', 'flatten', 'plotMargin', 'plotWall'],
   zone: ['zoneType', 'zonePaint'],
   lake: ['lakeDepth', 'lakeBank', 'lakeFlood'],
@@ -64,6 +91,8 @@ function continueDraft(kind) {
   const waiting = waitingDrafts().get(kind);
   if (!waiting || tool !== kind) return;
   waitingDrafts().delete(kind);
+  const {field} = LANDFORMS[kind] || {};
+  if (field) chooseLandform(kind, waiting.values[field]); // the values of the other variant stay
   Object.assign(brush, waiting.values);
   draft = {kind, pts: waiting.pts};
   endPause();
@@ -96,7 +125,7 @@ function isDraftOffered() {
 
 function isUnderWater(x, y) {
   const i = clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1);
-  return elev[i] < 0 || !!(lakeLvl && lakeLvl[i] >= elev[i]);
+  return elev[i] < seaLevel() || !!(lakeLvl && lakeLvl[i] >= elev[i]);
 }
 
 /** The river or canyon that an end of the line joins, by its course: names and widths may change. */
@@ -240,13 +269,15 @@ function drawConsequences(waiting) {
 function syncWaitingDrafts() {
   if (!active) return;
   const offered = offeredDraft();
-  setHidden($('draftOffer'), !offered);
+  setHidden($('draftOffer'), !offered || !!livingWaterPlan());
   if (offered) {
     setText(
       $('draftOfferName'),
       `${toolLabel(toolById(offered.kind))}: начато, точек ${offered.pts.length}`,
     );
     setText($('draftOfferNews'), consequencesText(offered));
+    const isRoutable = offered.kind === 'river' && consequencesOf(offered).changed.length > 0;
+    setHidden($('draftReroute'), !isRoutable);
   }
   const waiting = [...waitingDrafts().values()];
   setHidden($('draftsBtn'), !waiting.length || !isHome());

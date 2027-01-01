@@ -122,6 +122,7 @@ function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
     crown = 1 - smooth((cs - 6) / 10); // texture scales in pixels; crowns only on detailed maps
   // grain of one map pixel is only right where a pixel is small
   const mottle = isCoverOnly ? 1 - smooth((cs - 6) / 20) : 1;
+  const sea = seaLevel();
   let BL = null,
     by0 = -1;
   for (let y = y0; y < y1; y++) {
@@ -134,7 +135,7 @@ function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
       yr = y * N;
     for (let x = x0; x < x1; x++) {
       const i = yr + x,
-        h = elev[i];
+        h = elev[i] - sea;
       let r, g, b;
       const gx = (elev[yr + (x < N - 1 ? x + 1 : x)] - elev[yr + (x > 0 ? x - 1 : x)]) / (2 * cs),
         gy = (elev[yd + x] - elev[yu + x]) / (2 * cs);
@@ -198,8 +199,8 @@ function naturalPixels({x0, y0, x1, y1}, isCoverOnly, blurs) {
           b = lerp(b, rockColor[2] * st, rock);
         }
         // gullies a bit darker and lusher, crests lighter: makes the erosion pattern read from afar
-        const cav = blurs ? clamp((blurs[0][i] - h) / (cs * 1.2), -1, 1) : 0,
-          ao = blurs ? clamp((h - blurs[1][i]) / 28, -1, 1) : 0;
+        const cav = blurs ? clamp((blurs[0][i] - sea - h) / (cs * 1.2), -1, 1) : 0,
+          ao = blurs ? clamp((h + sea - blurs[1][i]) / 28, -1, 1) : 0;
         const k = isCoverOnly
           ? 1
           : (1 - 0.13 * Math.max(0, cav) + 0.07 * Math.max(0, -cav)) * (1 + 0.09 * ao);
@@ -281,14 +282,23 @@ function paintNaturalLines(g2, {structures, channels, isCoverOnly}) {
       g2.stroke();
     }
   for (const rv of channels) {
-    if (rv.width < cs * 0.6) continue;
-    path(rv.pts);
-    g2.strokeStyle = 'rgba(72,84,70,.55)';
-    g2.lineWidth = px(rv.width + 6);
-    g2.stroke();
-    g2.strokeStyle = 'rgba(44,96,110,.95)';
-    g2.lineWidth = px(rv.width);
-    g2.stroke();
+    if (widestOf(rv) < cs * 0.6) continue;
+    for (const [colour, more] of [
+      ['rgba(72,84,70,.55)', 6],
+      ['rgba(44,96,110,.95)', 0],
+    ]) {
+      const widths = widthsOf(rv)?.map((width) => px(width + more));
+      if (widths) {
+        traceRibbon(g2, rv.pts, widths);
+        g2.fillStyle = colour;
+        g2.fill();
+        continue;
+      }
+      path(rv.pts);
+      g2.strokeStyle = colour;
+      g2.lineWidth = px(rv.width + more);
+      g2.stroke();
+    }
   }
 }
 function makeNormalCanvas() {

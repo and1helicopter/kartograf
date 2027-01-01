@@ -59,7 +59,7 @@ function climateBiomeOf(doc) {
   const noise = fieldNoise(doc.seed);
   const scale = MOISTURE_SCALE / n;
   return (x, y) => {
-    const height = heights[y * n + x];
+    const height = heights[y * n + x] - seaLevel();
     const latitude = latN + ((latS - latN) * (y + 0.5)) / n;
     return classify(...climateOfPlace(latitude, height, moistureAt(noise, x, y, scale)), height);
   };
@@ -109,10 +109,11 @@ function groundOnGrid(doc, grid, rect) {
     for (let col = 0; col < grid.cols; col++) {
       const cell = row * grid.cols + col;
       means[cell] = sums[col] / counts[col];
-      if (means[cell] >= 0) most[cell] = mostCounted(kinds, col);
+      if (means[cell] >= seaLevel()) most[cell] = mostCounted(kinds, col);
     }
     for (const counter of [sums, counts, kinds]) counter.fill(0);
   };
+  const sea = seaLevel();
   let open = -1;
   for (let y = 0; y < n; y++) {
     if (rows[y] !== open && open >= 0) closeRow(open);
@@ -125,7 +126,7 @@ function groundOnGrid(doc, grid, rect) {
       sums[col] += heights[i];
       counts[col]++;
       // the sea takes no part: a cell that has more land than sea is known by its land
-      if (heights[i] >= 0) kinds[col * BIOMES.length + (biomes[i] || climateBiome(x, y))]++;
+      if (heights[i] >= sea) kinds[col * BIOMES.length + (biomes[i] || climateBiome(x, y))]++;
     }
   }
   if (open >= 0) closeRow(open);

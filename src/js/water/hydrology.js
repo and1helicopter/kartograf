@@ -1,5 +1,6 @@
 // A depressed flooded cell drains into the lake, never through it. Work on a
 // bounded grid: the priority flood holds several arrays per cell.
+/** @returns {{bed: Float32Array, n: number, factor: number}} `bed`: metres from the sea level, a little below 0 in a lake */
 function runoffGrid() {
   const n = Math.min(N, 1024);
   const factor = N / n;
@@ -9,6 +10,8 @@ function runoffGrid() {
       : Number.isInteger(factor)
         ? downsampleBox(elev, N, factor)
         : resampleHeights(n);
+  const sea = seaLevel();
+  if (sea) for (let i = 0; i < bed.length; i++) bed[i] -= sea;
   if (lakeLvl)
     for (let i = 0; i < elev.length; i++)
       if (lakeLvl[i] > elev[i])
@@ -58,8 +61,9 @@ function fillBasin(x, y) {
     return;
   }
   const floor = bed[basin.low],
-    level = Math.min(spill, floor + brush.lakeDepth);
-  const {inside, first, count} = level === spill ? basin : flood(basin.low, level);
+    fill = Math.min(spill, floor + brush.lakeDepth),
+    level = fill + seaLevel();
+  const {inside, first, count} = fill === spill ? basin : flood(basin.low, fill);
   let u = first % n,
     v = Math.floor(first / n),
     dir = 0;
@@ -78,7 +82,7 @@ function fillBasin(x, y) {
     dir = next;
   }
   if (pts.length < 3) return;
-  const lake = {pts, level, depth: level - floor, name: tr('Озеро') + ' ' + (lakes.length + 1)};
+  const lake = {pts, level, depth: fill - floor, name: tr('Озеро') + ' ' + (lakes.length + 1)};
   if (!mayAddTo('lakes')) return;
   pushUndo();
   lakes.push(lake);
@@ -87,33 +91,8 @@ function fillBasin(x, y) {
   commitWater();
   toast(`Озеро на высоте ${Math.round(level)} м`);
 }
-function generateDrainage() {
-  if (hydro.incise && !mayChangeHeights()) return;
-  const {bed, n, factor} = runoffGrid();
-  const network = riverNetwork(bed, n, mppNow() * factor, {
-    seed: meta.seed,
-    dens: hydro.density / 100,
-  }).filter((r) => r.pts.length >= 2);
-  if (!network.length) {
-    toast('Недостаточно стока. Увеличьте густоту сети.');
-    return;
-  }
-  if (!mayAddTo('rivers')) return;
-  const keep = rivers.filter((r) => !r.runoff || isRecordLocked('rivers', r));
-  const locked = keep.filter((r) => r.runoff).map((record) => ({list: 'rivers', record}));
-  pushUndo();
-  for (const r of network) {
-    r.pts = r.pts.map(([x, y]) => [x * factor, y * factor]);
-    r.runoff = true;
-    if (hydro.incise) carveRiver(r);
-    r.falls = findFalls(r);
-  }
-  rivers = keep.concat(network);
-  commitWater();
-  if (locked.length) tellSkipped(`Рассчитано рек: ${network.length}`, locked);
-}
-
-function traceSpring(x, y) {
+/** @param {boolean} [isCut] whether the bed is cut into the ground */
+function traceSpring(x, y, isCut = hydro.incise) {
   if (!dryGround(x, y)) {
     toast('Выберите исток на суше.');
     return;
@@ -138,10 +117,11 @@ function traceSpring(x, y) {
   }
   const pts = thinPts(chaikin(path, 2), factor * 0.8);
   const r = {pts, width: brush.riverW, kind: drawnRiverKind(pts, brush.riverW), role: 'spring'};
-  if (hydro.incise && !mayChangeHeights()) return;
+  if (isCut && !mayChangeHeights()) return;
   if (!mayAddTo('rivers')) return;
   pushUndo();
-  if (hydro.incise) carveRiver(r);
+  withPoints(r);
+  if (isCut) carveRiver(r);
   r.falls = findFalls(r);
   rivers.push(r);
   lastRiver = r;
@@ -164,7 +144,7 @@ function surfaceHeight([x, y], levels = lakeLvl) {
   const i = clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1);
   return levels && levels[i] > elev[i]
     ? levels[i]
-    : Math.max(0, sampleCubic(elev, N, x - 0.5, y - 0.5));
+    : Math.max(seaLevel(), sampleCubic(elev, N, x - 0.5, y - 0.5));
 }
 
 // The stored segment index survives grid upscaling. Recheck drops after sculpting.
@@ -234,6 +214,7 @@ function bindWidth(input, r) {
     }
     pushUndo();
     r.width = +input.value;
+    spreadWidths(r);
     if (r.runoff || r.role === 'spring') r.kind = drawnRiverKind(r.pts, r.width);
     commitWater();
   };
@@ -292,11 +273,11 @@ function waterPanel(parts, binds, add) {
       ),
     );
     parts.push(
-      '<button class="btn primary" id="drainGenerate">Рассчитать по рельефу</button><p class="hint">Заменяет только автоматическую сеть. Ручные реки и заданные истоки сохраняются. Старые углубления останутся в рельефе.</p>',
+      '<button class="btn primary" id="drainGenerate">Рассчитать по рельефу…</button><p class="hint">Сначала покажет новые и старые русла вместе. Заменяет только автоматическую сеть. Ручные реки и заданные истоки сохраняются. Старые углубления останутся в рельефе.</p>',
     );
     binds.push(() => {
       $('incise').onchange = (e) => (hydro.incise = e.target.checked);
-      $('drainGenerate').onclick = generateDrainage;
+      $('drainGenerate').onclick = planNetwork;
     });
   } else {
     add(
@@ -384,7 +365,8 @@ function drawRipples(pts, w) {
   ctx.restore();
 }
 function drawRiverFeature(r, mpp) {
-  drawLine(r.pts, 'river', r.width / mpp, false, r.kind);
+  const widths = widthsOf(r)?.map((width) => width / mpp);
+  drawLine(r.pts, 'river', r.width / mpp, false, r.kind, widths);
   for (const f of cascades(r)) {
     const [x, y] = toScreen(...f.a),
       [u, v] = toScreen(...f.b);
@@ -392,7 +374,7 @@ function drawRiverFeature(r, mpp) {
     ctx.save();
     ctx.translate((x + u) / 2, (y + v) / 2);
     ctx.rotate(Math.atan2(v - y, u - x));
-    const half = Math.max(5, ((r.width * cam.zoom) / mpp) * 0.52);
+    const half = Math.max(5, ((widthAt(r, f.index) * cam.zoom) / mpp) * 0.52);
     ctx.beginPath();
     for (const i of [-3, 1]) {
       ctx.moveTo(i, -half);

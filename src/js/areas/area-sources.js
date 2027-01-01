@@ -18,6 +18,7 @@ function similarCells(start) {
   const wanted = byBiome ? resolvedBiome(start) : 0;
   const height = elev[start];
   const {tolerance} = similar;
+  const sea = seaLevel();
   const waiting = [start];
   inside[start] = 1;
   let count = 0;
@@ -30,7 +31,8 @@ function similarCells(start) {
       const next = side === 0 ? cell - 1 : side === 1 ? cell + 1 : side === 2 ? cell - N : cell + N;
       if (next < 0 || next >= inside.length || inside[next]) continue;
       if (byHeight && Math.abs(elev[next] - height) > tolerance) continue;
-      if (byBiome && (resolvedBiome(next) !== wanted || elev[next] < 0 !== height < 0)) continue;
+      if (byBiome && (resolvedBiome(next) !== wanted || elev[next] < sea !== height < sea))
+        continue;
       inside[next] = 1;
       waiting.push(next);
     }

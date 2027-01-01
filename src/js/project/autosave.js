@@ -64,7 +64,7 @@ const plainDoc = (d) => ({
   latN: d.latN,
   latS: d.latS,
   seed: d.seed,
-  blend: d.blend || 0,
+  blend: d.blend ?? undefined,
   rect: d.rect,
   detailAmp: d.detailAmp,
   elev: d.elev,
@@ -90,6 +90,8 @@ const plainDoc = (d) => ({
   sightSets: d.sightSets || [],
   mapLooks: d.mapLooks || [],
   operationSets: d.operationSets || [],
+  heightSets: d.heightSets || [],
+  ...natureFieldsOf(d),
   guideGroups: d.guideGroups || [],
   guides: d.guides || [],
   hierarchies: d.hierarchies || [],
@@ -286,10 +288,12 @@ function readStoredDoc(stored, kind) {
     savedViews: readSavedViews(stored.savedViews),
     ...readIdLists(stored),
     isExcluded: stored.isExcluded === true,
+    blend: readBlend(stored.blend, kind),
     vegBiome: stored.vegBiome || {},
     sketch: stored.sketch || null,
   });
   for (const field of RECORD_LISTS) doc[field] ||= [];
+  readNatureFields(doc, stored);
   const cells = doc.N * doc.N;
   if (doc.elev?.length !== cells || doc.biome?.length !== cells) return null;
   return cleanLink(cleanArrangement(readTerrain(doc, stored)));

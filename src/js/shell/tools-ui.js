@@ -22,8 +22,8 @@ const ICONS = {
 };
 // desc: one line on what the tool does — the tooltip in the strip and the first line of the settings
 const TOOLS = [
-  {id:'terrain', name:'Местность', key:'B', group:'shape', tab:'nature', desc:'Красит тип местности: кисть плавно приводит высоту к морю, равнине, холмам или горам.'},
-  {id:'raise', name:'Поднять / опустить', key:'R', group:'shape', tab:'nature', get desc() { return `Поднимает рельеф под кистью, пока держите кнопку. С ${reverseName()} — опускает.`; }},
+  {id:'terrain', name:'Задать высоту', short:'Задать', key:'B', group:'shape', tab:'nature', desc:'Кисть плавно приводит землю к выбранной высоте: к морю, равнине, холмам или горам.'},
+  {id:'raise', name:'Поднять', key:'R', group:'shape', tab:'nature', get desc() { return `Поднимает рельеф под кистью, пока держите кнопку. С ${reverseName()} — опускает.`; }},
   {id:'peak', name:'Вершина', key:'Y', group:'shape', tab:'nature', desc:'Ставит щелчком отдельную гору заданной высоты и формы.'},
   {id:'ridge', name:'Хребет', key:'X', group:'shape', tab:'nature', get desc() { return `Кисть поднимает цепь гребней и отрогов, как у горного хребта. С ${reverseName()} — опускает.`; }},
   {id:'rock', name:'Скала', key:'J', group:'shape', tab:'nature', get desc() { return `Кисть поднимает скалы: острые выступы вместо гладкого холма. С ${reverseName()} — срезает.`; }},
@@ -33,11 +33,12 @@ const TOOLS = [
   {id:'rough', name:'Неровность', key:'U', group:'finish', tab:'nature', desc:'Добавляет мелкие неровности, чтобы рельеф не выглядел пластиковым.'},
   {id:'erode', name:'Эрозия', key:'W', group:'finish', tab:'nature', desc:'Дождь размывает склоны: овраги, русла, осыпи. Кистью — на месте, кнопкой — по всей карте.'},
   {id:'terrace', name:'Террасы', key:'T', group:'finish', tab:'nature', desc:'Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы.'},
-  {id:'cliff', name:'Обрыв', key:'C', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё встаёт обрыв заданной высоты.'},
-  {id:'canyon', name:'Каньон', key:'K', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё прорезается каньон со стенами и дном.'},
+  {id:'cliff', name:'Склон', key:'C', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё встаёт обрыв или пологий склон заданной высоты.'},
+  {id:'canyon', name:'Долина', key:'K', group:'edge', tab:'nature', desc:'Рисуете линию — вдоль неё прорезается каньон или речная долина.'},
+  {id:'crest', name:'Хребет или долина линией', short:'Линия хребта', key:'', group:'edge', tab:'nature', desc:'Рисуете линию с точками — вдоль неё поднимается хребет или прорезается долина. Точки, высоту и ширину можно менять и потом.'},
   {id:'runoff', name:'Сток', key:'Q', group:'water', tab:'nature', desc:'Укажите исток на карте для одной реки или рассчитайте всю сеть по водосборам.'},
   {id:'falls', name:'Водопад', key:'L', group:'water', tab:'nature', desc:'Щелчок на крутом спуске реки добавляет или убирает водопад.'},
-  {id:'river', name:'Река', key:'V', group:'water', tab:'nature', desc:'Рисуете русло; река врезается в рельеф. К ней можно добавить притоки и дельту.'},
+  {id:'river', name:'Водоток', key:'V', group:'water', tab:'nature', desc:'Ручей, река или канал: от руки, от истока по рельефу или через точки к устью.'},
   {id:'lake', name:'Озеро', key:'N', group:'water', tab:'nature', desc:'Обводите участок — он становится озером на высоте своей самой низкой точки, с пологими берегами.'},
   {id:'materials', name:'Материалы', key:'', group:'cover', tab:'nature', desc:'Выберите стиль мира. Образцы показывают цвет и рельеф текстур для движка.'},
   {id:'biome', name:'Биом', key:'G', group:'cover', tab:'nature', desc:'Красит природную зону: лес, степь, пустыню. От неё зависят цвет карты и растительность.'},
@@ -84,7 +85,8 @@ const AUTO_ERO_TOOLS = ['terrain','raise','flatten','terrace','cliff','canyon','
 ICONS.flatten = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 19c2-1 3-4 5-6h10c2 2 3 5 5 6"/><path d="M7 13h10" stroke-width="2.4"/><path d="M12 3v6M9.5 6.5L12 9l2.5-2.5"/></svg>';
 ICONS.canyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6h6l1 4h1l1 5h2l1-5h1l1-4h6"/><path d="M11 15c0 2 1 3 1 5" stroke-width="1.4"/><path d="M2 20h20"/></svg>';
 ICONS.erode = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z"/><path d="M3 20c3-2 5 1 9-1s6 1 9-1"/></svg>';
-const LINE_TOOLS = ['river','road','cliff','canyon','plot','zone','lake','veg','drafting'];
+ICONS.crest = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 17l5-7 4 4 4-8 7 11"/><circle cx="7" cy="10" r="1.8"/><circle cx="15" cy="6" r="1.8"/><path d="M2 21h20"/></svg>';
+const LINE_TOOLS = ['river','road','cliff','canyon','crest','plot','zone','lake','veg','drafting'];
 ICONS.select = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3l14 8-6 2-3 6z"/></svg>';
 ICONS.veg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l4 6h-2.5l3 4h-3l3 4H7.5l3-4h-3l3-4H8z"/><path d="M12 17v4"/></svg>';
 ICONS.lake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13c2.5-3 4.5 1 7-1.2s4.5 2 9-1.2"/><path d="M4 17.5c2.5-2.6 4.5.8 7-1s4.5 1.6 9-1"/><path d="M5 8.5c1-3.5 5-5 9-3.5 3 1.2 4 3.5 3 6" stroke-dasharray="2 2"/></svg>';
@@ -123,6 +125,7 @@ function setTool(id){
   if (id !== tool) areProposalsOpen = false;
   if (!inTab(t, tab)) { tool = id; setTab(t.tab); }
   tool = id;
+  noteHeightTool();
   if (space === 'scene') v3.edit = id !== 'select';
   propsTab = 'tool';
   endPause();
@@ -148,6 +151,7 @@ function sliderRow(label, id, min, max, step, value, fmt, on){
 function renderToolBody(){
   $('hudManual').hidden = !isManual() || inSketch();
   if (tab === 'sketch' && sketch) { renderSketchBody(); syncInspector(); return; }
+  followBrushProfile();
   const t = TOOLS.find(x => x.id === tool);
   const body = $('toolBody'); const parts = [], binds = [], mainRows = []; const add = (r) => { if (isMainRow(r.id)) { mainRows.push(r); return; } parts.push(r.html); binds.push(r.bind); };
   const mpp = mppNow(); const sizeFmt = (v) => fmtLen(v * mpp);
@@ -226,31 +230,43 @@ function renderToolBody(){
     parts.push(`<p class="hint">Щелчок по карте ставит вершину. Она вырастает из рельефа вокруг: основание — высота земли там, где будет подножие (пунктирный круг). «Рог» — как Маттерхорн: крутые грани, вырезанные ледниками, острые рёбра и кулуары, у подножия — кары. «Пирамида» — как Тетнульди: ровные грани. «Двуглавая» — как Ушба: две вершины с седловиной. «Вулкан» — как Эльбрус или Казбек: широкий вогнутый конус с промоинами и кратером, можно сделать две вершины. Выше границы снегов пологие места покрываются ледниками, крутые грани остаются скальными. Пиксель здесь ${fmtLen(mpp)}${mpp > 120 ? ' — острые пики лучше ставить в регионе или после «Сетки ×2»' : ''}.</p>`);
   }
   if (tool === 'cliff') {
+    parts.push(landformButtons(tool));
+    binds.push(() => bindLandforms(body, 'cliff'));
     parts.push(`<div class="seg" role="group" aria-label="Как сделать перепад"><button data-cm="raise" aria-pressed="${brush.cliffMode === 'raise'}">Поднять верх</button><button data-cm="lower" aria-pressed="${brush.cliffMode === 'lower'}">Опустить низ</button></div>`);
     binds.push(() => body.querySelectorAll('[data-cm]').forEach(b => b.onclick = () => { brush.cliffMode = b.dataset.cm; renderToolBody(); }));
-    add(sliderRow('Перепад', 'cH', 2, 1000, 1, brush.cliffH, v => v + ' м', v => brush.cliffH = v));
+    add(sliderRow('Перепад', 'cH', ...formRange(tool, 'cH'), brush.cliffH, v => v + ' м', v => brush.cliffH = v));
     fold(tool, 'Тонкая настройка');
-    add(sliderRow('Полки', 'cLd', 0, 5, 1, brush.cliffLedges, v => v ? v + '' : 'нет', v => brush.cliffLedges = v));
-    add(sliderRow('Склон', 'cS', 0.5, 60, 0.5, brush.cliffSlope, v => v + ' м', v => brush.cliffSlope = v));
-    add(sliderRow('Верх', 'cR', 5, 3000, 5, brush.cliffReach, v => fmtLen(v), v => brush.cliffReach = v));
+    if (!isSoftForm(tool)) add(sliderRow('Полки', 'cLd', 0, 5, 1, brush.cliffLedges, v => v ? v + '' : 'нет', v => brush.cliffLedges = v));
+    add(sliderRow('Ширина склона', 'cS', ...formRange(tool, 'cS'), brush.cliffSlope, v => v + ' м', v => brush.cliffSlope = v));
+    add(sliderRow('Верх', 'cR', ...formRange(tool, 'cR'), brush.cliffReach, v => fmtLen(v), v => brush.cliffReach = v));
     add(sliderRow('Неровность', 'cJ', 0, 1, 0.05, brush.cliffJag, v => Math.round(v * 100) + '%', v => brush.cliffJag = v));
     unfold();
-    parts.push(`<p class="hint">Рисуйте кромку обрыва щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз, в сторону низа. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним — например, сброс к морю. Обрыв строится как настоящий уступ (Бук-Клиффс в Юте, края лавовых плато в Грузии): сверху отвесный бронирующий слой, ниже склон и осыпь у подножия; кромка идёт бухтами и мысами, а в стену врезаются короткие каньоны с цирками — их тем больше, чем выше «Неровность». «Склон» — ширина стены: 1–5 м — скала, 20+ м — крутой откос; «Полки» — сколько твёрдых пластов, они идут ровно по высоте. «Верх» — как далеко тянется изменённая площадка. Пиксель здесь ${fmtLen(mpp)}${mpp > 20 ? ' — стена будет шириной в пиксель; для скал крупным планом поднимите сетку или откройте регион' : ''}.</p>`);
-    objList('cliff', cliffs, (cl, k) => `Обрыв ${k + 1} · ${fmtLen(cl.height)}`);
+    if (isSoftForm(tool)) parts.push('<p class="hint">Рисуйте верхний край склона щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз. «Ширина склона» — от верха до подножия: чем она больше, тем положе.</p>');
+    else parts.push(`<p class="hint">Рисуйте кромку обрыва щелчками или ведя мышью; двойной щелчок или Enter — построить. Штрихи на линии смотрят вниз, в сторону низа. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним — например, сброс к морю. Обрыв строится как настоящий уступ (Бук-Клиффс в Юте, края лавовых плато в Грузии): сверху отвесный бронирующий слой, ниже склон и осыпь у подножия; кромка идёт бухтами и мысами, а в стену врезаются короткие каньоны с цирками — их тем больше, чем выше «Неровность». «Склон» — ширина стены: 1–5 м — скала, 20+ м — крутой откос; «Полки» — сколько твёрдых пластов, они идут ровно по высоте. «Верх» — как далеко тянется изменённая площадка. Пиксель здесь ${fmtLen(mpp)}${mpp > 20 ? ' — стена будет шириной в пиксель; для скал крупным планом поднимите сетку или откройте регион' : ''}.</p>`);
+    objList('cliff', cliffs, (cl, k) => `${landformName('cliff', cl.form)} ${k + 1} · ${fmtLen(cl.height)}`);
   }
   if (tool === 'canyon') {
-    add(sliderRow('Глубина', 'kD', 5, 2000, 5, brush.canyonDepth, v => v + ' м', v => { brush.canyonDepth = v; brush.cnUser = true; needsDraw = true; }));
-    add(sliderRow('Ширина', 'kT', 10, 8000, 10, brush.canyonTop, v => fmtLen(v), v => { brush.canyonTop = v; brush.cnUser = true; if (brush.canyonFloor > v * 0.8) { brush.canyonFloor = Math.round(v * 0.8); const f = $('kF'); if (f) { f.value = brush.canyonFloor; $('kF-o').textContent = fmtLen(brush.canyonFloor); } } needsDraw = true; }));
+    parts.push(landformButtons(tool));
+    binds.push(() => bindLandforms(body, 'canyon'));
+    add(sliderRow('Глубина', 'kD', ...formRange(tool, 'kD'), brush.canyonDepth, v => v + ' м', v => { brush.canyonDepth = v; brush.cnUser = true; needsDraw = true; }));
+    add(sliderRow('Ширина', 'kT', ...formRange(tool, 'kT'), brush.canyonTop, v => fmtLen(v), v => { brush.canyonTop = v; brush.cnUser = true; if (brush.canyonFloor > v * 0.8) { brush.canyonFloor = Math.round(v * 0.8); const f = $('kF'); if (f) { f.value = brush.canyonFloor; $('kF-o').textContent = fmtLen(brush.canyonFloor); } } needsDraw = true; }));
     parts.push(`<label class="check"><input type="checkbox" id="kR" ${brush.canyonRiver ? 'checked' : ''}> Пустить реку по дну</label>`);
     fold(tool, 'Тонкая настройка');
-    add(sliderRow('Дно', 'kF', 2, 6000, 2, brush.canyonFloor, v => fmtLen(v), v => { brush.canyonFloor = Math.min(v, Math.round(brush.canyonTop * 0.8)); needsDraw = true; }));
-    add(sliderRow('Уступы', 'kS', 0, 6, 1, brush.canyonSteps, v => v ? v + '' : 'нет', v => brush.canyonSteps = v));
+    add(sliderRow('Дно', 'kF', ...formRange(tool, 'kF'), brush.canyonFloor, v => fmtLen(v), v => { brush.canyonFloor = Math.min(v, Math.round(brush.canyonTop * 0.8)); needsDraw = true; }));
+    if (!isSoftForm(tool)) add(sliderRow('Уступы', 'kS', 0, 6, 1, brush.canyonSteps, v => v ? v + '' : 'нет', v => brush.canyonSteps = v));
     add(sliderRow('Неровность', 'kJ', 0, 1, 0.05, brush.canyonJag, v => Math.round(v * 100) + '%', v => brush.canyonJag = v));
     unfold();
-    parts.push(`<p class="hint">Ставьте точки или ведите мышью — линия сама сгладится в плавные повороты. Начните или закончите у существующего каньона или реки (появится кружок) — получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного, без ступени и ямы. Двойной щелчок или Enter — прорезать. Дно только понижается по ходу каньона, поэтому вода из него вытекает, а через хребет он прорежет проход. Каньон петляет, как река, которая его прорезала, в него впадают боковые каньоны с цирками в верховьях (больше при «Неровности»). Стены — слои породы: «Уступы» 0 — отвесная кромка над осыпным склоном, как у каньонов на лавовых плато Грузии (Дашбаши, Кура у Вардзии); 2 и больше — чередование скал и полок с широкой террасой посередине, как в Каньонлендс (Юта). Полки идут ровно по высоте. «Ширина» — по верху, «Дно» — ровная часть внизу.${brush.canyonTop / mpp < 5 ? ` Сейчас ширина меньше 5 пикселей (пиксель ${fmtLen(mpp)}) — каньон выйдет канавой: сделайте его шире или поднимите сетку.` : ''}</p>`);
-    objList('canyon', canyons, (cn, k) => `Каньон ${k + 1} · глубина ${fmtLen(cn.depth)}`);
+    if (isSoftForm(tool)) parts.push('<p class="hint">Ставьте точки или ведите мышью. Склоны долины плавно поднимаются от плоского дна к краям, без уступов и боковых ущелий. Дно только понижается по ходу долины, поэтому вода из неё вытекает. Конец у существующей долины, каньона или реки сойдёт к их дну.</p>');
+    else parts.push(`<p class="hint">Ставьте точки или ведите мышью — линия сама сгладится в плавные повороты. Начните или закончите у существующего каньона или реки (появится кружок) — получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного, без ступени и ямы. Двойной щелчок или Enter — прорезать. Дно только понижается по ходу каньона, поэтому вода из него вытекает, а через хребет он прорежет проход. Каньон петляет, как река, которая его прорезала, в него впадают боковые каньоны с цирками в верховьях (больше при «Неровности»). Стены — слои породы: «Уступы» 0 — отвесная кромка над осыпным склоном, как у каньонов на лавовых плато Грузии (Дашбаши, Кура у Вардзии); 2 и больше — чередование скал и полок с широкой террасой посередине, как в Каньонлендс (Юта). Полки идут ровно по высоте. «Ширина» — по верху, «Дно» — ровная часть внизу.${brush.canyonTop / mpp < 5 ? ` Сейчас ширина меньше 5 пикселей (пиксель ${fmtLen(mpp)}) — каньон выйдет канавой: сделайте его шире или поднимите сетку.` : ''}</p>`);
+    objList('canyon', canyons, (cn, k) => `${landformName('canyon', cn.form)} ${k + 1} · глубина ${fmtLen(cn.depth)}`);
     binds.push(() => $('kR').onchange = (e) => brush.canyonRiver = e.target.checked);
   }
+  if (tool === 'crest') {
+    crestRows(add);
+    parts.push('<div id="crestPanel"></div>');
+    binds.push(() => $('crestPanel').replaceWith(crestPanel()));
+  }
+  if (HEIGHT_TOOLS.includes(tool)) addHeightSettings({parts, binds, add, fold, unfold});
   if (AUTO_ERO_TOOLS.includes(tool)) {
     // what happens to the relief when the button is released: one block shared by every relief tool
     const man = isManual();
@@ -266,8 +282,8 @@ function renderToolBody(){
     binds.push(() => $('manU').onchange = (e) => { if (active) active.manual = e.target.checked; scheduleSave(); renderToolBody(); });
   }
   if (tool === 'biome') {
-    add(sliderRow('Переход', 'bBl', 0, 3000, 10, meta.blend, v => v ? fmtLen(v) : 'авто', v => setBlend(v)));
-    parts.push(`<p class="hint">Биом задаёт климат для генерации рельефа и маску растительности. «Авто» стирает нарисованный биом. «Переход» — ширина полосы, где один биом перетекает в другой (на карте и в масках для движка); «авто» — около ${fmtLen(clamp(350 / mpp, 2.5, 40) * mpp)}. Резкая граница — меньше пикселя (${fmtLen(mpp)}).</p>`);
+    parts.push('<p class="hint">Биом задаёт климат для генерации рельефа и растительность. «Авто» стирает нарисованный биом.</p><div id="biomePanel"></div>');
+    binds.push(() => $('biomePanel').replaceWith(biomePanel()));
   }
   if(tool==='materials') materialPanel(parts,binds,add,esc);
   if (tool === 'town') townPanel(parts,binds,add,esc);
@@ -302,13 +318,9 @@ function renderToolBody(){
     unfold();
     parts.push('<p class="hint">Обведите зону щелчками; двойной щелчок или Enter замыкает контур. Внутри зоны деревья и кусты берутся из её значений, а не из биома. В экспорте — vegetation_mask.png и veg_zones в world.json.</p>');
     if (vegZones.length) parts.push('<div class="zlist">' + vegZones.map((z, k) => `<div class="row" data-hl="veg:${k}"><i class="dot" style="background:${VEG_TYPE.color}"></i><input data-vzname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название зоны растительности" class="w-grow"><input type="number" min="0" max="500" step="5" value="${Math.round(z.perHa)}" data-vzh="${k}" title="Деревьев на гектар" class="w-num-sm"><input type="number" min="0" max="100" step="5" value="${Math.round(z.grass * 100)}" data-vzg="${k}" title="Трава, %" class="w-num-sm"><button class="btn small" data-vzdel="${k}" aria-label="Удалить зону растительности" title="Удалить">✕</button></div>`).join('') + '</div>');
-    fold('vegbio', 'Настроить по биомам');
-    parts.push('<p class="hint">Биом даёт растительность по умолчанию: деревьев на гектар, смесь пород, размер, трава и кусты. Числа в списке ниже меняют её по всему биому.</p>');
-    parts.push('<div class="vegbiomes"><div class="row vbhead"><span class="w-grow">Биом</span><span class="w-num">дер. на га</span><span class="w-num">трава, %</span></div>' + BIOMES.slice(1).map(b => { const v = vegOfBiome(b.id); return `<div class="row"><span class="w-grow">${b.name}</span><input type="number" min="0" max="500" step="1" value="${Math.round(v.perHa)}" data-vbh="${b.id}" title="Деревьев на гектар" class="w-num"><input type="number" min="0" max="100" step="5" value="${Math.round(v.grass * 100)}" data-vbg="${b.id}" title="Трава, %" class="w-num"></div>`; }).join('') + '</div>');
-    unfold();
+    parts.push('<div id="vegPanel"></div>');
+    binds.push(() => $('vegPanel').replaceWith(vegetationSection()));
     binds.push(() => {
-      body.querySelectorAll('[data-vbh]').forEach(el => el.oninput = () => { const id = el.dataset.vbh; vegBiome[id] = Object.assign({}, vegBiome[id] || {}, {perHa: +el.value || 0}); scheduleSave(); });
-      body.querySelectorAll('[data-vbg]').forEach(el => el.oninput = () => { const id = el.dataset.vbg; vegBiome[id] = Object.assign({}, vegBiome[id] || {}, {grass: clamp((+el.value || 0) / 100, 0, 1)}); scheduleSave(); });
       body.querySelectorAll('[data-vzname]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzname].name = el.value; scheduleSave(); });
       body.querySelectorAll('[data-vzh]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzh].perHa = +el.value || 0; scheduleSave(); });
       body.querySelectorAll('[data-vzg]').forEach(el => el.oninput = () => { vegZones[+el.dataset.vzg].grass = clamp((+el.value || 0) / 100, 0, 1); scheduleSave(); });
@@ -316,34 +328,16 @@ function renderToolBody(){
     });
   }
   if (tool === 'lake') {
-    parts.push('<label class="check"><input type="checkbox" id="fillBasin"> Заполнить впадину щелчком</label>');
-    binds.push(
-      () =>
-        ($('fillBasin').onchange = (e) => {
-          if (draft) draft = null;
-          hydro.basin = e.target.checked;
-          needsDraw = true;
-          renderToolBody();
-        }),
-    );
-    if(hydro.basin){
-      parts.push('<p class="hint">Щёлкните внутри замкнутой низины. Уровень воды ограничен высотой перелива и заданной глубиной. Рельеф сохранится.</p>');
-      binds.push(()=>$('fillBasin').checked=true);
-    }
+    lakeWayRows(parts, binds, body);
     add(sliderRow('Глубина', 'lkDepth', 1, 300, 1, brush.lakeDepth, v => v + ' м', v => { brush.lakeDepth = v; brush.ldUser = true; }));
     if(!hydro.basin){
     fold(tool, 'Тонкая настройка');
     add(sliderRow('Крутизна берегов', 'lkBank', 10, 60, 1, brush.lakeBank, v => v + '°', v => brush.lakeBank = v));
-    parts.push(`<label class="check"><input type="checkbox" id="lkFlood" ${brush.lakeFlood ? 'checked' : ''}> Не менять рельеф: залить только низину</label>`);
     unfold();
-    parts.push('<p class="hint">Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. С галочкой «Не менять рельеф» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.</p>');
+    parts.push('<p class="hint">Обведите участок щелчками; двойной щелчок или Enter замыкает контур. Весь участок становится озером на высоте своей самой низкой точки: земля внутри уходит под воду, а вокруг срезается пологими берегами, без отвесных стен. Чем выше была земля на участке, тем шире получится срез. При «Только вода» вода встаёт выше самой низкой точки на «Глубину» и заливает только то, что ниже; холмы остаются сушей. Уровень готового озера меняется в списке ниже. Удаление убирает воду, рельеф вернёт Ctrl+Z. В экспорте — lakes_mask.png и список в world.json → lakes.</p>');
     }
     if (lakes.length) parts.push('<div class="zlist">' + lakes.map((l, k) => `<div class="row" data-hl="lake:${k}"><i class="dot" style="background:${LAKE_TYPE.color}"></i><input data-lname="${k}" value="${l.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название озера" class="w-grow"><input type="number" step="1" value="${+l.level.toFixed(1)}" data-llevel="${k}" title="Уровень воды, м" aria-label="Уровень воды, м" class="w-num"><button class="btn small" data-ldel="${k}">Удалить</button></div>`).join('') + '</div>');
     binds.push(() => {
-      if ($('lkFlood'))
-        $('lkFlood').onchange = (e) => {
-          brush.lakeFlood = e.target.checked;
-        };
       body.querySelectorAll('[data-lname]').forEach(el => el.oninput = () => { lakes[+el.dataset.lname].name = el.value; needsDraw = true; scheduleSave(); });
       // the level of a finished lake: the water follows at once; one undo step per edited field
       body.querySelectorAll('[data-llevel]').forEach(el => { let step = null;
@@ -368,12 +362,13 @@ function renderToolBody(){
   }
   if(tool==='runoff'||tool==='falls') waterPanel(parts,binds,add);
   if (tool === 'river') {
+    riverWayRows(parts, binds, body);
     add(sliderRow('Ширина', 'rW', 2, 400, 1, brush.riverW, v => v + ' м', v => brush.riverW = v));
     add(sliderRow('Извилистость', 'rMe', 0, 1, 0.05, brush.riverMeander, v => v < 0.05 ? 'как нарисовано' : v < 0.5 ? 'плавные изгибы' : 'меандры', v => brush.riverMeander = v));
     parts.push(`<label class="check"><input type="checkbox" id="rCarve" ${brush.carve ? 'checked' : ''}> Врезать русло в рельеф</label>`);
     fold(tool, 'Тонкая настройка');
     parts.push(`<label class="check"><input type="checkbox" id="rAuto" ${brush.riverAutoW ? 'checked' : ''}> Приток и рукав — по ширине главной реки</label>`);
-    parts.push(`<div class="field"><label for="rKind">Тип</label><select id="rKind">${[['auto', 'Авто: по ширине и уклону'], ['stream', 'Ручей'], ['mountain', 'Горная, бурная'], ['river', 'Спокойная'], ['navigable', 'Судоходная']].map(([v, t]) => `<option value="${v}" ${(brush.riverKind || 'auto') === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`);
+    parts.push(`<div class="field"><label for="rKind">Тип</label><select id="rKind">${[['auto', 'Авто: по ширине и уклону'], ['stream', 'Ручей'], ['mountain', 'Горная, бурная'], ['river', 'Спокойная'], ['navigable', 'Судоходная']].map(([v, t]) => `<option value="${v}" ${brush.riverKind === v ? 'selected' : ''}>${t}</option>`).join('')}</select></div>`);
     add(sliderRow('Дельта', 'rDa', 0, 8, 1, brush.deltaArms, v => v ? v + ' ' + plural(v, 'устье', 'устья', 'устьев') : 'нет', v => brush.deltaArms = v));
     add(sliderRow('Веер дельты', 'rDl', 0, 40000, 100, brush.deltaLen, v => v ? fmtLen(v) : 'авто', v => brush.deltaLen = v));
     parts.push(`<div class="row wrap"><button class="btn small" id="rDelta" ${rivers.length ? '' : 'disabled'}>Дельта у последней реки</button></div>`);
@@ -404,7 +399,7 @@ function renderToolBody(){
 function syncTerrainScale() {
   const note = $('terScale');
   if (!note) return;
-  const {h} = TERRAIN[brush.terrain];
+  const h = Math.round(targetHeight());
   const mpp = mppNow(),
     foot = (2 * h) / 0.42,
     width = brush.size * mpp;
@@ -438,7 +433,7 @@ function tidyToolBody(body){
 }
 
 // Names and densities in the lists are typed into the newest step of undo; a step begins only where none is open
-const STEPLESS_FIELDS = ['pname', 'lname', 'zname', 'vzname', 'vzh', 'vzg', 'vbh', 'vbg']
+const STEPLESS_FIELDS = ['pname', 'lname', 'zname', 'vzname', 'vzh', 'vzg']
   .map((name) => `[data-${name}]`)
   .join();
 $('toolBody').addEventListener(

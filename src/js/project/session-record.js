@@ -232,7 +232,9 @@ function readValues(raw, known) {
 }
 function readToolState(raw) {
   const {tool: id, brush: values} = asObject(raw);
-  return toolById(id) ? {tool: id, brush: readValues(values, brush)} : null;
+  return toolById(id)
+    ? {tool: id, brush: {...readValues(values, brush), ...readBrushExtras(values)}}
+    : null;
 }
 
 const isPlace = (place, size) =>

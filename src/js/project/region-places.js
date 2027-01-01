@@ -27,7 +27,7 @@ function landBiomeOf(doc) {
   const climateBiome = climateBiomeOf(doc);
   return (x, y) => {
     const i = y * n + x;
-    if (heights[i] < 0 || isUnderLake[i]) return 0;
+    if (heights[i] < seaLevel() || isUnderLake[i]) return 0;
     return biomes[i] || climateBiome(x, y);
   };
 }

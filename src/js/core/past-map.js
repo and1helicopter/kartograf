@@ -110,7 +110,7 @@ function withPastMap(past, context, paint) {
     ({elev, biome, rivers, roads, pois, cliffs, canyons, plots, zones, lakes} = doc);
     ({vegZones, vegBiome, towns} = doc);
     Object.assign(meta, {km: doc.km, latN: doc.latN, latS: doc.latS, seed: doc.seed});
-    meta.blend = doc.blend || 0;
+    meta.blend = readBlend(doc.blend, doc.kind);
     lakeLvl = past.lakeLevels;
     bioIdx = past.biomes;
     moist = past.moisture || moist;

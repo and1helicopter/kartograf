@@ -1,5 +1,5 @@
 /* ================= Dialogs ================= */
-const DIALOGS = ['projectModal', 'newModal', 'exportModal', 'regionModal', 'setModal', 'guideModal', 'projectsModal', 'areaModal', 'linkModal'];
+const DIALOGS = ['projectModal', 'newModal', 'exportModal', 'regionModal', 'setModal', 'guideModal', 'projectsModal', 'areaModal', 'heightModal', 'linkModal'];
 const FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex="0"]';
 let dialogOpener = null; // what had the focus before the dialog: it gets the focus back
 

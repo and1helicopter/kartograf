@@ -354,7 +354,7 @@ function versionProject({open, docs: list}) {
 const SETTING_FIELDS = [
   ...['name', 'km', 'latN', 'latS', 'seed', 'blend', 'vscale', 'manual', 'exportTarget', 'style'],
   ...['rect', 'detailAmp', 'sketch', 'ref', 'savedViews', 'mapLooks', 'isExcluded', 'link'],
-  ...['terrainActive', 'operationSets'],
+  ...['terrainActive', 'operationSets', 'heightSets', ...Object.keys(NATURE_FIELDS)],
 ];
 
 /** Puts a version into a document of the same grid. Heights that are the same in half metres stay exact. */
