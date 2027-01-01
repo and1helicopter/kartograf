@@ -29,6 +29,7 @@ const TOOLS = [
   {id:'rock', name:'Скала', key:'J', group:'shape', tab:'nature', get desc() { return `Кисть поднимает скалы: острые выступы вместо гладкого холма. С ${reverseName()} — срезает.`; }},
   {id:'flatten', name:'Выровнять до высоты', short:'Выровнять', key:'F', group:'shape', tab:'nature', desc:'Приводит рельеф к заданной высоте: плато, полка на склоне, площадка под город.'},
   {id:'smooth', name:'Сгладить', key:'S', group:'finish', tab:'nature', desc:'Сглаживает резкие перепады и швы между мазками.'},
+  {id:'mask', name:'Маска', key:'', group:'finish', tab:'nature', get desc() { return `Рисует маску слоя рельефа: где слой действует, а где нет. С ${reverseName()} — наоборот. Высоты сама не меняет.`; }},
   {id:'rough', name:'Неровность', key:'U', group:'finish', tab:'nature', desc:'Добавляет мелкие неровности, чтобы рельеф не выглядел пластиковым.'},
   {id:'erode', name:'Эрозия', key:'W', group:'finish', tab:'nature', desc:'Дождь размывает склоны: овраги, русла, осыпи. Кистью — на месте, кнопкой — по всей карте.'},
   {id:'terrace', name:'Террасы', key:'T', group:'finish', tab:'nature', desc:'Превращает склон в уступы: скальные ступени, полки на горе, поля-террасы.'},
@@ -57,6 +58,7 @@ const TOOLS = [
   {id:'sk_road', name:'Дорога', key:'D', group:'sk3', tab:'sketch', desc:'Проводите дорогу между местами.'},
   {id:'sk_erase', name:'Ластик', key:'E', group:'sk4', tab:'sketch', desc:'Щелчок стирает метку, линию или контур суши под курсором.'},
   {id:'region', name:'Регион', key:'M', group:'nav', worldOnly:true, desc:'Выделяете квадрат на карте мира — открывается его отдельная детальная карта.'},
+  {id:'drafting', name:'Построения', key:'', group:'nav', desc:'Чертите точки, линии, окружности и контуры, к которым удобно привязывать. Они видны только в редакторе и в игру не попадают.'},
   {id:'select', name:'Выбор', key:'H', group:'nav', desc:'Щелчок выбирает поселение или объект и показывает его в «Свойствах», перетаскивание двигает карту. Рельеф не меняется.'},
   {id:'hand', name:'Сдвиг карты', key:'H', group:'nav', tab:'sketch', get desc() {
     const name = mouseName('sketch', 'pan');
@@ -74,12 +76,15 @@ Object.assign(ICONS, {
   sk_gorge: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 5l7 1.5L11 20h2l1-13.5L21 5"/><path d="M6.5 9.5l3 .4M17.5 9.5l-3 .4M7.5 14h2.6M16.5 14h-2.6" stroke-width="1.3"/></svg>',
   sk_erase: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M15 4l5 5-10 10H6l-3-3z"/><path d="M10 21h11M9 8l7 7"/></svg>',
 });
-const BRUSH_TOOLS = ['terrain','raise','flatten','smooth','rough','erode','terrace','biome','rock','ridge'];
+const BRUSH_TOOLS = ['terrain','raise','flatten','smooth','rough','erode','terrace','biome','rock','ridge','mask'];
+/** The brushes that work on the 3D ground too: a mask is seen only on the 2D map. */
+const isBrushOf3D = (id) => BRUSH_TOOLS.includes(id) && id !== 'mask';
+ICONS.mask = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M3 4h18v16H3z"/><path d="M12 4v16"/><path d="M12 7a5 5 0 010 10z" fill="currentColor"/><path d="M12 7a5 5 0 000 10"/></svg>';
 const AUTO_ERO_TOOLS = ['terrain','raise','flatten','terrace','cliff','canyon','rock','ridge'];
 ICONS.flatten = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 19c2-1 3-4 5-6h10c2 2 3 5 5 6"/><path d="M7 13h10" stroke-width="2.4"/><path d="M12 3v6M9.5 6.5L12 9l2.5-2.5"/></svg>';
 ICONS.canyon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M2 6h6l1 4h1l1 5h2l1-5h1l1-4h6"/><path d="M11 15c0 2 1 3 1 5" stroke-width="1.4"/><path d="M2 20h20"/></svg>';
 ICONS.erode = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3c3 4 5 6.5 5 9a5 5 0 01-10 0c0-2.5 2-5 5-9z"/><path d="M3 20c3-2 5 1 9-1s6 1 9-1"/></svg>';
-const LINE_TOOLS = ['river','road','cliff','canyon','plot','zone','lake','veg'];
+const LINE_TOOLS = ['river','road','cliff','canyon','plot','zone','lake','veg','drafting'];
 ICONS.select = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M5 3l14 8-6 2-3 6z"/></svg>';
 ICONS.veg = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M12 3l4 6h-2.5l3 4h-3l3 4H7.5l3-4h-3l3-4H8z"/><path d="M12 17v4"/></svg>';
 ICONS.lake = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 13c2.5-3 4.5 1 7-1.2s4.5 2 9-1.2"/><path d="M4 17.5c2.5-2.6 4.5.8 7-1s4.5 1.6 9-1"/><path d="M5 8.5c1-3.5 5-5 9-3.5 3 1.2 4 3.5 3 6" stroke-dasharray="2 2"/></svg>';
@@ -107,7 +112,7 @@ function setTool(id){
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space === 'scene') {
     // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
-    if (!BRUSH_TOOLS.includes(id) && id !== 'select') return;
+    if (!isBrushOf3D(id) && id !== 'select') return;
   }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
   if (id !== tool) setDraftAside();
@@ -158,6 +163,14 @@ function renderToolBody(){
   if (BRUSH_TOOLS.includes(tool)) {
     add(sliderRow('Размер', 'bSize', 2, 220, 1, brush.size, sizeFmt, v => { brush.size = v; needsDraw = true; syncTerrainScale(); }));
     if (tool !== 'biome') add(sliderRow('Сила', 'bStr', 0.05, 1, 0.05, brush.strength, v => Math.round(v * 100) + '%', v => brush.strength = v));
+  }
+  if (brushTargetText(tool)) {
+    parts.push('<p class="hint brushtarget" id="brushTarget"></p>');
+    binds.push(() => showBrushTarget($('brushTarget')));
+  }
+  if (tool === 'mask') {
+    parts.push('<div class="terrainsettings" id="maskTool"></div>');
+    binds.push(() => fillMaskTool($('maskTool')));
   }
   if (tool === 'terrain') {
     // the scale: how wide a mountain of this height has to be to stand, against the brush and the map pixel
@@ -340,9 +353,11 @@ function renderToolBody(){
     });
   }
   if (tool === 'zone') {
+    parts.push('<div id="zoneSources"></div>');
+    binds.push(() => $('zoneSources').replaceWith(similarSettings()));
     parts.push(`<label class="check"><input type="checkbox" id="zPaint" ${brush.zonePaint ? 'checked' : ''}> Покрасить биом области внутри контура</label>`);
     parts.push('<p class="hint">Обведите область щелчками, как участок; двойной щелчок или Enter замыкает контур. Области — климатические пояса и границы регионов: на карте пунктир с названием, в экспорте маска zones_mask.png и контуры в world.json.</p>');
-    if (zones.length) parts.push('<div class="zlist">' + zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return `<div class="row" data-hl="zone:${k}"><i class="dot" style="background:${t.color}"></i><input data-zname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название области" class="w-grow">${z.outline && !isRegion() ? `<button class="btn small" data-zreg="${k}" title="Открыть этот квадрат как детальный регион">Регион</button>` : ''}<button class="btn small" data-zdel="${k}" aria-label="Удалить область">✕</button></div>`; }).join('') + '</div>');
+    if (zones.length) parts.push('<div class="zlist">' + zones.map((z, k) => { const t = ZONE_TYPES.find(q => q.id === z.type) || ZONE_TYPES[4]; return `<div class="row" data-hl="zone:${k}"><i class="dot" style="background:${ruleValue(z, 'colour')}"></i><input data-zname="${k}" value="${z.name.replace(/"/g, '&quot;')}" maxlength="40" aria-label="Название области" class="w-grow">${z.outline && !isRegion() ? `<button class="btn small" data-zreg="${k}" title="Открыть этот квадрат как детальный регион">Регион</button>` : ''}<button class="btn small" data-zdel="${k}" aria-label="Удалить область">✕</button></div>`; }).join('') + '</div>');
     binds.push(() => {
       $('zPaint').onchange = (e) => brush.zonePaint = e.target.checked;
       body.querySelectorAll('[data-zname]').forEach(el => el.oninput = () => { zones[+el.dataset.zname].name = el.value; needsDraw = true; scheduleSave(); });
@@ -366,7 +381,7 @@ function renderToolBody(){
     parts.push('<p class="hint">Ставьте точки щелчками или ведите мышью — линия сама сглаживается в плавные повороты. Начните или закончите у существующей реки (появится кружок) — получится развилка: приток, если новая река течёт в неё, или рукав, если вытекает; направление определяется по высоте, рисовать можно с любого конца. Так строится целая сеть: главная река, притоки, притоки притоков. «Дельта» — у устья в море или озере река намоет веер низкой земли и ветвится на протоки, которые снова делятся, до заданного числа устьев; «Веер» — насколько дельта выдвинется в воду. Дельту можно добавить и к уже нарисованной реке кнопкой «Дельта у последней реки». Двойной щелчок или Enter — закончить, Esc — отменить, Ctrl+Z — убрать последнюю реку.</p>');
     riverList(parts, binds, esc);
     binds.push(() => { $('rCarve').onchange = (e) => brush.carve = e.target.checked; $('rAuto').onchange = (e) => brush.riverAutoW = e.target.checked; $('rKind').onchange = (e) => brush.riverKind = e.target.value;
-      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights() || !mayChangeLayers(['waterOn'])) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
+      $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights() || !mayChangeRecord('rivers', rv)) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
   }
   if (tool === 'road') {
     add(sliderRow('Ширина', 'dW', 2, 60, 1, brush.roadW, v => v + ' м', v => brush.roadW = v));

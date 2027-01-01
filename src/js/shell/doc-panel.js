@@ -28,79 +28,8 @@ function syncDocUI(){
     $('cellInfo').textContent = `Пиксель ${fmtLen(mpp)}. Регион вырезан из мира «${W.name}»: смещение ${fmtLen(active.rect.x * mppW)} на восток и ${fmtLen(active.rect.y * mppW)} на юг от северо-западного угла. Размер и климат задаются миром. Регион — отдельная копия: более поздние правки мира сюда не попадают.`;
   } else $('cellInfo').textContent = `Один пиксель ≈ ${fmtLen(mpp)}. Широта задаёт климат для биома «Авто».`;
   $('mapSize').textContent = fmtLen(meta.km*1000) + ' × ' + fmtLen(meta.km*1000);
-  renderRegionList();
+  followAreas();
   $('upRow').hidden = reg || N >= 4096; $('upBtn').textContent = `Сетка ×2: ${N * 2} × ${N * 2}`; $('upBtn').title = `Удвоить разрешение карты: ${fmtLen(mpp)} → ${fmtLen(mpp / 2)} на пиксель. Рельеф получит мелкие детали и эрозию, объекты останутся на местах.`;
-}
-let goneRegion = null; // the region deleted last: «Вернуть» brings it back until the project is replaced
-/** The world and its regions: the tab «Области» of «Структура». */
-function renderRegionList(){
-  if (goneRegion && goneRegion.world !== docs.world) goneRegion = null;
-  $('regHint').hidden = isRegion() || docs.regions.length > 0;
-  fillRegionList($('placeList'));
-}
-function placeRow(name, isOpen, note) {
-  const row = document.createElement('div');
-  row.className = isOpen ? 'reg cur' : 'reg';
-  row.innerHTML = `<b data-noi18n></b>${isOpen ? '<span class="hint">открыт</span>' : '<button class="btn small" data-open>Открыть</button>'}<small>${note}</small>`;
-  row.querySelector('b').textContent = name;
-  return row;
-}
-function fillRegionList(list) {
-  const {world, regions} = docs;
-  list.replaceChildren();
-  const worldRow = placeRow(world.name, active === world, `Мир · ${fmtLen(world.km * 1000)}`);
-  if (active !== world) worldRow.querySelector('[data-open]').onclick = () => openPlace(world);
-  list.append(worldRow);
-  regions.forEach((region, k) => {
-    const note = `${fmtLen(region.km * 1000)} · ${region.N}² · ${fmtLen(region.km * 1000 / region.N)}/пикс`;
-    const row = placeRow(region.name, region === active, note);
-    list.append(row);
-    if (region === active) return;
-    row.querySelector('[data-open]').onclick = () => openPlace(region);
-    row.querySelector('small').insertAdjacentHTML('beforebegin', '<button class="btn small danger" data-del>Удалить</button>');
-    row.querySelector('[data-del]').onclick = (e) => deleteRegion(region, e.currentTarget);
-  });
-  if (!goneRegion) return;
-  const row = document.createElement('div');
-  row.className = 'reg gone';
-  row.innerHTML = '<span class="hint"></span><button class="btn small" data-back>Вернуть</button>';
-  row.querySelector('span').textContent = `Удалён: ${goneRegion.doc.name}`;
-  row.querySelector('[data-back]').onclick = () => {
-    if (isProjectBusy()) {
-      mayEdit();
-      return;
-    }
-    const {doc, k} = goneRegion;
-    goneRegion = null;
-    regions.splice(Math.min(k, regions.length), 0, doc);
-    renderRegionList();
-    needsDraw = true;
-    scheduleSave();
-  };
-  list.append(row);
-}
-async function deleteRegion(region, button) {
-  if (isProjectBusy()) {
-    mayEdit();
-    return;
-  }
-  const {world, regions} = docs;
-  button.disabled = true;
-  const mayGoOn = await backupBefore('Удаление региона');
-  button.disabled = false;
-  const k = regions.indexOf(region);
-  // the project or the open region may have changed while the copy was being written
-  if (!mayGoOn || docs.world !== world || k < 0 || region === active || isProjectBusy()) return;
-  goneRegion = {doc: region, k, world};
-  stopTasksOf(region);
-  regions.splice(k, 1);
-  renderRegionList();
-  needsDraw = true;
-  scheduleSave();
-}
-function openPlace(place) {
-  closePopover();
-  openDoc(place);
 }
 /** The project dialog repeats the name and the save marks of the header. */
 function syncProjectDialog() {
@@ -116,12 +45,12 @@ $('docSave').onclick = async () => {
   await saveProject();
   syncProjectDialog();
 };
-$('mapName').oninput = (e) => { if (!mayEditProject(() => { $('mapName').value = $('docName').value = meta.name; })) return; meta.name = e.target.value || 'Без названия'; saveActive(); renderRegionList(); needsDraw = true; scheduleSave(); };
+$('mapName').oninput = (e) => { if (!mayEditProject(() => { $('mapName').value = $('docName').value = meta.name; })) return; meta.name = e.target.value || 'Без названия'; saveActive(); followAreas(); needsDraw = true; scheduleSave(); };
 $('worldKm').onchange = (e) => { if (isRegion() || !mayEditProject(syncDocUI)) return; meta.km = clamp(+e.target.value || 40, 0.1, 5000); syncDocUI(); renderToolBody(); markDirty(0, 0, N, N); if(isSceneShown())build3D(true); scheduleSave(); };
 $('latN').onchange = (e) => { if (isRegion() || !mayEditProject(syncDocUI)) return; meta.latN = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 $('latS').onchange = (e) => { if (isRegion() || !mayEditProject(syncDocUI)) return; meta.latS = clamp(+e.target.value, -89, 89); markDirty(0, 0, N, N); scheduleSave(); };
 
-const MODES_2D = ['map', 'relief', 'height', 'biome'];
+const MODES_2D = ['map', 'relief', 'height', 'biome', ...ANALYSES.map(({id}) => id)];
 const MODE2D_KEY = 'kartograf.mode2d';
 
 function isMode2d(value) {

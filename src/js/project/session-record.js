@@ -24,12 +24,24 @@ const MAX_DRAFT_POINTS = 20000;
  * @property {string[]} dimmed
  * @property {{isOn: boolean, apart: string[]}} link
  * @property {{edit: string[], pick: string[]}} locks
+ * @property {Record<string, HiddenObject[]>} objects hidden by themselves, by the id of the view
+ * @property {Record<string, string[]>} folders ids of the hidden folders, by the id of the view
+ * @property {Record<string, string[]>} guides ids of the hidden guidelines, by the id of the view
+ * @property {Record<string, string[]>} guideGroups ids of their hidden groups, by the id of the view
+ *
+ * @typedef {object} HiddenObject records have no ids: one that cannot be found surely is shown again
+ * @property {string} doc
+ * @property {string} list
+ * @property {number} index
+ * @property {string} name
+ * @property {number[]} at its first point
  *
  * @typedef {object} StoredDraft
  * @property {string} doc
  * @property {number} size the grid of the document
  * @property {string} kind
  * @property {number[][]} pts
+ * @property {number[]} snapped numbers of the points that stand exactly at a target
  * @property {object} values
  * @property {object} ground see `surveyLine`
  * @property {?object} earlier
@@ -65,19 +77,50 @@ function takeSelection() {
   return {poi: nameAt(pois, selectedPoi), town: nameAt(towns, towns.indexOf(editingTown))};
 }
 
+const MAX_HIDDEN_KEPT = 5000;
+const firstPlaceOf = (list, record) => recordOutline(list, record)[0] || [0, 0];
+/** @returns {HiddenObject[]} */
+function takeHiddenObjects(viewId) {
+  const {hiddenRecords} = layerSights[viewId];
+  if (!hiddenRecords.size) return [];
+  return projectDocs()
+    .flatMap((doc) =>
+      OBJECT_LISTS.flatMap((list) =>
+        doc[list].map((record, index) => ({doc: doc.id, list, index, record})),
+      ),
+    )
+    .filter(({record}) => hiddenRecords.has(record))
+    .slice(0, MAX_HIDDEN_KEPT)
+    .map(({record, ...place}) => ({
+      ...{...place, name: String(record.name || '')},
+      at: firstPlaceOf(place.list, record),
+    }));
+}
+
+const takeHiddenIds = (kind) => ({
+  map: [...layerSights.map[kind]],
+  scene: [...layerSights.scene[kind]],
+});
 /** @returns {SessionLayers} */
 function takeSessionLayers() {
   const {edit, pick} = layerLocks();
   return {
     own: {map: {...layerSights.map.own}, scene: {...layerSights.scene.own}},
     dimmed: [...layerSights.map.dimmed],
+    sceneLook: takeSceneLook(),
+    overlays: {map: takeOverlayLook('map'), scene: takeOverlayLook('scene')},
     link: {isOn: layerLink.isOn, apart: [...layerLink.apart]},
     locks: {edit: [...edit], pick: [...pick]},
+    objects: {map: takeHiddenObjects('map'), scene: takeHiddenObjects('scene')},
+    folders: takeHiddenIds('hiddenFolders'),
+    guides: takeHiddenIds('hiddenGuides'),
+    guideGroups: takeHiddenIds('hiddenGuideGroups'),
   };
 }
 
 function storedDraft(doc, {kind, pts, values, ground, earlier = null}, isInHand = false) {
-  return {doc: doc.id, size: doc.N, kind, pts, values, ground, earlier, isInHand};
+  const line = {kind, pts, snapped: snappedIndexes(pts)};
+  return {doc: doc.id, size: doc.N, ...line, values, ground, earlier, isInHand};
 }
 /** The waiting lines of every document, and the one in hand as if it were put aside now. */
 function takeDrafts() {
@@ -108,7 +151,7 @@ function takeSession() {
     cameras: cameras ? takeCameras() : {},
     selection: selection && isHome() ? takeSelection() : {},
     drafts: drafts ? takeDrafts() : [],
-    tasks: runningTasks.map(({name}) => name),
+    tasks: holdingTasks().map(({name}) => name),
   };
 }
 
@@ -201,20 +244,29 @@ const isPlace = (place, size) =>
 
 function isGroundGood(ground, {kind, pts}) {
   const {heights, isWet, joins} = asObject(ground);
-  const stretches = OUTLINE_TOOLS.includes(kind) ? pts.length : pts.length - 1;
+  const points = hasGround(kind) ? pts.length : 0;
+  const stretches = OUTLINE_TOOLS.includes(kind) ? points : Math.max(0, points - 1);
   return (
     Array.isArray(heights) &&
     heights.length === stretches &&
     heights.every((row) => Array.isArray(row) && row.every(Number.isFinite)) &&
     Array.isArray(isWet) &&
-    isWet.length === pts.length &&
+    isWet.length === points &&
     Array.isArray(joins) &&
     joins.every((join) => ['rivers', 'canyons'].includes(join?.list))
   );
 }
+/** Numbers of snapped points, all or none: one wrong number says that the list belongs to another line. */
+function readSnappedIndexes(raw, count) {
+  const isGood =
+    Array.isArray(raw) &&
+    new Set(raw).size === raw.length &&
+    raw.every((k) => Number.isInteger(k) && k >= 0 && k < count);
+  return isGood ? [...raw] : [];
+}
 /** @returns {?StoredDraft} */
 function readStoredDraft(raw) {
-  const {doc, size, kind, pts, values, ground, earlier, isInHand} = asObject(raw);
+  const {doc, size, kind, pts, snapped, values, ground, earlier, isInHand} = asObject(raw);
   if (!Object.hasOwn(DRAFT_VALUES, kind) || typeof doc !== 'string' || !(size > 0)) return null;
   const isLine = Array.isArray(pts) && pts.length > 0 && pts.length <= MAX_DRAFT_POINTS;
   if (!isLine || !pts.every((place) => isPlace(place, size))) return null;
@@ -223,6 +275,7 @@ function readStoredDraft(raw) {
   const [changed, wet, lost] = parts;
   return {
     ...{doc, size, kind, pts, ground, isInHand: isInHand === true},
+    snapped: readSnappedIndexes(snapped, pts.length),
     values: {...pickValues(brush, kind), ...readValues(values, pickValues(brush, kind))},
     earlier: parts.every(Array.isArray) ? {changed, wet, lost} : null,
   };
@@ -255,7 +308,12 @@ const pickCamera = (saved) =>
 /** A record of another build may name layers that are not there, or lack some. @returns {?SessionLayers} */
 function readSessionLayers(raw) {
   if (!raw || typeof raw !== 'object') return null;
-  const {own, dimmed, link, locks} = raw;
+  const {own, dimmed, link, locks, objects, folders, guides, guideGroups} = raw;
+  const overlays = asObject(raw.overlays);
+  const readIds = (ids) => ({
+    map: readIdList(asObject(ids).map),
+    scene: readIdList(asObject(ids).scene),
+  });
   const known = (ids, isGood) =>
     Array.isArray(ids) ? [...new Set(ids)].filter((id) => layerById(id) && isGood(id)) : [];
   const readOwn = (viewId) =>
@@ -267,6 +325,8 @@ function readSessionLayers(raw) {
   return {
     own: {map: readOwn('map'), scene: readOwn('scene')},
     dimmed: known(dimmed, (id) => layerById(id).canDim),
+    sceneLook: readSceneLook(raw.sceneLook),
+    overlays: {map: readOverlayLook(overlays.map), scene: readOverlayLook(overlays.scene)},
     link: {
       isOn: asObject(link).isOn === true,
       apart: known(asObject(link).apart, (id) => layerById(id).views.length > 1),
@@ -275,8 +335,28 @@ function readSessionLayers(raw) {
       edit: known(asObject(locks).edit, canLockLayer),
       pick: known(asObject(locks).pick, canLockLayer),
     },
+    objects: {
+      map: readHiddenObjects(asObject(objects).map),
+      scene: readHiddenObjects(asObject(objects).scene),
+    },
+    folders: readIds(folders),
+    guides: readIds(guides),
+    guideGroups: readIds(guideGroups),
   };
 }
+/** @returns {HiddenObject[]} */
+const readHiddenObjects = (raw) =>
+  (Array.isArray(raw) ? raw : [])
+    .slice(0, MAX_HIDDEN_KEPT)
+    .filter(
+      (one) =>
+        ['doc', 'list', 'name'].every((key) => typeof asObject(one)[key] === 'string') &&
+        OBJECT_LISTS.includes(one.list) &&
+        Number.isInteger(one.index) &&
+        Array.isArray(one.at) &&
+        one.at.every(Number.isFinite),
+    )
+    .map(({doc, list, index, name, at}) => ({doc, list, index, name, at}));
 
 /** @returns {?SessionRecord} */
 function readSession(raw) {
@@ -345,9 +425,11 @@ function showAwaitedCameras() {
 }
 
 function putDraftsBack(drafts) {
-  for (const {doc: id, size, kind, pts, values, ground, earlier} of drafts) {
+  for (const {doc: id, size, kind, pts, snapped, values, ground, earlier} of drafts) {
     const doc = projectDocs().find((one) => one.id === id && one.N === size);
-    if (doc) waitingDrafts(doc).set(kind, {kind, pts, values, ground, earlier});
+    if (!doc) continue;
+    markSnapped(pts, snapped);
+    waitingDrafts(doc).set(kind, {kind, pts, values, ground, earlier});
   }
 }
 
@@ -361,22 +443,39 @@ function putToolBack(id, state) {
     return;
   }
   const {tool: toolId} = state;
-  const isUsable = id === 'map' || toolId === 'select' || BRUSH_TOOLS.includes(toolId);
+  const isUsable = id === 'map' || toolId === 'select' || isBrushOf3D(toolId);
   const parked = parkedViews[id] || freshView();
   const isSculpting = id === 'scene' && isUsable && toolId !== 'select';
   parkedViews[id] = {...parked, brush: {...parked.brush, ...state.brush}, isSculpting};
   if (isUsable) Object.assign(parkedViews[id], {tool: toolId, tab: toolById(toolId).tab});
 }
 
-function putLayersBack({own, dimmed, link, locks}) {
+/** The records that the entries mean; the same place in the list, name and first point tell the same object. */
+function findHiddenObjects(entries) {
+  const byId = new Map(projectDocs().map((doc) => [doc.id, doc]));
+  return entries.flatMap(({doc, list, index, name, at}) => {
+    const record = byId.get(doc)?.[list][index];
+    if (!record || String(record.name || '') !== name) return [];
+    const [x, y] = firstPlaceOf(list, record);
+    return x === at[0] && y === at[1] ? [record] : [];
+  });
+}
+
+function putLayersBack({own, dimmed, sceneLook, overlays, link, locks, objects, ...hidden}) {
   for (const viewId of BOTH_VIEWS) {
     // some of them are settings of the browser, which has its own record
     const kept = Object.keys(browserLayers()[viewId]);
     const saved = Object.entries(own[viewId]).filter(([id]) => !kept.includes(id));
     Object.assign(layerSights[viewId], {isolations: [], reveals: []});
+    layerSights[viewId].hiddenRecords = new Set(findHiddenObjects(objects[viewId]));
+    layerSights[viewId].hiddenFolders = new Set(hidden.folders[viewId]);
+    layerSights[viewId].hiddenGuides = new Set(hidden.guides[viewId]);
+    layerSights[viewId].hiddenGuideGroups = new Set(hidden.guideGroups[viewId]);
     Object.assign(layerSights[viewId].own, Object.fromEntries(saved));
+    Object.assign(layerSights[viewId], overlays[viewId]);
   }
   layerSights.map.dimmed = new Set(dimmed);
+  putSceneLookBack(sceneLook);
   Object.assign(layerLink, {isOn: link.isOn, apart: new Set(link.apart)});
   projectState().layerLocks = {edit: new Set(locks.edit), pick: new Set(locks.pick)};
   layersChanged();

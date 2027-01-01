@@ -221,7 +221,8 @@ const ROADS = {pieces: [], group: null, key: '', seen: ''};
 function cutRoads3D() {
   // the other looks have the roads in the picture that lies on the ground
   const isShown = isLayerShown('roadsOn', 'scene') && !!CHUNKS.root && hasNaturalGround3D(),
-    key = isShown ? [builtKey(), JSON.stringify(roads)].join() : '';
+    shown = isShown ? shownRecords('roads', 'scene') : [],
+    key = isShown ? [builtKey(), JSON.stringify(shown)].join() : '';
   ROADS.seen = '';
   if (isShown && ROADS.group && ROADS.key === key) return;
   closeRoads3D();
@@ -229,7 +230,7 @@ function cutRoads3D() {
   ROADS.key = key;
   ROADS.group = new T3.THREE.Group();
   T3.townGroup.add(ROADS.group);
-  for (const {pts, width} of roads) {
+  for (const {pts, width} of shown) {
     let piece = [];
     let length = 0;
     const metres = pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]);

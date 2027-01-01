@@ -6,8 +6,6 @@ function thermalPass(iter, x0 = 0, y0 = 0, x1 = N - 1, y1 = N - 1){ thermalCore(
 async function rainOverMap(task, heights) {
   const {doc} = task;
   const {N: n} = doc;
-  const mpp = (doc.km * 1000) / n;
-  const {depth, talus, strength} = ero; // the sliders may be moved meanwhile
   const say = (text) => $('eroProg') && setText($('eroProg'), text);
   let drawnAt = -Infinity;
   const show = (stage, from, size) => (share) => {
@@ -17,10 +15,22 @@ async function rainOverMap(task, heights) {
     drawTaskPreview(task, heights, n);
     drawnAt = performance.now();
   };
+  const mpp = (doc.km * 1000) / n;
+  return rainStages(task, heights, {...ero, n, mpp, rnd: Math.random, show}); // the sliders may be moved meanwhile
+}
+/**
+ * Rain, scree and a light smoothing, in slices.
+ * @param {Task} task
+ * @param {Float32Array} heights changed in place
+ * @param {{n: number, mpp: number, rnd: () => number, depth: number, talus: boolean, strength: number, show: (stage: string,
+ *   from: number, size: number) => (share: number) => void}} options
+ * @returns {Promise<boolean>} false: stopped
+ */
+async function rainStages(task, heights, {n, mpp, rnd, depth, talus, strength, show}) {
   const isRained = await runInSlices(task, {
     total: Math.round(n * n * 0.32 * strength),
     chunk: 200,
-    work: (from, to) => erodeCore(heights, n, mpp, to - from, null, Math.random, {depth}),
+    work: (from, to) => erodeCore(heights, n, mpp, to - from, null, rnd, {depth}),
     show: show('Дождь размывает карту', 0, 0.9),
   });
   if (!isRained) return false;
@@ -113,6 +123,10 @@ function erodeDab(cx, cy) {
   if (isOnMap) growStrokeBox(...box.map((v) => clamp(v, 0, N - 1)));
 }
 function dab(cx, cy, sign, k = 1){
+  if (tool === 'mask') {
+    maskDab(cx, cy, sign, k);
+    return;
+  }
   if (tool === 'erode') {
     erodeDab(cx, cy);
     return;

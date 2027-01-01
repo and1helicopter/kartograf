@@ -17,6 +17,13 @@ const RECORD_KINDS = {
   proposals: 'предложение',
   caves: 'пещера',
   atlas: 'знак схемы',
+  folders: 'папка',
+  sightSets: 'набор показа',
+  guideGroups: 'группа построений',
+  guides: 'построение',
+  hierarchies: 'иерархия',
+  terrainLayers: 'слой рельефа',
+  terrainMasks: 'маска',
 };
 /** The parts that are values under a key and not lists. */
 const VALUE_KINDS = {vegBiome: 'растения биома', atlas: 'оформление схемы'};
@@ -50,7 +57,21 @@ const nameIn = (text) => JSON.parse(text).name || '';
 const ORDER_KEY = '#order';
 const recordKey = ({field, key}, text) => `${field}:${key}:${text}`;
 
-/** The records that differ between two lists. What is left on both sides is paired by its place or its name. */
+/**
+ * Which of the new records an old one has become: the one with its id, or without ids the one at its place or with its
+ * name.
+ */
+function successorTest(field, isSameLength, {text, index}) {
+  if (ID_LISTS[field]) {
+    const {id} = JSON.parse(text);
+    return (one) => JSON.parse(one.text).id === id;
+  }
+  if (isSameLength) return (one) => one.index === index;
+  const name = nameIn(text);
+  return (one) => name && nameIn(one.text) === name;
+}
+
+/** The records that differ between two lists. */
 function listOps(field, before, after) {
   const places = new Map();
   after.forEach((text, index) => {
@@ -64,9 +85,7 @@ function listOps(field, before, after) {
   const fresh = [...places].flatMap(([text, left]) => left.map((index) => ({text, index})));
   const isSameLength = before.length === after.length;
   const ops = gone.map(({text, index}) => {
-    const at = fresh.findIndex((one) =>
-      isSameLength ? one.index === index : nameIn(text) && nameIn(one.text) === nameIn(text),
-    );
+    const at = fresh.findIndex(successorTest(field, isSameLength, {text, index}));
     const pair = at < 0 ? null : fresh.splice(at, 1)[0];
     return {field, key: '', from: text, to: pair?.text ?? null, index};
   });
@@ -154,6 +173,12 @@ function actionOf({from, to}) {
   if (from === null) return 'Добавлено:';
   return to === null ? 'Удалено:' : 'Изменено:';
 }
+/** A layer or a mask that has only become older than the ground under it: it says nothing of what was done. */
+function isOnlyStaleMark({field, key, from, to}) {
+  if (key || !from || !to || !['terrainLayers', 'terrainMasks'].includes(field)) return false;
+  const [before, after] = [from, to].map((text) => text.replaceAll(',"isStale":true', ''));
+  return before === after;
+}
 const userNameIn = ({key, from, to}) => (key ? '' : nameIn(to ?? from));
 
 /**
@@ -162,7 +187,8 @@ const userNameIn = ({key, from, to}) => (key ? '' : nameIn(to ?? from));
  */
 function stepLabel(doc, step) {
   if (step.name) return [{text: step.name}, ...(step.of || [])];
-  const {patch, ops} = contentOf(doc, step);
+  const {patch, ops: all} = contentOf(doc, step);
+  const ops = all.filter((op) => !isOnlyStaleMark(op));
   if (!ops.length) {
     const t = toolById(step.tool);
     return [{text: t && !patch?.style ? toolLabel(t) : 'Правка карты'}];
@@ -470,6 +496,14 @@ function followRecord(way, {field, key, from}, used) {
   return {to, steps};
 }
 
+/** The record of the map with the id of a new one of the branch: an earlier merge has brought it, and it was changed. */
+function twinOf({field, to}, ours) {
+  if (!ID_LISTS[field]) return null;
+  const {id} = JSON.parse(to);
+  const records = recordsOf(field, JSON.parse(ours[field] ?? 'null'));
+  return records.find((text) => JSON.parse(text).id === id) || null;
+}
+
 /**
  * The changes of records since the fork. An overlap is a record that both sides have changed differently.
  * @param {object} base JSON texts of the fields at the fork
@@ -499,7 +533,11 @@ function planRecords(base, theirs, ours, way) {
   const shared = [];
   for (const op of opsBetween(base, theirs)) {
     if (!isOldOne(op)) {
-      if (!ownNew.has(recordKey(op, op.to))) auto.push(op);
+      const twin = twinOf(op, ours);
+      if (twin === op.to || ownNew.has(recordKey(op, op.to))) continue;
+      if (twin)
+        shared.push({op: {...op, from: twin}, base: op.to, ours: twin, steps: [], side: ''});
+      else auto.push(op);
       continue;
     }
     const {to, steps} = fateOf(op);
@@ -538,6 +576,12 @@ function planStyle(doc, {base, theirs}) {
   return {style: theirs.style, isShared: now !== was, side: ''};
 }
 
+/** What a merge does with the records, as far as the sides have been chosen. @returns {RecordOp[]} */
+const opsOfMerge = ({auto, shared}) => [
+  ...auto,
+  ...shared.filter(({side}) => side === 'theirs').map(({op}) => op),
+];
+
 function takeBranchIn(doc, {ground, placeOf, places, records, style}) {
   const {N: n} = doc;
   const {flags, theirs} = ground;
@@ -553,8 +597,7 @@ function takeBranchIn(doc, {ground, placeOf, places, records, style}) {
         }
     }
   }
-  const chosen = records.shared.filter(({side}) => side === 'theirs').map(({op}) => op);
-  applyOps(doc, [...records.auto, ...chosen]);
+  applyOps(doc, opsOfMerge(records));
   if (style && (!style.isShared || style.side === 'theirs')) applyStyle(style.style);
 }
 

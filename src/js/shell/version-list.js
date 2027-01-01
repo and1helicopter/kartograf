@@ -61,7 +61,7 @@ function versionRow(version) {
   const open = document.createElement('button');
   open.className = 'steprow versionrow';
   open.setAttribute('aria-expanded', String(shownVersion === id));
-  open.title = 'Сравнить с открытой картой';
+  open.title = 'Показать отличия от открытой карты';
   const about = document.createElement('span');
   about.className = 'about';
   about.append(labelElement([{text: name, isUser: true}]));
@@ -93,7 +93,12 @@ const versionRowOf = (id) => (id ? $('versionList').querySelector(`[data-version
 function versionItems(version) {
   const locked = historyBlock() || editBlock()?.reason || '';
   return [
-    {label: 'Сравнить', run: () => toggleVersion(version, true)},
+    {
+      label: 'Сравнить на карте',
+      blocked: compareBlock(),
+      run: () => openCompare({version}),
+    },
+    {label: 'Показать отличия списком', run: () => toggleVersion(version, true)},
     {label: 'Открыть копией', run: () => openVersion(version)},
     {label: 'Вернуться к версии…', blocked: locked, run: () => returnToVersion(version)},
     '',
@@ -132,6 +137,8 @@ async function toggleVersion(version, isOpened = shownVersion !== version.id) {
   box.className = 'copydetails';
   const parts = projectDifferences(docs, project);
   box.append(cardTitle('В версии, если сравнить с открытой картой'), ...parts);
+  const lost = lostLinksText(project.regions);
+  if (lost) box.append(smallNote(lost));
   $('versionList').querySelector('.copydetails')?.remove();
   versionRowOf(version.id)?.append(box);
 }
@@ -153,12 +160,13 @@ async function returnToVersion(version) {
   );
   // the map may have been changed or replaced while the browser was writing
   if (!kept || docs.world !== world || !mayChangeHistory() || !mayStartProjectTask()) return;
+  const lost = lostLinksText(project.regions);
   returnProject(version.name, project);
   shownVersion = '';
   renderHistory();
-  toast(
-    'Карта вернулась к версии. Отмена вернёт землю и объекты, а прежние название, размеры и виды — в версии «До возврата»',
-  );
+  const done =
+    'Карта вернулась к версии. Отмена вернёт землю и объекты, а прежние название, размеры и виды — в версии «До возврата»';
+  toast(joinProblems(done, lost));
 }
 
 async function renameVersion(version) {

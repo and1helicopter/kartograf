@@ -241,11 +241,11 @@ const {historySteps, PLACES} = require('../history-steps');
       await chooseFor(page, branchLine(page, 1), 'Сравнить');
       check(
         'the comparison tells about the ground',
-        /Земля отличается/.test(await page.textContent('#historyCardBody')),
+        /Раньше было (выше|ниже)/.test(await page.textContent('#compareSummary')),
         null,
       );
       await session.shot(page, 'history-compare');
-      await press(page, '#historyCancel');
+      await press(page, '#compareEnd');
       await chooseFor(page, branchLine(page, 1), 'Объединить…');
       check(
         'only the shared place asks',

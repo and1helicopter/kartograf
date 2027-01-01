@@ -1,8 +1,11 @@
 /* ================= GLB export (terrain mesh + texture) ================= */
 const GLB_TRIES = 3;
 
-/** @param {number} [tries] how often to begin anew when the map changes in the meantime */
-async function buildGLB(G, texSize, tries = GLB_TRIES) {
+/**
+ * @param {Record<string, object[]>} lists what is built on the ground, see `exportedLists`
+ * @param {number} [tries] how often to begin anew when the map changes in the meantime
+ */
+async function buildGLB(G, texSize, lists, tries = GLB_TRIES) {
   const map = active,
     version = editVer;
   const hg = heightGrid(G);
@@ -56,7 +59,7 @@ async function buildGLB(G, texSize, tries = GLB_TRIES) {
   {
     const g = texCanvas.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(makeNaturalCanvas(allStructures()), 0, 0, texSize, texSize);
+    g.drawImage(makeNaturalCanvas(lists), 0, 0, texSize, texSize);
   }
   const png = new Uint8Array(
     await (await new Promise((res) => texCanvas.toBlob(res, 'image/png'))).arrayBuffer(),
@@ -68,14 +71,14 @@ async function buildGLB(G, texSize, tries = GLB_TRIES) {
   if (map !== active || version !== editVer) {
     if (map !== active || tries < 2)
       throw new Error('карта изменилась, пока собиралась 3D-модель. Повторите экспорт.');
-    return buildGLB(G, texSize, tries - 1);
+    return buildGLB(G, texSize, exportedLists(), tries - 1);
   }
   const parts = [ground.pos, ground.nor, ground.uv, ground.idx].map(
     (a) => new Uint8Array(a.buffer),
   );
   parts.push(png);
   const addCaves = prepareCaveMeshes(parts, bores);
-  const addSurfaces = prepareSurfaceMeshes(parts, hg, G);
+  const addSurfaces = prepareSurfaceMeshes(parts, hg, G, lists);
   const views = [];
   let off = 0;
   const pad4 = (n) => (n + 3) & ~3;

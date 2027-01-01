@@ -132,32 +132,14 @@ function wetnessMap(M, hm, riverMask, lakeMask) {
     }
   return field;
 }
-let wetPreview = null;
-function drawWetness() {
-  if (!isLayerShown('wetOn', 'map')) return;
-  const key = [editVer, N, meta.km, rivers.length, lakes.length].join(':');
-  if (wetPreview?.key !== key) {
-    const m = Math.min(N, 1024),
-      h = resampleHeights(m);
-    const lm = lakes.length ? rasterLakes(m) : null;
-    if (lm)
-      for (let i = 0; i < lm.length; i++) if (lm[i] && h[i] >= lakes[lm[i] - 1].level) lm[i] = 0;
-    const mask = wetnessMap(m, h, rasterLines(rivers, m), lm);
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = m;
-    const g = canvas.getContext('2d'),
-      img = g.createImageData(m, m);
-    for (let i = 0; i < mask.length; i++) {
-      const v = mask[i] / 255;
-      img.data[4 * i] = 245 - 220 * v;
-      img.data[4 * i + 1] = 177 + 33 * v;
-      img.data[4 * i + 2] = 58 + 190 * v;
-      img.data[4 * i + 3] = h[i] > 0 ? 140 : 0;
-    }
-    g.putImageData(img, 0, 0);
-    wetPreview = {canvas, key};
-  }
-  ctx.drawImage(wetPreview.canvas, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
+/** The wetness of the open map on a grid of `side` cells. */
+function soilWetness(side) {
+  const heights = resampleHeights(side);
+  const mask = lakes.length ? rasterAreas(lakes, side) : null;
+  if (mask)
+    for (let i = 0; i < mask.length; i++)
+      if (mask[i] && heights[i] >= lakes[mask[i] - 1].level) mask[i] = 0;
+  return wetnessMap(side, heights, rasterLines(rivers, side), mask);
 }
 
 // Detail tiles use the same generator and physical sizes as the engine pack.

@@ -36,7 +36,7 @@ function escapeSpace() {
 }
 
 function escapeTool() {
-  if (giveUpFrame()) return;
+  if (giveUpFrame() || pressContourKey('Escape')) return;
   if (draft || regionDrag || stroke) {
     draft = null;
     regionDrag = null;
@@ -54,6 +54,7 @@ function stepBack() {
   if (isDialogOpen()) closeTopModal();
   else if (isArranging) stopArranging();
   else if (travel) stopTravel();
+  else if (comparison) closeCompare();
   else if (isDrawingPaused()) resumeDrawing();
   else if (['sketch', 'atlas', 'caves'].includes(space)) escapeSpace();
   else escapeTool();
@@ -73,7 +74,7 @@ window.addEventListener(
 window.addEventListener('keyup', (e) => e.key === ' ' && (isSpaceHeld = false), true);
 
 function finishWork() {
-  if (isDrawingPaused()) return;
+  if (isDrawingPaused() || pressContourKey('Enter')) return;
   if (space === 'atlas' || space === 'caves') escapeSpace();
   else finishDraft();
 }
@@ -83,9 +84,11 @@ function deleteSelected() {
     mayEdit();
     return;
   }
+  if (pressContourKey('Delete')) return;
   if (space === 'atlas') dropMark();
   else if (space === 'caves') $('dropCave')?.click();
   else if (space === 'sketch') $('skDel')?.click();
+  else if (guideInHand()) deleteGuide(pickedGuide);
   else if (['poi', 'select'].includes(armedTool())) deleteRefs(selectedRefs());
 }
 

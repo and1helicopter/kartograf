@@ -604,7 +604,7 @@ const ui = require('../ui');
       await whenBuilt(page);
       check('back in the world', (await kindOf()) === 'world', await kindOf());
       check('nothing of the region is selected', !(await page.isVisible('#cardName')), null);
-      check('nor drawn', !(await page.isVisible('#lineActions')), null);
+      check('the line waits with its map', await page.isVisible('#draftGoOn'), null);
       const places = await page.evaluate(() => {
         const {x, y} = window.__kartograf.world().pois[0];
         return [window.__kartograf.screenOf(x, y), window.__kartograf.project3D(x, y)];

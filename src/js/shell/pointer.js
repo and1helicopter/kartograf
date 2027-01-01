@@ -8,7 +8,7 @@ const touches = new Map(); let pinch = null, touchDraft = -1;
 // The step that the fingers on the map have made themselves. A task or a key may add steps meanwhile: those stay.
 let gestureStep = null, stepBeforePress = null;
 /** Whether something is being done to the map with a press that has not ended. */
-const isGestureOpen = () => !!(stroke || poiDrag || (gestureStep && touches.size));
+const isGestureOpen = () => !!(stroke || poiDrag || contourDrag?.step || (gestureStep && touches.size));
 // The two listeners stand around the working ones of the same event
 const beforeGesture = (e) => {
   if (e.pointerType === 'touch' && active) stepBeforePress = newestStep();
@@ -17,7 +17,7 @@ const afterGesture = (e) => {
   if (e.pointerType === 'touch' && active && newestStep() !== stepBeforePress) gestureStep = newestStep();
 };
 function abortTouchAction(){
-  panning = null; dropMarquee(); regionDrag = null; poiDrag = null; skStroke = null; skDrag = null;
+  panning = null; dropMarquee(); regionDrag = null; poiDrag = null; contourDrag = null; skStroke = null; skDrag = null;
   dropStroke();
   if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
   if (!inSketch() && isStillNewest(gestureStep)) cancelStep();
@@ -29,38 +29,37 @@ function abortTouchAction(){
  * so it does not cover what is seen. @returns {?Ref}
  */
 function erasedAt(mx, my) {
-  const courses = () => canyons.map(({course}) => ({pts: course}));
+  const at = [mx, my];
   const kinds =
     tab === 'nature'
-      ? {
-          pois: () => hitPoi(mx, my),
-          cliffs: () => hitLine(cliffs, mx, my),
-          rivers: () => hitLine(rivers, mx, my),
-          canyons: () => hitLine(courses(), mx, my),
-          zones: () => hitZone(mx, my),
-          lakes: () => hitLake(mx, my),
-          vegZones: () => hitVeg(mx, my),
-        }
-      : {
-          pois: () => hitPoi(mx, my),
-          roads: () => hitLine(roads, mx, my),
-          towns: () => hitTown(mx, my),
-          plots: () => hitPlot(mx, my),
-        };
-  for (const [list, find] of Object.entries(kinds)) {
-    // the signs belong to several layers, and `hitPoi` asks for each of them
-    if (list !== 'pois' && !isLayerShown(layerOfRecord(list), 'map')) continue;
-    const index = find();
-    if (index >= 0) return {list, record: objectLists()[list][index]};
+      ? ['pois', 'cliffs', 'rivers', 'canyons', 'zones', 'lakes', 'vegZones']
+      : ['pois', 'roads', 'towns', 'plots'];
+  const isShown = recordSight('map');
+  const isUnder = (list, record) => {
+    if (list === 'pois' && !poiInTab(record)) return false;
+    // the yard around the houses is not taken for the settlement
+    if (list === 'towns') return record.buildings.some(({pts}) => pointInPoly(mx, my, pts));
+    return isRecordAt(list, record, at);
+  };
+  for (const list of kinds) {
+    const {[list]: records} = objectLists();
+    const record = records.filter((one) => isShown(list, one) && isUnder(list, one)).at(-1);
+    if (record) return {list, record};
   }
   return null;
 }
+/**
+ * Whether each of the last two presses on the map went to a line. Only two such presses end it as a double click: the
+ * place of `dblclick` itself is rounded to whole pixels and may lie on the other side of a border that refused them.
+ */
+let linePresses = [false, false];
 const liftTouch = (e) => { touches.delete(e.pointerId); if (!touches.size) pinch = gestureStep = null; };
 document.addEventListener('contextmenu', (e) => e.target.matches?.(PANE_SURFACES) && e.preventDefault());
 cv.addEventListener('contextmenu', (e) => e.preventDefault());
 cv.addEventListener('pointerdown', beforeGesture);
 cv.addEventListener('pointerdown', (e) => {
   cv.setPointerCapture(e.pointerId);
+  linePresses = [linePresses[1], false];
   const r = cv.getBoundingClientRect(); const sx = e.clientX - r.left, sy = e.clientY - r.top; const [mx, my] = toMap(sx, sy);
   if (e.pointerType === 'touch') {
     touches.set(e.pointerId, [sx, sy]);
@@ -73,6 +72,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (action === 'none') return; // the right button only opens the menu, when it goes up
   const isCameraOnly = isDrawingPaused() || isWalkMoving() || (isHome() && space !== 'map');
   const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
+  if (!isPanOnly && pressContour([mx, my], [sx, sy])) return;
   if (isPanOnly || tool === 'select') {
     // «Выбор» decides on release: a press that has not moved selects, a drag moves the map or draws a frame
     const pick = !isPanOnly ? [mx, my] : null;
@@ -89,8 +89,11 @@ cv.addEventListener('pointerdown', (e) => {
     skDown(e, mx, my);
     return;
   }
+  if (refuseSurroundings(mx, my)) return;
   if (tool === 'flatten' && (e.altKey || pickArmed)) { pickHeight(mx, my); return; }
   if (!mayEdit('map')) return;
+  const spot = snapOnMap([mx, my]);
+  const [atX, atY] = spot ? [spot.x, spot.y] : [mx, my];
   if (tool === 'peak') {
     if (!mayChangeHeights()) return;
     if (mx >= 0 && my >= 0 && mx < N && my < N) {
@@ -100,20 +103,25 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (BRUSH_TOOLS.includes(tool)) {
-    if (tool !== 'biome' && !mayChangeHeights()) return;
+    if (!mayPaintWith(tool)) return;
     const step = pushUndo();
     const sign = isReversed(e) ? -1 : 1;
     stroke = {
-      last: [mx, my],
-      cur: [mx, my],
+      last: [atX, atY],
+      cur: [atX, atY],
+      heldAt: spot && [sx, sy], // it stays at the target until the pointer leaves
       sign,
       bb: [Infinity, Infinity, -Infinity, -Infinity],
       tool,
       step,
     };
-    dab(mx, my, sign);
+    dab(atX, atY, sign);
     // holding the button keeps working on the spot: a hill grows, a hollow deepens, a patch evens out
     holdStroke();
+    return;
+  }
+  if (tool === 'zone' && similar.isOn) {
+    pickSimilar(mx, my);
     return;
   }
   if (tool === 'lake' && hydro.basin) {
@@ -121,10 +129,8 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (LINE_TOOLS.includes(tool)) {
-    if (isDraftOffered()) return;
-    if (!draft) draft = {kind: tool, pts: []};
-    if ((draft.kind === 'plot' || draft.kind === 'zone' || draft.kind === 'lake' || draft.kind === 'veg') && draft.pts.length >= 3) { const f = draft.pts[0]; if (Math.hypot(f[0] - mx, f[1] - my) * cam.zoom < 10) { finishDraft(); return; } }
-    draft.pts.push([mx, my]); draft.dragging = true; needsDraw = true; return;
+    pressLine([mx, my], spot);
+    return;
   }
   if (tool === 'runoff' || tool === 'falls') {
     if (tool === 'runoff') traceSpring(mx, my);
@@ -132,22 +138,21 @@ cv.addEventListener('pointerdown', (e) => {
     return;
   }
   if (tool === 'town') {
-    townClick(mx, my);
+    townClick(...[atX, atY].map((v) => (spot ? Math.min(v, N - POI_EDGE) : v)));
     return;
   }
   if (tool === 'region') {
-    const k = hitRegion(mx, my);
-    regionDrag = {a: [clamp(mx, 0, N), clamp(my, 0, N)], b: [clamp(mx, 0, N), clamp(my, 0, N)], hit: k}; return;
+    startRegion([mx, my]);
+    return;
   }
   if (tool === 'poi') {
     const k = hitPoi(mx, my);
-    if (k >= 0) { selectedPoi = k; poiDrag = {k, moved: false}; renderToolBody(); needsDraw = true; return; }
+    if (k >= 0) { selectedPoi = k; poiDrag = {k, moved: false, at: [sx, sy], spot: null}; renderToolBody(); needsDraw = true; return; }
     if (mx < 0 || my < 0 || mx >= N || my >= N) return;
     if (tab === 'struct' && showProps) { const q = hitProposalPoi(mx, my); if (q) { addProposals(pr => pr === q); selectedPoi = pois.indexOf(q.item); renderToolBody(); return; } }
-    if (!mayAddTo('pois', curPoiType())) return;
-    pushUndo(); const type = POI_TYPES.find(t => t.id === curPoiType()); const count = pois.filter(p => p.type === type.id).length + 1;
-    pois.push(Object.assign({type: type.id, name: `${type.name} ${count}`, x: +mx.toFixed(2), y: +my.toFixed(2)}, POI_DEFAULTS[type.id] || {}));
-    selectedPoi = pois.length - 1; renderToolBody(); needsDraw = true; scheduleSave(); return;
+    if (spot) placePoi(Math.min(atX, N - POI_EDGE), Math.min(atY, N - POI_EDGE), SNAPPED_DIGITS);
+    else placePoi(mx, my, 2);
+    return;
   }
   if (tool === 'erase') {
     const ref = erasedAt(mx, my);
@@ -185,6 +190,10 @@ cv.addEventListener('pointermove', (e) => {
     camMoved = true;
     return;
   }
+  if (contourDrag) {
+    dragContour([mx, my], [sx, sy]);
+    return;
+  }
   const isOnlySelecting = space === 'map' && tool === 'select';
   if (isHome() && !isToolReady('map') && !isOnlySelecting) {
     cv.style.cursor = 'default'; // the title says what a press does
@@ -193,10 +202,21 @@ cv.addEventListener('pointermove', (e) => {
   if (space === 'scene' || isDrawingPaused()) return;
   if (tool === 'select') cv.style.cursor = toolCursor(hover);
   if (inSketch()) { skMove(e, mx, my); return; }
-  if (stroke) { stroke.cur = [mx, my]; strokeTo(mx, my); return; }
-  if (regionDrag) { regionDrag.b = [clamp(mx, 0, N), clamp(my, 0, N)]; return; }
-  if (draft && draft.dragging && (e.buttons & 1)) { const l = draft.pts[draft.pts.length - 1]; if (Math.hypot(mx - l[0], my - l[1]) * cam.zoom > 9) draft.pts.push([mx, my]); return; }
-  if (poiDrag && (e.buttons & 1)) { if (!poiDrag.moved) { if (!mayChangeRecord('pois', pois[poiDrag.k])) { poiDrag = null; return; } pushUndo(); poiDrag.moved = true; } pois[poiDrag.k].x = +clamp(mx, 0, N - 0.01).toFixed(2); pois[poiDrag.k].y = +clamp(my, 0, N - 0.01).toFixed(2); }
+  if (stroke) {
+    if (isStrokeHeld([sx, sy])) return;
+    stroke.cur = [mx, my];
+    strokeTo(mx, my);
+    return;
+  }
+  if (regionDrag) {
+    dragRegion([mx, my]);
+    return;
+  }
+  if (draft && draft.dragging && (e.buttons & 1)) {
+    dragLine([mx, my]);
+    return;
+  }
+  if (poiDrag && (e.buttons & 1)) dragPoi([mx, my], [sx, sy]);
 });
 cv.addEventListener('pointermove', afterGesture);
 /** Holding the button keeps working on the spot, on the 2D map and on the 3D ground. */
@@ -213,6 +233,7 @@ function holdStroke() {
 /** Ends a stroke at once, without its touch-up. */
 function dropStroke() {
   if (stroke?.timer) clearInterval(stroke.timer);
+  if (stroke?.maskTiles) takeMaskStrokeBack(stroke);
   stroke = null;
 }
 
@@ -225,6 +246,10 @@ function endStroke() {
   // that edit for the stroke
   const isLastEdit = isStillNewest(step);
   const hasTouchUp = ero.auto && !isManual() && AUTO_ERO_TOOLS.includes(tool);
+  if (done.tool === 'mask') {
+    endMaskStroke(done);
+    return;
+  }
   const isOnMap = bb[2] >= bb[0];
   if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
   if (isLastEdit && isOnMap) showLastEdit(done);
@@ -233,6 +258,7 @@ function endStroke() {
 /** @param {PointerEvent} [e] none when the press is ended from outside: then nothing is selected */
 function endPointer(e) {
   if (skStroke || skDrag) skUp();
+  if (contourDrag) endContourDrag();
   if (panning) {
     const {pick, sx, sy, isSpent} = panning;
     panning = null;
@@ -251,12 +277,12 @@ function endPointer(e) {
     const d = regionDrag;
     regionDrag = null;
     needsDraw = true;
-    const moved = Math.hypot(d.b[0] - d.a[0], d.b[1] - d.a[1]) * cam.zoom > 6;
+    const moved = Math.hypot(d.to[0] - d.from[0], d.to[1] - d.from[1]) * cam.zoom > 6;
     if (!moved) {
       if (d.hit >= 0) openDoc(docs.regions[d.hit]);
       return;
     }
-    const q = squareRect(d.a, d.b);
+    const q = squareRect(d.a, d.b, d.isSnapped ? SNAPPED_DIGITS : 2);
     if (q.size * mppNow() < 100) {
       toast('Слишком маленький участок — нужно хотя бы 100 м');
       return;
@@ -271,6 +297,7 @@ cv.addEventListener('pointerup', (e) => {
 });
 cv.addEventListener('pointercancel', () => {
   menuPress = null;
+  linePresses = [false, false];
   endPointer(); // a press the system took away is not a click
 });
 cv.addEventListener('pointerup', liftTouch);
@@ -278,17 +305,19 @@ cv.addEventListener('pointercancel', liftTouch);
 cv.addEventListener('pointerleave', () => { hover = null; needsDraw = true; });
 /** The second press of a double click has put a point next to the first one: it ends the line and is no point of it. */
 function dropRepeatedPoint() {
-  const [before, last] = draft.pts.slice(-2);
+  // by the presses and not by the points: two targets may be closer than the hand can tell
+  const [before, last] = draft.pts.slice(-2).map((point) => pressedPlaces.get(point) || point);
   if (last && Math.hypot(last[0] - before[0], last[1] - before[1]) * cam.zoom <= CLICK_SLOP * 2)
     draft.pts.pop();
 }
 cv.addEventListener('dblclick', (e) => {
   if (e.button || !draft || space !== 'map' || isDrawingPaused() || !isWholeDoubleClick()) return;
+  if (!linePresses.every(Boolean)) return;
   if (!mayEdit()) return;
   dropRepeatedPoint();
   finishDraft();
 });
-cv.addEventListener('wheel', (e) => { e.preventDefault(); const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(wheelZoom(e, WHEEL_2D))); }, {passive: false});
+cv.addEventListener('wheel', (e) => { e.preventDefault(); if (cycleCandidates(e, 'map')) return; const r = cv.getBoundingClientRect(); zoomAt(e.clientX - r.left, e.clientY - r.top, Math.exp(wheelZoom(e, WHEEL_2D))); }, {passive: false});
 function zoomAt(sx, sy, f) {
   camMoved = true;
   const nz = clamp(cam.zoom * f, 0.1, maxMapZoom());

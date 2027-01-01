@@ -1,5 +1,5 @@
 /* ================= Dialogs ================= */
-const DIALOGS = ['projectModal', 'newModal', 'exportModal', 'regionModal', 'setModal', 'guideModal', 'projectsModal'];
+const DIALOGS = ['projectModal', 'newModal', 'exportModal', 'regionModal', 'setModal', 'guideModal', 'projectsModal', 'areaModal', 'linkModal'];
 const FOCUSABLE = 'button, input, select, textarea, summary, a[href], [tabindex="0"]';
 let dialogOpener = null; // what had the focus before the dialog: it gets the focus back
 
@@ -23,6 +23,7 @@ function closeModals(){
   if (isInside && wasOpen) document.activeElement.blur();
   DIALOGS.forEach(id => $(id).hidden = true);
   pendingRect = null;
+  forgetLinkWork();
   answerAllQuestions();
   if (wasOpen) returnFocus(dialogOpener, {isFromDialog: true});
   if (wasOpen) dialogOpener = null;
@@ -45,6 +46,12 @@ document.addEventListener('keydown', (e) => {
   stops.at(e.shiftKey ? -1 : 0)?.focus();
 });
 // of a group of radio buttons Tab stops only at the chosen one
-const isTabStop = (el) => el.type !== 'radio' || el.checked;
+function isTabStop(el) {
+  if (el.type !== 'radio' || el.checked) return true;
+  const group = [...document.getElementsByName(el.name)];
+  if (group.some(({checked}) => checked)) return false;
+  // nothing is chosen yet: the group is one stop all the same
+  return group.includes(document.activeElement) ? el === document.activeElement : el === group[0];
+}
 document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeModals);
 document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m && m.id !== 'startPage') closeTopModal(); }));

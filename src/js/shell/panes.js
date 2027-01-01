@@ -123,9 +123,10 @@ function syncPanes() {
 
 /** The room for a fitted map or a framed object. */
 function stageFree() {
-  const {width, height} = $('mapBody').getBoundingClientRect();
-  if (width && height) return {width, height};
-  return flatSize || $('stage').getBoundingClientRect(); // the map is not shown now
+  const shown = $('mapBody').getBoundingClientRect();
+  const isShown = shown.width && shown.height;
+  const {width, height} = isShown ? shown : flatSize || $('stage').getBoundingClientRect();
+  return {width: isPairCompared() ? width / 2 : width, height};
 }
 
 /** An untouched map is fitted into its new pane, a moved one keeps its zoom and its centre. */
@@ -137,7 +138,7 @@ function followFlatPane() {
   flatSize = {width, height};
   panesResized();
   if (camMoved && last) {
-    cam.x += (width - last.width) / 2;
+    cam.x += (width - last.width) / (isPairShifted ? 4 : 2); // of two pictures each has a half
     cam.y += (height - last.height) / 2;
   } else fit();
   needsDraw = true;

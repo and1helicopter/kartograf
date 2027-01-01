@@ -1345,8 +1345,8 @@ Esc — вернуться к виду сверху	Esc takes you back to the vi
 В километрах	In kilometres
 Без подписей	No labels
 Начало координат	Origin
-Центр карты	Centre of the map
-Северо-западный угол	North-west corner
+Центр карты	Map centre
+Северо-запад	North-west
 Скачать проект файлом (Ctrl+S)	Download the project as a file (Ctrl+S)
 Выбор: щелчок ничего не меняет на карте (H или Esc)	Select: a click changes nothing on the map (H or Esc)
 Выбор	Select
@@ -1599,7 +1599,7 @@ Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначи�
 Покраска 3D	3D colouring
 Природные текстуры или цвета обычной карты; подробный участок большой карты.	Natural textures or the colours of the normal map; a detailed part of a large map.
 Покраска меняет 3D-вид	Colouring changes the 3D view
-Направляющие	Guide lines
+Направляющие	Guides
 Спуститься на карту можно из 3D-вида	You can go down to the map from the 3D view
 Камера 3D смотрит прямо вниз.	The 3D camera looks straight down.
 Вид сверху есть у 3D-вида	The top view belongs to the 3D view
@@ -1609,7 +1609,7 @@ Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначи�
 Шаг, начало координат и подписи координатной сетки.	Step, origin and labels of the coordinate grid.
 Что может помешать в игре: затопленные дома, реки без стока.	What may cause trouble in the game: flooded houses, rivers without an outlet.
 Измерения	Measuring
-Построения	Construction lines
+Построения	Guides
 Привязки	Snapping
 Создать мир: заготовка, эскиз, готовый пример или картинка.	Create a world: a template, a sketch, a ready example or a picture.
 Открыть эскиз, по которому построена карта, на шаге «Точки».	Open the sketch this map was built from, at the Points step.
@@ -2120,7 +2120,6 @@ P — настройки	P — settings
 Исключить шаги: {0}	Exclude steps: {0}
 Исключить	Exclude
 Исключено:	Excluded:
-Сравнение веток	Branch comparison
 ещё {0}	{0} more
 нет {0}	{0} missing
 другие {0}	{0} different
@@ -2519,7 +2518,6 @@ P — настройки	P — settings
 Вернуть остальные слои в 3D	Bring the other layers back in 3D
 Приглушить на 2D-карте	Dim on the 2D map
 Этот слой рисуется вместе с рельефом и не бывает бледным	This layer is drawn with the relief and cannot be dimmed
-Видеть сквозь слой	See through the layer
 Сквозь рельеф видны только туннели: для них есть слой «Туннели сквозь рельеф»	Only tunnels are seen through the relief: the layer “Tunnels through the relief” is for them
 Не связывать с другим видом	Keep apart from the other view
 Слой есть только в одном виде	Only one view has this layer
@@ -2594,3 +2592,1083 @@ P — настройки	P — settings
 Вне кадра: {0}	Outside the picture: {0}
 В этом виде не показывается: {0}	Not shown in this view: {0}
 Ничего не изменено	Nothing is changed
+Владелец	Owner
+Назначение	Purpose
+Наборы показа	Visibility sets
+Новая папка…	New folder…
+Группировать список	Group the list
+Исключённых объектов не будет в списках и масках игры. Форма земли под ними останется: высоты уже изменены. Файл проекта сохранит всё.	Excluded objects will not be in the lists and masks of the game. The shape of the ground below them stays: the heights are changed already. The project file keeps everything.
+В какую папку?	Which folder?
+Перенести	Move
+слои — {0}	layers — {0}
+папки — {0}	folders — {0}
+объекты — {0}	objects — {0}
+Заблокировано: {0}	Locked: {0}
+Папка заблокирована	The folder is locked
+Объект заблокирован	The object is locked
+папка	folder
+набор показа	visibility set
+Заблокированные объекты тоже будут заменены: {0}.	Locked objects will be replaced too: {0}.
+Не выгружать	Leave out
+Регион останется в проекте, но не попадёт в файлы игры. Карта мира и её рельеф не изменятся	The region stays in the project and is left out of the files for the game. The world map and its relief do not change
+{0} · не выгружается	{0} · left out of the game
+Проект записан в формате {0}, а эта версия Картографа открывает только {1}. Открытая карта и сам файл не изменились	The project has the format {0}, and this version of Kartograf opens only {1}. The open map and the file itself are as they were
+Не выгружается объектов	Objects left out
+Не выгружается регионов	Regions left out
+Рассчитано рек: {0}	Rivers calculated: {0}
+Выделите объекты на карте или в «Структуре»	Select objects on the map or in «Structure»
+Заблокировать выделенное	Lock the selection
+Запретить или снова разрешить правку выделенных объектов или выбранных слоёв. Рельеф под ними менять можно.	Forbid or allow again changes of the selected objects or the picked layers. The relief below them can be changed.
+В папку	To folder
+Перенести в папку	Move to a folder
+Положить выделенные объекты в папку «Структуры» или в новую. Папку можно скрыть, заблокировать или не выгружать целиком.	Put the selected objects into a folder of «Structure» or a new one. A folder can be hidden, locked or left out of the game as a whole.
+группировка группа сгруппировать	grouping group
+Общие свойства	Shared properties
+Свойства нескольких объектов	Properties of several objects
+Изменить тип, владельца и назначение у всех выделенных объектов одним шагом. Заблокированные пропускаются.	Change the type, the owner and the purpose of all selected objects in one step. Locked ones are skipped.
+пакетная обработка групповая правка	batch processing group editing
+Выделите несколько объектов на карте	Select several objects on the map
+Скрыть выделенное	Hide the selection
+Скрыть выделенные объекты в активном виде или снова показать. На карте и в игре они остаются.	Hide the selected objects in the active view or show them again. They stay on the map and in the game.
+Показать всё скрытое	Show everything hidden
+Вернуть все скрытые слои, папки и объекты активного вида.	Bring back all hidden layers, folders and objects of the active view.
+Что скрыто в этом виде	What is hidden in this view
+Показать папку	Show the folder
+Ещё объектов: {0}	More objects: {0}
+Ничего не скрыто	Nothing is hidden
+скрытые объекты	hidden objects
+Удалено	Deleted
+Они временно показаны	They are shown for now
+Изменено	Changed
+Только недоступные для выбора	Only those kept from selection
+Динамическая папка	Dynamic folder
+Типы	Types
+Сохранить как динамическую папку…	Save as a dynamic folder…
+Сначала задайте фильтр	Set a filter first
+Недавние объекты не сохраняются в проекте	Recent objects are not kept in the project
+Состояние	State
+Не указано	Not set
+Выбор на карте	Selection on the map
+запрещён	forbidden
+На карте	On the map
+скрыт	hidden
+В игре	In the game
+не выгружается, форма земли останется	left out, the shape of the ground stays
+запрещена папкой	forbidden by the folder
+запрещена для слоя	forbidden for the layer
+запрещена	forbidden
+Скрыто	Hidden
+Не выгружается	Left out
+По папкам и видам	By folders and kinds
+По видам	By kinds
+По типам	By types
+По областям	By areas
+По владельцам	By owners
+По назначению	By purpose
+Без владельца	Without an owner
+Без назначения	Without a purpose
+Вне областей	Outside the areas
+Не выгружается в игру. Форма земли останется: высоты уже изменены	Left out of the game. The shape of the ground stays: the heights are changed already
+Объект скрыт	The object is hidden
+Папка скрыта	The folder is hidden
+Нельзя выбрать на карте	Cannot be selected on the map
+Выбор слоя запрещён	Selection in the layer is forbidden
+Нельзя выбрать на карте: так задано папкой	Cannot be selected on the map: the folder says so
+Закреплена	Pinned
+Заблокировано объектов	Objects locked
+Разблокировано объектов	Objects unlocked
+Нельзя выбрать объектов	Objects kept from selection
+Можно выбрать объектов	Objects open to selection
+Выгружается объектов	Objects exported again
+Убрано из избранного	Taken out of the favourites
+Закреплено	Pinned
+Откреплено	Unpinned
+Папок уже {0}, больше нельзя	There are {0} folders already, no more can be made
+Перенести: {0}	Move: {0}
+Перенесено	Moved
+Папку нельзя положить в неё саму	A folder cannot be put into itself
+Папка удалена. Объекты остались на карте: {0}	The folder is deleted. Objects left on the map: {0}
+Папка осталась: в ней есть заблокированное ({0})	The folder stays: something in it is locked ({0})
+Будет удалено объектов: {0}, папок: {1}	Objects to be deleted: {0}, folders: {1}
+Заблокировано и останется: {0}	Locked and left: {0}
+Сейчас не видно: {0}	Not seen now: {0}
+Форма земли останется. Вернуть всё можно через «Отменить».	The shape of the ground stays. «Undo» brings everything back.
+Удалить папку с содержимым?	Delete the folder with its contents?
+Новая папка	New folder
+Название папки	Folder name
+Без папки	No folder
+Можно перенести: {0}	Can be moved: {0}
+, заблокировано {0}	, locked {0}
+Так задано папкой, в которой лежит объект	The folder of the object says so
+Запретить выбор на карте	Forbid selection on the map
+Не выгружать в игру	Leave out of the game
+В папку…	To folder…
+Выделить всё в списке: {0}	Select all in the list: {0}
+Здесь нет объектов	There are no objects here
+Так задано внешней папкой	The outer folder says so
+Открыть фильтр в списке	Open the filter in the list
+Удалить динамическую папку	Delete the dynamic folder
+{0}, заблокировано {1}	{0}, locked {1}
+Новая папка внутри…	New folder inside…
+Удалить папку, объекты оставить	Delete the folder, keep the objects
+Удалить с содержимым: {0}	Delete with contents: {0}
+Всё на карте	Everything on the map
+Только природа	Only nature
+Только построенное	Only what is built
+Области и регионы	Areas and regions
+Рельеф без объектов	Relief without objects
+Наборов уже {0}, больше нельзя	There are {0} sets already, no more can be made
+Набор показа	Visibility set
+Набор	Set
+Набор показа сохранён	The visibility set is saved
+Название набора	Name of the set
+Набор показа обновлён	The visibility set is updated
+Заменить нынешним показом	Replace with what is shown now
+Готовые наборы	Ready sets
+Свои наборы	Your sets
+Сохранить показ как набор…	Save what is shown as a set…
+Изменить свои наборы…	Change your sets…
+Своих наборов пока нет	There are no sets of your own yet
+Показать готовый или свой набор слоёв, папок и объектов, сохранить нынешний показ под названием.	Show a ready or your own set of layers, folders and objects, keep what is shown now under a name.
+Не будет выгружаться объектов	Objects that will be left out
+Вернётся в игру объектов	Objects that will be exported again
+Заблокировано объектов: {0}	Locked objects: {0}
+Заблокировано папок: {0}	Locked folders: {0}
+Папка меняется только целиком, поэтому ничего не изменено	A folder changes only as a whole, so nothing is changed
+Папки уже нет, поэтому ничего не изменено	The folder is gone, so nothing is changed
+Папка перенесена. {0}	The folder is moved. {0}
+Убрать владельца у всех	Clear the owner of all
+Убрать назначение у всех	Clear the purpose of all
+Лассо	Lasso
+И задетые	Include touched
+Сквозь рельеф	Through terrain
+Расстояние от камеры, м	Distance from the camera, m
+Расстояние, м	Distance, m
+от	from
+От, м	From, m
+до	to
+До, м	To, m
+Слои и объекты вместе	Layers and objects together
+Столбцы списка слоёв	Columns of the layer list
+Слой	Layer
+Мир, регионы и области	World, regions and areas
+Подробная карта	Detailed map
+{0} на клетку	{0} per cell
+Открыть регион	Open region
+Показать регион в «Структуре»	Show region in Structure
+Окружение региона	Region surroundings
+Карта мира вокруг открытого региона, бледная. Править её отсюда нельзя	The world map around the open region, dimmed. It cannot be edited from here
+Обвести объекты линией от руки. Берёт то, что целиком внутри; с «И задетые» — всё, чего линия коснулась. Shift добавляет, Ctrl добавляет или убирает.	Draw a line around objects by hand. It takes what is completely inside, or everything the line touches with Include touched. Shift adds, Ctrl adds or removes.
+обвести выделить произвольно	draw around select freehand
+области дерево структура	areas tree structure
+Дерево мира, регионов и областей: выбрать, перейти к месту, открыть карту региона.	The tree of the world, regions and areas: select, go to a place, open the map of a region.
+области регионы дерево таблица	areas regions tree table
+То же дерево областей в большом окне: виды, вложенность, размеры и точность карт.	The same tree of areas in a large window: kinds, nesting, sizes and map detail.
+Области отдельной панелью	Areas in their own panel
+открепить дерево регионы	detach tree regions
+Дерево областей рядом со слоями и объектами.	The tree of areas beside layers and objects.
+мир вокруг граница	world around border
+Показать вокруг открытого региона карту мира, бледную и только для просмотра.	Show the world map around the open region, dimmed and for viewing only.
+Окружение есть у региона, а открыт мир	Only a region has surroundings, and the world is open
+Назад к прежней карте	Back to the previous map
+регион мир вернуться	region world return
+Открыть карту, которая была открыта до этой, с её камерой, инструментом и выделением.	Open the map that was open before this one, with its camera, tool and selection.
+Другую карту ещё не открывали	No other map has been opened yet
+Всё, чего коснётся линия. Esc — отменить	Everything the line touches. Esc cancels
+Только то, что целиком внутри. Esc — отменить	Only what is completely inside. Esc cancels
+Обведите объекты: Shift в конце добавляет, Ctrl добавляет или убирает	Draw around objects: Shift at the end adds, Ctrl adds or removes
+объекты под указателем	objects under the pointer
+выбор в 3D с ограничениями	3D selection options are on
+Показ	Visibility
+Вернуть обычные столбцы	Reset columns
+Левее	Move left
+Левее только название	Only the name is further left
+Правее	Move right
+Это последний столбец	This is the last column
+Скрыть столбец	Hide column
+Без показа список слоёв не нужен	A layer list needs its visibility column
+Щелчок — меню столбца, перетаскивание — порядок	Click for the column menu, drag to reorder
+Выделить объекты слоя: {0}	Select objects of the layer: {0}
+По расположению	By location
+Как в проекте	Project order
+По названию	By name
+По размеру	By size
+«До» меньше, чем «От»	“To” is less than “From”
+До середины вида — {0}	To the middle of the view: {0}
+Что здесь	What is here
+Что здесь: {0}…	What is here: {0}…
+{0} из {1}	{0} of {1}
+Обведите объекты одним движением	Draw around objects in one stroke
+Это место на другой карте. Чтобы попасть туда, её нужно открыть	This place is on another map. Open that map to get there
+Открыть карту	Open map
+Эта карта уже открыта	This map is already open
+Показать целиком	Show all of it
+Показать на карте мира	Show on the world map
+Регион останется в проекте. Карта мира и её рельеф не изменятся	The region stays in the project. The world map and its terrain do not change
+Эскиз рисуют только для всего мира	A sketch is drawn for the whole world only
+Удалить регион	Delete region
+Открытый регион удалить нельзя: сначала вернитесь в мир	An open region cannot be deleted: return to the world first
+Открыть карту и показать	Open map and show
+Показать в списке объектов	Show in the object list
+Развернуть в большое окно	Expand to a large window
+Открыть отдельной панелью	Open in its own panel
+Вернуть во вкладку	Return to the tab
+Найти карту или область	Find a map or area
+Порядок	Order
+Вложенность найдена по расположению контуров. В проект она не записывается.	Nesting is found from the location of outlines. It is not saved in the project.
+По этому запросу ничего не найдено.	Nothing found for this search.
+Лежит в	Inside
+Клетка	Cell
+Действия	Actions
+{0} м²	{0} m²
+Не выгружается в игру	Not exported to the game
+по расположению	by location
+За границей региона — карта мира. Здесь её можно только смотреть	Outside the region border is the world map. It is for viewing only here
+Открыть мир	Open world
+Где вы: мир, регион, область	Where you are: world, region, area
+Окружение	Surroundings
+Показать вокруг региона карту мира. Править её отсюда нельзя	Show the world map around the region. It cannot be edited from here
+{0} · {1} на клетку	{0} · {1} per cell
+Оба списка панели «Структура» друг под другом.	Both lists of the «Structure» panel, one below the other.
+оба списка структура	both lists structure
+Сетка и привязки	Grid and snapping
+Открыть «Сетка и привязки»	Open «Grid and snapping»
+Шаг, начало координат, подписи и привязки настраивают на панели «Сетка и привязки», рядом с картой.	The step, origin, labels and snapping are set in the «Grid and snapping» panel, beside the map.
+Сетка	Grid
+Рисовать	Draw
+Оси и экспорт	Axes and export
+Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.	The red axis is x, to the east, the green one is y, the blue one in 3D is the height. Export always counts from the north-west corner, x to the east and y to the south.
+Привязывать новые точки	Snap new points
+К чему привязывать	What to snap to
+Радиус, пикселей	Radius, pixels
+Привязываются точки рек, дорог, участков, областей и регионов, знаки и поселения, начало мазка кисти. То, что уже на карте, не сдвигается.	Snapping works for points of rivers, roads, plots, areas and regions, for signs and settlements, and for the start of a brush stroke. What is already on the map does not move.
+Удерживайте клавишу Ё (`) слева от цифры 1, чтобы поставить точку без привязки.	Hold the ` key, left of 1, to put a point without snapping.
+Точки	Points
+Линии	Lines
+Границы	Borders
+Пересечения главных линий с выбранным шагом, даже если сетка скрыта. Тонкие деления не притягивают	Crossings of the main lines at the chosen step, even while the grid is hidden. Thin divisions do not attract
+Знаки, точки дорог и углы контуров	Signs, points of roads and corners of outlines
+Реки, дороги, обрывы и берега озёр	Rivers, roads, cliffs and lake shores
+Области, участки, рамки регионов и край карты	Areas, plots, region frames and the edge of the map
+край карты	edge of the map
+Узел сетки	Grid node
+Точка	Point
+Линия	Line
+Граница	Border
+Сетка показана. Скрыть её можно в «Отображении» или клавишами Shift+G.	The grid is shown. Hide it in «Display» or with Shift+G.
+Сетка скрыта, но привязка к ней работает. Показать её можно в «Отображении» или клавишами Shift+G.	The grid is hidden, but snapping to it works. Show it in «Display» or with Shift+G.
+Привязка выключена	Snapping is off
+Привязка включена	Snapping is on
+Привязка включена, но не выбрано, к чему привязывать	Snapping is on, but there is nothing chosen to snap to
+Шаг сетки, м	Grid step, m
+Оси и линии координат (Shift+G). Шаг и начало — на панели «Сетка и привязки»	Axes and coordinate lines (Shift+G). The step and origin are in the «Grid and snapping» panel
+Шаг, начало координат и подписи координатной сетки — на панели «Сетка и привязки».	Step, origin and labels of the coordinate grid, in the «Grid and snapping» panel.
+панель шаг начало координат подписи	panel step origin labels
+привязка прилипание магнит сетка точки линии границы snap	snap magnet stick grid points lines borders
+Новые точки встают точно на сетку, точки, линии и границы рядом с указателем. К чему привязывать — на панели «Сетка и привязки».	New points land exactly on the grid, points, lines and borders near the pointer. Choose the targets in the «Grid and snapping» panel.
+Вертикальный масштаб 3D и ссылка на настройку сетки.	Vertical scale of 3D and a link to the grid settings.
+Оси и линии сетки	Grid axes and lines
+рисовать координаты	draw coordinates
+Радиус привязки	Snapping radius
+магнит расстояние пиксели	magnet distance pixels
+Привязка к точкам	Snap to points
+магнит углы вершины	magnet corners vertices
+Привязка к линиям	Snap to lines
+магнит река дорога	magnet river road
+Привязка к границам	Snap to borders
+магнит область участок край	magnet area plot edge
+Ё (`) — без привязки	` — no snapping
+Клавишу Ё (`) удерживают, чтобы ставить точки без привязки	The ` key is held to put points without snapping
+Вид сетки	Grid type
+Поворот, °	Rotation, °
+Против часовой стрелки от направления на восток	Counterclockwise from east
+Между линиями, °	Between lines, °
+Угол, под которым пересекаются линии сетки	The angle at which the grid lines cross
+Лучей	Rays
+Пока ничего нет. Точки, линии, окружности и контуры помогают чертить и в игру не попадают.	Nothing here yet. Points, lines, circles and outlines help you draw and never go into the game.
+Чертить построения	Draw guides
+Прямоугольная	Square
+Шестиугольная	Hexagonal
+Изометрическая	Isometric
+Полярная	Polar
+Под углом	Custom angle
+Точки, линии, окружности и уровни для черчения. В игру не попадают; привязка к ним работает и без показа	Points, lines, circles and levels to draw by. They never go into the game; snapping to them also works while they are hidden
+Щелчок — поставить точку	Click to put a point
+Два щелчка — прямая через всю карту	Two clicks make a line across the whole map
+Параллель	Parallel
+Щёлкните по линии, затем там, где пройдёт параллель	Click a line, then the place the parallel goes through
+Перпендикуляр	Perpendicular
+Щёлкните по линии, затем там, где пройдёт перпендикуляр	Click a line, then the place the perpendicular goes through
+Окружность	Circle
+Щелчок в центре, затем на окружности	Click the centre, then a point of the circle
+Дуга	Arc
+Три щелчка: начало, середина и конец дуги	Three clicks: the start, the middle and the end of the arc
+Контур	Outline
+Щелчки — углы, Enter или первая точка — замкнуть	Clicks are corners, Enter or the first point closes it
+Уровень	Level
+Щелчок берёт высоту земли, плоскость видна в 3D	A click takes the height of the ground, the plane is seen in 3D
+построение	guide
+Точки, пересечения и линии построений, даже если они скрыты в «Отображении»	Points, crossings and lines of guides, even when they are hidden in «Display»
+Чертите точки, линии, окружности и контуры, к которым удобно привязывать. Они видны только в редакторе и в игру не попадают.	Draw points, lines, circles and outlines to snap to. They are seen only in the editor and never go into the game.
+Что чертить	What to draw
+построения линии показать скрыть	guides lines show hide
+Показать или скрыть построения. Чертить их — «Инструменты» → «Построения».	Show or hide the guides. To draw them: “Tools” → “Guides”.
+направляющие линия параллель перпендикуляр окружность дуга контур уровень плоскость чертить	guides line parallel perpendicular circle arc outline contour level plane draw
+Построение	Guide
+Щёлкните по линии или границе, к которой строить	Click the line or the border to build from
+Построений уже {0}, больше нельзя	There are already {0} guides, no more can be added
+Построение заблокировано	The guide is locked
+Выбрать построение	Select the guide
+Скрыть построение	Hide the guide
+Разрешить правку построения	Unlock the guide
+Запретить правку построения	Lock the guide
+Удалить построение	Delete the guide
+Азимут	Azimuth
+Высота уровня, м	Height of the level, m
+Разблокировать	Unlock
+Заблокировать	Lock
+Плоскость уровня видна только в 3D: там она пересекает землю, и к этой линии привязывается начало мазка.	The plane of a level is seen only in 3D: it cuts the ground there, and the start of a stroke snaps to that line.
+Построение помогает чертить и не попадает в игру. В 3D оно лежит на земле.	A guide helps you draw and never goes into the game. In 3D it lies on the ground.
+Щелчок выбирает, двойной щелчок показывает на карте	A click selects, a double click shows it on the map
+шестиугольная гексы изометрическая полярная угол	hexagonal hexes isometric polar angle
+Привязка к построениям	Snapping to guides
+магнит направляющие	magnet guides
+Папок стало бы больше, чем помещается	There would be more folders than fit
+Наборов показа стало бы больше, чем помещается	There would be more visibility sets than fit
+Групп построений стало бы больше, чем помещается	There would be more guide groups than fit
+Построений стало бы больше, чем помещается	There would be more guides than fit
+Сначала удалите лишнее	Delete some of them first
+Одна запись появилась бы дважды. Отмените или исключите одну из правок	One record would appear twice. Undo or exclude one of the edits
+группа построений	guide group
+Выравнивание	Alignment
+На одной вертикали или горизонтали с точкой рядом или с точкой начатой линии. Только на 2D-карте	Level with or straight above or below a nearby point or a point of the line being drawn. 2D map only
+точка	point
+По вертикали	Vertical
+По горизонтали	Horizontal
+По обеим осям	Both axes
+Скрыть группу	Hide group
+Показать группу	Show group
+Заблокировать группу	Lock group
+Разблокировать группу	Unlock group
+Действия с группой	Group actions
+Группа построений заблокирована	The guide group is locked
+Снять блокировку с группы	Unlock the group
+Группы уже нет, поэтому ничего не изменено	The group is gone, so nothing was changed
+Группа	Group
+Группа · {0}	Group · {0}
+Без группы	No group
+Новая группа…	New group…
+Групп построений уже {0}, больше нельзя	There are already {0} guide groups, no more can be added
+Новая группа построений	New guide group
+Название группы	Group name
+Группа распущена. Построения остались: {0}	The group is dissolved. Guides kept: {0}
+Переименовать группу…	Rename group…
+Добавить или убрать построения…	Add or remove guides…
+Построений ещё нет	There are no guides yet
+Распустить группу	Dissolve group
+Построения останутся на карте	The guides stay on the map
+Построения группы	Guides of the group
+Скрыта вся группа. Показать её можно у самой группы	The whole group is hidden. Show it at the group itself
+Заблокирована вся группа. Снять блокировку можно у самой группы	The whole group is locked. Unlock it at the group itself
+Собрать построения под одним именем, чтобы вместе скрывать и блокировать. Список — на панели «Сетка и привязки».	Gather guides under one name to hide and lock them together. The list is in the «Grid and snapping» panel.
+построения папка собрать объединить	guides folder gather combine
+Привязка к сетке	Snapping to the grid
+Привязка к выравниванию	Snapping to alignment
+Список построений	List of guides
+магнит главные линии пересечения шаг	magnet main lines crossings step
+магнит вертикаль горизонталь вровень оси	magnet vertical horizontal level axes
+направляющие линии группы панель	guides lines groups panel
+свежо	fresh
+влажно	damp
+сыро	wet
+до 6°: ставить можно	up to 6°: good to build
+6–12°: нужны террасы	6–12°: needs terraces
+круче 12°: неудобно	over 12°: hard to build
+до 60	up to 60
+глубже 400	deeper than 400
+Уклоны	Slopes
+Насколько крута земля, в градусах.	How steep the ground is, in degrees.
+крутизна склон наклон	steepness slope incline
+градусы	degrees
+Без цвета — вода	No colour: water
+Влажность	Moisture
+Сколько осадков даёт климат карты или биом, выбранный кистью.	How much rain the climate of the map, or a painted biome, gives.
+осадки дождь климат	precipitation rain climate
+мм осадков в год	mm of precipitation a year
+Оценка по климату и биому. Без цвета — вода	An estimate from climate and biome. No colour: water
+Средняя температура года по широте, высоте и биому.	Mean temperature of the year, from latitude, height and biome.
+тепло холод климат градусы	warm cold climate degrees
+средняя за год, °C	mean of the year, °C
+Гидрология	Hydrology
+Куда стекает вода и где почва сырая: стоки, склоны, берега рек и озёр.	Where water runs and where the soil is wet: runoff, slopes, banks of rivers and lakes.
+сток вода сырость почва река	runoff water wet soil river
+относительная влажность почвы	relative soil wetness
+Считается по стоку и берегам, без единиц измерения. Без цвета — вода	Worked out from runoff and banks; has no unit. No colour: water
+Строительство	Construction
+Где уклон позволяет ставить дома, поля и города.	Where the slope lets houses, fields and towns stand.
+ровные места застройка уклон площадка	level ground building slope site
+уклон	slope
+Учтён только уклон. Без цвета — вода	Only the slope counts. No colour: water
+Подземный мир	Underground
+Пещеры и туннели: чем темнее, тем глубже под землёй.	Caves and tunnels: the darker, the deeper below the ground.
+пещеры туннели глубина	caves tunnels depth
+метров под землёй	metres below the ground
+На этой карте нет пещер и туннелей	This map has no caves or tunnels
+Чем покрыта земля: материал каждого биома и скала на крутых склонах.	What covers the ground: the material of each biome, and rock on steep slopes.
+почва текстура скала биом покрытие	soil texture rock biome cover
+Круче 35° — скала. Цвета взяты из стиля карты. Без цвета — вода	Steeper than 35°: rock. Colours come from the map style. No colour: water
+Технический	Technical
+Сетка карты: размер клетки, границы высот, где биом задан вручную.	The grid of the map: cell size, range of heights, where the biome is painted.
+клетка точность разрешение сетка данные	cell precision resolution grid data
+При сильном приближении видны границы клеток	Cell borders are seen when zoomed in far
+биом по климату	biome from climate
+биом задан вручную	painted biome
+Геология	Geology
+Породы и пласты под землёй.	Rocks and layers below the ground.
+В проекте нет данных о породах и пластах, поэтому показывать нечего	The project has no data on rocks and layers, so there is nothing to show
+Клеток	Cells
+Высоты, м	Heights, m
+Природный	Natural
+картина окраска уклоны влажность температура гидрология строительство геология легенда	picture colouring slopes moisture temperature hydrology construction geology legend
+Выбрать, чем раскрашен активный вид: биомы, уклоны, климат, вода, материалы и другое.	Choose what colours the active view: biomes, slopes, climate, water, materials and more.
+Природный вид 3D	Natural 3D view
+Раскрасить 3D-вид как настоящую местность, со светом и тенями.	Colour the 3D view like real country, with light and shadow.
+покраска анализ	colouring analysis
+Бледнее — биом по климату, ярче — задан кистью	Paler: biome from climate; brighter: painted
+метры над морем	metres above the sea
+Закрепить на полосе инструментов	Pin to the tool strip
+Обозначения цветов	What the colours mean
+Другие картины и наложения	Other pictures and overlays
+Анализ и наложения	Analysis and overlays
+Картина	Picture
+У каждого вида своя картина. Карта и игра от неё не меняются.	Each view has its own picture. It changes neither the map nor the game.
+до 3°	up to 3°
+круче 35°	over 35°
+до 250	up to 250
+больше 2200	over 2200
+ниже −10	below −10
+выше 24	above 24
+сухо	dry
+Наложения	Overlays
+Поверх картины можно положить несколько прозрачных анализов.	You can lay several see-through analyses over the picture.
+В природном виде 3D наложения не видны.	The natural 3D look does not show overlays.
+Раскрасить как карту	Colour it like the map
+Сочетания	Combinations
+Сочетание помнит картину, слои и наложения. Оно включается только в активном виде и хранится в проекте.	A combination remembers the picture, the layers and the overlays. It applies only to the active view and is kept in the project.
+Слои для инструментов	Layers for tools
+Если слой инструмента скрыт	If the tool’s layer is hidden
+Показывать ещё	Also show
+Как обычно	Back to usual
+Действует на 2D-карте, пока инструмент в руках. Ваш выбор слоёв не меняется.	Works on the 2D map while the tool is in hand. Your choice of layers does not change.
+Крутизна склонов в градусах	Steepness of slopes in degrees
+Сколько осадков выпадает за год	How much rain and snow falls in a year
+Температура воздуха	Air temperature
+Средняя температура за год	Average temperature over the year
+Материалы поверхности	Surface materials
+Из чего состоит верхний слой земли	What the top of the ground is made of
+Сочетаний стало бы больше, чем помещается	There would be more combinations than fit
+Повреждённые или лишние папки, наборы показа, сочетания и построения пропущены: {0}. Остальное на месте	Damaged or surplus folders, visibility sets, combinations and guides were left out: {0}. Everything else is in place
+Прозрачность наложения — в «Анализ и наложения»	The opacity of an overlay is set in “Analysis and overlays”
+В 3D этот слой нарисован на земле и не бывает бледным	In 3D this layer is painted on the ground and cannot be dimmed
+Откройте 3D-вид: на 2D-карте рельеф ничего не закрывает	Open the 3D view: on the 2D map the terrain covers nothing
+Этого слоя нет в 3D-виде	The 3D view does not have this layer
+Этот слой уже показывает туннели сквозь рельеф	This layer already shows tunnels through the terrain
+В 3D этот слой лежит на земле, и сквозь рельеф его не видно	In 3D this layer lies on the ground and cannot be seen through the terrain
+Показать, пока инструмент в руках	Show while the tool is in hand
+Показать бледным	Show dimmed
+Показать после первой правки	Show after the first edit
+У этого инструмента нет своего слоя	This tool has no layer of its own
+Вода рисуется вместе с рельефом и не бывает бледной	Water is drawn with the terrain and cannot be dimmed
+Больше ничего	Nothing else
+Приглушить в 3D	Dim in 3D
+Видеть сквозь рельеф в 3D	See through the terrain in 3D
+Убрать наложение	Remove the overlay
+Картины этого сочетания здесь нет: показана обычная	This view does not have the picture of the combination: the usual one is shown
+Сочетаний уже {0}, больше нельзя	There are already {0} combinations, the most there can be
+Сочетание картины и слоёв	Combination of picture and layers
+Сочетание	Combination
+Сочетание сохранено. Временный показ одного слоя в него не вошёл	Combination saved. The temporary view of single layers is not part of it
+Сочетание сохранено	Combination saved
+Название сочетания	Name of the combination
+Удалить сочетание?	Delete the combination?
+Карта и нынешний показ не изменятся. Отменить удаление нельзя.	The map and what is shown now do not change. Deleting cannot be undone.
+Сочетание обновлено	Combination updated
+Действия с сочетанием	Combination actions
+Граница между прежней и нынешней картой	Border between the earlier and the present map
+Перетащите границу; двойной щелчок — посередине	Drag the border; double-click to put it in the middle
+Раньше	Before
+Сейчас	Now
+Сравнение	Comparison
+Открытую карту сравнить с	Compare the open map with
+Сравнивать пока не с чем: сделайте правку или снимок версии.	There is nothing to compare with yet: make an edit or save a version.
+Выберите шаг или версию. Карта и история не изменятся.	Choose a step or a version. The map and the history do not change.
+Как показать прежнюю карту	How to show the earlier map
+Держите: прежняя карта	Hold to see the earlier map
+Слева от границы прежняя карта, справа нынешняя.	The earlier map is left of the border, the present one right of it.
+Сравнение видно на 2D-карте.	The comparison is shown on the 2D map.
+Открыть её	Open it
+3D-вид показывает карту сейчас.	The 3D view shows the map as it is now.
+Отметить отличия на карте	Mark the differences on the map
+Закончить сравнение	End comparison
+Открыта другая карта, сравнение закончено	Another map is open, the comparison has ended
+По нажатию	Hold
+Шторка	Wipe
+Две картины	Side by side
+Работает на 2D-карте	Works on the 2D map
+В этой версии нет открытой карты с такой же сеткой: сравнить нечего	This version does not have the open map with the same grid: nothing to compare
+Карта изменилась, сравнение закончено	The map has changed, the comparison has ended
+Идёт сравнение: 2D-карта только для просмотра	A comparison is open: the 2D map is view-only
+Шаги	Steps
+Другие ветки	Other branches
+Не выбрано	Nothing chosen
+Раньше было выше: {0} % карты	Was higher before: {0}% of the map
+Раньше было ниже: {0} % карты	Was lower before: {0}% of the map
+Был другой биом: {0} % карты	Had another biome: {0}% of the map
+Наибольшая разница высот: {0} м.	Greatest difference in height: {0} m.
+Объекты, если сравнить с картой сейчас:	Objects, against the map as it is now:
+Стиль карты тоже был другим. Обе картины показаны в нынешнем стиле.	The map style was different too. Both pictures use the present style.
+Размер карты в километрах был другим: места сопоставлены по клеткам.	The size of the map in kilometres was different: places are matched by cells.
+Высоты хранятся с шагом 0,5 м: разница до 0,5 м не считается отличием.	Heights are kept in steps of 0.5 m: a difference of up to 0.5 m does not count.
+Сравнить с прежней картой	Compare with an earlier map
+история версия шаг было стало отличия разница шторка	history version step before after changes difference wipe
+Посмотреть прежний шаг или версию рядом с открытой картой. Карта и история не меняются.	See an earlier step or version beside the open map. The map and the history do not change.
+Показать отличия от открытой карты	Show what differs from the open map
+Сравнить на карте	Compare on the map
+Показать отличия списком	List the differences
+Слой «Детально» убран с обеих карт: у прежней его нет. После сравнения он вернётся.	The «Detailed» layer is off on both maps: the earlier one has none. It comes back after the comparison.
+Связать регион с миром	Link the region to the world
+Общей точки отсчёта нет: в проекте не записано, какой была эта местность, когда регион создали. Поэтому видно только, чем две карты отличаются сейчас, а не какую из них меняли.	There is no common starting point: the project has no record of what this place was like when the region was made. So you can only see how the two maps differ now, not which of them was edited.
+Где регион отличается от мира	Where the region differs from the world
+Связать	Link
+У региона нет места в мире или оно меньше одной клетки мира: сравнить нечего	The region has no place in the world, or it is smaller than one cell of the world: there is nothing to compare
+Оставить местным	Keep local
+Взять из мира	Take from the world
+Отправить в мир	Send to the world
+Отличаются клетки: {0} из {1}	Cells that differ: {0} of {1}
+В регионе выше: {0}	Higher in the region: {0}
+В регионе ниже: {0}	Lower in the region: {0}
+Наибольшая разница высот: {0} м	Greatest difference in height: {0} m
+и ещё {0}	and {0} more
+Только в мире	Only in the world
+Только в регионе	Only in the region
+Отличаются	Different
+В регионе выше	Higher in the region
+В регионе ниже	Lower in the region
+Другой биом	Another biome
+Другие объекты	Other objects
+Отличий нет	No differences
+высоты хранятся с таким шагом	heights are stored in such steps
+Сравнение идёт по клеткам мира, одна клетка — {0}. Мелкий рельеф региона внутри клетки усреднён.	The comparison goes by the cells of the world, one cell is {0}. The small relief of the region inside a cell is averaged.
+Разница высот до {0} м не считается отличием: {1}.	A difference in height of up to {0} m does not count: {1}.
+Граница биома, сдвинутая не больше чем на {0} клетки мира, и объект, сдвинутый меньше чем на полклетки, тоже считаются одинаковыми.	A biome border moved by no more than {0} cells of the world and an object moved by less than half a cell count as the same, too.
+Пещеры, схема, эскиз, папки, построения и настройки растений биомов не сравниваются: они у каждой карты свои.	Caves, the diagram, the sketch, folders, guides and the plant settings of biomes are not compared: each map has its own.
+Выберите, что делать с отличиями. Осталось: {0}	Choose what to do with the differences. Left: {0}
+и его место в мире	and its place in the world
+Открыть «Области»	Open «Areas»
+В проекте нет регионов: связывать с миром нечего	The project has no regions: there is nothing to link to the world
+Выберите регион в «Структура → Области»	Choose a region in «Structure → Areas»
+Связать с миром…	Link to the world…
+Связать регион с миром…	Link a region to the world…
+синхронизация синхронизировать отличия сравнить вложенная карта конфликт	sync synchronize differences compare nested map conflict
+Сравнить регион с его местом в мире и выбрать, что с чем связать. До подтверждения обе карты не меняются.	Compare a region with its place in the world and choose what to link. Neither map changes until you confirm.
+Одна из карт изменилась, пока окно было открыто. Сравнение сделано заново, выберите ещё раз.	One of the maps changed while this window was open. They have been compared again, so please choose once more.
+Разорвать связь…	Break the link…
+Связь с миром повреждена и пропущена: {0}. Сами карты целы	The link to the world is damaged and was left out: {0}. The maps themselves are intact
+Сначала закончите правку на карте	Finish the edit on the map first
+Перенос меняет заблокированные объекты: {0}. Снимите блокировку в «Структуре» или сделайте этот вид данных местным	This would change locked objects: {0}. Unlock them in “Structure” or keep this kind of data local
+Связь с регионом:	Link to the region:
+Связь с миром:	Link to the world:
+Связь региона с миром	Linking a region to the world
+Связан с миром, конфликтов: {0}	Linked to the world, conflicts: {0}
+Связан с миром, но сетка с тех пор изменилась	Linked to the world, but the grid has changed since then
+Связан с миром, есть непереданные изменения	Linked to the world, some changes have not been carried over
+Связан с миром	Linked to the world
+Связан с регионом	Linked to a region
+Конфликт: изменён в обеих картах	Conflict: changed on both maps
+Только связанные с другой картой	Only linked to another map
+Только с конфликтом связи	Only with a link conflict
+Пока не переносить	Not yet
+Оставить разными	Keep different
+Как в мире	As in the world
+Как в регионе	As in the region
+Изменено в мире	Changed in the world
+Изменено в регионе	Changed in the region
+Добавлено	Added
+клеток	cells
+В мире	In the world
+В регионе	In the region
+удалён	deleted
+добавлен	added
+место или форма	place or shape
+название	name
+свойства	properties
+Изменено в обеих картах, клеток: {0}	Changed on both maps, cells: {0}
+Конфликт {0}	Conflict {0}
+Связан	Linked
+Станет местным: обе карты останутся как есть	Will become local: both maps stay as they are
+Конфликт, с номером	Conflict, with its number
+Объекты с изменениями	Objects with changes
+Изменений нет	No changes
+Каждая карта сравнивается с тем, какой она сама была при прошлой связи. Переносится только изменение, поэтому мелкий рельеф остаётся.	Each map is compared with what it was like when they were linked last. Only the change is carried over, so the small relief stays.
+Записываю копию перед переносом…	Writing a copy before anything is carried over…
+Решите, что делать с конфликтами. Осталось: {0}	Decide what to do with the conflicts. Left: {0}
+Ни один вид данных не связан. Чтобы убрать связь совсем, нажмите «Разорвать связь»	No kind of data is linked. To remove the link altogether, press “Break the link”
+Ни один вид данных не связан. Свяжите хотя бы один	No kind of data is linked. Link at least one
+Ничего не выбрано для переноса	Nothing is chosen to carry over
+Сначала в «Восстановление» ляжет копия проекта. В каждой изменённой карте появится один шаг, и отменить его можно отдельно.	A copy of the project goes to “Recovery” first. Each map that changes gets one step, and each can be undone on its own.
+Карты связаны, но сетка мира или место региона с тех пор изменились, и прежнее состояние к ним не подходит. Видно только, чем карты отличаются сейчас. Выберите заново, что связать.	The maps are linked, but the grid of the world or the place of the region has changed since then, and the earlier state no longer fits them. You can only see how the maps differ now. Choose again what to link.
+Карты связаны. Показано, что изменилось в каждой с прошлой связи. Ничего не переносится, пока вы не подтвердите.	The maps are linked. This is what has changed on each since they were linked last. Nothing is carried over until you confirm.
+Карты связаны. С прошлой связи ни одна не изменилась.	The maps are linked. Neither has changed since they were linked last.
+Без изменений. Отмеченное связано:	No changes. What is ticked is linked:
+Без отличий. Отмеченное будет связано:	No differences. What is ticked will be linked:
+Синхронизировать	Synchronize
+Региона или мира больше нет в проекте: связывать нечего	The region or the world is no longer in the project: there is nothing to link
+Браузер не дал записать копию проекта, поэтому ничего не перенесено: обе карты прежние. Освободите место и попробуйте ещё раз	The browser refused to write a copy of the project, so nothing was carried over: both maps are as before. Free some space and try again
+Перенести не удалось, обе карты прежние. Сохраните проект и попробуйте ещё раз	Carrying over failed, both maps are as before. Save the project and try again
+Карты связаны. Дальше они меняются независимо, пока вы не откроете связь снова	The maps are linked. From now on each changes on its own until you open the link again
+Разорвать связь с миром?	Break the link to the world?
+Регион и мир останутся такими, как сейчас, и станут независимыми.	The region and the world stay as they are now and become independent.
+Разорвать связь	Break the link
+Связь не входит в историю шагов. Если связать карты снова, придётся заново решить, что делать с отличиями.	The link is not part of the step history. If you link the maps again, you will have to decide about the differences again.
+Связь разорвана. Содержимое карт не изменилось	The link is broken. The content of the maps has not changed
+Связь с миром…	Link to the world…
+это мелкий рельеф, заданный при создании региона	this is the small relief set when the region was made
+Один ли это объект, видно по месту, а если место другое — по названию и виду. Объект, которого нет на другой карте, при первой связи не удаляется.	Two objects count as one by their place, or by their name and type when the place is another. An object that the other map lacks is not deleted by the first link.
+Остальные места: {0}	The other places: {0}
+клеток: {0}	cells: {0}
+Ответ один на все	One answer holds for all of them
+Одинаково изменено в обеих картах: {0}. Переносить нечего, связь это запомнит	Changed alike on both maps: {0}. Nothing to carry over, the link will remember it
+Одинаково изменено в обеих картах, клеток: {0}. Переносить нечего, связь это запомнит	Changed alike on both maps, cells: {0}. Nothing to carry over, the link will remember it
+Переносить нечего	Nothing to carry over
+Будет удалено из региона	Will be deleted from the region
+Добавится в регион	Will be added to the region
+Изменится в регионе	Will change in the region
+Останется только в регионе	Will stay only in the region
+Будет удалено из мира	Will be deleted from the world
+Добавится в мир	Will be added to the world
+Изменится в мире	Will change in the world
+Останется только в мире	Will stay only in the world
+Подтверждение удалит объекты.	Confirming will delete objects.
+Из мира: {0}.	From the world: {0}.
+Из региона: {0}.	From the region: {0}.
+Без общей точки отсчёта земля обеих карт берётся в одних и тех же точках, поэтому сам по себе склон отличием не считается.	Without a common starting point the ground of both maps is read at the same places, so a slope alone is no difference.
+В горах и у рек рельеф и русла, добавленные при создании региона, бывают больше. Такие клетки показаны как отличия, даже если их потом никто не правил.	In mountains and by rivers the relief and the river beds added when the region was made can be larger. Such cells are shown as differences even if nobody has edited them since.
+Карты связаны, но показать их заново не удалось. Сохраните проект и откройте его снова: перенос в нём уже есть	The maps are linked, but they could not be shown again. Save the project and open it once more: it already has what was carried over
+Биом клетки мира сравнивается с теми местами региона, которые взяты из неё при создании. Если из клетки не взято ничего, она не сравнивается и не меняется.	The biome of a world cell is compared with the places of the region that were taken from it when the region was made. A cell from which nothing was taken is not compared and does not change.
+Не связано. Карты отличаются, но какую меняли, неизвестно:	Not linked. The maps differ, but which one was edited is unknown:
+Диапазоны высот областей	Height ranges of areas
+Штриховка на карте и стены в 3D у областей, которым задан диапазон высот	Hatching on the map and walls in 3D for areas that have a height range
+Географическая	Geographic
+Политическая	Political
+Климатическая	Climate
+Пунктир	Dashed
+Сплошной	Solid
+Толстый	Bold
+Без контура	No outline
+Иерархий стало бы больше, чем помещается	There would be more hierarchies than fit
+параметры областей — {0}	area parameters — {0}
+иерархия	hierarchy
+Контур пересекает сам себя. Продолжите линию без пересечения или уберите точку	The outline crosses itself. Go on without a crossing or remove a point
+Убрать последнюю точку	Remove the last point
+Контуры	Outlines
+объединить вычесть пересечь разделить отверстие точки граница	union subtract intersect split hole points border
+Объединить, вычесть, пересечь или разделить выбранные области, вырезать отверстие, править точки и границы.	Unite, subtract, intersect or split the selected areas, cut a hole, edit points and borders.
+Сначала выберите область на карте или в «Областях»	First select an area on the map or in «Areas»
+запрещена параметром области	locked by an area parameter
+Так задано параметром области	Set by an area parameter
+Область не может быть родителем самой себе	An area cannot be its own parent
+«{0}» уже лежит ниже области «{1}». Получился бы круг, поэтому связь не создана	«{0}» is already below «{1}». That would make a circle, so the link was not created
+Родитель изменён	Parent changed
+Эта связь уже есть	This link is already there
+Связей уже {0}, больше нельзя	There are already {0} links, no more fit
+Связи изменены	Links changed
+Своих иерархий уже {0}, больше нельзя	You already have {0} hierarchies of your own, no more fit
+Новая иерархия	New hierarchy
+Название иерархии	Hierarchy name
+Иерархия «{0}» удалена. Области остались: {1}	The hierarchy «{0}» is deleted. Areas kept: {1}
+Название на карте	Name on the map
+Не показывать	Do not show
+Разрешена	Allowed
+Запрещена	Not allowed
+Выгрузка в игру	Export to the game
+Выгружать	Export
+Какие объекты допустимы	Allowed objects
+Правка запрещена параметром области «{0}». Рельеф под областями менять можно	Editing is locked by a parameter of the area «{0}». The relief under areas can still be changed
+Показать параметр	Show the parameter
+Параметр изменён	Parameter changed
+«{0}» не допускает: {1}. Объект оставлен на карте	«{0}» does not allow: {1}. The object stays on the map
+Контур слишком мал: он не охватывает места	The outline is too small: it encloses no ground
+Контур пересекает сам себя. Разведите линии, чтобы они не перекрещивались	The outline crosses itself. Move the lines apart so that they do not cross
+Вырез вышел за контур области	A hole lies outside the outline of the area
+Одна область из всех выбранных	One area from all the selected ones
+Вычесть	Subtract
+Из главной области убрать остальные	Take the others out of the main area
+Пересечь	Intersect
+Оставить только общую часть	Keep only the part in common
+Разделить	Split
+Разрезать главную область второй областью или линией	Cut the main area with a second area or a line
+Вырезать отверстие	Cut a hole
+Вторая область целиком лежит внутри главной	The second area lies wholly inside the main one
+Оставить и предупредить	Keep and warn
+Обрезать по родителю	Clip to the parent
+Сдвинуть и растянуть вместе с ним	Move and scale with it
+У линии разреза нет длины	The cutting line has no length
+Линия не проходит через область, поэтому делить нечего	The line does not pass through the area, so there is nothing to split
+У этих областей нет общего места	These areas have no ground in common
+От области ничего не осталось бы. Чтобы убрать её совсем, удалите её	Nothing would be left of the area. To remove it altogether, delete it
+Отверстие должно целиком лежать внутри области и не касаться её края	A hole must lie wholly inside the area and not touch its edge
+Контуры слишком подробные для этой операции. Упростите их и попробуйте снова	The outlines are too detailed for this operation. Simplify them and try again
+Площадь: было {0}, станет {1}	Area: {0} now, {1} after
+Частей: {0}, они лягут в новую папку	Parts: {0}, they go into a new folder
+Исходных областей исчезнет: {0}	Source areas that disappear: {0}
+Исходные области останутся, результат будет новым	The source areas stay, the result is a new one
+Граница заблокирована: «{0}»	The border is locked: «{0}»
+Разблокировать границу	Unlock the border
+Карта уже другая, поэтому ничего не изменено	The map is different now, so nothing was changed
+Готово. Областей в результате: {0}	Done. Areas in the result: {0}
+части	parts
+Дочерних областей заблокировано и пропущено: {0}	Child areas locked and skipped: {0}
+Дочерних областей не обрезано, они вне родителя: {0}	Child areas not clipped, they lie outside the parent: {0}
+Дочерних областей выходит за границы родителя: {0}	Child areas that reach beyond the parent: {0}
+Граница заблокирована	Border locked
+Граница разблокирована	Border unlocked
+{0}. Контур возвращён	{0}. The outline is back as it was
+У контура должно остаться хотя бы три точки	An outline needs at least three points
+Граница стала общей с областями: {0}	The border is now shared with areas: {0}
+Рядом нет других областей. Граница станет общей, когда они появятся и совпадут с ней	There are no other areas nearby. The border becomes shared when some appear and meet it
+У этого отрезка нет соседней области: связывать его не с чем	This stretch has no neighbour area to link with
+Поставьте хотя бы две точки линии разреза	Put down at least two points of the cutting line
+Биом и высота	Biome and height
+Здесь слишком мало похожих клеток. Увеличьте допуск или щёлкните в другом месте	There are too few similar cells here. Raise the tolerance or click elsewhere
+Граница похожих клеток слишком изрезана. Измените допуск и щёлкните снова	The border of the similar cells is too ragged. Change the tolerance and click again
+Похожих клеток	Similar cells
+По похожим клеткам: щёлкните место на карте	From similar cells: click a place on the map
+Чем похожи	Similar by
+Допуск по высоте, м	Height tolerance, m
+Эти области лежат вне карты «{0}», поэтому копировать нечего	These areas lie outside the map «{0}», so there is nothing to copy
+Копия областей	Copy of areas
+Скопировано областей	Areas copied
+Вне той карты осталось	Left outside that map
+Нижняя высота должна быть меньше верхней, обе от −{0} до {1} м	The lower height must be below the upper one, both from −{0} to {1} m
+Диапазон изменён	Range changed
+Периметр	Perimeter
+Средняя высота	Mean height
+В диапазоне высот	Within the height range
+Параметры	Parameters
+Контур и граница	Outline and border
+Диапазон высот	Height range
+Сведения	Statistics
+Нет родителя	No parent
+Главный родитель в каждой иерархии один. Контуры, земля и объекты от связи не меняются.	There is one main parent in each hierarchy. A link changes no outline, ground or object.
+Выходит за границы родителя: «{0}»	Reaches beyond its parent: «{0}»
+Новая иерархия…	New hierarchy…
+Убрать связь	Remove the link
+Выберите область	Choose an area
+Дополнительная связь в	Extra link in
+С областью	With the area
+Унаследовано от	Inherited from
+Заморожено, взято у	Frozen, taken from
+Заморожено	Frozen
+Исключение: у родителей не берётся	Exception: not taken from parents
+Своё, заменяет	Own, replaces
+Своё значение	Own value
+По умолчанию	Default
+Ни один родитель не задаёт этот параметр	No parent sets this parameter
+Заморозить текущее значение	Freeze the present value
+Заморозить можно только унаследованное значение	Only an inherited value can be frozen
+Исключение: не брать у родителей	Exception: do not take from parents
+Передавать всем дочерним областям	Pass on to all child areas
+Сначала задайте своё значение	First set an own value
+Передавать только виду: {0}	Pass on only to the type: {0}
+Другие действия с параметром	Other actions with the parameter
+Передаётся только виду: {0}	Passed on only to the type: {0}
+Вернуть наследование	Restore inheritance
+Не допускаются, но уже стоят здесь: {0}	Not allowed but already here: {0}
+Сначала берётся своё значение, затем от ближайшего родителя, затем от вида области.	An own value comes first, then the nearest parent, then the type of the area.
+При споре главнее иерархия	Hierarchy that comes first
+На карте заштрихованы места области в этих высотах, в 3D вдоль границы стоят прозрачные стены.	On the map the ground of the area within these heights is hatched, in 3D clear walls stand along the border.
+Взять по рельефу	Take from the relief
+Включить по рельефу	Turn on from the relief
+Область слишком мала или лежит вне карты	The area is too small or lies outside the map
+Убрать диапазон	Remove the range
+Выберите с Ctrl вторую область	Select a second area with Ctrl
+Для этого выберите две области	Select two areas for this
+Предпросмотр	Preview
+Новая область	New area
+Главная область: «{0}»	Main area: «{0}»
+Оставить исходные области, результат сделать новым	Keep the source areas and make the result a new one
+Дочерние области	Child areas
+Щёлкайте по карте, чтобы провести разрез. Двойной щелчок или Enter закончит линию, Delete уберёт точку	Click on the map to draw the cut. A double click or Enter ends the line, Delete removes a point
+Показать результат	Show the result
+Править точки	Edit points
+Убрать отверстия	Remove holes
+Общая граница со всеми соседями	Border shared with all neighbours
+Точка {0} из {1}	Point {0} of {1}
+Точек: {0}. Тяните их по карте; кружок на линии добавляет точку, крестик двигает всю область	Points: {0}. Drag them on the map; a circle on a line adds a point, the cross moves the whole area
+Предыдущая	Previous
+Следующая	Next
+Размер всей области, %	Size of the whole area, %
+От левого края, м	From the left edge, m
+От верхнего края, м	From the top edge, m
+Добавить после	Add after it
+Связать отрезок с соседом	Link the stretch with the neighbour
+Отрезок до следующей точки будет двигаться в обеих областях	The stretch to the next point will move in both areas
+Выберите карту	Choose a map
+Скопировать на другую карту	Copy to another map
+Сначала выберите иерархию над списком	First choose a hierarchy above the list
+Родитель и связи…	Parent and links…
+Вложить выбранные в эту область	Put the selected ones into this area
+Убрать родителя	Remove the parent
+Параметры…	Parameters…
+Контур и граница…	Outline and border…
+Действия с иерархией	Hierarchy actions
+Встроенную иерархию нельзя изменить	A built-in hierarchy cannot be changed
+Удалить иерархию	Delete the hierarchy
+связей: {0}	links: {0}
+Родителя задают в меню строки или в «Свойствах». Области без родителя стоят наверху.	The parent is set in the menu of a row or in «Properties». Areas without one stand at the top.
+Большее	Larger
+Меньшее	Smaller
+Смешать	Blend
+Слоёв рельефа стало бы больше, чем помещается	There would be more terrain layers than fit
+Масок стало бы больше, чем помещается	There would be more masks than fit
+слой рельефа	terrain layer
+маска	mask
+Маска	Mask
+Рисует маску слоя рельефа: где слой действует, а где нет. С {0} — наоборот. Высоты сама не меняет.	Paints the mask of a terrain layer: where the layer acts and where it does not. With {0} the other way round. It does not change heights itself.
+Слои рельефа	Terrain layers
+высоты биомы маска непрозрачность основа	heights biomes mask opacity ground
+Слои высот и биомов над основой: режим, непрозрачность, порядок и маски.	Layers of heights and biomes over the ground: mode, opacity, order and masks.
+слой рельефа область обвести залить	terrain layer area outline fill
+Слой рельефа «{0}» заблокирован	The terrain layer «{0}» is locked
+Слой рельефа «{0}» не входит в карту: правка была бы не видна	The terrain layer «{0}» is not in the map: the edit would not be seen
+Вернуть в карту	Put back into the map
+Слои рельефа заняли всю отведённую память. Объедините их или рисуйте на основе	The terrain layers have taken all their memory. Merge them or paint on the ground
+Открыть «Рельеф»	Open «Relief»
+Слой рельефа «{0}» закрыт, поэтому правка легла на основу	The terrain layer «{0}» is closed, so the edit went into the ground
+Часть правки не видна: её ограничивает маска, непрозрачность или слой выше	A part of the edit is not seen: a mask, the opacity or a layer above limits it
+Слои рельефа повреждены и не открыты. Готовая карта на месте, все высоты и биомы целы	The terrain layers are damaged and were not opened. The finished map is in place, all heights and biomes are intact
+Слой высот	Height layer
+Слой биомов	Biome layer
+Слоёв рельефа не больше {0}	At most {0} terrain layers
+копия	copy
+Копия слоя готова. Она пока не входит в карту: включите её кнопкой с горой	The copy of the layer is ready. It is not in the map yet: switch it on with the mountain button
+Слой рельефа удалён. Вернуть — Ctrl+Z	The terrain layer is deleted. Ctrl+Z brings it back
+Слой рельефа очищен	Terrain layer cleared
+Слой не входит в карту. Сначала верните его	The layer is not in the map. Put it back first
+Один из слоёв заблокирован	One of the layers is locked
+Слой ниже не входит в карту	The layer below is not in the map
+Слои объединены	The layers are merged
+Слой влит в основу	The layer is merged into the ground
+Слои рельефа сольются с картой	The terrain layers will merge into the map
+Новая сетка готовится из готовой карты. Слои и маски этой карты исчезнут, высоты и биомы останутся. Отменить это нельзя.	The new grid is made from the finished map. The layers and masks of this map will go, heights and biomes stay. This cannot be undone.
+Сложить	Join
+Оставить общее	Keep what is common
+Маску «{0}» используют слои: {1}. Изменятся все.	The mask «{0}» is used by the layers: {1}. All of them will change.
+Чтобы изменить один слой, сделайте ему отдельную копию маски в меню слоя.	To change one layer, give it a copy of the mask of its own in the menu of the layer.
+Изменить общую маску?	Change a shared mask?
+Изменить все слои	Change all layers
+Сначала выберите маску или создайте новую	Choose a mask or make a new one first
+Масок не больше {0}	At most {0} masks
+Маска удалена: её слои действуют на всей карте. Вернуть — Ctrl+Z	The mask is deleted: its layers act on the whole map. Ctrl+Z brings it back
+Маска обращена	Mask inverted
+Маска на всю карту	Mask over the whole map
+Маска очищена	Mask cleared
+Край маски растушёван	Mask edge feathered
+Маски объединены	Masks combined
+Задайте хотя бы одно условие	Set at least one condition
+Область из правила удалена. Выберите другую	The area of the rule is deleted. Choose another one
+Число «от» больше числа «до»	The number «from» is larger than the number «to»
+Маска по правилам	Mask by rules
+Маска не выбрана	No mask is chosen
+Выбрана основа: кисти меняют её, слои остаются поверх.	The ground is chosen: the brushes change it, the layers stay on top.
+Слой хранит правки отдельно от основы: его можно ослабить, ограничить маской или убрать из карты.	A layer keeps its edits apart from the ground: it can be weakened, limited by a mask or taken out of the map.
+Добавить слой высот над остальными	Add a height layer above the others
+Добавить слой биомов над остальными	Add a biome layer above the others
+Слои и маски занимают {0} МБ из {1} МБ	Layers and masks take {0} MB of {1} MB
+Сюда ложатся правки кистей	The edits of the brushes go here
+Сюда ложатся правки	Edits go here
+не в карте	not in the map
+Входит в карту и в игру	Is in the map and in the game
+Название слоя	Name of the layer
+Сделать копию	Make a copy
+Это верхний слой	This is the top layer
+Ниже только основа	Only the ground is below
+Входит в карту	Is in the map
+Заблокирован	Locked
+Отдельная копия маски	A mask copy of its own
+Маску слоя больше никто не использует	No other layer uses this mask
+Объединить с нижним	Merge with the one below
+Влить в основу	Merge into the ground
+Очистить слой	Clear the layer
+Режим	Mode
+Высоты слоя прибавляются к тому, что ниже.	The heights of the layer are added to what is below.
+Высоты слоя вычитаются из того, что ниже.	The heights of the layer are subtracted from what is below.
+Там, где слой нарисован, остаются только его высоты.	Where the layer is painted, only its heights stay.
+Остаётся та высота, что больше: слой не опускает землю.	The larger height stays: the layer never lowers the ground.
+Остаётся та высота, что меньше: слой не поднимает землю.	The smaller height stays: the layer never raises the ground.
+Среднее между слоем и тем, что ниже.	The mean of the layer and what is below.
+Доля клеток, которые занимает слой	The share of the cells that the layer takes
+Без маски: вся карта	No mask: the whole map
+вся карта	the whole map
+пустая	empty
+по правилам	by rules
+нарисована	painted
+изменена вручную	changed by hand
+общая, слоёв: {0}	shared, layers: {0}
+у одного слоя	used by one layer
+не используется	not used
+карта изменилась после расчёта	the map has changed since
+Новая маска	New mask
+Маски	Masks
+Маска решает, где слой действует. Одну маску могут делить слои.	A mask decides where a layer acts. Layers can share one mask.
+Действия с маской	Mask actions
+Название маски	Name of the mask
+Обратить	Invert
+На всю карту	Over the whole map
+Очистить маску	Clear the mask
+Рисовать кистью	Paint
+Обвести и залить	Outline and fill
+По правилам	By rules
+Изменить и сложить	Change and combine
+Любое место	Anywhere
+Внутри области	Inside the area
+Маска откроет места, где верны все условия. Пустое поле ничего не ограничивает.	The mask opens the places where all conditions hold. An empty field limits nothing.
+Высота, м	Height, m
+Склон, °	Slope, °
+Рассчитать заново	Calculate again
+Рассчитать	Calculate
+Маска считается по готовой карте один раз. После правок карты рассчитайте её заново.	The mask is calculated from the finished map once. After edits of the map calculate it again.
+Растушевать	Feather
+Ширина края, м	Edge width, m
+Чтобы сложить маски, нужна ещё одна.	To combine masks, one more is needed.
+Другая маска	Other mask
+Действие	Action
+Применить к этой маске	Apply to this mask
+Кисть	Brush
+Слои маски	Layers of the mask
+Слои и маски	Layers and masks
+Шаг менял слои рельефа: убрать его отдельно нельзя. Верните карту к нужному шагу или удалите слой	The step changed terrain layers: it cannot be taken out alone. Go back to the step you need or delete the layer
+В ветках менялись слои рельефа: объединить их нельзя. Перейдите на нужную ветку	Terrain layers were changed in the branches: they cannot be merged. Go to the branch you need
+Файл наборов операций	File with operation sets
+Убирает мелкие неровности. Радиус меньше клетки карты считается как одна клетка.	Removes small bumps. A radius below one map cell counts as one cell.
+Делит склоны на ступени.	Cuts slopes into steps.
+Высота ступени, м	Step height, m
+Доля откоса	Share of the riser
+Неровности	Roughness
+Добавляет холмы и впадины. Один и тот же вариант всегда даёт один и тот же рисунок.	Adds hills and hollows. The same variant always gives the same pattern.
+Размах, м	Amplitude, m
+Размер холмов, м	Hill size, m
+Поднять или опустить	Raise or lower
+Сдвигает высоты. Отрицательное число опускает.	Shifts the heights. A negative number lowers them.
+На сколько, м	By how much, m
+Выровнять по высоте	Level to a height
+Приводит землю к одной высоте.	Brings the ground to one height.
+Что менять	What to change
+Всё	Everything
+Только ниже	Only below
+Только выше	Only above
+Дождевая эрозия	Rain erosion
+Дождь размывает склоны и уносит землю вниз. На большой карте считается долго.	Rain washes the slopes and carries the soil down. Takes long on a large map.
+Сколько дождя	Amount of rain
+Глубина промоин	Gully depth
+Есть	Yes
+Нет	No
+Склоны круче заданного угла осыпаются.	Slopes steeper than the given angle crumble.
+Угол склона, °	Slope angle, °
+Повторов	Passes
+Реки прорезают долины по всей карте, мелкие детали остаются.	Rivers cut valleys over the whole map, small details stay.
+Сила рек	Power of rivers
+Наборов операций стало бы больше, чем помещается	There would be more operation sets than fit
+Слой операций	Operations layer
+модификатор сглаживание террасы эрозия неразрушающий набор операций	modifier smoothing terraces erosion non-destructive operation set
+Добавляет слой, который меняет рельеф под ним и ничего не стирает: сглаживание, террасы, эрозия.	Adds a layer that changes the relief under it and erases nothing: smoothing, terraces, erosion.
+Пересчитать операции	Recalculate operations
+модификатор слои рельефа маска обновить устарело	modifier terrain layers mask refresh outdated
+Считает заново устаревшие операции слоёв и маски, которые следят за картой.	Calculates outdated layer operations and the masks that follow the map again.
+Операции уже пересчитываются	Operations are being recalculated already
+Все операции уже рассчитаны	All operations are calculated already
+Карту можно править: после правки расчёт начнётся заново. До конца на карте прежний вид.	The map can be edited: the calculation starts again after an edit. Until the end the map looks as before.
+В слоях есть операции, которые не входят в карту. Верните их или удалите	The layers have operations that are left out of the map. Put them back or delete them
+Сначала рассчитайте маску по правилам	Calculate the mask by rules first
+Маска изменена вручную. Рассчитайте её заново, и она сможет следить	The mask was changed by hand. Calculate it again, then it can follow
+Маска с условием по биомам не следит за картой: биомы сами зависят от высот	A mask with a biome rule cannot follow the map: biomes themselves depend on heights
+Маска с условием по биомам больше не следит за картой	A mask with a biome rule no longer follows the map
+Операций в слое не больше {0}	A layer has at most {0} operations
+Операция удалена. Вернуть — Ctrl+Z	Operation deleted. Ctrl+Z brings it back
+Операции	Operations
+Сначала пересчитайте операции слоя	Recalculate the operations of the layer first
+Операции уже нет	The operation is gone
+Операция не входит в карту. Сначала верните её	The operation is left out of the map. Put it back first
+Операция применена навсегда: теперь это нарисованные высоты. Вернуть — Ctrl+Z	Operation applied for good: these are drawn heights now. Ctrl+Z brings it back
+Операция применена навсегда	Operation applied for good
+применено	applied
+Пересчёт операций	Recalculating operations
+Пересчёт остановлен. Карта осталась как была	Recalculation stopped. The map stays as it was
+Операции не рассчитаны, карта осталась как была	Operations were not calculated, the map stays as it was
+Маски по правилам	Masks by rules
+операция дала неверную высоту	an operation gave a wrong height
+слоям не хватает отведённой памяти	the layers do not fit their memory
+Наборов операций не больше {0}	At most {0} operation sets
+Название набора операций	Name of the operation set
+Набор операций сохранён в проекте	The operation set is saved in the project
+Заменить операции в наборе?	Replace the operations of the set?
+Набор «{0}» получит операции выбранного слоя. Слои, где он уже применён, не изменятся. Отменить это нельзя.	The set «{0}» gets the operations of the chosen layer. Layers where it was used do not change. This cannot be undone.
+Удалить набор операций?	Delete the operation set?
+«{0}» исчезнет из проекта. Карта не изменится. Отменить удаление нельзя.	«{0}» disappears from the project. The map does not change. The deletion cannot be undone.
+это не файл наборов операций	this is not a file with operation sets
+файл слишком большой	the file is too large
+в файле нет ни одного годного набора	the file has no valid set
+Добавлено наборов: {0}. Повреждённые пропущены: {1}	Sets added: {0}. Damaged ones left out: {1}
+Добавлено наборов: {0}	Sets added: {0}
+Не удалось прочитать наборы	The sets could not be read
+Добавить слой, который меняет всё ниже: сглаживание, террасы, эрозия	Add a layer that changes everything below: smoothing, terraces, erosion
+Слой операций: кисти в него не рисуют	Operations layer: brushes do not draw into it
+операций: {0}	operations: {0}
+ждёт пересчёта	waits for recalculation
+В слое операций ничего не нарисовано	Nothing is drawn in an operations layer
+заморожена, земля под ней изменилась	frozen, the ground under it has changed
+заморожена	frozen
+рассчитана	calculated
+считается…	calculating…
+Добавить операцию	Add operation
+Операции слоя	Operations of the layer
+Этот слой хранит только операции и меняет всё, что лежит ниже.	This layer holds only operations and changes everything below it.
+Операция меняет нарисованное в этом слое, но не стирает его: её можно настроить, скрыть или убрать.	An operation changes what is drawn in this layer without erasing it: it can be adjusted, hidden or removed.
+Операции пересчитываются. Карту можно править.	Operations are being recalculated. The map can be edited.
+Есть устаревшие результаты. На карте пока прежний вид.	Some results are outdated. The map still looks as before.
+Всё рассчитано. После правок карты пересчёт начнётся сам.	Everything is calculated. After edits the recalculation starts by itself.
+Пересчитать	Recalculate
+Заморозить результат	Freeze the result
+Операция входит в карту	The operation is in the map
+Действия с операцией	Operation actions
+Эта операция первая	This operation is the first
+Позже	Later
+Эта операция последняя	This operation is the last
+Заморожена	Frozen
+Результат не меняется, что бы ни было под ним	The result does not change, whatever is under it
+Применить навсегда	Apply for good
+Вместе с операциями перед ней. Карта не изменится	Together with the operations before it. The map does not change
+Сила, %	Strength, %
+От {0} до {1}	From {0} to {1}
+Что от чего зависит	What depends on what
+Меняется то, что после стрелки, — пересчитывается то, что перед ней.	When something after the arrow changes, the item before it is recalculated.
+Показать маску	Show the mask
+Показать слой	Show the layer
+Наборы операций	Operation sets
+Сохранить операции слоя	Save the layer operations
+Выберите слой, в котором есть операции	Choose a layer that has operations
+Из файла…	From a file…
+Все в файл	All to a file
+В проекте нет наборов	The project has no sets
+Набор помнит операции, их числа и порядок. Он годится для любой карты проекта.	A set keeps operations, their numbers and order. It fits any map of the project.
+Выберите слой высот	Choose a height layer
+В выбранном слое нет операций	The chosen layer has no operations
+Добавить в выбранный слой	Add to the chosen layer
+Новый слой операций из набора	New operations layer from the set
+Заменить операциями слоя…	Replace with the layer operations…
+Сохранить в файл	Save to a file
+следит за картой, ждёт пересчёта	follows the map, waits for recalculation
+следит за картой	follows the map
+Маска следит за картой: считается заново после правок, по земле под самым нижним своим слоем.	The mask follows the map: it is made again after edits, from the ground under its lowest layer.
+Маска заморожена: она посчитана один раз. После правок карты рассчитайте её заново или включите слежение.	The mask is frozen: it was calculated once. After edits of the map calculate it again or let it follow.
+Следить за картой	Follow the map

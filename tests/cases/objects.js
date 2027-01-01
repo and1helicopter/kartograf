@@ -53,10 +53,10 @@ const ui = require('../ui');
   // regions: opened from one another, a deleted one comes back
   await K(() => { window.__kartograf.createRegion({x: 200, y: 200, size: 200}, 'Второй', 512, 0); }); await page.waitForTimeout(500);
   await ui.openPlaces(page);
-  const list1 = await K(() => [...document.querySelectorAll('#placeList .reg')].map(e => [e.querySelector('b') ? e.querySelector('b').textContent : '', e.classList.contains('cur')]));
-  await page.click('#placeList .reg:has(b:text-is("Первый")) [data-open]'); await page.waitForTimeout(400); s = await st();
+  const list1 = await K(() => [...document.querySelectorAll('#placeList .arearow')].map(e => [e.querySelector('.treename').textContent, e.classList.contains('opendoc')]));
+  await page.click('#placeList .arearow:has-text("Первый") [data-open]'); await page.waitForTimeout(400); s = await st();
   check('regionToRegion', JSON.stringify(list1) === JSON.stringify([['Мир', false], ['Первый', false], ['Второй', true]]) && s.name === 'Первый' && s.undo === 1, {list1, s});
-  await ui.openPlaces(page); await page.click('#placeList .reg:not(.cur) [data-del]'); await page.waitForSelector('#placeList .reg.gone', {timeout: 10000}); const afterDel = (await st()).regions; const gone = await page.isVisible('#placeList .reg.gone');
+  await ui.openPlaces(page); await page.click('#placeList .arearow:has-text("Второй") .treename', {button: 'right'}); await ui.chooseItem(page, 'Удалить регион'); await page.waitForSelector('#placeList .reg.gone', {timeout: 10000}); const afterDel = (await st()).regions; const gone = await page.isVisible('#placeList .reg.gone');
   await page.locator('#places').screenshot({path: `${dir}/objects_regions.png`});
   await page.click('#placeList [data-back]'); await page.waitForTimeout(200);
   check('regionRestored', afterDel === 1 && gone && (await st()).regions === 2 && !(await page.isVisible('#placeList .reg.gone')), afterDel);

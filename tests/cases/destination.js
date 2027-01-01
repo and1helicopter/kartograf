@@ -297,6 +297,7 @@ const ui = require('../ui');
       await page.waitForFunction(() =>
         /изменился вне/.test(document.getElementById('askTitle').textContent),
       );
+      await whenOpen(page, 'askModal'); // the title is still that of the question before
       const found = await touchesOf(page, OTHER);
       check(`${name}: asked again`, !found.length && (await opened(page)) === 'askModal', found);
     }

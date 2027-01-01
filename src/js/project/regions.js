@@ -2,14 +2,16 @@
 // eslint-disable-next-line prefer-const -- assigned in pointer.js, which shares this scope
 let regionDrag = null,
   pendingRect = null;
-function squareRect(a, b) {
+/** @param {number} [digits] of a cell that the numbers keep: more of them when a corner has snapped */
+function squareRect(a, b, digits = 2) {
   let size = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
   size = clamp(size, 2, N);
   let x = b[0] < a[0] ? a[0] - size : a[0],
     y = b[1] < a[1] ? a[1] - size : a[1];
   x = clamp(x, 0, N - size);
   y = clamp(y, 0, N - size);
-  return {x: +x.toFixed(2), y: +y.toFixed(2), size: +size.toFixed(2)};
+  const [left, top, side] = [x, y, size].map((v) => +v.toFixed(digits));
+  return {x: left, y: top, size: side};
 }
 function cubic(p0, p1, p2, p3, t) {
   return (
@@ -78,6 +80,27 @@ $('regCreate').onclick = () => {
     }
   }, 40);
 };
+/**
+ * Which cell of the world gives its biome to a cell of a region. The grid of the world is shaken with noise, so borders
+ * come out ragged and not stepped. The comparison with the world asks the same function.
+ * @returns {(x: number, y: number) => number} the index of the cell
+ */
+function biomeSourceOf(region, {N: worldSize, km}) {
+  const metres = (km * 1000) / worldSize;
+  const ownMetres = (region.km * 1000) / region.N;
+  const noise = makeNoise(region.seed);
+  const reach = metres > 20 ? 1.6 : 0.5; // cells of the world
+  const spot = metres * 1.2; // metres
+  const [xOf, yOf] = ['x', 'y'].map((axis) => regionMiddles(region, axis));
+  const inWorld = (at) => clamp(Math.round(at), 0, worldSize - 1);
+  return (x, y) => {
+    const [u, v] = [(x * ownMetres) / spot, (y * ownMetres) / spot];
+    const shiftX = (noise.fbm(u + 21, v + 4, 3) - 0.5) * 2 * reach;
+    const shiftY = (noise.fbm(u + 9, v + 27, 3) - 0.5) * 2 * reach;
+    return inWorld(yOf(y) - 0.5 + shiftY) * worldSize + inWorld(xOf(x) - 0.5 + shiftX);
+  };
+}
+
 function createRegion(rect, name, size, detailAmp) {
   // world is active here
   saveActive();
@@ -99,12 +122,12 @@ function createRegion(rect, name, size, detailAmp) {
     b = new Uint8Array(size * size);
   const nz = makeNoise(R.seed);
   const mppR = (R.km * 1000) / size;
-  const jA = mppW > 20 ? 1.6 : 0.5,
-    jS = mppW * 1.2; // biome edge jitter: amplitude in world pixels, feature size in metres
+  const [xOf, yOf] = ['x', 'y'].map((axis) => regionMiddles(R, axis));
+  const biomeSource = biomeSourceOf(R, W);
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
-      const wx = rect.x + ((x + 0.5) / size) * rect.size - 0.5,
-        wy = rect.y + ((y + 0.5) / size) * rect.size - 0.5;
+      const wx = xOf(x) - 0.5,
+        wy = yOf(y) - 0.5;
       let h = sampleCubic(W.elev, W.N, wx, wy);
       // domain-warped detail: sharper ridges on high ground, gentle undulation on lowlands
       const mx0 = x * mppR,
@@ -118,12 +141,7 @@ function createRegion(rect, name, size, detailAmp) {
       const amp = detailAmp * (h > 0 ? 0.35 + clamp(h / 1200, 0, 1.6) : 0.25);
       h += n1 * 2 * amp + (h > 200 ? Math.pow(ridge, 3) * amp * 1.6 * clamp(h / 900, 0, 1) : 0);
       e[y * size + x] = clamp(h, -H_MAX, H_MAX);
-      // biome edges: the world's pixel grid is jittered with noise so boundaries come out ragged, not stepped
-      const jx = (nz.fbm(mx0 / jS + 21, my0 / jS + 4, 3) - 0.5) * 2 * jA,
-        jy = (nz.fbm(mx0 / jS + 9, my0 / jS + 27, 3) - 0.5) * 2 * jA;
-      const bi =
-        resW[clamp(Math.round(wy + jy), 0, W.N - 1) * W.N + clamp(Math.round(wx + jx), 0, W.N - 1)];
-      b[y * size + x] = e[y * size + x] >= 0 ? bi : 0;
+      b[y * size + x] = e[y * size + x] >= 0 ? resW[biomeSource(x, y)] : 0;
     }
   R.elev = e;
   R.biome = b;
@@ -159,7 +177,7 @@ function createRegion(rect, name, size, detailAmp) {
     .map((l) => Object.assign({}, l, {pts: l.pts.map(tr)}));
   R.roads = W.roads
     .filter((l) => l.pts.some(inR))
-    .map((l) => ({width: l.width, pts: l.pts.map(tr)}));
+    .map((l) => ({...arrangementOf(l), width: l.width, pts: l.pts.map(tr)}));
   // their shape is already in the heights; the objects come along so they can be listed, deleted and exported
   R.cliffs = (W.cliffs || [])
     .filter((c) => c.pts.some(inR))
@@ -193,7 +211,11 @@ function createRegion(rect, name, size, detailAmp) {
       }
       return c >= rect.x && d >= rect.y && a <= rect.x + rect.size && b <= rect.y + rect.size;
     })
-    .map((z) => ({...z, pts: z.pts.map(tr)}));
+    .map((z) => ({
+      ...z,
+      pts: z.pts.map(tr),
+      ...(z.holes && {holes: z.holes.map((ring) => ring.map(tr))}),
+    }));
   R.lakes = (W.lakes || [])
     .filter((l) => {
       let a = Infinity,
@@ -225,6 +247,7 @@ function createRegion(rect, name, size, detailAmp) {
     })
     .map((z) => ({...z, pts: z.pts.map(tr)}));
   R.vegBiome = {...(W.vegBiome || {})};
+  copyArrangement(W, R);
   docs.regions.push(R);
   activate(R);
   for (const rv of rivers) carveRiver(rv);
@@ -238,7 +261,9 @@ function activate(d) {
   const from = active;
   if (from && from !== d) {
     leaveDrafts();
-    keepSelectionOf(from);
+    rememberMap(from);
+    noteMapLeft(from);
+    keepWorldPicture();
   }
   if (from !== d) leaveHistory();
   draft = null;
@@ -258,11 +283,14 @@ function activate(d) {
   // empty one
   if (!from) {
     forgetHistory(d);
+    forgetMap(d);
+    forgetAreaTree();
     projectOpened();
   }
   resetStudio();
   updUndo();
   putSelection([]);
+  noteDrawnRecords();
   // a brush chosen by hand goes along between the world and its regions, but never into another map
   const isWorldTool = TOOLS.find((t) => t.id === tool).worldOnly;
   if (!from || (isWorldTool && isRegion())) resetTool();
@@ -291,12 +319,13 @@ function activate(d) {
       brush.canyonDepth = Math.round(clamp(m * 2, 30, 800) / 5) * 5;
     }
   }
-  if (from && from !== d) recallSelectionOf(d);
+  if (from && from !== d) recallMap(d);
   syncDocUI();
   syncRibbon();
   renderToolBody();
   renderProps();
   fit();
+  if (from && from !== d) recallCameras(d);
   updateReadout(-1, -1); // the place under the pointer belonged to the other map
   syncMapOpts();
   if (isSceneShown()) build3D();

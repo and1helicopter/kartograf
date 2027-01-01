@@ -48,13 +48,11 @@ async function readProjectFile(file, from, broken) {
       return false;
     }
     const project = parseProject(data); // a wrong or damaged file fails here, before the open map is touched
-    const isOld = data.format === 'kartograf/1';
-    if (!(await replaceOk(isOld ? {prepare: oldProjectKeeper(project)} : {}))) return false;
+    if (!(await replaceOk())) return false;
     closeModals();
     const problem = openProject(project);
     $('banner').hidden = true;
-    // only a file of today's format may be written over
-    const place = from && !isArchive && !isOld ? {...from, stamp: fileStamp(file)} : null;
+    const place = from && !isArchive ? {...from, stamp: fileStamp(file)} : null;
     projectIsOpen(place, place ? file.lastModified : 0, broken);
     if (isNewerHistory(project.history) && !isArchive)
       protectOriginal({place, name: file.name, stamp: fileStamp(file)});
@@ -75,42 +73,6 @@ function projectIsOpen(place, savedAt, broken = null) {
   noteAsWritten(savedAt);
   syncSaveMarks();
   if (place) rememberRecent(place, aboutProject(), broken);
-}
-
-/**
- * A file of the first format is converted by opening it. The values that the file holds go to «Восстановление» first,
- * as the oldest record that this page can read.
- * @returns {() => Promise<boolean>} whether to go on; the copy is made once, however often it is asked for
- */
-function oldProjectKeeper({world}) {
-  let isDone = false;
-  return async () => {
-    isDone ||= await keepOldProject(world);
-    return isDone;
-  };
-}
-async function keepOldProject(world) {
-  const {N: size, elev: heights, biome: biomes, rivers: water, roads: ways, pois: places} = world;
-  const {name, km, latN, latS, seed} = world;
-  const record = {
-    ...{v: 1, N: size, elev: heights, biome: biomes, rivers: water, roads: ways, pois: places},
-    world: {name, km, latN, latS, seed},
-  };
-  const about = {
-    ...{id: newStorageId(), kind: 'old', reason: '', name, at: Date.now(), N: size, regions: 0},
-    ...{docId: '', picture: docPicture(world), versions: []},
-    size: recordSize({world, regions: []}),
-  };
-  try {
-    await withRoom(() => putWithData('copies', about, record));
-    return true;
-  } catch {
-    return askBox(
-      'Копию старого проекта сделать не удалось',
-      'Этот проект записан в первом формате и при открытии преобразуется. Браузер не дал сохранить его прежний вид: нет места или хранение запрещено. Сам файл не изменится.',
-      'Открыть без копии',
-    );
-  }
 }
 
 function importTown(data) {

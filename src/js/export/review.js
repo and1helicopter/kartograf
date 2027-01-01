@@ -3,7 +3,9 @@
 function reviewWorld() {
   const box = $('worldReview');
   box.replaceChildren();
-  const fallCount = rivers.reduce((n, r) => n + cascades(r).length, 0);
+  const {towns, plots, rivers, lakes} = exportedLists(); // what is left out does not trouble the game
+  const water = exportedLakeLevels(lakes);
+  const fallCount = rivers.reduce((n, r) => n + cascades(r, water).length, 0);
   const count = towns.reduce((n, t) => n + t.buildings.length, 0);
   const summary = document.createElement('div');
   summary.className = 'plan-stats';
@@ -50,7 +52,8 @@ function reviewWorld() {
     for (const b of t.buildings)
       if (
         b.pts.some(
-          ([x, y]) => x >= 0 && y >= 0 && x < N && y < N && (!dryGround(x, y) || wet(x, y, 0)),
+          ([x, y]) =>
+            x >= 0 && y >= 0 && x < N && y < N && (!dryGround(x, y, water) || wet(x, y, 0)),
         )
       ) {
         flooded++;
@@ -64,7 +67,7 @@ function reviewWorld() {
     let low = Infinity;
     for (const p of r.pts) {
       if (p[0] < 0 || p[0] >= N || p[1] < 0 || p[1] >= N) continue;
-      const h = surfaceHeight(p);
+      const h = surfaceHeight(p, water);
       if (h > low + Math.max(2, mppNow() * 0.09)) return true;
       low = Math.min(low, h);
     }

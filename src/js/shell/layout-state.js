@@ -7,7 +7,7 @@ const PANEL_PLACES = ['float', 'left', 'right'];
 const PROPS_PLACES = [...PANEL_PLACES, 'between']; // «Свойства» can also stand between the two views
 const PRESENTATIONS = ['map', 'scene', 'pair'];
 const SIDE_MODES = ['stack', 'row', 'tabs'];
-const PANEL_IDS = ['props', 'structure', 'history'];
+const PANEL_IDS = ['props', 'structure', 'areas', 'aids', 'looks', 'compare', 'history'];
 const MAX_NAMED_LAYOUTS = 20;
 
 const OPTION_CHOICES = {
@@ -51,6 +51,42 @@ function defaultLayout() {
         x: null,
         y: null,
         width: 280,
+        isFolded: false,
+        isAuto: false,
+      },
+      areas: {
+        isOpen: false,
+        place: 'float',
+        x: 24,
+        y: 64,
+        width: 300,
+        isFolded: false,
+        isAuto: false,
+      },
+      aids: {
+        isOpen: false,
+        place: 'float',
+        x: 48,
+        y: 96,
+        width: 300,
+        isFolded: false,
+        isAuto: false,
+      },
+      looks: {
+        isOpen: false,
+        place: 'left',
+        x: null,
+        y: null,
+        width: 300,
+        isFolded: false,
+        isAuto: false,
+      },
+      compare: {
+        isOpen: false,
+        place: 'right',
+        x: null,
+        y: null,
+        width: 320,
         isFolded: false,
         isAuto: false,
       },
@@ -151,6 +187,10 @@ function readLayout(raw) {
     panels: {
       props: readPanel(asObject(panels).props, base.panels.props, PROPS_PLACES),
       structure: readPanel(asObject(panels).structure, base.panels.structure),
+      areas: readPanel(asObject(panels).areas, base.panels.areas),
+      aids: readPanel(asObject(panels).aids, base.panels.aids),
+      looks: readPanel(asObject(panels).looks, base.panels.looks),
+      compare: readPanel(asObject(panels).compare, base.panels.compare),
       history: readPanel(asObject(panels).history, base.panels.history),
     },
     sides: {left: readSide('left'), right: readSide('right')},
@@ -257,6 +297,12 @@ function followPresentation() {
   presentation = next;
   if (viewLayouts[next]) Object.assign(frameLayout, structuredClone(viewLayouts[next]));
   peekPanel = '';
+  if (active && comparison) {
+    // the comparison goes on in the other presentation, so its panel comes along
+    const {panels, sides} = frameLayout;
+    panels.compare.isOpen = true;
+    if (sides[panels.compare.place]) sides[panels.compare.place].active = 'compare';
+  }
   saveLayout();
   placeStrips();
 }

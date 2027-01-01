@@ -1,4 +1,4 @@
-/* ================= Previews of the history: excluding a step, comparing branches, merging ================= */
+/* ================= Previews of the history: excluding a step, merging ================= */
 // A preview is a card in place of the timeline, with its places marked on the 2D map. Until its button is pressed
 // nothing changes; an edit of the map or another document closes it, and the button checks once more that the card
 // was made for what is open now.
@@ -40,18 +40,20 @@ function drawHistoryMarks() {
   ctx.save();
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(canvas, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
-  for (const points of lines) {
-    ctx.beginPath();
-    if (points.length === 1) ctx.arc(...toScreen(...points[0]), 11, 0, Math.PI * 2);
-    else for (const [x, y] of points) ctx.lineTo(...toScreen(x, y));
-    ctx.strokeStyle = 'rgba(20,20,20,.75)';
-    ctx.lineWidth = 6;
-    ctx.stroke();
-    ctx.strokeStyle = MAPCOL.sel;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-  }
+  for (const points of lines) traceMark(ctx, points);
   ctx.restore();
+}
+/** A place as a ring, a line as a thick line. @param {number[][]} points in cells */
+function traceMark(context, points) {
+  context.beginPath();
+  if (points.length === 1) context.arc(...toScreen(...points[0]), 11, 0, Math.PI * 2);
+  else for (const [x, y] of points) context.lineTo(...toScreen(x, y));
+  context.strokeStyle = 'rgba(20,20,20,.75)';
+  context.lineWidth = 6;
+  context.stroke();
+  context.strokeStyle = MAPCOL.sel;
+  context.lineWidth = 3;
+  context.stroke();
 }
 
 function markOnMap(markOf, ops) {
@@ -94,7 +96,7 @@ function closeHistoryCard() {
   return true;
 }
 
-const CARD_BODIES = {exclude: exclusionBody, compare: comparisonBody, merge: mergeBody};
+const CARD_BODIES = {exclude: exclusionBody, merge: mergeBody};
 /** Draws the card again; the control in use keeps the focus. */
 function renderCard() {
   const id = document.activeElement?.dataset?.part;
@@ -158,7 +160,7 @@ function markedInput(type, part, label, {isChecked, name, onChange}) {
 
 /** Runs what the card has prepared. The card closes first: the change itself is not a reason for a warning. */
 function finishCard(work, isOnGround) {
-  if (!mayChangeHistory() || (isOnGround && !mayChangeHeights())) return;
+  if (!mayChangeHistory() || (isOnGround && !areHeightsFree())) return;
   closeHistoryCard();
   work();
   updUndo();
@@ -173,6 +175,9 @@ function previewExclusion(step) {
   openCard({kind: 'exclude', step, chosen: new Set()}, 'Исключить шаг');
 }
 
+// The result of a layer depends on everything under it, so one step cannot be taken out of the middle.
+const LAYERS_NOTE =
+  'Шаг менял слои рельефа: убрать его отдельно нельзя. Верните карту к нужному шагу или удалите слой';
 function exclusionBody(card) {
   const {step, chosen} = card;
   const plan = planExclusion(active, step, chosen);
@@ -193,8 +198,11 @@ function exclusionBody(card) {
   }
   const count = 1 + chosen.size + linked.length;
   const isOnGround = plan.members.some((one) => hasHeights(contentOf(active, one).patch));
+  const isOfLayers = plan.members.some((one) => touchesTerrain(contentOf(active, one)));
+  const blocked = isOfLayers ? LAYERS_NOTE : listsBlock(active, opsOfExclusion(plan.members));
   const go = count > 1 ? `Исключить шаги: ${count}` : 'Исключить';
-  return {body, go, run: () => finishCard(() => excludeSteps(step, plan.members), isOnGround)};
+  const run = () => finishCard(() => excludeSteps(step, plan.members), isOnGround);
+  return {body, go, blocked, run};
 }
 
 function standingRow(card, step) {
@@ -208,28 +216,36 @@ function standingRow(card, step) {
   });
 }
 
+/** What taking the steps out does with the records, the last step first. @returns {RecordOp[]} */
+const opsOfExclusion = (members) =>
+  [...members].reverse().flatMap((one) => contentOf(active, one).ops.map(turnedBack));
+/** Asked before the step begins: a list that would not fit stops the change while nothing is lost. */
+function mayJoinLists(ops) {
+  const reason = listsBlock(active, ops);
+  if (reason) showBlock(null, {reason});
+  return !reason;
+}
+
 /** One new step puts the members back; the earlier steps stay in the list as they are. */
 function excludeSteps(step, members) {
+  if (!mayJoinLists(opsOfExclusion(members))) return;
   const of = stepLabel(active, step);
   // read before the new step begins: at the limit it takes the content of the oldest one away
   const contents = members.map((one) => contentOf(active, one)).reverse();
   const hasStyle = contents.some(({patch}) => patch.style);
-  pushUndo({name: 'Исключено:', of, hasStyle, excludes: members.map(({id}) => id)});
+  pushUndo({
+    name: 'Исключено:',
+    of,
+    hasStyle,
+    excludes: members.map(({id}) => id),
+    isOnGround: true,
+  });
   changeByHistory((doc) => contents.forEach((content) => takeStepOut(doc, content)), sameRecord);
 }
 
-/* ---------- comparing with a branch ---------- */
+/* ---------- what differs in the objects ---------- */
 
-function previewComparison(branch) {
-  if (!historyOf().branches.includes(branch)) return;
-  saveActive();
-  const ground = compareGround(active, branch.tip);
-  const ops = opsBetween(fieldTexts(active), ground.theirs.objects);
-  markOnMap((i) => (ground.flags[i] ? MARK.plain : 0), ops);
-  openCard({kind: 'compare', branch, count: ground.count, ops}, 'Сравнение веток');
-}
-
-/** How many objects of every kind the branch has more, less or different. */
+/** How many objects of every kind another state of the map has more, less or different. */
 function kindRows(ops) {
   const kinds = new Map();
   for (const op of ops) {
@@ -238,32 +254,12 @@ function kindRows(ops) {
     kinds.set(kindOfOp(op), counts);
   }
   return [...kinds].map(([kind, {added, removed, changed}]) => {
-    const pieces = [{text: `${kind}:`}];
+    const pieces = [{text: `${tr(kind)}:`}];
     if (added) pieces.push({text: `ещё ${added}`});
     if (removed) pieces.push({text: `нет ${removed}`});
     if (changed) pieces.push({text: `другие ${changed}`});
     return labelElement(pieces);
   });
-}
-
-function comparisonBody({branch, count, ops}) {
-  const share = (count / (N * N)) * 100;
-  const percent = share >= 0.1 ? localNumber(Math.round(share * 10) / 10) : 'меньше 0,1';
-  const ground = count ? `Земля отличается на ${percent} % карты.` : 'Земля одинаковая.';
-  const body = [labelElement(branchLabel(branch)), cardText(ground)];
-  if (ops.length) body.push(cardTitle('В ветке, если сравнить с картой'), cardList(kindRows(ops)));
-  else body.push(cardText('Объекты одинаковые.'));
-  const blocked = editBlock()?.reason;
-  return {
-    body,
-    go: 'Объединить…',
-    blocked,
-    run() {
-      closeHistoryCard();
-      previewMerge(branch);
-    },
-    cancel: 'Закрыть',
-  };
 }
 
 /* ---------- merging ---------- */
@@ -318,12 +314,23 @@ function mergeBody({branch, plan, questions}) {
     body.push(sideButtons(questions), ...questions.map(questionBox));
   } else body.push(cardText('Пересечений нет.'));
   const isOpen = questions.some(({parts}) => !parts[0].side);
+  const fitting = hasLayerSteps(branch)
+    ? 'В ветках менялись слои рельефа: объединить их нельзя. Перейдите на нужную ветку'
+    : listsBlock(active, opsOfMerge(plan.records));
   return {
     body,
     go: 'Объединить',
-    blocked: isOpen ? 'Выберите сторону для каждого пересечения' : '',
+    blocked: isOpen ? 'Выберите сторону для каждого пересечения' : fitting,
     run: () => finishCard(() => mergeBranch(plan), (all & HEIGHTS_MERGED) > 0),
   };
+}
+
+/** Whether either side has changed the terrain layers since the branches parted. */
+function hasLayerSteps({tip}) {
+  const here = newestStep();
+  const depth = stepDepth(commonStep(here, tip));
+  const own = [here, tip].flatMap((end) => stepsTo(end).slice(depth));
+  return own.some((step) => touchesTerrain(contentOf(active, step)));
 }
 
 const ASKED_NOTE =
@@ -394,7 +401,14 @@ function placeButton([x0, y0, x1, y1], part) {
 
 function mergeBranch(plan) {
   const {branch, style, records} = plan;
+  if (!mayJoinLists(opsOfMerge(records))) return;
   const continues = recordsBroughtBack(records);
-  pushUndo({name: 'Объединено:', of: branchLabel(branch), hasStyle: !!style, continues});
+  pushUndo({
+    name: 'Объединено:',
+    of: branchLabel(branch),
+    hasStyle: !!style,
+    continues,
+    isOnGround: true,
+  });
   changeByHistory((doc) => takeBranchIn(doc, plan), sameRecord);
 }

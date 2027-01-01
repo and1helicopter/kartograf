@@ -55,6 +55,7 @@ function showRestored(follow = sameIndex) {
   skCache.plan = null;
   syncSketchUI();
   if (isSceneShown()) build3D(true);
+  syncLayers(); // the folders and what they hide may be other ones
   scheduleSave();
 }
 
@@ -98,7 +99,7 @@ function cancelStep() {
 /** Steps that change the ground wait while a task has the heights; any step waits for the whole project. */
 function mayCrossTo(step) {
   const isFree = !isProjectBusy() && (!heightsTask() || !crossesHeights(active, step));
-  return isFree || mayChangeHeights();
+  return isFree || areHeightsFree();
 }
 
 function goAlong(step) {

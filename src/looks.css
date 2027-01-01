@@ -1,0 +1,255 @@
+/* ================= Analysis: the keys over the views, and the panel with the pictures to choose ================= */
+.lookkeys {
+  position: absolute;
+  bottom: 12px;
+  left: 66px;
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: min(210px, calc(100% - 78px));
+  max-height: calc(100% - 76px);
+  overflow: hidden auto;
+}
+.lookkeys[hidden] {
+  display: none;
+}
+#sceneKeys {
+  left: 12px;
+}
+.panebody:has(> .navpanel:not([hidden])) > .lookkeys {
+  left: 252px;
+}
+.panebody:has(> .hleg:not([hidden])) > .lookkeys {
+  bottom: 68px;
+}
+.lookkey {
+  flex: none;
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: var(--fs-sm);
+  box-shadow: var(--shadow-1);
+}
+.lookkey summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+.lookkey p {
+  margin: 2px 0 0;
+  color: var(--muted);
+}
+.lookkey .keyfact {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.lookkey ul {
+  display: grid;
+  gap: 2px;
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.lookkey li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.lookkey i {
+  flex: none;
+  width: 18px;
+  height: 12px;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 2px;
+}
+
+/* ---------- the panel ---------- */
+#looks .pane {
+  flex: none;
+  gap: 10px;
+  padding: 12px;
+  background: none;
+}
+#looks .pane + .pane {
+  border-top: 1px solid var(--line);
+}
+#looks h3 {
+  margin: 0;
+}
+.lookhead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.lookhead span {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.looktiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 6px;
+}
+.looktile {
+  position: relative;
+  min-width: 0;
+}
+.looktile[hidden] {
+  display: none;
+}
+.app .lookchoice {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  align-content: start;
+  gap: 4px;
+  justify-items: center;
+  padding: 3px 1px 5px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  font-size: var(--fs-xs);
+  line-height: 1.25;
+  text-align: center;
+  cursor: pointer;
+}
+.lookchoice:hover {
+  background: var(--hover);
+}
+.lookchoice[aria-checked='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+.lookchoice[aria-disabled='true'] {
+  color: var(--muted);
+}
+.lookchoice[aria-disabled='true'] canvas {
+  opacity: 0.35;
+}
+.lookchoice canvas {
+  width: calc(100% - 4px);
+  aspect-ratio: 84 / 54;
+  border-radius: var(--r-sm);
+  background: var(--stage);
+}
+.lookchoice span {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.app .lookpin {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  background: var(--panel);
+  color: var(--muted);
+  opacity: 0;
+}
+.looktile:hover .lookpin,
+.lookpin:focus-visible,
+.lookpin[aria-pressed='true'] {
+  opacity: 1;
+}
+.app .lookpin[aria-pressed='true'] {
+  color: var(--accent);
+}
+
+/* ---------- overlays, combinations and layers of the tools ---------- */
+.overlayrows,
+.lookrows {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.lookrows {
+  grid-template-columns: minmax(
+    0,
+    1fr
+  ); /* a long name is cut in its button, so the menu stays in the panel */
+}
+.overlayrows[hidden],
+.lookrows[hidden] {
+  display: none;
+}
+.overlayrows li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+  align-items: center;
+  gap: 0 4px;
+}
+.overlayrows output {
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  font-variant-numeric: tabular-nums;
+}
+.overlayrows input {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.overlayname {
+  overflow-wrap: anywhere;
+}
+.app :is(.overlayrows, .lookrows) .panebtn {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: var(--r-sm);
+  color: var(--muted);
+}
+.app :is(.overlayrows, .lookrows) .panebtn:hover:enabled {
+  background: var(--hover);
+  color: var(--ink);
+}
+.app .overlayrows .panebtn:disabled {
+  opacity: 0.35;
+}
+.lookrows li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.app .lookname {
+  flex: 1;
+  min-width: 0;
+  min-height: 28px;
+  padding: 4px 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lookname:hover {
+  background: var(--hover);
+}
+.lookname[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+#looks .linkbtn {
+  justify-self: start;
+}

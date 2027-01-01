@@ -24,14 +24,10 @@ const { chromium } = require('playwright');
     k.loadProject(ser);
     res.peak = get(iPeak); res.deep = get(iDeep); res.mid = get(iMid);
 
-    // 2) an old project file (0.25 m steps, key elevation_q025_int16_b64) still loads
-    const old = JSON.parse(JSON.stringify(ser));
-    const n2 = N * N, q = new Int16Array(n2); q[iMid] = Math.round(5000.25 * 4);
-    const bytes = new Uint8Array(q.buffer); let bin = ''; for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-    delete old.world.elevation_q05_int16_b64; old.world.elevation_q025_int16_b64 = btoa(bin);
-    set([]);
-    k.loadProject(old);
-    res.oldMid = get(iMid);
+    // 2) a project of another format is refused before anything changes
+    set([[iMid, 5000.5]]);
+    try { k.loadProject({...ser, format: 'kartograf/2'}); res.refusal = ''; } catch (e) { res.refusal = e.message; }
+    res.midAfterRefusal = get(iMid);
 
     // 3) the vertical scale is a document setting and is saved with it
     k.world().vscale = 2.5;
@@ -54,7 +50,8 @@ const { chromium } = require('playwright');
   if (Math.abs(r.peak - 9000) > 0.25) fails.push(`9 km peak came back as ${r.peak}`);
   if (Math.abs(r.deep + 8900.5) > 0.25) fails.push(`-8.9 km trench came back as ${r.deep}`);
   if (Math.abs(r.mid - 5000.5) > 0.25) fails.push(`5000.5 m came back as ${r.mid}`);
-  if (Math.abs(r.oldMid - 5000.25) > 0.01) fails.push(`old 0.25 m file loaded as ${r.oldMid}`);
+  if (!r.refusal.includes('kartograf/2')) fails.push(`another format was not refused: ${r.refusal}`);
+  if (r.midAfterRefusal !== 5000.5) fails.push(`a refused file changed the map: ${r.midAfterRefusal}`);
   if (!r.view3d) fails.push("3D view did not open at 9 km");
   if (r.vscale !== 2.5 || r.vscaleSaved !== 2.5) fails.push(`vertical scale lost: ${r.vscale} / ${r.vscaleSaved}`);
   console.log(JSON.stringify({...r, errors: errors.concat(fails)}));

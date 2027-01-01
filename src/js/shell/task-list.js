@@ -61,6 +61,12 @@ function taskStageText(task) {
   return [tr(task.stage), percentOf(task)].filter(Boolean).join(' · ');
 }
 
+const TASK_NOTES = {
+  heights: 'Высоты заняты, остальное можно править. Итог станет одним шагом.',
+  project: 'До конца задачи карту можно только смотреть.',
+  nothing:
+    'Карту можно править: после правки расчёт начнётся заново. До конца на карте прежний вид.',
+};
 function taskRow(task) {
   const row = document.createElement('li');
   row.dataset.task = task.id;
@@ -75,10 +81,7 @@ function taskRow(task) {
   bar.append(document.createElement('i'));
   const note = document.createElement('p');
   note.className = 'hint';
-  note.textContent =
-    task.locks === 'heights'
-      ? 'Высоты заняты, остальное можно править. Итог станет одним шагом.'
-      : 'До конца задачи карту можно только смотреть.';
+  note.textContent = TASK_NOTES[task.locks];
   row.append(name, stage, bar, note);
   if (task.canStop) {
     const stop = document.createElement('button');

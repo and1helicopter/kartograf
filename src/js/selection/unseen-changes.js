@@ -8,10 +8,12 @@
 
 /**
  * @typedef {object} UnseenAction
- * @property {string} action 'delete', 'type' or 'field'
+ * @property {string} action 'delete', 'type', 'field' or another change of objects
  * @property {string} [value] the new value, or the field that is written in
  * @property {string} [label] of the button in the note; without it the person does the same again
  * @property {() => void} [run]
+ * @property {string} [numbers] what else follows from the action, told first
+ * @property {boolean} [isAlwaysAsked] the person has not seen these numbers yet: it is asked about seen objects as well
  */
 /**
  * @typedef {object} AskedChange
@@ -34,15 +36,15 @@ function unseenRefs(refs) {
 
 /** What an answer depends on. @param {Ref[]} refs */
 function contextOf(refs) {
-  const layers = [...new Set(refs.map(layerOfRef))];
-  const viewId = layerView();
+  const isShown = recordSight(layerView());
+  const recordsOf = (part) => part.map(({record}) => record);
   return {
     refs,
     place: [active, space, tool],
-    records: refs.map(({record}) => record),
-    selected: selectedRefs().map(({record}) => record),
-    locked: layers.filter(isLayerLocked),
-    shown: layers.filter((id) => isLayerShown(id, viewId)),
+    records: recordsOf(refs),
+    selected: recordsOf(selectedRefs()),
+    locked: recordsOf(splitLocked(refs).locked),
+    shown: recordsOf(refs.filter(({list, record}) => isShown(list, record))),
   };
 }
 const isSameContext = (one, other) =>
@@ -89,8 +91,9 @@ function isInFrame({list, record}) {
 /**
  * What the note says after the layers have been uncovered. It claims only what is known: a layer that is shown says
  * nothing about where the camera looks.
+ * @param {Ref[]} refs @param {Ref[]} unseen @param {Ref[]} single those of them that were hidden apart from their layer
  */
-function unseenText(refs, unseen) {
+function unseenText(refs, unseen, single) {
   const viewId = layerView();
   const without = unseenRefs(unseen);
   const uncovered = unseen.filter((ref) => !without.includes(ref));
@@ -102,7 +105,8 @@ function unseenText(refs, unseen) {
   };
   const outside = uncovered.filter((ref) => !isInFrame(ref)).length;
   const areSeveral = new Set(uncovered.map(layerOfRef)).size > 1;
-  const told = areSeveral ? 'Слои временно включены' : 'Слой временно включён';
+  let told = areSeveral ? 'Слои временно включены' : 'Слой временно включён';
+  if (uncovered.some((ref) => single.includes(ref))) told = 'Они временно показаны';
   return [
     uncovered.length && `Было скрыто: ${countOf(uncovered)}. ${told}`,
     outside && `Вне кадра: ${outside}`,
@@ -121,10 +125,14 @@ function unseenText(refs, unseen) {
  */
 function mayChangeUnseen(refs, action) {
   const unseen = unseenRefs(refs);
-  if (!unseen.length) return true;
+  if (!unseen.length && !action.isAlwaysAsked) return true;
   if ([askedChange, grantedChange].some((asked) => isAskedAbout(asked, refs, action))) return true;
+  const viewId = layerView();
+  const single = unseen.filter((ref) => isLayerShown(layerOfRef(ref), viewId));
   revealRecords(unseen);
-  const text = unseenText(refs, unseen) + (action.run ? '' : '. Повторите действие');
+  const text =
+    [action.numbers, unseenText(refs, unseen, single)].filter(Boolean).join('. ') +
+    (action.run ? '' : '. Повторите действие');
   const asked = {
     what: actionKey(action),
     context: contextOf(refs),
@@ -140,6 +148,7 @@ function mayChangeUnseen(refs, action) {
   });
   askedChange = asked;
   askedKey = heldKey;
+  hasPressAsked = true;
   return false;
 }
 
@@ -160,32 +169,58 @@ function runAnswered(asked, run) {
 /* ---------- a held key and a double click are one wish ---------- */
 
 const DOUBLE_CLICK_MS = 500;
+/** The key itself, not its letter: Shift may be let go while the key is still down. */
+const physicalKey = ({code, key}) => code || key;
 let heldKey = '';
 let askedKey = ''; // it has only brought up the question; its repeats do nothing until it is released
 window.addEventListener(
   'keydown',
-  ({key, repeat}) => {
-    if (repeat) return;
-    heldKey = key;
-    askedKey = '';
+  (e) => {
+    heldKey = physicalKey(e);
+    if (!e.repeat && askedKey === heldKey) askedKey = '';
   },
   true,
 );
-window.addEventListener('keyup', () => (heldKey = askedKey = ''), true);
+window.addEventListener(
+  'keyup',
+  (e) => {
+    const released = physicalKey(e);
+    if (heldKey === released) heldKey = '';
+    if (askedKey === released) askedKey = '';
+  },
+  true,
+);
+
+// The browser counts the clicks of a double one, so a press that begins anew is always a decision of its own.
+let hasPressAsked = false; // one of the clicks that are being counted has brought up a question
+let isAskedPress = false; // the press that is going on now follows such a click
+function countPress({detail}) {
+  if (detail < 2) hasPressAsked = false;
+  isAskedPress = hasPressAsked;
+}
+const endPress = () => setTimeout(() => (isAskedPress = false)); // after the events that the release itself makes
+window.addEventListener('mousedown', countPress, true);
+window.addEventListener('click', countPress, true);
+window.addEventListener('mouseup', endPress, true);
+window.addEventListener('click', endPress, true);
 
 /** Whether an event only goes on with a press that has done its work. */
-function isSamePress({type, key, repeat, detail, target}) {
+function isSamePress(e) {
+  const {type, key, repeat, target} = e;
   if (type === 'keydown') {
     const isButton = !!target.closest('button');
-    return repeat && (askedKey === key || (isButton && key === 'Enter'));
+    return repeat && (askedKey === physicalKey(e) || (isButton && key === 'Enter'));
   }
-  // a button that deletes: the second click of a double one is not a second decision
-  return type === 'click' && detail > 1 && !!target.closest('button');
+  return isAskedPress && !target.closest('select'); // a choice from an open list is a decision
 }
+/** The second click of a double one, also when the first one has asked nothing: such a button deletes. */
+const isDoubleClick = ({type, detail, target}) =>
+  type === 'click' && detail > 1 && !!target.closest('button');
 
 /* ---------- the settings of the selected thing ---------- */
 
-const ASKING_CONTROLS = '#dropSelected, #sharedType, #poiDel, #townDrop'; // their actions ask by themselves
+const ASKING_CONTROLS =
+  '#dropSelected, #sharedType, #poiDel, #townDrop, #cardArrange input, #cardArrange button'; // their actions ask by themselves
 const HARMLESS_KEYS = ['Tab', 'Escape', 'F6', 'Shift', 'Control', 'Alt', 'Meta'];
 let isJustAsked = false; // the other events of the same attempt are not a new one
 
@@ -217,12 +252,14 @@ function guardUnseen(e) {
   const {target, type, key} = e;
   if (!isHome() || !target.closest('#selectionPane') || !isEditingControl(target)) return;
   if (target.closest(ASKING_CONTROLS)) {
-    if (isSamePress(e)) refuseEvent(e);
+    if (isSamePress(e) || isDoubleClick(e)) refuseEvent(e);
     return;
   }
   if (type === 'keydown' && (e.ctrlKey || e.metaKey || HARMLESS_KEYS.includes(key))) return;
-  if (isJustAsked || (e.repeat && askedKey === key)) {
+  const isInput = ['input', 'change'].includes(type);
+  if (isJustAsked || isSamePress(e)) {
     refuseEvent(e);
+    if (isInput && !isJustAsked) restoreSelectionFields();
     return;
   }
   const refs = target.id === 'cardName' ? renameTargets() : selectedRefs();
@@ -234,7 +271,7 @@ function guardUnseen(e) {
   mayChangeUnseen(refs, action);
   isJustAsked = true;
   setTimeout(() => (isJustAsked = false));
-  if (['input', 'change'].includes(type)) restoreSelectionFields();
+  if (isInput) restoreSelectionFields();
 }
 
 /** Puts what the objects have back into the fields. */

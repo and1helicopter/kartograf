@@ -51,6 +51,27 @@ async function putObjects(page, lists) {
   await settle(page);
 }
 
+/**
+ * Regions for the interface alone: copies of the open world with their own ids. Nothing is cut out or generated.
+ * @param {{name: string, rect: {x: number, y: number, size: number}, km?: number, zones?: object[]}[]} regions
+ */
+async function addRegions(page, regions) {
+  await page.evaluate((added) => {
+    const app = window.__kartograf;
+    const world = {...app.world(), sketch: undefined, atlas: undefined};
+    const place = app.regions().length;
+    added.forEach(({name, rect, km, zones = []}, k) =>
+      app.regions().push({
+        ...structuredClone(world),
+        ...{kind: 'region', id: `region-${place + k}`, name, rect, zones},
+        km: km || (world.km * rect.size) / world.N,
+      }),
+    );
+    window.dispatchEvent(new Event('resize'));
+  }, regions);
+  await settle(page);
+}
+
 /** The share of the pixels that differ clearly between two pictures. @param {string[]} pictures base64 */
 const differenceOf = (page, pictures) =>
   page.evaluate(async (texts) => {
@@ -75,6 +96,22 @@ const differenceOf = (page, pictures) =>
         changed++;
     return changed / (a.length / 4);
   }, pictures);
+
+const DOUBLE_CLICK_PAUSE = 120; // of a quick hand; `dblclick` of Playwright leaves the page no time between the clicks
+/** Two clicks of one double click at the middle of an element, which may move or go after the first one. */
+async function doubleClick(page, selector) {
+  await page.locator(selector).scrollIntoViewIfNeeded();
+  const {x, y, width, height} = await page.locator(selector).boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  for (const clickCount of [1, 2]) {
+    await page.mouse.down({clickCount});
+    await page.mouse.up({clickCount});
+    await page.waitForTimeout(DOUBLE_CLICK_PAUSE);
+    // a slow 3D view may still be busy with the first click: its timers have run when this answers
+    await page.evaluate(() => new Promise((done) => setTimeout(done, 1)));
+  }
+  await settle(page);
+}
 
 /** @param {object} session of the case, see startSession */
 function structureSteps(session) {
@@ -144,6 +181,12 @@ function structureSteps(session) {
         .sort((a, b) => a.dataset.at - b.dataset.at)
         .map((one) => one.querySelector('.treename').textContent),
     );
+  /** Opens the menu of a row and chooses an item. */
+  const chooseForRow = async (page, name, label) => {
+    await treeRow(page, name).locator('.treename').click({button: 'right'});
+    await ui.chooseItem(page, label);
+    await settle(page);
+  };
   const openKind = async (page, name) => {
     const kind = treeRow(page, name);
     if ((await kind.getAttribute('aria-expanded')) !== 'true') await kind.click();
@@ -185,8 +228,10 @@ function structureSteps(session) {
       lookAt,
       lookAtScene,
     },
-    ...{openTree, treeRow, selectedRows, openKind, clickPlace, drag},
+    ...{openTree, treeRow, chooseForRow, selectedRows, openKind, clickPlace, drag},
   };
 }
 
-module.exports = {structureSteps, differenceOf, putObjects, square, OBJECTS, TOWN};
+module.exports = {
+  ...{structureSteps, doubleClick, differenceOf, putObjects, addRegions, square, OBJECTS, TOWN},
+};

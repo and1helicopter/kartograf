@@ -113,10 +113,13 @@ function buildTown({x, y, plot, marker, previous, options: changes, variant = fa
     return;
   }
   if (previous && !towns.includes(previous)) return; // the settings are older than the last undo
-  if (!mayAddTo('towns')) return;
+  if (!(previous ? mayChangeRecord('towns', previous) : mayAddTo('towns'))) return;
   pushUndo();
-  if (previous) towns[towns.indexOf(previous)] = t;
-  else towns.push(t);
+  if (previous) {
+    Object.assign(t, arrangementOf(previous));
+    towns[towns.indexOf(previous)] = t;
+    carryHidden(previous, t);
+  } else towns.push(t);
   saveActive();
   scheduleSave();
   selectTown(t);
@@ -194,6 +197,21 @@ function townStreetRows(options, parts, binds, add) {
   });
 }
 
+/** Whether a settlement was planned here: one from a file is only buildings, streets and walls. */
+const hasTownPlan = ({outline, options}) =>
+  outline?.length > 2 &&
+  options?.layout in TOWN_LAYOUTS &&
+  [options.density, options.angle].every(Number.isFinite);
+
+/** Settings of the selected settlement. */
+function townSettings(t, parts, binds, add) {
+  if (hasTownPlan(t)) townPlanSettings(t, parts, binds, add);
+  parts.push('<button class="btn danger" id="townDrop">Убрать застройку</button>');
+  binds.push(() => {
+    $('townDrop').onclick = () => deleteRefs([{list: 'towns', record: t}]);
+  });
+}
+
 /** The plan of the selected settlement: it changes when «Применить» is pressed. */
 function townPlanSettings(t, parts, binds, add) {
   const options = {...t.options};
@@ -209,8 +227,7 @@ function townPlanSettings(t, parts, binds, add) {
     `<div class="actiongrid">
         <button class="btn primary" id="townApply">Применить</button>
         <button class="btn" id="townVariant">Вариант</button>
-      </div>
-      <button class="btn danger" id="townDrop">Убрать застройку</button>`,
+      </div>`,
   );
   binds.push(() => {
     $('townLayout').value = options.layout;
@@ -219,7 +236,6 @@ function townPlanSettings(t, parts, binds, add) {
     };
     $('townApply').onclick = () => buildTown({previous: t, options});
     $('townVariant').onclick = () => buildTown({previous: t, options, variant: true});
-    $('townDrop').onclick = () => deleteRefs([{list: 'towns', record: t}]);
   });
 }
 

@@ -23,12 +23,6 @@ function endMenuPress(e) {
 
 /* ---------- what stands in it ---------- */
 
-/** The upper object at a place of the map, whichever view shows it. @returns {?Ref} */
-function subjectAt(place) {
-  if (!place) return null;
-  return (space === 'scene' ? withSceneReach(() => refsAt(...place)) : refsAt(...place))[0] || null;
-}
-
 /** «Удалить: 3 (заблокировано 2)»: the numbers stand before the action. */
 function deleteItem(refs) {
   const one = refs[0].list === 'towns' ? 'Удалить поселение' : 'Удалить объект';
@@ -53,13 +47,16 @@ function layerActions(refs) {
   ];
 }
 
-function subjectItems(place) {
-  const ref = subjectAt(place);
+/** @param {number[]} at a point of the window */
+function subjectItems(at) {
+  const found = refsUnder(at);
+  const [ref] = found;
   if (!ref) return [];
   // a click on one of the selected objects is meant for all of them
   const refs = isRefSelected(ref) ? selectedRefs() : [ref];
   return [
-    refs.length > 1 ? `Выделено: ${refs.length}` : null,
+    ...candidatesItem(found, at),
+    refs.length > 1 ? selectionCountText(refs) : null,
     {
       label: 'Свойства',
       run() {
@@ -68,8 +65,15 @@ function subjectItems(place) {
         openProps();
       },
     },
-    {label: 'Показать в «Структуре»', run: () => showInTree(ref)},
+    {
+      label: 'Показать в «Структуре»',
+      run: () => (ref.list === 'zones' ? showInAreas(active, ref.record) : showInTree(ref)),
+    },
+    '',
+    ...objectActions(refs),
+    '',
     ...layerActions(refs),
+    '',
     deleteItem(refs),
     '',
   ].filter((item) => item !== null);
@@ -94,7 +98,7 @@ function draftItems() {
 
 function viewItems(place) {
   const tools = ['select', previousTool].filter((id) => id && id !== armedTool());
-  const items = [...tools.map(commandItem), commandItem('marquee'), ''];
+  const items = [...tools.map(commandItem), commandItem('marquee'), commandItem('lasso'), ''];
   const isOnFoot = space === 'scene' && WALK.isOn;
   if (place && !isOnFoot)
     items.push({label: 'Сделать центром вида', run: () => centreView(...place)});
@@ -140,7 +144,9 @@ function atlasItems() {
 function openMapMenu(place, at) {
   const items = {caves: caveItems, sketch: sketchItems, atlas: atlasItems}[space]?.() || [
     ...draftItems(),
-    ...subjectItems(place),
+    ...subjectItems(at),
+    ...guideItems(place),
+    ...regionFrameItems(place),
     ...viewItems(place),
   ];
   openMenu(mapSurface(), items, {at, label: 'Меню карты'});

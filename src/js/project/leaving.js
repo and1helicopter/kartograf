@@ -57,16 +57,14 @@ const replaceOk = (options = {}) => whileHeld(() => mayLeaveProject(options));
 /**
  * @typedef {object} LeaveOptions
  * @property {string} [spared] key of a kept map that is about to be opened
- * @property {() => Promise<boolean>} [prepare] the last thing to do for the project that comes; false stops everything
  */
-async function mayLeaveProject({spared, prepare}) {
+async function mayLeaveProject({spared}) {
   for (;;) {
     await settleWork();
     if (!(await mayLeaveTasks())) return false;
     const agreed = await agreeToLeave(spared);
     if (!agreed) return false;
     await stopAllTasks();
-    if (prepare && !(await prepare())) return false;
     if (isStillAt(agreed) || !isWorkUnsaved()) return true;
   }
 }

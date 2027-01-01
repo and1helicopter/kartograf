@@ -506,10 +506,17 @@ function* sketchGen(sk, opt){
 function lockedLossText() {
   const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns};
   const lost = new Set();
+  let count = 0;
   for (const [list, records] of Object.entries(lists))
-    for (const record of records) if (isRecordLocked(list, record)) lost.add(layerOfRecord(list, record));
+    for (const record of records) {
+      if (isLayerLocked(layerOfRecord(list, record))) lost.add(layerOfRecord(list, record));
+      else if (isRecordLocked(list, record)) count++;
+    }
   const names = [...lost].map((id) => `«${layerById(id).name}»`).join(', ');
-  return lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '';
+  return [
+    lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '',
+    count ? `Заблокированные объекты тоже будут заменены: ${count}. ` : '',
+  ].join('');
 }
 async function buildFromSketch(){
   if (!sketch || !mayStartProjectTask()) return;
@@ -528,7 +535,7 @@ async function buildFromSketch(){
   catch (e) { if (e === GEN_STOP) toast('Остановлено. Эскиз остался как был.'); else { console.error(e); toast('Не получилось построить модель: ' + (e && e.message || e)); } }
   finally { task.end(); }
   if (!o) return;
-  pushUndo({name: 'Модель по эскизу'});
+  pushUndo({name: 'Модель по эскизу', isOnGround: true});
   elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
   sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');

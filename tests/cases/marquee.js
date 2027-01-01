@@ -312,5 +312,180 @@ const [LEFT, RIGHT] = [
     await checkCancel3D(page, other, 'window');
   }
 
-  await run({directions, schemes, scene, cancel, cancelScene, cancelWindow});
+  /** Moves with the button held along places of the 2D map, in cells. */
+  async function draw(page, places, {isHeld = false, key} = {}) {
+    const points = [];
+    for (const place of places) points.push(await read.screenOf(page, ...place));
+    await page.mouse.move(...points[0]);
+    await page.mouse.down();
+    for (const point of points.slice(1)) await page.mouse.move(...point, {steps: 6});
+    if (key) await page.keyboard.down(key);
+    if (!isHeld) await page.mouse.up();
+    if (key) await page.keyboard.up(key);
+    await settle(page);
+  }
+
+  /** «Лассо»: a line drawn by hand goes round one area and leaves out the one in its bend. */
+  async function lasso() {
+    const page = await openAreas();
+    const steps = await read.undoN(page);
+    const camera = await read.camera(page);
+    // round А and В, under Б
+    const bend = [[30, 30], [70, 30], [70, 75], [130, 75], [130, 30], [170, 30], [170, 90], [30, 90]]; // prettier-ignore
+    await ui.runCommand(page, 'lasso');
+    const isOn = () => page.getAttribute('#lassoToggle', 'aria-pressed');
+    check('«Лассо» is on', (await isOn()) === 'true' && !(await isFrameOn(page)));
+    await draw(page, bend, {isHeld: true});
+    check('the line is seen', (await page.locator('.lasso').count()) === 1);
+    await shot(page, 'marquee-lasso');
+    await page.mouse.up();
+    await settle(page);
+    const taken = await selectedRows(page);
+    check('the bend stays out', same(taken, ['Область А', 'Область В']), taken);
+    const small = [[75, 35], [90, 35], [90, 65], [75, 65]]; // prettier-ignore
+    await draw(page, small);
+    check('a part is not enough', !(await selectedRows(page)).length);
+    await page.check('#lassoTouch');
+    await draw(page, small);
+    check('«И задетые» takes it', same(await selectedRows(page), ['Область Б']));
+    await draw(page, [[35, 35], [50, 35], [50, 50], [35, 50]], {key: 'Shift'}); // prettier-ignore
+    check('Shift at the end adds', (await selectedRows(page)).length === 2);
+    const chosen = await selectedRows(page);
+    await draw(page, bend, {isHeld: true});
+    await page.keyboard.press('Escape');
+    await page.mouse.move(400, 400, {steps: 3});
+    check('Esc gives the line up', (await page.locator('.lasso').count()) === 0);
+    await page.mouse.up();
+    await settle(page);
+    check('and keeps the selection', same(await selectedRows(page), chosen));
+    await page.evaluate(() => window.dispatchEvent(new Event('blur')));
+    check('the camera has not moved', same(await read.camera(page), camera));
+    await ui.runCommand(page, 'marquee');
+    check('«Рамка» takes its place', (await isOn()) === 'false' && (await isFrameOn(page)));
+    check('no step', (await read.undoN(page)) === steps);
+  }
+
+  /** Three areas over each other: the list at the place and the wheel with Alt. */
+  async function candidates() {
+    const page = await open();
+    await putObjects(page, {
+      zones: [
+        {type: 'custom', name: 'Большая', pts: square(40, 40, 60)},
+        {type: 'custom', name: 'Средняя', pts: square(50, 50, 40)},
+        {type: 'custom', name: 'Малая', pts: square(60, 60, 20)},
+      ],
+    });
+    await openTree(page);
+    await openKind(page, 'Области');
+    const at = await read.screenOf(page, 70, 70);
+    await page.mouse.click(...at, {button: 'right'});
+    await ui.chooseItem(page, 'Что здесь: 3…');
+    const items = () => page.locator('#menuPopover [role="menuitemradio"]').allTextContents();
+    check('three names', (await items()).length === 3, await items());
+    const drawn = () => page.getAttribute('.candidatemark path', 'd');
+    const first = await drawn();
+    await page.keyboard.press('ArrowDown');
+    await settle(page);
+    check('the outline follows the item', !!first && first !== (await drawn()), first);
+    check('nothing is selected yet', !(await selectedRows(page)).length);
+    await shot(page, 'marquee-candidates');
+    await page.keyboard.press('Enter');
+    await settle(page);
+    check(
+      'the item selects',
+      same(await selectedRows(page), ['Средняя']),
+      await selectedRows(page),
+    );
+    check('the outline is gone', (await page.locator('.candidatemark').count()) === 0);
+
+    const camera = await read.camera(page);
+    await page.mouse.move(...at);
+    await page.keyboard.down('Alt');
+    const seen = [];
+    for (let k = 0; k < 3; k++) {
+      await page.mouse.wheel(0, 100);
+      await settle(page);
+      seen.push((await selectedRows(page))[0]);
+    }
+    check('the wheel goes round', same(seen, ['Большая', 'Малая', 'Средняя']), seen);
+    const tag = await page.textContent('.candidatetag');
+    check('the count stands near', tag.includes('2 из 3') && tag.includes('Средняя'), tag);
+    await shot(page, 'marquee-wheel');
+    await page.mouse.wheel(0, -100);
+    await settle(page);
+    check('and back', same(await selectedRows(page), ['Малая']));
+    for (let k = 0; k < 3; k++) await page.mouse.wheel(0, 10);
+    await settle(page);
+    check('small turns wait', same(await selectedRows(page), ['Малая']));
+    check('the map is not zoomed', same(await read.camera(page), camera));
+    await page.mouse.move(...(await read.screenOf(page, 120, 70)));
+    await page.mouse.wheel(0, 100);
+    await settle(page);
+    check('over an empty place it zooms', !same(await read.camera(page), camera));
+    await page.keyboard.up('Alt');
+    check('no step', (await read.undoN(page)) === 0);
+  }
+
+  /** Signs all over the mountains: some are behind them. The options take those too, or only the near ones. */
+  async function reach() {
+    const page = await open();
+    const pois = [];
+    for (let y = 100; y < 400; y += 30)
+      for (let x = 150; x < 400; x += 30)
+        pois.push({type: 'ruins', name: `Руины ${pois.length}`, x, y});
+    await putObjects(page, {pois});
+    await page.click('#v3d');
+    await page.waitForSelector('#load3d', {state: 'hidden', timeout: 60000});
+    await openTree(page);
+    await openKind(page, 'Значки и места');
+    // the wheel cannot tilt the camera: a drag of «Выбор» does
+    const pane = await page.locator('#sceneBody').boundingBox();
+    const at = (x, y) => [pane.x + pane.width * x, pane.y + pane.height * y];
+    await page.mouse.move(...at(0.4, 0.8));
+    await page.mouse.down();
+    await page.mouse.move(...at(0.4, 0.45), {steps: 5});
+    await page.mouse.up();
+    await page.waitForTimeout(500);
+    const count = async () =>
+      Number((await page.textContent('#treeCount')).match(/\d+(?!.*\d)/)?.[0] || 0);
+    const frame = async () => {
+      await page.mouse.move(...at(0.01, 0.99));
+      await page.mouse.down();
+      await page.mouse.move(...at(0.99, 0.02), {steps: 4});
+      await page.mouse.up();
+      await page.waitForTimeout(300);
+      return count();
+    };
+    check('nothing is let through at first', !(await page.isChecked('#reachThrough')));
+    await ui.runCommand(page, 'marquee');
+    const seen = await frame();
+    await shot(page, 'marquee-reach-seen');
+    await page.check('#reachThrough');
+    const all = await frame();
+    check('«Сквозь рельеф» takes more', all > seen && seen > 0, {seen, all});
+    await shot(page, 'marquee-reach-through');
+    const note = await page.textContent('#reachNote');
+    check('the distance of the view is told', /\d/.test(note), note);
+    const middle = parseFloat(note.match(/[\d.,]+/)[0].replace(',', '.')) * 1000;
+    await page.fill('#reachTo', String(Math.round(middle)));
+    await page.press('#reachTo', 'Enter');
+    const near = await frame();
+    check('a limit leaves the far ones out', near > 0 && near < all, {near, all});
+    await page.fill('#reachFrom', String(Math.round(middle * 2)));
+    await page.press('#reachFrom', 'Enter');
+    check('a wrong pair is told', (await page.textContent('#reachNote')).includes('меньше'));
+    await shot(page, 'marquee-reach-limits');
+  }
+
+  await run({
+    directions,
+    schemes,
+    scene,
+    cancel,
+    cancelScene,
+    cancelWindow,
+    lasso,
+    candidates,
+    reach,
+  });
 })();

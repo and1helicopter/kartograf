@@ -24,7 +24,7 @@ const CUBE_LETTER = 11; // a face narrower than its letter stays without it
 
 const overviewPicture = document.createElement('canvas'); // the map itself, drawn again only after an edit
 let overviewKey = '';
-const overviewNow = () => `${editVer}:${mode2d}:${N}:${isLayerShown('waterOn', 'map')}`;
+const overviewNow = () => `${editVer}:${mode2d}:${N}:${lakesPainted}:${analysesMade}`;
 const isOverviewStale = () => !stroke && overviewKey !== overviewNow();
 
 /** The colours of the 2D map are brought up to date in its own mode, whichever view is active. */
@@ -44,6 +44,8 @@ function drawOverviewPicture() {
   const picture = overviewPicture.getContext('2d');
   picture.imageSmoothingQuality = 'high';
   picture.drawImage(base, 0, 0, size, size);
+  putBaseAnalysis(picture, mode2d, {x: 0, y: 0, size});
+  overviewKey = overviewNow(); // the picture may just have been made
 }
 
 /** Parallel rays show a rectangle, the longer the lower the camera looks. */

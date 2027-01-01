@@ -8,6 +8,7 @@ const MAIN_ROWS = {
   rough: ['bSize', 'bStr'],
   rock: ['bSize', 'bStr'],
   ridge: ['bSize', 'bStr'],
+  mask: ['bSize', 'bStr'],
   flatten: ['bSize', 'bStr'],
   biome: ['bSize'],
   erode: ['bSize', 'bStr', 'eS'],
@@ -167,6 +168,13 @@ const TOOL_TARGETS = {
     items: () => Object.entries(TOWN_LAYOUTS).map(([id, name]) => ({id, name})),
     current: () => townDefaults.layout,
     choose: (id) => (townDefaults.layout = id),
+  },
+  drafting: {
+    label: 'Что чертить',
+    attribute: 'data-guide',
+    items: () => Object.entries(GUIDE_TYPES).map(([id, {name}]) => ({id, name})),
+    current: () => guideTypeInHand(),
+    choose: chooseGuideType,
   },
   erase: {
     label: 'Что удалять',

@@ -5,16 +5,29 @@ const linkItemBlock = () => (layerLink.isOn ? '' : 'Сначала включи�
 const layersApart = (ids) =>
   ids.filter((id) => layerSights.map.own[id] !== layerSights.scene.own[id]);
 
+/** Whether different objects or folders are hidden in the two views. */
+function areHiddenApart() {
+  const {map, scene} = layerSights;
+  return ['hiddenRecords', 'hiddenFolders'].some(
+    (key) => map[key].size !== scene[key].size || [...map[key]].some((one) => !scene[key].has(one)),
+  );
+}
+
 /**
  * Joins layers of the two views. When they differ, the person says which view is right: nothing is mixed by itself.
  * @param {string[]} ids
  * @param {() => void} link
+ * @param {boolean} [withObjects] whether the objects and folders that are hidden by themselves become the same too
  */
-async function joinLayers(ids, link) {
+async function joinLayers(ids, link, withObjects = false) {
   const differing = layersApart(ids);
+  const areObjectsApart = withObjects && areHiddenApart();
   let from = 'map';
-  if (differing.length) {
-    const names = differing.map((id) => layerById(id).name).join(', ');
+  if (differing.length || areObjectsApart) {
+    const names = [
+      ...differing.map((id) => layerById(id).name),
+      ...(areObjectsApart ? ['скрытые объекты'] : []),
+    ].join(', ');
     from = await askAbove('layerLinkModal', {
       focus: $('layerLinkMap'),
       show: () => ($('layerLinkText').textContent = `Сейчас виды различаются: ${names}.`),
@@ -24,6 +37,10 @@ async function joinLayers(ids, link) {
   changeLayers(() => {
     link();
     for (const id of differing) chooseLayer(id, otherView(from), layerSights[from].own[id]);
+    if (!areObjectsApart) return;
+    const other = layerSights[otherView(from)];
+    other.hiddenRecords = new Set(layerSights[from].hiddenRecords);
+    other.hiddenFolders = new Set(layerSights[from].hiddenFolders);
   });
 }
 for (const [button, answer] of [
@@ -40,6 +57,7 @@ function toggleLayerLink() {
     joinLayers(
       pairedLayers().filter((id) => !layerLink.apart.has(id)),
       () => (layerLink.isOn = true),
+      true,
     );
 }
 function setLayerApart(ids, isApart) {
@@ -54,7 +72,7 @@ $('layerLink').onclick = toggleLayerLink;
 
 /** The rows that are picked, or the layers of what is selected on the map. */
 function layersInWork() {
-  if (isStructureShown('mapOpts') && $('structure').contains(document.activeElement))
+  if (areLayersInWork())
     return pickedLayers.size
       ? [...pickedLayers]
       : [rowLayer(document.activeElement)].filter(Boolean);
@@ -62,8 +80,24 @@ function layersInWork() {
   return chosen.length ? [...new Set(chosen)] : [...pickedLayers];
 }
 
-/** Those of them that hold objects. */
-const lockableInWork = () => (isHome() ? layersInWork().filter(canLockLayer) : []);
+const areLayersInWork = () =>
+  isStructureShown('mapOpts') && $('structure').contains(document.activeElement);
+/** What «Блокировка» works on: the selected objects, or the layers that are picked in the list. */
+function lockableInWork() {
+  if (!isHome()) return {refs: [], layers: []};
+  const refs = areLayersInWork() ? [] : selectedRefs();
+  return {refs, layers: refs.length ? [] : layersInWork().filter(canLockLayer)};
+}
+function isWorkLocked() {
+  const {refs, layers} = lockableInWork();
+  if (refs.length) return refs.every(({record}) => hasRecordFlag(record, 'isLocked'));
+  return layers.length > 0 && layers.every(isLayerLocked);
+}
+/** A lock that comes from folders is taken off there. @returns {?Block} */
+function lockedByFolder(refs) {
+  const isInherited = isWorkLocked() && refs.every(({record}) => !record.isLocked);
+  return isInherited ? refsBlock(refs) : null;
+}
 
 function isolateInWork() {
   const viewId = layerView();

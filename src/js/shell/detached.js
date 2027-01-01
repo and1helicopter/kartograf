@@ -75,6 +75,7 @@ function passKey(e) {
 
 function listenAwayWindow() {
   awayWindow.addEventListener('pointerdown', () => (isAwayUsed = true), true);
+  awayWindow.addEventListener('pointerdown', hideCandidateTag, true);
   awayWindow.addEventListener('keydown', () => (isAwayUsed = true), true);
   awayWindow.addEventListener('keydown', passKey);
   awayWindow.addEventListener('keyup', passKey);

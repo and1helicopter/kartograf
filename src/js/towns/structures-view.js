@@ -128,18 +128,6 @@ function importMagnaUrbis(doc){
   if (isSceneShown() && T3) placePois3D();
   return {towns: layers.length, buildings: nb, scaled: !same, size};
 }
-function drawRegions(){
-  ctx.save();
-  for (const rg of docs.regions) {
-    const [sx, sy] = toScreen(rg.rect.x, rg.rect.y); const w = rg.rect.size * cam.zoom;
-    ctx.fillStyle = 'rgba(224,164,71,.10)'; ctx.fillRect(sx, sy, w, w);
-    ctx.strokeStyle = 'rgba(0,0,0,.45)'; ctx.lineWidth = 3; ctx.strokeRect(sx, sy, w, w);
-    ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 1.6; ctx.setLineDash([6, 4]); ctx.strokeRect(sx, sy, w, w); ctx.setLineDash([]);
-    ctx.font = '700 12px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.textBaseline = 'top';
-    ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.strokeText(rg.name, sx + 4, sy + 4); ctx.fillStyle = '#fff3dc'; ctx.fillText(rg.name, sx + 4, sy + 4);
-  }
-  ctx.restore();
-}
 function loop() {
   if (needsDraw && isFlatShown()) {
     needsDraw = false;

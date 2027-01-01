@@ -328,10 +328,10 @@ const woodShare = (perHa) => Math.round(255 * smooth((perHa - 15) / 110));
 
 /** What the mask is made of besides the biomes: the rivers and the plants of the zones. */
 const maskSources = (side) => ({
-  water: boxBlur(Float32Array.from(rasterLines(rivers, side)), side, 1),
+  water: boxBlur(Float32Array.from(rasterLines(recordsLeftIn('rivers', 'scene'), side)), side, 1),
   woods: BIOMES.map(({id}) => woodShare(vegOfBiome(id).perHa)),
   zoneWoods: vegZones.map(({perHa}) => woodShare(perHa)),
-  zoneNumbers: vegZones.length ? rasterVeg(side) : null,
+  zoneNumbers: vegZones.length ? rasterAreas(vegZones, side) : null,
 });
 
 /**
@@ -384,14 +384,15 @@ const LAKE_EDGE = 3; // texels on both sides of a shore that know their distance
  * the outline, positive inside.
  */
 function lakeLevels3D(THREE) {
-  const side = lakes.length ? Math.min(N, LAKE_MAP_SIDE) : 1,
+  const shown = recordsLeftIn('lakes', 'scene');
+  const side = shown.length ? Math.min(N, LAKE_MAP_SIDE) : 1,
     texel = (meta.km * 1000) / side,
     data = new Float32Array(side * side * 2);
   for (let k = 0; k < data.length; k += 2) {
     data[k] = -1e5;
     data[k + 1] = -LAKE_EDGE * texel;
   }
-  for (const {pts, level} of lakes)
+  for (const {pts, level} of shown)
     drawLake(
       data,
       side,

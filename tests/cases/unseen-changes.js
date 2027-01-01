@@ -2,8 +2,9 @@
 // and a double click are one wish, and an answer is good for its own question only.
 const {startSession, settle, read} = require('../session');
 const ui = require('../ui');
-const {structureSteps, putObjects, square, OBJECTS, TOWN} = require('../structure-steps');
+const shared = require('../structure-steps');
 
+const {structureSteps, doubleClick, differenceOf, putObjects, square, OBJECTS, TOWN} = shared;
 const ALL_KINDS = Object.keys(OBJECTS).concat('towns');
 const CAVE = {type: 'cave', name: 'Пещера А', x: 230, y: 230};
 const NOTE_MS = 7000; // a note stays for so long
@@ -401,7 +402,7 @@ const NOTE_MS = 7000; // a note stays for so long
     await press(page, 'Escape');
     await pick(page, 'Область А');
     await press(page, 'Delete');
-    await page.click('#toolList [data-command="grouping"]', {force: true});
+    await page.click('#toolList [data-command="macro"]', {force: true});
     await settle(page);
     check('another message takes its place', !/не показывается/.test(await note(page)));
     await press(page, 'Delete');
@@ -466,6 +467,178 @@ const NOTE_MS = 7000; // a note stays for so long
     await settle(page);
     const typed = await namesIn(page, 'zones');
     check('the next letters are written', same(typed, ['Область Аyz']), typed);
+  }
+
+  /** A held letter stays one wish when Shift is let go before it, and Shift does not hold up the next letter. */
+  async function shifted() {
+    const page = await openWith();
+    await openScene(page);
+    await openTree(page);
+    await openKind(page, 'Области');
+    await pick(page, 'Область А');
+    await page.focus('#cardName');
+    await page.keyboard.down('Shift');
+    await hold(page, 'KeyX');
+    check('a held capital letter asks', !!(await note(page)));
+    await page.keyboard.up('Shift');
+    await hold(page, 'KeyX');
+    const kept = await namesIn(page, 'zones');
+    check('its repeats without Shift write nothing', same(kept, ['Область А']), kept);
+    await release(page, 'KeyX');
+    await press(page, 'KeyY');
+    const [typed] = await namesIn(page, 'zones');
+    check('the next letter is written', typed.replace('y', '') === 'Область А', typed);
+    check('once', typed.includes('y'), typed);
+  }
+
+  /* ---------- the same press on the note and in the list ---------- */
+
+  /** The button of a note deletes, and the note about the locked rest comes into its place with «Снять блокировку». */
+  async function noteButton() {
+    const page = await openWith();
+    await openTree(page);
+    for (const kind of ['Области', 'Дороги', 'Значки и места']) await openKind(page, kind);
+    await ui.openLayers(page);
+    await steps.chooseForLayer(page, 'roadsOn', 'Запретить правку');
+    const before = await objects(page);
+    const isLocked = async () => {
+      await ui.openLayers(page);
+      await steps.row(page, 'roadsOn').locator('.layermenu').click();
+      const item = page.locator('#menuPopover [role="menuitemcheckbox"]', {
+        hasText: 'Запретить правку',
+      });
+      const isChecked = (await item.getAttribute('aria-checked')) === 'true';
+      await page.keyboard.press('Escape');
+      return isChecked;
+    };
+    const ask = async () => {
+      await openTree(page);
+      await pick(page, 'Руины А');
+      await pick(page, 'Область А', 'Control');
+      await pick(page, 'Дорога 1', 'Control');
+      await setEye(page, false, 'showStruct');
+      await openTree(page);
+      await page.focus('#treeList');
+      await press(page, 'Delete');
+      check(
+        'the note offers to delete',
+        (await page.textContent('#blockedFix')).includes('Удалить'),
+      );
+    };
+    await ask();
+    await doubleClick(page, '#blockedFix');
+    check('a double click deletes', (await read.undoN(page)) === 1);
+    const text = await note(page);
+    check('and tells about the locked one', text.includes('заблокировано и пропущено: 1'), text);
+    await shot(page, 'note-locked');
+    check('without unlocking it', await isLocked());
+    await press(page, 'Control+z');
+    check('undo returns them', (await objects(page)) === before);
+
+    await setEye(page, true, 'showStruct');
+    await ask();
+    await page.focus('#blockedFix');
+    await hold(page, 'Enter');
+    check('a held Enter deletes', (await read.undoN(page)) === 1);
+    check('and does not unlock either', (await note(page)).includes('заблокировано и пропущено'));
+    await release(page, 'Enter');
+    await page.focus('#blockedFix');
+    await press(page, 'Enter');
+    check('a new Enter does', !(await isLocked()));
+  }
+
+  /** A double click that began outside the list does not go to the row that was clicked before. */
+  async function outsideClick() {
+    const page = await openWith();
+    await openTree(page);
+    await openKind(page, 'Значки и места');
+    await pick(page, 'Руины А');
+    await page.waitForTimeout(600);
+    const middleOf = async (locator) => {
+      const {x, y, width, height} = await locator.boundingBox();
+      return [x + width / 2, y + height / 2];
+    };
+    const clickAs = async (count, place) => {
+      await page.mouse.move(...place);
+      await page.mouse.down({clickCount: count});
+      await page.mouse.up({clickCount: count});
+    };
+    const camera = await read.camera(page);
+    await clickAs(1, await middleOf(page.locator('#structure h2')));
+    await clickAs(2, await middleOf(nameOf(page, 'Пик А')));
+    await settle(page);
+    check('the camera stays', same(await read.camera(page), camera));
+    const rows = await selectedRows(page);
+    check('so does the selection', same(rows, ['Руины А']), rows);
+    await page.waitForTimeout(600);
+    await nameOf(page, 'Пик А').dblclick();
+    await settle(page);
+    check('a whole double click goes there', !same(await read.camera(page), camera));
+  }
+
+  /** «Только скрытые» with one object: the list becomes empty under the pointer and under the keys. */
+  async function lastRow() {
+    const page = await openWith();
+    await openTree(page);
+    await setEye(page, false, 'zonesOn');
+    await openTree(page);
+    await page.click('#treeFilterMenu');
+    await ui.chooseItem(page, 'Только скрытые');
+    await settle(page);
+    check('one is listed', same(await listed(page), ['Область А']), await listed(page));
+    const camera = await read.camera(page);
+    await nameOf(page, 'Область А').dblclick();
+    await settle(page);
+    check('it has left the list', !(await listed(page)).length);
+    check('the double click goes to it', !same(await read.camera(page), camera));
+    check('the list keeps the focus', (await read.focus(page)) === 'treeList');
+    const there = await read.camera(page);
+    await press(page, 'ArrowDown', 'ArrowUp', 'End', 'Home', 'ArrowRight');
+    check('arrows do not move the map', same(await read.camera(page), there));
+    check('nor leave the list', (await read.focus(page)) === 'treeList');
+    await press(page, 'Escape');
+    check('Esc brings it back', same(await listed(page), ['Область А']), await listed(page));
+  }
+
+  /** Esc with an open question ends it: the same action once more is nothing or a new question. */
+  async function escaped() {
+    const page = await openWith();
+    await openTree(page);
+    await openKind(page, 'Области');
+    await pick(page, 'Область А');
+    await hide(page, 'zonesOn');
+    const before = await objects(page);
+    const isKept = async () => (await objects(page)) === before && (await read.undoN(page)) === 0;
+    await press(page, 'Delete');
+    check('the first Delete asks', !!(await note(page)));
+    await press(page, 'Escape');
+    check('Esc takes the note', !(await note(page)));
+    await press(page, 'Delete');
+    check('the same Delete changes nothing', await isKept(), await selectedRows(page));
+    await pick(page, 'Область А');
+    await hide(page, 'zonesOn');
+    await press(page, 'Delete');
+    check('selected again it asks anew', (await isKept()) && !!(await note(page)));
+  }
+
+  /** The ring after the look has changed. */
+  async function looks() {
+    const page = await openWith();
+    await openScene(page);
+    await openTree(page);
+    await openKind(page, 'Значки и места');
+    await pick(page, 'Руины А');
+    await page.locator('#selectionPane button:visible', {hasText: 'Показать в 3D'}).click();
+    for (const theme of ['dark', 'light']) {
+      await ui.openSettings(page);
+      await page.selectOption('#setMode', theme);
+      await page.keyboard.press('Escape');
+      await settle(page);
+      const mark = await isMarked(page, page, [180, 200]);
+      check(`marked in the ${theme} look`, mark.isDrawn, mark);
+      await shot(page, `mark-${theme}`);
+    }
+    check('nothing is changed', (await read.undoN(page)) === 0);
   }
 
   /** One kind for several: the answer is about the kind that was chosen. */
@@ -578,12 +751,68 @@ const NOTE_MS = 7000; // a note stays for so long
     await other.keyboard.up('Delete');
     await settle(page);
     check('a held Delete in the window only asks', (await objects(page)) === before);
-    const box = other.locator('#blocked');
-    const isThere = (await box.isVisible()) || (await page.isVisible('#blocked'));
-    check('with the note', isThere);
+    check('with the note in that window', await other.isVisible('#blocked'));
+    check('and not in the main one', !(await page.isVisible('#blocked')));
+  }
+
+  /** Waits until the camera of 3D has come to where it was sent. */
+  const cameraRests = async (page) => {
+    const pose = () => page.evaluate(() => JSON.stringify(window.__kartograf.pairState().pose));
+    for (let last = '', now = await pose(); now !== last; now = await pose()) {
+      last = now;
+      await page.waitForTimeout(500);
+    }
+  };
+  /** Standing with «Правка на месте»: a place that no near slope covers has its ring. */
+  async function onFoot() {
+    // signs all round the walker, so some of each distance are in front whichever way it looks
+    const DISTANCES = {'Ближние': 0.4, 'Средние': 4, 'Дальние': 40};
+    const pois = Object.entries(DISTANCES).flatMap(([name, distance]) =>
+      Array.from({length: 12}, (_, k) => ({
+        type: 'ruins',
+        name: `${name} ${k + 1}`,
+        x: 180 + distance * Math.cos((k * Math.PI) / 6),
+        y: 200 + distance * Math.sin((k * Math.PI) / 6),
+      })),
+    );
+    const page = await openWith({...OBJECTS, pois: [...OBJECTS.pois, ...pois]});
+    await openScene(page);
+    await openTree(page);
+    await openKind(page, 'Значки и места');
+    await pick(page, 'Руины А');
+    await page.locator('#selectionPane button:visible', {hasText: 'Показать в 3D'}).click();
+    await cameraRests(page); // the walk begins where the camera looks
+    await ui.runCommand(page, 'walk');
+    await press(page, 'Enter');
+    await page.waitForTimeout(700);
+    await press(page, 'e');
+    // the part of the view between the panels; the names of the sea stand on its surface, so no hook tells the place
+    const clip = {x: 300, y: 200, width: 740, height: 540};
+    const look = async () => {
+      await page.waitForTimeout(600);
+      return (await page.screenshot({clip})).toString('base64');
+    };
+    const [first, second] = [await look(), await look()];
+    const still = await differenceOf(page, [first, second]);
+    await pick(page, 'Северное море');
+    const changed = await differenceOf(page, [second, await look()]);
+    await shot(page, 'mark-on-foot');
+    check('the picture stands while nothing is done', still < 0.0002, still);
+    check('a selected place gets a ring', changed > 0.0005 && changed < 0.005, changed);
+    for (const name of Object.keys(DISTANCES)) {
+      await page.fill('#treeFilter', name);
+      await settle(page);
+      await pick(page, `${name} 1`);
+      await pick(page, `${name} 12`, 'Shift');
+      const share = await differenceOf(page, [second, await look()]);
+      await shot(page, `mark-on-foot-${Object.keys(DISTANCES).indexOf(name)}`);
+      check(`${name}: some are ringed`, share > 0.0002, share);
+    }
+    check('nothing is changed', (await read.undoN(page)) === 0);
   }
 
   await run({
     ...{rows, filters, held, ruin, cave, town, frame, answers, typing, kinds, mixed, apart},
+    ...{shifted, noteButton, outsideClick, lastRow, escaped, looks, onFoot},
   });
 })();

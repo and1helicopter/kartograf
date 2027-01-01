@@ -18,8 +18,16 @@ const bytesOf = ({buffer, byteOffset, byteLength}) =>
   new Uint8Array(buffer, byteOffset, byteLength);
 
 /** How the numbers of a step are kept. */
-const FILE_FORM = {heights: (tile) => b64(bytesOf(halvesOf(tile))), bytes: b64};
-const BROWSER_FORM = {heights: (tile) => tile, bytes: (tile) => tile};
+const FILE_FORM = {
+  heights: (tile) => b64(bytesOf(halvesOf(tile))),
+  bytes: b64,
+  terrain: (tiles) => packTerrainTiles(tiles),
+};
+const BROWSER_FORM = {
+  heights: (tile) => tile,
+  bytes: (tile) => tile,
+  terrain: (tiles) => new Map(tiles),
+};
 
 /** The patch of a step with everything that belongs to it by now; `settleStep` would do the same for good. */
 function wholePatch(step, doc) {
@@ -41,7 +49,7 @@ const clipPieces = (pieces) =>
 
 function packStep(step, doc, form) {
   const {id, parent, at, tool: made, name, of, excludes, continues} = step;
-  const {tiles, objects, style} = wholePatch(step, doc);
+  const {tiles, terrain, objects, style} = wholePatch(step, doc);
   const packed = {id, parent: parent.id, at, tool: clipText(made, MAX_TOOL_NAME)};
   packed.objects = {...objects};
   packed.tiles = [...tiles].map(([index, tile]) => [
@@ -50,6 +58,7 @@ function packStep(step, doc, form) {
     tile.biome && form.bytes(tile.biome),
     form.bytes(tile.mask),
   ]);
+  if (terrain.size) packed.terrain = form.terrain(terrain);
   if (name) packed.name = clipText(name);
   if (of) packed.of = clipPieces(of);
   if (excludes.length) packed.excludes = excludes;

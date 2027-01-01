@@ -29,7 +29,8 @@ async function keepCopy(kind, {id = '', partialId = '', reason = ''} = {}) {
 /** Bytes of the heights, the biomes and the history: the rest of a record is small beside them. */
 const recordSize = ({world, regions, historyBytes = 0}) =>
   [world, ...regions].reduce(
-    (sum, {elev: heights, biome: biomes}) => sum + heights.byteLength + biomes.byteLength,
+    (sum, {elev: heights, biome: biomes, terrainTiles = new Map()}) =>
+      sum + heights.byteLength + biomes.byteLength + terrainBytes({terrainTiles}),
     historyBytes,
   );
 

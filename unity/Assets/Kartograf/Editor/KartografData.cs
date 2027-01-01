@@ -21,6 +21,7 @@ namespace Kartograf.UnityImport
         public KStyleEntry[] styles;   // the styles of the archive: the one in use and the library (absent in older exports)
         public KVegZone[] veg_zones;   // vegetation zones: outlines with their own trees, grass and bushes
         public KLake[] lakes;          // lakes: outline and water level
+        public KZone[] zones;          // areas of the map: the number of each is its value in zones_mask.png (absent in older exports)
     }
 
     [Serializable] public class KWorldInfo { public float width_m; public float depth_m; public float sea_level_m; }
@@ -87,6 +88,9 @@ namespace Kartograf.UnityImport
     [Serializable] public class KVegetation { public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; }
     [Serializable] public class KVegZone { public int index; public string name; public float trees_per_ha; public KSpecies species; public float grass, bush; public KPt[] polygon; }
     [Serializable] public class KLake { public int index; public string name; public float level_m, depth_m; public KPt[] polygon; }
+    // holes: the parts of the outline that do not belong to the area; the mask has 0 there. The field is absent when there are none.
+    [Serializable] public class KZone { public int index; public string type; public string name; public string color; public string biome; public bool planned_region; public bool in_mask; public KPt[] polygon; public KRing[] holes; }
+    [Serializable] public class KRing { public KPt[] polygon; }
     [Serializable] public class KStyleEntry { public string id; public string name; public string file; public bool active; }
 
     /// <summary>Scales the metres of the whole world (size, heights, objects, lines, water) by one factor; the pixel maps stay as they are,
@@ -116,6 +120,11 @@ namespace Kartograf.UnityImport
                 }
             }
             if (w.veg_zones != null) foreach (var z in w.veg_zones) Pts(z.polygon, s);
+            if (w.zones != null) foreach (var z in w.zones)
+            {
+                Pts(z.polygon, s);
+                if (z.holes != null) foreach (var ring in z.holes) Pts(ring.polygon, s);
+            }
             if (w.lakes != null) foreach (var l in w.lakes) { l.level_m *= s; l.depth_m *= s; Pts(l.polygon, s); }
         }
 

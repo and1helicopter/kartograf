@@ -26,7 +26,7 @@ const WEEK_MS = 7 * DAY_MS;
 
 const versionList = () => projectState().versions;
 const versionBytes = ({docs: list}) =>
-  list.reduce((sum, {elev: heights, biome: biomes}) => sum + heights.byteLength + biomes.length, 0);
+  list.reduce((sum, doc) => sum + doc.elev.byteLength + doc.biome.length + terrainBytes(doc), 0);
 
 /* ---------- taking and storing ---------- */
 
@@ -37,7 +37,11 @@ function takeVersion(name, isAuto) {
     open: active.id,
     docs: projectDocs().map((doc) => {
       const fields = structuredClone({...plainDoc(doc), elev: null, biome: null});
-      return {...fields, elev: halvesOf(doc.elev), biome: doc.biome.slice()};
+      const ground = groundToSave(doc);
+      return {
+        ...{...fields, elev: halvesOf(ground.elev), biome: ground.biome.slice()},
+        terrainTiles: tilesToSave(doc),
+      };
     }),
   };
   return {
@@ -145,7 +149,8 @@ const takeBases = () =>
 
 function versionText({id, name, at, isAuto, picture}, {open, docs: list}, bases) {
   const packed = list.map((doc) => {
-    const {elev: heights, biome: biomes, ...fields} = doc;
+    const {elev: heights, biome: biomes, terrainTiles, ...fields} = doc;
+    if (terrainTiles?.size) fields.terrainTiles = packTerrainTiles(terrainTiles);
     const base = sameDocOf(bases, doc);
     if (base) return {...fields, tiles: versionTiles(doc, base)};
     return {...fields, elevation: b64(bytesOf(heights)), biomes: b64(biomes)};
@@ -231,8 +236,12 @@ function measureVersion(raw, bases, budget) {
   };
   let size = 0;
   for (const doc of raw.docs) {
-    const {N: n, tiles, elevation, biomes} = asObject(doc);
+    const {N: n, tiles, elevation, biomes, terrainTiles} = asObject(doc);
     mustBe(isGridGood(n), 'the grid of a version');
+    for (const [, , text] of Array.isArray(terrainTiles) ? terrainTiles : []) {
+      spend(budget, text?.length || 0);
+      size += TILE_CELLS * 2;
+    }
     size += n * n * 3;
     if (!tiles) {
       take(elevation, n * n * 2);
@@ -344,7 +353,8 @@ function versionProject({open, docs: list}) {
 /** What a document has besides its ground, its objects and its identity. */
 const SETTING_FIELDS = [
   ...['name', 'km', 'latN', 'latS', 'seed', 'blend', 'vscale', 'manual', 'exportTarget', 'style'],
-  ...['rect', 'detailAmp', 'sketch', 'ref', 'savedViews'],
+  ...['rect', 'detailAmp', 'sketch', 'ref', 'savedViews', 'mapLooks', 'isExcluded', 'link'],
+  ...['terrainActive', 'operationSets'],
 ];
 
 /** Puts a version into a document of the same grid. Heights that are the same in half metres stay exact. */
@@ -354,6 +364,8 @@ function takeVersionIn(doc, from) {
   for (let i = 0; i < now.length; i++) if (now[i] !== wanted[i]) doc.elev[i] = from.elev[i];
   doc.biome.set(from.biome);
   for (const field of [...HISTORY_FIELDS, ...SETTING_FIELDS]) doc[field] = from[field];
+  doc.terrainTiles = new Map(from.terrainTiles);
+  composeTerrain(doc);
 }
 
 /**
@@ -369,7 +381,8 @@ function returnProject(name, project) {
     const own = sameDocOf(before, from);
     if (!own) return from;
     const of = [{text: name, isUser: true}];
-    startStep(own, {name: 'Возврат к версии:', of, hasStyle: own.kind === 'world'});
+    const hasStyle = own.kind === 'world';
+    startStep(own, {name: 'Возврат к версии:', of, hasStyle, isOnGround: true});
     takeVersionIn(own, from);
     return own;
   };

@@ -96,10 +96,11 @@ function fillStrips() {
     openGroups[frameKind()] = groups[0].id;
   const commands = groups.length ? shownCommands(openGroupId()) : [];
   const pins = pinnedCommands();
-  const key = `${icons}:${pins.map(({id}) => id)}:${commands.map(({id}) => id)}`;
+  const key = `${icons}:${openGroupId()}:${pins.map(({id}) => id)}:${commands.map(({id}) => id)}`;
   fillStrip($('toolList'), key, () => {
     const own = commands.map((command) => commandButton(command));
     const parts = [stripPart('cmds', own, groupById(openGroupId()).name)];
+    if (openGroupId() === 'instruments') parts.push(gridStepField());
     if (pins.length) {
       const pinned = pins.map((command) => commandButton(command, {isPin: true}));
       parts.unshift(stripPart('cmds pins', pinned, 'Закреплённые'));

@@ -73,14 +73,14 @@ function updateHiInfo() {
 function updateReliefNotice() {
   const {mOut} = exportLattice(),
     isPlain = !$('exHi').checked,
-    hasRegions = !isRegion() && docs.regions.length > 0 && $('exRegions').checked;
+    hasRegions = !isRegion() && exportedRegions().length > 0 && $('exRegions').checked;
   $('exRelief').hidden = !$('exEngine').checked || (!isPlain && !hasRegions);
   $('exReliefOn').hidden = !isPlain || $('exHi').disabled;
   if ($('exRelief').hidden) return;
   const shown = `3D показывает рельеф ${fmtSpacing(mOut)} на точку.`,
     plain = fmtSpacing((meta.km * 1000) / (+$('exRes').value - 1));
   const regionStep = () => {
-    const steps = docs.regions.map((region) => {
+    const steps = exportedRegions().map((region) => {
       const place = {isRegion: true, gridN: region.N};
       return (region.km * 1000) / (exportTargetResolution(exportTargetShown, place) - 1);
     });
@@ -138,7 +138,7 @@ function fillExportDialog() {
   const reg = isRegion();
   $('tdSet').hidden = reg;
   $('tdRegionNote').hidden = !reg;
-  $('exRegionsRow').hidden = reg || !docs.regions.length;
+  $('exRegionsRow').hidden = reg || !exportedRegions().length;
   $('expTitle').textContent = reg ? `Экспорт региона «${meta.name}»` : 'Экспорт мира';
   if (reg) {
     const want = N >= 2048 ? '2049' : N >= 1024 ? '1025' : '513';

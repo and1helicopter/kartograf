@@ -10,6 +10,7 @@ function isLayerMissing(id) {
     pathsOn: !active.caves?.length,
     xray: !active.caves?.length,
     regionsOn: isRegion(),
+    aroundOn: !isRegion(),
   };
   return !!isMissing[id];
 }
@@ -23,11 +24,14 @@ function syncLayers() {
     setHidden(row, !row.dataset.for.split(' ').some((id) => shown.includes(id)));
   syncLayerList();
   setHidden($('ctRow'), !shown.includes('map') || !isLayerShown('ctOn', 'map'));
-  setHidden($('flatLeg'), !shown.includes('map') || !isLayerShown('flatOn', 'map'));
+  syncLooks();
   syncLayerNotes();
+  syncCardFacts();
+  syncAids();
   renderTree(); // its rows, its filter and its numbers say what is shown
+  followAreas();
+  renderTerrainSoon();
 }
-$('gridSettings').onclick = () => openSettings('setGrid');
 $('newRegionBtn').onclick = () => {
   if (isProjectBusy()) {
     mayEdit();
