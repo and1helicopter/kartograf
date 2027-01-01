@@ -46,7 +46,8 @@ function ampLevelCount(mOut) {
   return count;
 }
 
-const ampFieldKey = () => [N, meta.km, meta.seed, AMPSET.detail, AMPSET.erosion].join(':');
+const ampFieldKey = () =>
+  [N, meta.km, meta.seed, AMPSET.detail, AMPSET.erosion, seaLevel()].join(':');
 
 // what the guides are drawn from; rasters are redone only when their own part changes
 function ampObjectKeys() {
@@ -58,7 +59,7 @@ function ampObjectKeys() {
     canyons.map((c) => [c.course, c.top]),
   ];
   const lines = [rivers, roads, ...towns.map((t) => t.streets || [])].map((list) =>
-    list.map((l) => [l.width, l.pts]),
+    list.map((l) => [l.width, l.pts, l.widths]),
   );
   return {areas: JSON.stringify(areas), lines: JSON.stringify(lines)};
 }

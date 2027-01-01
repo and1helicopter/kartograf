@@ -36,9 +36,13 @@ void main() {
   });
 }
 
+const narrowest = (c) => Math.min(...c.points.map((p) => p.radius || c.radius));
 // A thin tube is drawn wider than it is, to be found on a wide map.
 const xrayRadius = (c) =>
-  Math.max(c.radius, (Math.min(orbit.r, 400) * (space === 'caves' ? 0.0045 : 0.003)) / built.upm);
+  Math.max(
+    narrowest(c),
+    (Math.min(orbit.r, 400) * (space === 'caves' ? 0.0045 : 0.003)) / built.upm,
+  );
 
 /** The smooth tube of a route and its path, kept until the route or the ground changes. */
 function xrayShape(solid) {
@@ -47,7 +51,8 @@ function xrayShape(solid) {
     radius = xrayRadius(solid.route);
   if (solid.xray && Math.abs(Math.log(solid.xray.radius / radius)) < XRAY_STEP) return solid.xray;
   solid.xray?.geometry.dispose();
-  const bore = radius > solid.route.radius ? boreOf(boreRoute(solid.route, radius)) : solid.bore,
+  const bore =
+      radius > narrowest(solid.route) ? boreOf(boreRoute(solid.route, radius)) : solid.bore,
     {position, index, origin} = boreTube({
       rings: bore.rings.map((ring) => ({...ring, isSmooth: true})),
     });

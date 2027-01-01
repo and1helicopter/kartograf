@@ -12,7 +12,7 @@ const MEGABYTE = 1048576;
 const HISTORY_FIELDS = [
   ...['atlas', 'caves', 'rivers', 'roads', 'pois', 'cliffs', 'canyons', 'plots', 'zones', 'lakes'],
   ...['vegZones', 'vegBiome', 'towns', 'proposals', 'folders', 'sightSets', 'guideGroups'],
-  ...['guides', 'hierarchies', 'terrainLayers', 'terrainMasks'],
+  ...['guides', 'hierarchies', 'terrainLayers', 'terrainMasks', 'biomeEdges'],
 ];
 
 /**

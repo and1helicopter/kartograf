@@ -104,8 +104,8 @@ function hasOpRoom(layer, count = 1) {
 function addLayerOps(layerId, settings) {
   const layer = layerForOps(layerId);
   if (!layer || !settings.length || !hasOpRoom(layer, settings.length)) return '';
-  const fresh = settings.map(({op, params, strength}) => ({
-    ...{id: newTerrainId(), op, params: {...params}, strength},
+  const fresh = settings.map((one) => ({
+    ...{...structuredClone(one), id: newTerrainId()},
     isStale: true,
   }));
   setLayerOps(layer, [...opsOf(layer), ...fresh], {first: opsOf(layer).length});
@@ -119,7 +119,7 @@ function changeLayerOp(id, changes) {
   const layer = layerForOps(layerOfOp(id)?.id);
   const old = opById(id);
   if (!layer || !old) return;
-  const isCalculated = ['params', 'strength', 'mask'].some((key) => key in changes);
+  const isCalculated = ['params', 'strength', 'mask', 'line'].some((key) => key in changes);
   const next = {...old, ...changes, ...(isCalculated && {isStale: true})};
   for (const key of ['mask', 'isHidden', 'isFrozen', 'isStale']) if (!next[key]) delete next[key];
   const at = layer.mods.indexOf(old);

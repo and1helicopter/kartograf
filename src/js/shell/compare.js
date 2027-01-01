@@ -124,7 +124,7 @@ function withoutHiddenRecords(full) {
 
 const pastGroundKey = () =>
   JSON.stringify([
-    ...[mode2d, editVer, CT.hmode, CT.step, HR.top, isLayerShown('waterOn', 'map')],
+    ...[mode2d, editVer, CT.hmode, CT.step, HR.top, seaLevel(), isLayerShown('waterOn', 'map')],
     shownOverlays('map').map(({id}) => [id, overlayOpacity(id, 'map')]),
     [...Object.values(objectLists())].flat().filter((one) => layerSights.map.hiddenRecords.has(one))
       .length,

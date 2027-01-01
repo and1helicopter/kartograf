@@ -129,7 +129,7 @@ function drawTaskPreview(task, heights, n) {
       const height = at(x, y);
       const slope = (at(Math.max(0, x - 1), Math.max(0, y - 1)) - height) / metres;
       const light = clamp(0.72 - slope * 1.6, 0.25, 1.1);
-      const colour = height < 0 ? [70, 105, 125] : [214, 205, 182];
+      const colour = height < seaLevel() ? [70, 105, 125] : [214, 205, 182];
       image.data.set([...colour.map((value) => value * light), 255], (y * side + x) * 4);
     }
   context.putImageData(image, 0, 0);

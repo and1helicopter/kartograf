@@ -51,7 +51,7 @@ namespace Kartograf.UnityImport
     [Serializable] public class KMasks { public string wetness; public string rock; public string plots; public string rivers; public string roads; public string zones; public string vegetation; public int resolution; }
 
     // x_m / z_m: metres from the north-west corner, +x east, +z south
-    [Serializable] public class KPt { public float x_m; public float z_m; }
+    [Serializable] public class KPt { public float x_m; public float z_m; /* of a watercourse; 0: as the whole line */ public float width_m; }
 
     [Serializable] public class KPoi
     {
@@ -86,7 +86,7 @@ namespace Kartograf.UnityImport
     // vegetation: trees per hectare where the biome (or a zone) covers the ground; the species share, the tree size range, grass and bush cover 0–1
     [Serializable] public class KSpecies { public float conifer, broadleaf, palm, acacia; }
     [Serializable] public class KVegetation { public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; }
-    [Serializable] public class KVegZone { public int index; public string name; public float trees_per_ha; public KSpecies species; public float grass, bush; public KPt[] polygon; }
+    [Serializable] public class KVegZone { public int index; public string name; public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; public KPt[] polygon; }
     [Serializable] public class KLake { public int index; public string name; public float level_m, depth_m; public KPt[] polygon; }
     // holes: the parts of the outline that do not belong to the area; the mask has 0 there. The field is absent when there are none.
     [Serializable] public class KZone { public int index; public string type; public string name; public string color; public string biome; public bool planned_region; public bool in_mask; public KPt[] polygon; public KRing[] holes; }
@@ -129,6 +129,6 @@ namespace Kartograf.UnityImport
         }
 
         static void Lines(KLine[] ls, float s) { if (ls == null) return; foreach (var l in ls) { l.width_m *= s; Pts(l.points, s); } }
-        static void Pts(KPt[] ps, float s) { if (ps == null) return; foreach (var p in ps) { p.x_m *= s; p.z_m *= s; } }
+        static void Pts(KPt[] ps, float s) { if (ps == null) return; foreach (var p in ps) { p.x_m *= s; p.z_m *= s; p.width_m *= s; } }
     }
 }

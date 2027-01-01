@@ -1,6 +1,20 @@
 /* ================= Doc panel ================= */
-function syncBlendUI(){ const el = $('blendM'); el.value = meta.blend ? meta.blend : ''; el.placeholder = 'авто ≈ ' + fmtLen(blendPx() * mppNow()); }
-function setBlend(v){ if (!mayEditProject(syncBlendUI)) return; meta.blend = clamp(Math.round(+v || 0), 0, 20000); saveActive(); syncBlendUI(); markDirty(0, 0, N, N); scheduleSave(); if (isSceneShown()) build3D(true); }
+/** «Параметры проекта» has the only editor of the width that the whole project shares. */
+function syncBlendUI() {
+  const field = $('blendM');
+  field.value = projectBlend() || '';
+  field.placeholder = 'авто ≈ ' + fmtLen(blendPx(0) * mppNow());
+}
+function setBlend(v) {
+  if (!mayEditProject(syncBlendUI)) return;
+  const width = clamp(Math.round(+v || 0), 0, MAX_BLEND);
+  docs.world.blend = width;
+  if (!isRegion()) meta.blend = width;
+  saveActive();
+  syncBlendUI();
+  worldAround = {world: null, canvas: null};
+  bordersChanged();
+}
 $('blendM').onchange = (e) => setBlend(e.target.value);
 $('upBtn').onclick = async () => {
   const {world} = docs;
@@ -21,7 +35,7 @@ function syncDocUI(){
   $('mapName').value = meta.name; $('docTitle').textContent = reg ? 'Регион' : 'Мир'; syncRefBtn();
   $('kmLabel').textContent = reg ? 'Ширина региона, км' : 'Ширина мира, км';
   $('worldKm').value = +meta.km.toFixed(3); $('worldKm').readOnly = reg; $('latN').readOnly = reg; $('latS').readOnly = reg;
-  $('latN').value = +meta.latN.toFixed(2); $('latS').value = +meta.latS.toFixed(2); $('gridInfo').value = `${N} × ${N}`; syncBlendUI();
+  $('latN').value = +meta.latN.toFixed(2); $('latS').value = +meta.latS.toFixed(2); $('gridInfo').value = `${N} × ${N}`; syncBlendUI(); syncSeaUI();
   const mpp = mppNow();
   if (reg) {
     const W = docs.world; const mppW = W.km * 1000 / W.N;
@@ -114,7 +128,8 @@ function drawHLegend(){
   for (let x = 0; x < W; x++) { let h = x < sea ? -HR.deep * (1 - x / sea) : (x - sea) / land * HR.top; if (CT.hmode === 'bands') h = (Math.floor(h / CT.step) + 0.5) * CT.step; const o = hypsoAt(h); g.fillStyle = `rgb(${HB[o]},${HB[o + 1]},${HB[o + 2]})`; g.fillRect(x, 4, 1, 22); }
   g.fillStyle = getComputedStyle(document.body).color; g.font = '500 18px "JetBrains Mono", monospace'; g.textBaseline = 'top';
   const lbl = (x, t, al) => { g.textAlign = al; g.fillText(t, x, 34); g.fillRect(Math.min(W - 2, Math.max(0, x - 1)), 22, 2, 8); };
-  lbl(2, '−' + HR.deep, 'left'); lbl(sea, '0', 'center'); lbl(sea + land / 2, String(HR.top / 2), 'center'); lbl(W - 2, HR.top + ' м', 'right');
+  const onMap = (h) => String(h + seaLevel()).replace('-', '−');
+  lbl(2, onMap(-HR.deep), 'left'); lbl(sea, onMap(0), 'center'); lbl(sea + land / 2, onMap(HR.top / 2), 'center'); lbl(W - 2, onMap(HR.top) + ' м', 'right');
 }
 $('ctStep').onchange = (e) => { CT.step = +e.target.value; saveCT(); if (mode2d === 'height') { markDirty(0, 0, N, N); drawHLegend(); } needsDraw = true; };
 $('ctLbl').onchange = (e) => { CT.labels = e.target.checked; saveCT(); needsDraw = true; };

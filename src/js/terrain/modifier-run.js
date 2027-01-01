@@ -235,7 +235,7 @@ async function calculateLayer(job, layer) {
     else if (isDue) {
       const {isStale, ...fields} = op;
       const result = heights.slice();
-      const work = {task: job.task, heights: result, n: N, mpp: mppNow()};
+      const work = {task: job.task, heights: result, n: N, mpp: mppNow(), line: op.line};
       const show = showRecalc(job, TERRAIN_OPS[op.op].name);
       show(0);
       const isDone = await OP_RUNS[op.op]({...work, show}, op.params);

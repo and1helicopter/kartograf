@@ -31,7 +31,7 @@ function plainWorldPicture({N: count, elev: heights}) {
   for (let y = 0; y < side; y++)
     for (let x = 0; x < side; x++) {
       const at = Math.floor((y * count) / side) * count + Math.floor((x * count) / side);
-      const colour = hypsoAt(heights[at]);
+      const colour = hypsoAt(heights[at] - seaLevel());
       const place = (y * side + x) * 4;
       for (let k = 0; k < 3; k++) picture.data[place + k] = HB[colour + k];
       picture.data[place + 3] = 255;

@@ -196,7 +196,10 @@
 .draftoffer span {
   color: var(--warn);
 }
-.stage:has(#draftOffer:not([hidden])) .blocked {
+#waterOffer span {
+  color: inherit;
+}
+.stage:has(.draftoffer:not([hidden])) .blocked {
   bottom: 104px;
 }
 .statusbtn {

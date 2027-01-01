@@ -43,7 +43,8 @@ The heightmap size M is chosen in the export dialog; each [export target](#4-exp
 
 - `.r16`: unsigned 16-bit, little-endian, row by row from the **northern** row; value 0 is `min_height_m`, 65535 is
   `max_height_m`: `height_m = min_height_m + value / 65535 * height_range_m`.
-- Sea level is 0 m. Heights are metres.
+- Heights are metres, the same numbers as in the editor. The sea is at `world.sea_level_m`, usually 0: a project may set
+  another level. The Unity importer before 0.0.0.14 takes 0 for its seabed and plants.
 - The file carries neither its size nor its range: both are in `engine/world.json` → `heightmap`.
 
 ### 1.2 Masks
@@ -78,7 +79,7 @@ JSON, `format: "kartograf-world/2"`. Distances are metres, angles degrees. The o
 | `name` | map title |
 | `exported` | ISO time of the export |
 | `vertical_scale` | vertical exaggeration used in the editor, 1 = true scale |
-| `world` | `width_m`, `depth_m`, `sea_level_m`, `origin` (text) |
+| `world` | `width_m`, `depth_m`, `sea_level_m` (height of the sea in the metres of the heightmap), `origin` (text) |
 | `region` | `null` for a world; for a region: `parent`, `origin_m` (from the world's corner), `size_m` |
 | `heightmap` | `file`, `png16`, `resolution`, `byte_order`, `min_height_m`, `max_height_m`, `height_range_m`, `metres_per_pixel`, `decode`, `tiles` (null or the tile description) |
 | `unity` | numbers the Unity importer reads: `heightmap_resolution`, `tiles_per_side`, `terrain_size`, `terrain_position_y`. Present for every target |
@@ -95,14 +96,14 @@ JSON, `format: "kartograf-world/2"`. Distances are metres, angles degrees. The o
 
 Every point is `{x_m, z_m, u, v}`.
 
-- Each entry in `rivers[]` has `width_m`, `points[]` ordered downstream and optional `name`, `kind`, `navigable`, `fast`, `basin_km2` and `gradient`. Each point includes `bed_m`, the elevation sampled from the working grid. Each entry in `waterfalls[]` refers to a zero-based `segment` between `points[segment]` and `points[segment + 1]`. The surface heights `top_m`, `bottom_m` and their difference `drop_m` include lake levels and use interpolation. They can differ from the nearest bed samples.
+- Each entry in `rivers[]` has `width_m`, `points[]` ordered downstream and optional `name`, `kind`, `navigable`, `fast`, `basin_km2` and `gradient`. Each point includes `bed_m`, the elevation sampled from the working grid, and `width_m` when the width of the watercourse changes along it; without it the width of the whole entry counts. Each entry in `waterfalls[]` refers to a zero-based `segment` between `points[segment]` and `points[segment + 1]`. The surface heights `top_m`, `bottom_m` and their difference `drop_m` include lake levels and use interpolation. They can differ from the nearest bed samples.
 - `roads[]`: `width_m`, `points[]`.
 - `lakes[]`: `index`, `name`, `level_m` (water level), `depth_m`, `polygon[]`.
 - `zones[]`: `index`, `type`, `name`, `color`, `biome`, `planned_region`, `size_km`, `in_mask`, `polygon[]` and optional
   `holes[]`. Each hole is `{polygon[]}`: a ring inside the outline that does not belong to the zone, so `zones_mask.png`
   has 0 there (or the number of another zone). The key is absent when there are no holes. A reader that needs only the
   mask may ignore it. The Unity importer reads and scales the zones and their holes and builds nothing from them.
-- `veg_zones[]`: `index`, `name`, `trees_per_ha`, `species`, `grass`, `bush`, `polygon[]`.
+- `veg_zones[]`: `index`, `name`, `trees_per_ha`, `species`, `grass`, `bush`, `polygon[]` and optional `tree_scale` (smallest, largest).
 - `plots[]`: `type`, `name`, `level_m`, `flattened`, `edge`, `polygon[]`.
 - `cliffs[]`: `height_m`, `face_width_m`, `top_reach_m`, `high_side`, `points[]` with `elevation_m`.
 - A town has `name`, optional `culture`, `population`, `buildings[]`, `streets[]`, `walls[]` and an optional `source`. Locally generated plans use `source: "kartograf"` and include a `boundary[]` polygon and a `layout` of `old`, `grid` or `village`. Population is an estimate.
@@ -307,6 +308,28 @@ Native towns retain `outline` and `options` including the layout seed, alongside
 The project file is the only complete record of a map: the archive loses the editing grid. The project file inside an
 archive has no `history`. Reopen a map by opening the project file, or the whole archive when it contains one.
 
+### Relief and nature
+
+All these fields are optional and were added in 0.0.0.14 to the same `kartograf/3`. A missing one means the behaviour from
+before it existed. A damaged one is left out when the project opens, and the person is told.
+
+| Field | Where | Meaning |
+|---|---|---|
+| `heights` | world | `{items[], pinned[]}`: the catalogue of heights; an item is `{id, name, kind, value}`, `kind` is `abs` (metres of the map) or `sea` (metres from the sea level); `pinned` has six ids |
+| `heightSets[]` | world | named sets `{id, name, items[], pinned[]}` |
+| `seaLevel` | world | metres, −9000…9000, for the world and all regions; missing is 0. The heights of the grid do not follow it |
+| `blend` | both | width of the borders of biomes in metres, 0 chooses it automatically. A region without the key uses the one of the world; a region that has it, 0 included, keeps its own |
+| `biomeEdges[]` | both | borders that differ from the project: `{a, b}` are numbers of biomes, `a < b`, at most one entry for a pair; `width` in metres, `mode` is `pattern` (default), `smooth` or `sharp` |
+| `cliffs[].form`, `canyons[].form` | both | `gentle` for a gentle slope, `river` for a river valley |
+| `rivers[].ctrl[]` | both | control points `{u, v, w, d}`: place in parts of the side of the map, optional width and depth in metres. `pts` stays the finished line |
+| `rivers[].locked[]` | both | numbers of the stretches between control points that recalculation leaves alone |
+| `rivers[].widths[]` | both | width at every point of `pts`, made from `ctrl`; ignored when its length differs |
+| operations `ridgeLine`, `valleyLine` | `mods` of a layer | `line[]` of `{u, v, h, w}`: height and width of influence in metres |
+
+Kartograf 0.0.0.13 and older open such a file but ignore these fields: the sea is at 0, a region without `blend` takes the
+automatic width, a watercourse has one width, and saving there loses the fields. Two cases lose more: a map with an
+operation along a line loses all its terrain layers, and a history with a step about `biomeEdges` is not read.
+
 ### 3.1 `history`
 
 Optional, and used by the editor only. A file without it is valid; the archive for a game never holds it, and importers
@@ -445,9 +468,9 @@ Documentation used:
 Project documents (world and regions) can contain two additional fields. Older files open with an empty illustration and no passages. Coordinates use a square page from 0 to 1000, with the origin in the north-west corner, x east and y south. These page units are independent of grid resolution.
 
 - `atlas` holds a `style` index (0 parchment, 1 atlas, 2 midnight), the `ornament` and `labels` flags, and `marks` in drawing order. A mark has `type` (town, peak, wood, text or trail), `x`, `y`, `text`, `size` and `pts`. Trails use an array of `[x, y]` pairs in `pts`. The PNG command renders the full sheet at 2000 × 2000 including the selected base and artwork.
-- `caves` is an array of routes. Each has `name`, `radius` in metres (1–2000) and a nonempty `points` list. Each point stores `x`, `y` and `depth` in metres (0–9000) below the current surface. Zero depth indicates an opening. A single point represents a chamber. Adjacent points form straight passages with rounded bends at the stations.
+- `caves` is an array of routes. Each has `name`, `radius` in metres (1–2000) and a nonempty `points` list. Each point stores `x`, `y` and `depth` in metres (0–9000) below the current surface. Zero depth indicates an opening. A point may also have its own `radius`, even between two points, and `level`, the name of its level. A route may have `id` and `kept[]` with `{id, x, y}`: contacts with another route that the person has decided to leave. A single point represents a chamber. Adjacent points form straight passages with rounded bends at the stations.
 
-When routes exist, the engine's `world.json` stores them as `caves[]` with `name`, `radius_m` and `points[]`. Each point has `x_m = x * km`, `z_m = y * km`, `y_m = local elevation - depth` and `depth_m`, where `km` is the document width in kilometres. X and Z measure east and south from the north-west corner. Vertical coordinates use sea level as zero.
+When routes exist, the engine's `world.json` stores them as `caves[]` with `name`, `radius_m` and `points[]`. Each point has `x_m = x * km`, `z_m = y * km`, `y_m = local elevation - depth`, `depth_m` and optional `radius_m` and `level`, where `km` is the document width in kilometres. X and Z measure east and south from the north-west corner. Vertical coordinates use sea level as zero.
 
 The optional GLB adds merged nodes named `settlements`, `rivers` and `lakes` when present. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual objects, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
 

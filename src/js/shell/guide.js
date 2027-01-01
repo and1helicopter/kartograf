@@ -9,7 +9,7 @@
 <ol>
 <li><b>Начните карту.</b> «Новая карта» → выберите основу: материк, архипелаг, эскиз от руки, свою картинку или готовый пример. Укажите ширину мира в километрах.</li>
 <li><b>Посмотрите на экран.</b> Вверху — меню и группы: «Рельеф», «Вода», «Объекты» и другие. Группа показывает под собой свои инструменты, а параметры выбранного инструмента стоят на панели «Свойства». Карта открывается с инструментом «Выбор»: щелчки ничего не меняют, пока вы сами не возьмёте кисть.</li>
-<li><b>Лепите рельеф</b> инструментами группы «Рельеф»: «Местность» (B) задаёт тип местности, «Поднять / опустить» (R) — горы и низины, «Эрозия» (W) — овраги и долины.</li>
+<li><b>Лепите рельеф</b> инструментами группы «Рельеф»: «Высота» ведёт землю к выбранной высоте (B), поднимает и опускает её (R), «Эрозия» (W) — овраги и долины.</li>
 <li><b>Проведите реки</b> (V) от гор к морю, добавьте притоки и дельты.</li>
 <li><b>Раскрасьте биомы</b> (G) и отметьте области (Z).</li>
 <li><b>Поставьте постройки</b> инструментами группы «Объекты»: участки (P), дороги (D), города и объекты (O).</li>
@@ -32,7 +32,7 @@
 <li><b>Место панелей.</b> Панель переносят за заголовок: она плавает над картой или встаёт к левому или правому краю. Кнопка с точками в заголовке предлагает то же без перетаскивания, а ещё ширину, вкладки и «Скрывать автоматически». Закрытую панель «Свойства» возвращает кнопка в конце полосы инструментов.</li>
 <li><b>Расположение.</b> «Настройки» → «Настроить расположение»: полосы групп и инструментов переносят к любому краю или в плавающее окно. Плотность, значки, шрифты и сохранённые раскладки — в «Настройки» → «Интерфейс».</li>
 <li><b>Только карта.</b> <kbd>Tab</kbd> убирает всё, кроме карты, и возвращает обратно; у края окна спрятанное показывается на время. <kbd>F6</kbd> переходит между частями экрана.</li>
-<li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина, у маршрута общий радиус. Enter завершает маршрут.</li>
+<li><b>Эскиз</b> позволяет обводить мир поверх подложки. Построение модели заменяет рельеф. В режиме «Схема» разместите знаки, подписи и маршруты и скачайте PNG. В режиме «Пещеры» щёлкайте по поверхности для прокладки туннеля. У каждой точки своя глубина и, если нужно, свой радиус и название уровня. «Рентген», «Срез по высоте» и «Вертикальный разрез» меняют только вид. Если два туннеля соприкасаются, их можно соединить или оставить как есть. Enter завершает маршрут.</li>
 <li><b>Долгие операции</b> (эрозия всей карты, готовые примеры, модель по эскизу, «Сетка ×2», экспорт) показывают ход в строке состояния. Щелчок по нему открывает список: чем занята задача, что она заняла и «Отменить задачу». Эрозия идёт на копии: объекты, зоны, биомы и названия можно править, ждут только высоты. Её итог станет одним шагом, а после отмены карта остаётся как была. Остальные операции занимают весь проект, но камера свободна.</li>
 <li><b>История и версии</b> — «Правка» или поиск. Там все шаги открытой карты; щелчок по шагу возвращает к нему. Если после возврата рисовать дальше, прежнее продолжение останется веткой: её можно открыть, назвать, сравнить и объединить. «Исключить» вынимает один шаг из-под более поздних и сначала показывает, что от него зависит. У мира и у каждого региона свои шаги. Последние десять шагов каждой карты, ветки с именем и версии сохраняются вместе с проектом. «Создать снимок версии…» запоминает весь проект под именем: с ним можно сравнить карту, открыть его копией или вернуться к нему. Возврат отменяется для земли и объектов; прежние название, размеры и виды остаются в версии «До возврата».</li>
 <li><b>Масштаб</b> — колёсико мыши или кнопки +/− в строке состояния, рядом — вписать карту. <b>Сдвиг</b> — пробел + мышь, {pan} или перетаскивание с инструментом «Выбор». Короткий щелчок правой кнопкой открывает меню карты.</li>
@@ -82,10 +82,11 @@
       `
 <p>Кисти рельефа — в группе «Рельеф». У всех есть <b>Размер</b> и <b>Сила</b>; <kbd>{reverse}</kbd> переворачивает кисти «Поднять», «Хребет» и «Скала», пока нажата клавиша.</p>
 <ul>
-<li><b>Местность</b> (B) — плавно приводит высоту к типу местности: глубокое море, мелководье, низина, равнина, холмы, плато, горы, высокие горы.</li>
-<li><b>Поднять / опустить</b> (R) — зажмите кнопку на месте, и гора растёт, пока держите; ведите — получится хребет. С «Естественной формой» появляются отроги, седловины и долины.</li>
-<li><b>Вершина</b> (Y) — одна высокая гора щелчком: <b>рог</b> как Маттерхорн, <b>пирамида</b> как Тетнульди, <b>двуглавая</b> как Ушба, <b>вулкан</b> как Эльбрус или Казбек. Есть образцы с настоящими высотами; задаются высота, крутизна граней, ширина подножия, число граней, поворот, скалистость и граница снегов. Вершина вырастает из рельефа вокруг, крутые грани остаются скальными, пологие места выше границы снегов — под ледниками. Для гор выше 4 км в кисти «Рельеф» есть тип «Высочайшие вершины».</li>
-<li><b>Выровнять до высоты</b> (F) — плато, полки на склоне, площадки под города. <kbd>Alt</kbd>+щелчок берёт высоту точки. Режимы: поднять и срезать, только поднять, только срезать.</li>
+<li><b>Высота → Задать</b> (B) — плавно приводит землю к выбранной высоте. Шесть карточек — избранное; остальные высоты, свои высоты и наборы лежат в «Каталоге». Высота бывает на карте или от уровня моря. Число можно ввести и рукой.</li>
+<li><b>Где действует кисть</b> — пределы по высоте и уклону и маски защиты: где маска закрашена, кисть землю не трогает. «Наборы кисти» помнят размер, силу, разброс и пределы в этом браузере.</li>
+<li><b>Высота → Поднять, Опустить</b> (R) — зажмите кнопку на месте, и гора растёт, пока держите; ведите — получится хребет. С «Естественной формой» появляются отроги, седловины и долины.</li>
+<li><b>Вершина</b> (Y) — одна высокая гора щелчком: <b>рог</b> как Маттерхорн, <b>пирамида</b> как Тетнульди, <b>двуглавая</b> как Ушба, <b>вулкан</b> как Эльбрус или Казбек. Есть образцы с настоящими высотами; задаются высота, крутизна граней, ширина подножия, число граней, поворот, скалистость и граница снегов. Вершина вырастает из рельефа вокруг, крутые грани остаются скальными, пологие места выше границы снегов — под ледниками. Для гор выше 4 км в «Каталоге» высот есть «Высочайшие вершины».</li>
+<li><b>Высота → Выровнять</b> (F) — плато, полки на склоне, площадки под города. «По первому касанию» берёт высоту места, где начат мазок; <kbd>Alt</kbd>+щелчок берёт высоту точки. Режимы: поднять и срезать, только поднять, только срезать.</li>
 <li><b>Сгладить</b> (S) и <b>Неровность</b> (U) — убрать швы или добавить мелкие неровности.</li>
 <li><b>Эрозия</b> (W) — капли дождя прорезают овраги и откладывают осадок; «Размыть всю карту» и «Прорезать речные долины» работают по всей карте.</li>
 <li><b>Террасы</b> (T) — уступы на склоне: скальные ступени, поля-террасы.</li>
@@ -104,20 +105,21 @@
       'Обрывы и каньоны',
       `
 <ul>
-<li><b>Обрыв</b> (C) — нарисуйте кромку щелчками или ведя мышью, двойной щелчок или <kbd>Enter</kbd> — построить. Штрихи на линии смотрят вниз. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним. «Склон» — ширина стены, «Полки» — сколько твёрдых пластов.</li>
-<li><b>Каньон</b> (K) — линия сама сглаживается в плавные повороты. Начните или закончите у существующего каньона или реки — появится кружок, и получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного. «Уступы» 0 — отвесная кромка над осыпью, 2 и больше — чередование скал и полок, как в Юте. По дну можно пустить реку.</li>
+<li><b>Склон</b> (C) — «Обрыв» или «Пологий склон», у каждого свои числа. Нарисуйте кромку щелчками или ведя мышью, двойной щелчок или <kbd>Enter</kbd> — построить. Штрихи на линии смотрят вниз. «Поднять верх» поднимает площадку над обрывом, «Опустить низ» проваливает землю под ним. «Ширина склона» — от верха до подножия, «Полки» — сколько твёрдых пластов.</li>
+<li><b>Долина</b> (K) — «Каньон» или «Речная долина» с плоским дном и мягкими склонами. Линия сама сглаживается в плавные повороты. Начните или закончите у существующего каньона или реки — появится кружок, и получится развилка: боковой каньон, дно которого сойдёт ровно к дну главного. «Уступы» 0 — отвесная кромка над осыпью, 2 и больше — чередование скал и полок, как в Юте. По дну можно пустить реку.</li>
+<li><b>Хребет или долина линией</b> — линия с точками, вдоль которой поднимается хребет или прорезается долина. Она лежит в слое операций и не стирает высоты: точки можно двигать, добавлять и удалять, у каждой своя высота и ширина влияния. Когда форма готова, нажмите «Применить навсегда».</li>
 </ul>`,
     ],
     [
       'water',
       'Реки, водопады и озёра',
       `
-<p><b>Сток (Q).</b> Щёлкните по склону, чтобы провести реку от истока к ближайшему руслу, озеру, морю или краю карты. «Рассчитать по рельефу» создаёт сеть по площади водосборов. Сначала проверьте её без врезания. Повторный расчёт сохраняет заданные вручную истоки, линии и старые углубления.</p>
+<p><b>Сток (Q).</b> Щёлкните по склону, чтобы провести реку от истока к ближайшему руслу, озеру, морю или краю карты. «Рассчитать по рельефу…» строит сеть по площади водосборов и сначала показывает старые и новые русла вместе: карта меняется после «Принять». Сначала проверьте её без врезания. Закреплённые русла остаются. Повторный расчёт сохраняет заданные вручную истоки, линии и старые углубления.</p>
 <p><b>Водопад (L).</b> Щёлкните на крутом перепаде реки или найдите водопады сразу на всей карте. Поиск заменяет предыдущий выбор. Нажмите на высоту, чтобы приблизить место, или на 3D для осмотра. В списках рек и водопадов можно поменять ширину всего русла в метрах. Расчёт новой сети сбросит ширину автоматически созданных рек.</p>
 <p><b>Заполнить впадину щелчком.</b> В инструменте озера включите этот режим и укажите дно котловины. Вода поднимется до заданной глубины или ближайшей седловины. В режиме «Влажность почвы» яркие бирюзовые полосы показывают сырые берега.</p>
 <ul>
-<li><b>Озеро</b> (N) — обведите участок: он весь становится озером на высоте своей самой низкой точки. Земля внутри уходит под воду, вокруг срезается пологими берегами («Крутизна берегов» — в тонкой настройке). С галочкой «Не менять рельеф» вода заливает только низину участка, а уровень готового озера меняется в списке озёр.</li>
-<li><b>Река</b> (V) — ставьте точки или ведите мышью; линия сглаживается без изломов. Направление течения определяется по высоте, так что рисовать можно с любого конца.</li>
+<li><b>Озеро</b> (N) — обведите участок: он весь становится озером на высоте своей самой низкой точки. Земля внутри уходит под воду, вокруг срезается пологими берегами («Крутизна берегов» — в тонкой настройке). «Только вода» заливает низину участка и не меняет рельеф, «Заполнить впадину» наполняет замкнутую низину одним щелчком, а уровень готового озера меняется в списке озёр.</li>
+<li><b>Водоток</b> (V) — ручей, река или канал. «От руки» ведёт линию по вашим точкам, «От истока» пускает воду вниз от щелчка, «Через точки к устью» находит путь по низинам. Выберите готовый водоток инструментом «Выбор», чтобы двигать его точки, менять ширину и глубину по частям и закреплять отрезки. Ставьте точки или ведите мышью; линия сглаживается без изломов. Направление течения определяется по высоте, так что рисовать можно с любого конца.</li>
 <li><b>Развилки.</b> Подведите начало или конец к существующей реке — появится кружок с подписью «приток» или «рукав». Так строится сеть: главная река, притоки, притоки притоков. Галочка «по ширине главной реки» сама подбирает ширину.</li>
 <li><b>Тип</b> — ручей, горная, спокойная, судоходная или «Авто» по ширине и уклону. <b>Извилистость</b> — от «как нарисовано» до меандров на равнине. «Врезать русло» прорезает русло в рельефе.</li>
 <li><b>Дельта</b> — число устьев, <b>Веер</b> — насколько дельта выдвинется в воду. Река у моря или озера намоет веер низкой земли и разойдётся на протоки. Кнопка «Дельта у последней реки» добавит дельту к уже нарисованной реке.</li>
@@ -130,7 +132,7 @@
       `
 <p><b>Материалы.</b> Выберите стиль, затем материал биома. Сравните образцы цвета и нормалей. «К кисти» переключает на выбранный биом. Изменения стиля распространяются на весь проект.</p>
 <ul>
-<li><b>Биом</b> (G) — кисть климата и растительности: ледник, тундра, тайга, леса, степь, пустыня, саванна, джунгли, болото, луга. «Авто» стирает нарисованное — биом вычисляется по широте, высоте и влажности. «Переход» (в параметрах мира) — ширина плавной границы между биомами.</li>
+<li><b>Биом</b> (G) — кисть климата и растительности: ледник, тундра, тайга, леса, степь, пустыня, саванна, джунгли, болото, луга. «Авто» стирает нарисованное — биом вычисляется по широте, высоте и влажности. Ширина границ задаётся в «Параметрах проекта» одна на мир и регионы; в списке «Границы на карте» у любой пары биомов может быть своя ширина и вид. «Назначить области или маске» сначала показывает, что изменится.</li>
 <li><b>Область</b> (Z) — обведите место с названием: климатический пояс или будущий игровой регион. Можно покрасить биом области внутри контура. В экспорте — маска zones_mask.png и контуры в world.json.</li>
 </ul>`,
     ],
@@ -246,15 +248,15 @@
       'Горячие клавиши',
       `
 <table class="keys">
-<tr><td><kbd>B</kbd></td><td>Рельеф</td><td><kbd>R</kbd></td><td>Поднять / опустить</td></tr>
+<tr><td><kbd>B</kbd></td><td>Задать высоту</td><td><kbd>R</kbd></td><td>Поднять</td></tr>
 <tr><td><kbd>Y</kbd></td><td>Вершина</td><td><kbd>F</kbd></td><td>Выровнять до высоты</td></tr>
 <tr><td><kbd>S</kbd></td><td>Сгладить</td><td><kbd>J</kbd></td><td>Скала</td></tr>
 <tr><td><kbd>X</kbd></td><td>Хребет</td><td><kbd>N</kbd></td><td>Озеро</td></tr>
 <tr><td><kbd>A</kbd></td><td>Растительность</td><td><kbd>[</kbd> <kbd>]</kbd></td><td>Размер кисти меньше / больше</td></tr>
 <tr><td><kbd>U</kbd></td><td>Неровность</td><td><kbd>W</kbd></td><td>Эрозия</td></tr>
-<tr><td><kbd>T</kbd></td><td>Террасы</td><td><kbd>C</kbd></td><td>Обрыв</td></tr>
-<tr><td><kbd>K</kbd></td><td>Каньон</td><td><kbd>G</kbd></td><td>Биом</td></tr>
-<tr><td><kbd>V</kbd></td><td>Река</td><td><kbd>Z</kbd></td><td>Область</td></tr>
+<tr><td><kbd>T</kbd></td><td>Террасы</td><td><kbd>C</kbd></td><td>Склон</td></tr>
+<tr><td><kbd>K</kbd></td><td>Долина</td><td><kbd>G</kbd></td><td>Биом</td></tr>
+<tr><td><kbd>V</kbd></td><td>Водоток</td><td><kbd>Z</kbd></td><td>Область</td></tr>
 <tr><td><kbd>P</kbd></td><td>Участок</td><td><kbd>D</kbd></td><td>Дорога</td></tr>
 <tr><td><kbd>O</kbd></td><td>Объект</td><td><kbd>E</kbd></td><td>Удалить</td></tr>
 <tr><td><kbd>M</kbd></td><td>Регион</td><td><kbd>H</kbd> или <kbd>Esc</kbd></td><td>Выбор</td></tr>
@@ -311,7 +313,7 @@
 <ol>
 <li><b>Start a map.</b> «New map» → pick a starting point: continent, archipelago, hand sketch, your own image or a ready example. Set the world width in kilometres.</li>
 <li><b>Look at the screen.</b> At the top are the menus and the groups: «Relief», «Water», «Objects» and others. A group shows its tools below it, and the parameters of the armed tool are in the «Properties» panel. The map opens with the «Select» tool: clicks change nothing until you pick a brush yourself.</li>
-<li><b>Sculpt the relief</b> with the tools of the «Relief» group: «Terrain» (B) sets the terrain type, «Raise / lower» (R) makes mountains and lowlands, «Erosion» (W) carves gullies and valleys.</li>
+<li><b>Sculpt the relief</b> with the tools of the «Relief» group: «Height» leads the ground to a chosen height (B), raises and lowers it (R), «Erosion» (W) carves gullies and valleys.</li>
 <li><b>Draw rivers</b> (V) from the mountains to the sea, add tributaries and deltas.</li>
 <li><b>Paint biomes</b> (G) and mark areas (Z).</li>
 <li><b>Place buildings</b> with the tools of the «Objects» group: plots (P), roads (D), towns and objects (O).</li>
@@ -334,7 +336,7 @@
 <li><b>Where the panels stand.</b> A panel is moved by its title: it floats over the map or docks at the left or right edge. The button with dots in the title offers the same without dragging, and also the width, the tabs and «Hide automatically». A closed «Properties» panel comes back with the button at the end of the tool strip.</li>
 <li><b>Layout.</b> «Settings» → «Arrange the interface»: the group strip and the tool strip move to any edge or into a floating window. Density, icons, fonts and saved layouts are in «Settings» → «Interface».</li>
 <li><b>Only the map.</b> <kbd>Tab</kbd> hides everything but the map and brings it back; at an edge of the window the hidden part shows for a while. <kbd>F6</kbd> goes from one part of the screen to the next.</li>
-<li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and a shared radius. Enter finishes the route.</li>
+<li><b>Sketch</b> lets you trace the world. Building the model replaces terrain. Use Diagram to place symbols, labels and routes and download a PNG. In Caves click on the surface to add tunnel points with individual depths and, where needed, their own radius and level name. «X-ray», «Cut at a height» and «Vertical section» change only the view. Where two tunnels touch, join them or leave them as they are. Enter finishes the route.</li>
 <li><b>Long jobs</b> (erosion of the whole map, the ready examples, the model from a sketch, «Grid ×2», export) show their progress in the status bar. Press it to see the list: what the task is doing, what it locks and «Cancel the task». Erosion works on a copy: meanwhile objects, zones, biomes and names can be edited, only the heights wait. Its result becomes one step; a cancelled task leaves the map as it was. The other jobs lock the whole project, but the camera is free.</li>
 <li><b>History and versions</b> — «Edit» or the search. Every step of the open map is listed; press a step to return to it. If you draw after returning, the earlier continuation is kept as a branch: it can be opened, named, compared and merged. «Exclude» takes one step out from under the later ones and first shows what depends on it. The world and every region have their own steps. The last ten steps of every map, named branches and versions are saved with the project. «Save a version…» keeps the whole project under a name: compare the map with it, open it as a copy or return to it. Undo takes a return back for the ground and the objects; the earlier name, sizes and views stay in the version «Before the return».</li>
 <li><b>Zoom</b> — the mouse wheel or the +/− buttons in the status bar, the one beside them fits the map. <b>Pan</b> — Space + mouse, the {pan} or a drag with the «Select» tool. A short right click opens the menu of the map.</li>
@@ -384,10 +386,11 @@
       `
 <p>The relief brushes are in the «Relief» group. All of them have <b>Size</b> and <b>Strength</b>; <kbd>{reverse}</kbd> reverses «Raise», «Ridge» and «Rock» while the key is down.</p>
 <ul>
-<li><b>Terrain</b> (B) — gradually brings the height to a terrain type: deep sea, shallows, lowland, plain, hills, plateau, mountains, high mountains.</li>
-<li><b>Raise / lower</b> (R) — hold the button in place and the mountain grows while you hold; drag to get a ridge. With «Natural shape» you get spurs, saddles and valleys.</li>
-<li><b>Peak</b> (Y) — one high mountain with a click: a <b>horn</b> like the Matterhorn, a <b>pyramid</b> like Tetnuldi, a <b>twin</b> summit like Ushba, a <b>volcano</b> like Elbrus or Kazbek. There are samples with the real heights; you set the height, face steepness, base width, number of faces, rotation, how rocky it is and the snow line. The peak rises from the relief around it, steep faces stay rock, gentle ground above the snow line is under glaciers. For mountains above 4 km the «Relief» brush has the «Highest peaks» type.</li>
-<li><b>Flatten to height</b> (F) — plateaus, shelves on a slope, pads for towns. <kbd>Alt</kbd>+click picks the height of a point. Modes: raise and cut, raise only, cut only.</li>
+<li><b>Height → Set</b> (B) — leads the ground smoothly to the chosen height. The six cards are favourites; the other heights, your own ones and the sets are in the «Catalogue». A height is measured on the map or from sea level. You can also type a number.</li>
+<li><b>Where the brush acts</b> — limits by height and slope and protection masks: where a mask is painted, the brush leaves the ground alone. «Brush sets» keep size, strength, scatter and limits in this browser.</li>
+<li><b>Height → Raise, Lower</b> (R) — hold the button in place and the mountain grows while you hold; drag to get a ridge. With «Natural shape» you get spurs, saddles and valleys.</li>
+<li><b>Peak</b> (Y) — one high mountain with a click: a <b>horn</b> like the Matterhorn, a <b>pyramid</b> like Tetnuldi, a <b>twin</b> summit like Ushba, a <b>volcano</b> like Elbrus or Kazbek. There are samples with the real heights; you set the height, face steepness, base width, number of faces, rotation, how rocky it is and the snow line. The peak rises from the relief around it, steep faces stay rock, gentle ground above the snow line is under glaciers. For mountains above 4 km the «Catalogue» of heights has «Highest peaks».</li>
+<li><b>Height → Flatten</b> (F) — plateaus, shelves on a slope, pads for towns. «By the first touch» takes the height where the stroke begins; <kbd>Alt</kbd>+click picks the height of a point. Modes: raise and cut, raise only, cut only.</li>
 <li><b>Smooth</b> (S) and <b>Roughness</b> (U) — remove seams or add small bumps.</li>
 <li><b>Erosion</b> (W) — raindrops cut gullies and drop sediment; «Erode the whole map» and «Carve river valleys» work on the whole map.</li>
 <li><b>Terraces</b> (T) — steps on a slope: rock steps, terraced fields.</li>
@@ -406,19 +409,20 @@
       'Cliffs and canyons',
       `
 <ul>
-<li><b>Cliff</b> (C) — draw the edge with clicks or by dragging, double-click or <kbd>Enter</kbd> builds it. The ticks on the line point down. «Raise the top» lifts the ground above the cliff, «Lower the bottom» drops the ground below it. «Slope» is the width of the wall, «Ledges» — how many hard beds there are.</li>
-<li><b>Canyon</b> (K) — the line smooths itself into gentle bends. Start or end at an existing canyon or river — a ring appears and you get a fork: a side canyon whose floor meets the main floor exactly. «Benches» 0 — a sheer rim above scree, 2 and more — alternating cliffs and ledges, as in Utah. A river can run along the floor.</li>
+<li><b>Slope</b> (C) — «Cliff» or «Gentle slope», each with its own numbers. Draw the edge with clicks or by dragging, double-click or <kbd>Enter</kbd> builds it. The ticks on the line point down. «Raise the top» lifts the ground above the cliff, «Lower the bottom» drops the ground below it. «Slope width» goes from the top to the foot, «Ledges» — how many hard beds there are.</li>
+<li><b>Valley</b> (K) — «Canyon», or «River valley» with a flat floor and soft sides. The line smooths itself into gentle bends. Start or end at an existing canyon or river — a ring appears and you get a fork: a side canyon whose floor meets the main floor exactly. «Benches» 0 — a sheer rim above scree, 2 and more — alternating cliffs and ledges, as in Utah. A river can run along the floor.</li>
+<li><b>Ridge or valley by a line</b> — a line with points along which a ridge rises or a valley is cut. It lies in a layer of operations and erases no heights: points can be moved, added and removed, each with its own height and width of influence. When the shape is ready, press «Apply for good».</li>
 </ul>`,
     ],
     [
       'water',
       'Rivers, waterfalls and lakes',
       `
-<p><b>Runoff (Q).</b> Click a spring or create a network from drainage areas. Try this with carving off first. Rebuilding preserves drawn channels, springs and old terrain cuts. Use Waterfall (L) on a steep reach or recalculate falls across the map. Select a drop to zoom or inspect it in 3D. Edit the channel width in metres in either the river or waterfall list. Rebuilding the network resets widths for generated reaches.</p>
-<p><b>Lake (N).</b> Enable one-click filling and pick a closed depression. The water rises to the spill point or your depth limit. The soil wetness overlay marks wet banks in turquoise.</p>
+<p><b>Runoff (Q).</b> Click a spring or create a network from drainage areas. The network is first shown together with the old channels; the map changes after «Accept», and locked channels stay. Try this with carving off first. Rebuilding preserves drawn channels, springs and old terrain cuts. Use Waterfall (L) on a steep reach or recalculate falls across the map. Select a drop to zoom or inspect it in 3D. Edit the channel width in metres in either the river or waterfall list. Rebuilding the network resets widths for generated reaches.</p>
+<p><b>Lake (N).</b> Choose «Fill a depression» and click a closed one. The water rises to the spill point or your depth limit. The soil wetness overlay marks wet banks in turquoise.</p>
 <ul>
-<li><b>Lake</b> (N) — outline an area: all of it becomes a lake at the height of its lowest point. The ground inside goes under water, and around it the ground is cut back to gentle banks («Bank steepness» is in the fine settings). With «Leave the relief alone» the water covers only the low ground of the area, and the level of a finished lake is changed in the list of lakes.</li>
-<li><b>River</b> (V) — place points or drag; the line smooths out with no kinks. The flow direction is found from the heights, so you can draw from either end.</li>
+<li><b>Lake</b> (N) — outline an area: all of it becomes a lake at the height of its lowest point. The ground inside goes under water, and around it the ground is cut back to gentle banks («Bank steepness» is in the fine settings). With «Water only» the water covers only the low ground of the area, and the level of a finished lake is changed in the list of lakes.</li>
+<li><b>Watercourse</b> (V) — a stream, river or canal. «By hand» follows your points, «From the spring» lets water run down from a click, «Through points to the mouth» finds a way over low ground. Take a finished one with «Select» to move its points, change width and depth in parts and lock stretches. Place points or drag; the line smooths out with no kinks. The flow direction is found from the heights, so you can draw from either end.</li>
 <li><b>Forks.</b> Bring the start or the end to an existing river — a ring labelled «tributary» or «branch» appears. That is how a network is built: the main river, tributaries, tributaries of tributaries. The «sized by the main river» checkbox picks the width by itself.</li>
 <li><b>Type</b> — stream, mountain, calm, navigable or «Auto» by width and gradient. <b>Meandering</b> — from «as drawn» to meanders on the plain. «Carve the channel» cuts the channel into the relief.</li>
 <li><b>Delta</b> — the number of mouths, <b>Fan</b> — how far the delta pushes into the water. A river at a sea or lake builds a fan of low land and splits into channels. «Delta at the last river» adds a delta to a river already drawn.</li>
@@ -431,7 +435,7 @@
       `
 <p><b>Materials.</b> Pick a style and a ground layer. Preview the colour and normals and switch to the biome brush with Paint. Style changes affect the whole project.</p>
 <ul>
-<li><b>Biome</b> (G) — a brush of climate and vegetation: glacier, tundra, taiga, forests, steppe, desert, savanna, rainforest, swamp, meadows. «Auto» erases what was painted — the biome then comes from latitude, height and moisture. «Transition» (in the world parameters) is the width of the soft border between biomes.</li>
+<li><b>Biome</b> (G) — a brush of climate and vegetation: glacier, tundra, taiga, forests, steppe, desert, savanna, rainforest, swamp, meadows. «Auto» erases what was painted — the biome then comes from latitude, height and moisture. The width of the borders is set in the project settings, one for the world and its regions; in «Borders on the map» any pair of biomes can have its own width and look. «Assign to an area or a mask» first shows what will change.</li>
 <li><b>Area</b> (Z) — outline a place with a name: a climate belt or a future game region. The area's biome can be painted inside the outline. In the export — the zones_mask.png mask and outlines in world.json.</li>
 </ul>`,
     ],
@@ -547,15 +551,15 @@
       'Hotkeys',
       `
 <table class="keys">
-<tr><td><kbd>B</kbd></td><td>Relief</td><td><kbd>R</kbd></td><td>Raise / lower</td></tr>
+<tr><td><kbd>B</kbd></td><td>Set height</td><td><kbd>R</kbd></td><td>Raise</td></tr>
 <tr><td><kbd>Y</kbd></td><td>Peak</td><td><kbd>F</kbd></td><td>Flatten to height</td></tr>
 <tr><td><kbd>S</kbd></td><td>Smooth</td><td><kbd>J</kbd></td><td>Rock</td></tr>
 <tr><td><kbd>X</kbd></td><td>Ridge</td><td><kbd>N</kbd></td><td>Lake</td></tr>
 <tr><td><kbd>A</kbd></td><td>Vegetation</td><td><kbd>[</kbd> <kbd>]</kbd></td><td>Brush size down / up</td></tr>
 <tr><td><kbd>U</kbd></td><td>Roughness</td><td><kbd>W</kbd></td><td>Erosion</td></tr>
-<tr><td><kbd>T</kbd></td><td>Terraces</td><td><kbd>C</kbd></td><td>Cliff</td></tr>
-<tr><td><kbd>K</kbd></td><td>Canyon</td><td><kbd>G</kbd></td><td>Biome</td></tr>
-<tr><td><kbd>V</kbd></td><td>River</td><td><kbd>Z</kbd></td><td>Area</td></tr>
+<tr><td><kbd>T</kbd></td><td>Terraces</td><td><kbd>C</kbd></td><td>Slope</td></tr>
+<tr><td><kbd>K</kbd></td><td>Valley</td><td><kbd>G</kbd></td><td>Biome</td></tr>
+<tr><td><kbd>V</kbd></td><td>Watercourse</td><td><kbd>Z</kbd></td><td>Area</td></tr>
 <tr><td><kbd>P</kbd></td><td>Plot</td><td><kbd>D</kbd></td><td>Road</td></tr>
 <tr><td><kbd>O</kbd></td><td>Object</td><td><kbd>E</kbd></td><td>Delete</td></tr>
 <tr><td><kbd>M</kbd></td><td>Region</td><td><kbd>H</kbd> or <kbd>Esc</kbd></td><td>Select</td></tr>
@@ -623,6 +627,7 @@ const GUIDE_FOR = {
   terrace: 'relief',
   cliff: 'cliffs',
   canyon: 'cliffs',
+  crest: 'cliffs',
   biome: 'biomes',
   zone: 'biomes',
   river: 'water',

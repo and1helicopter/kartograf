@@ -57,16 +57,17 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, lakesNow = show
   const BL = vmode === 'height' ? null : biomeBlendRect(x0, y0, x1, y1, blendMap), bw = x1 - x0;
   const cs = meta.km * 1000 / N, S = SFX.on && vmode === 'map', BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   // exaggerate shading on coarse maps, keep it honest on detailed ones
-  const ex = cs > 20 ? 2.6 : cs > 4 ? 1.6 : 1.1;
+  const ex = cs > 20 ? 2.6 : cs > 4 ? 1.6 : 1.1, sea = seaLevel();
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N;
     for (let x = x0; x < x1; x++) {
-      const i = yr + x; let h = elev[i];
+      const i = yr + x; let h = elev[i], level = sea;
       // a lake pixel below its water level is water: its depth is measured from the surface (not for the height view)
       if (lakesNow && vmode !== 'height') {
         const lv = lakesNow[i];
-        if (lv === lv && h < lv) h -= lv;
+        if (lv === lv && h < lv) level = lv;
       }
+      h -= level;
       const hl = elev[yr + (x > 0 ? x - 1 : 0)], hr = elev[yr + (x < N - 1 ? x + 1 : N - 1)];
       const hu = elev[yu + x], hd = elev[yd + x];
       let gx = (hr - hl) / (2 * cs), gy = (hd - hu) / (2 * cs);
@@ -82,7 +83,7 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, lakesNow = show
         else { const hq = CT.hmode === 'bands' ? (Math.floor(h / CT.step) + 0.5) * CT.step : h; const o = hypsoAt(hq), m = clamp(0.78 + 0.26 * shade, 0.6, 1.14); r = HB[o] * m; g = HB[o + 1] * m; b = HB[o + 2] * m; }
       } else if (h < 0) {
         const k = hypsoIndex(h); const m = 0.93 + 0.07 * shade;
-        if (vmode === 'biome') { r = 79 * m; g = 134 * m; b = 184 * m; } else if (S) { const w = sfxWater(BF ? Math.min(-0.5, BF(x, y)) : h, cs); r = w[0] * m; g = w[1] * m; b = w[2] * m;
+        if (vmode === 'biome') { r = 79 * m; g = 134 * m; b = 184 * m; } else if (S) { const w = sfxWater(BF ? Math.min(-0.5, BF(x, y) - sea) : h, cs); r = w[0] * m; g = w[1] * m; b = w[2] * m;
           if (SFX.foam > 0 && sfxShore(x, y, SFX.foam, false)) { r = lerp(r, SFX.foamRGB[0], 0.85); g = lerp(g, SFX.foamRGB[1], 0.85); b = lerp(b, SFX.foamRGB[2], 0.85); } }
         else { r = HYPSO[k] * m; g = HYPSO[k+1] * m; b = HYPSO[k+2] * m; }
       } else {
@@ -102,7 +103,7 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, lakesNow = show
         if (rock > 0) { r = lerp(r, 128, rock); g = lerp(g, 120, rock); b = lerp(b, 112, rock); }
         r *= m; g *= m; b *= m; if (S && SFX.light === 1 && m < 0.8) { r *= SFX_SHADOW[0]; g *= SFX_SHADOW[1]; b *= SFX_SHADOW[2]; }
         if (S && SFX.ink > 0) { if (sfxShore(x, y, SFX.ink, true)) { r = SFX.inkRGB[0]; g = SFX.inkRGB[1]; b = SFX.inkRGB[2]; } }
-        else if (vmode === 'map' && (hl < 0 || hr < 0 || hu < 0 || hd < 0)) { r = 238; g = 222; b = 171; }
+        else if (vmode === 'map' && (hl < sea || hr < sea || hu < sea || hd < sea)) { r = 238; g = 222; b = 171; }
       }
       if(!S&&vmode==='map'){
         const grain=((Math.imul(i^(i>>>7),1597334677)>>>24)/255-.5)*(h<0?5:19);
@@ -118,15 +119,16 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, lakesNow = show
 // hollows a little darker and crests lighter, and a depth gradient at sea from turquoise shallows to navy deeps.
 function recolorRelief(x0, y0, x1, y1, d, lakesNow){
   const BL = biomeBlendRect(x0, y0, x1, y1, blendNat), bw = x1 - x0;
-  const cs = meta.km * 1000 / N, ex = cs > 20 ? 2.3 : cs > 4 ? 1.4 : 1.05, k3 = cs > 20 ? 2 : 3, lnDeep = Math.log(1 + 3000 / 30), S = SFX.on, BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
+  const cs = meta.km * 1000 / N, ex = cs > 20 ? 2.3 : cs > 4 ? 1.4 : 1.05, k3 = cs > 20 ? 2 : 3, lnDeep = Math.log(1 + 3000 / 30), sea = seaLevel(), S = SFX.on, BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N, yu3 = Math.max(0, y - k3) * N, yd3 = Math.min(N - 1, y + k3) * N;
     for (let x = x0; x < x1; x++) {
-      const i = yr + x; let h = elev[i];
+      const i = yr + x; let h = elev[i], level = sea;
       if (lakesNow) {
         const lv = lakesNow[i];
-        if (lv === lv && h < lv) h -= lv;
+        if (lv === lv && h < lv) level = lv;
       }
+      h -= level;
       let gx = (elev[yr + (x < N - 1 ? x + 1 : x)] - elev[yr + (x > 0 ? x - 1 : x)]) / (2 * cs), gy = (elev[yd + x] - elev[yu + x]) / (2 * cs);
       if (S && SFX.light === 2) { const f = sfxFacet(x, y, cs); gx = f[0]; gy = f[1]; }
       else if (S && SFX.light === 1) { gx = (BF(x + 1, y) - BF(x - 1, y)) / (2 * cs); gy = (BF(x, y + 1) - BF(x, y - 1)) / (2 * cs); }
@@ -134,7 +136,7 @@ function recolorRelief(x0, y0, x1, y1, d, lakesNow){
       const key = Math.max(0, (-0.5 * nx - 0.5 * ny + 0.707) * inv) / 0.707, fill = Math.max(0, (0.45 * nx - 0.35 * ny + 0.82) * inv);
       let r, g, b;
       if (S && h < 0) {
-        const w = sfxWater(BF ? Math.min(-0.5, BF(x, y)) : h, cs), m = 0.96 + 0.05 * Math.min(1, key); r = w[0] * m; g = w[1] * m; b = w[2] * m;
+        const w = sfxWater(BF ? Math.min(-0.5, BF(x, y) - sea) : h, cs), m = 0.96 + 0.05 * Math.min(1, key); r = w[0] * m; g = w[1] * m; b = w[2] * m;
         if (SFX.foam > 0 && sfxShore(x, y, SFX.foam, false)) { r = lerp(r, SFX.foamRGB[0], 0.85); g = lerp(g, SFX.foamRGB[1], 0.85); b = lerp(b, SFX.foamRGB[2], 0.85); }
       } else if (h < 0) {
         const dep = -h, t1 = smooth(dep / (10 + cs * 0.12)), t2 = smooth(Math.log(1 + dep / 30) / lnDeep);
@@ -153,7 +155,7 @@ function recolorRelief(x0, y0, x1, y1, d, lakesNow){
         if (scree > 0) { r = lerp(r, 128, scree); g = lerp(g, 112, scree); b = lerp(b, 88, scree); }
         if (rock > 0) { r = lerp(r, 112, rock); g = lerp(g, 105, rock); b = lerp(b, 97, rock); }
         const nb = (elev[yr + Math.max(0, x - k3)] + elev[yr + Math.min(N - 1, x + k3)] + elev[yu3 + x] + elev[yd3 + x]) * 0.25;
-        const hollow = clamp((nb - h) / (cs * 1.5 + 4), -1, 1);
+        const hollow = clamp((nb - level - h) / (cs * 1.5 + 4), -1, 1);
         const L = S && SFX.light === 1 ? sfxCel(key) * (0.97 + 0.05 * fill) : (0.2 + 0.74 * key + 0.1 * fill + 0.12 * inv) * (1 - 0.13 * Math.max(0, hollow) + 0.06 * Math.max(0, -hollow));
         r *= L * 1.06; g *= L * 1.04; b *= L * 1.02; if (S && SFX.light === 1 && L < 0.8) { r *= SFX_SHADOW[0]; g *= SFX_SHADOW[1]; b *= SFX_SHADOW[2]; }
         if (bi === 8 && h < 1) { r *= 0.9; g *= 0.9; b *= 0.88; }
@@ -240,6 +242,9 @@ function draw(){
   }
   drawSelectedRefs();
   drawContourWork();
+  drawLinePoints();
+  drawWaterPlan();
+  drawBiomeMarks();
   drawWaitingDrafts();
   if (draft) drawDraftLine(draft.kind, draft.pts.concat(at ? [[at[0], at[1]]] : []));
   else if ((tool === 'river' || tool === 'canyon') && at) drawJoins(tool, [at]);
@@ -351,6 +356,7 @@ function drawDraftLine(kind, pts) {
   if (kind === 'zone') drawZone({pts}, ZONE_TYPES[brush.zoneType], '', true);
   if (kind === 'lake') drawZone({pts}, LAKE_TYPE, '', true);
   if (kind === 'veg') drawZone({pts}, VEG_TYPE, '', true);
+  else if (kind === 'crest') drawCrestDraft(pts);
   else if (kind === 'plot') drawPlot(pts, PLOT_TYPES[brush.plotType], '', true);
   else if (kind === 'cliff') {
     drawCliff(smoothPath(pts), brush.cliffSide, false);
@@ -396,6 +402,8 @@ function ctChunk(L, cx, cy, step, single){
     H[j * m + i] = acc / cnt;
   }
   const P = {minor: new Path2D(), major: new Path2D(), sea: new Path2D(), coast: new Path2D(), one: new Path2D()};
+  // the coast has a line of its own where the sea level is between the heights of two lines
+  const sea = seaLevel(), isSeaBetween = single === undefined && sea % step !== 0;
   let nMinor = 0, nMajor = 0, nCells = 0; const lab = new Map(), ccx = gx0 + CT_CH * s / 2, ccy = gy0 + CT_CH * s / 2;
   for (let j = 0; j < CT_CH; j++) {
     if (gy0 + j * s >= N - 1) break;
@@ -404,19 +412,19 @@ function ctChunk(L, cx, cy, step, single){
       const a = H[j * m + i], b = H[j * m + i + 1], c = H[(j + 1) * m + i + 1], d = H[(j + 1) * m + i]; nCells++;
       const lo = Math.min(a, b, c, d), hi = Math.max(a, b, c, d); let k0, k1;
       if (single !== undefined) { if (!(single > lo && single <= hi)) continue; k0 = k1 = 0; }
-      else { k0 = Math.floor(lo / step) + 1; k1 = Math.floor(hi / step); if (k1 * step >= hi) k1--; if (k0 > k1) continue; }
+      else { k0 = Math.floor(lo / step) + 1; k1 = Math.floor(hi / step); if (k1 * step >= hi) k1--; if (isSeaBetween && sea > lo && sea < hi) k1++; if (k0 > k1) continue; }
       const X = gx0 + i * s + 0.5, Y = gy0 + j * s + 0.5;
       for (let k = k0; k <= k1; k++) {
-        const v = single !== undefined ? single : k * step;
+        const v = single !== undefined ? single : isSeaBetween && k === k1 && sea > lo && sea < hi ? sea : k * step;
         const idx = (a > v ? 8 : 0) | (b > v ? 4 : 0) | (c > v ? 2 : 0) | (d > v ? 1 : 0); if (idx === 0 || idx === 15) continue;
         const T = () => [X + s * (v - a) / (b - a), Y], R = () => [X + s, Y + s * (v - b) / (c - b)], B = () => [X + s * (v - d) / (c - d), Y + s], Lf = () => [X, Y + s * (v - a) / (d - a)];
         // under water only every fifth line (depth soundings), without labels — the sea floor is not what is being edited
-        if (single === undefined && v < 0 && k % 5 !== 0) continue;
-        const path = single !== undefined ? P.one : v === 0 ? P.coast : v < 0 ? P.sea : (k % 5 === 0 ? P.major : P.minor);
+        if (single === undefined && v < sea && k % 5 !== 0) continue;
+        const path = single !== undefined ? P.one : v === sea ? P.coast : v < sea ? P.sea : (k % 5 === 0 ? P.major : P.minor);
         const seg = (p, q) => {
           path.moveTo(p[0], p[1]); path.lineTo(q[0], q[1]);
           if (path === P.minor) nMinor++; else if (path === P.major) nMajor++;
-          if (single === undefined && k % 5 === 0 && v > 0) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dd = (mx - ccx) ** 2 + (my - ccy) ** 2, cur = lab.get(v);
+          if (single === undefined && k % 5 === 0 && v > sea) { const mx = (p[0] + q[0]) / 2, my = (p[1] + q[1]) / 2, dd = (mx - ccx) ** 2 + (my - ccy) ** 2, cur = lab.get(v);
             if (!cur || dd < cur.d) lab.set(v, {d: dd, x: mx, y: my, a: Math.atan2(q[1] - p[1], q[0] - p[0]), v}); }
         };
         const ctr = (a + b + c + d) / 4 > v;
@@ -443,7 +451,7 @@ function ctWanted(){
   if (view === '3d' || inSketch()) return null;
   if (tool === 'terrace') return {step: brush.terraceStep, color: '#d9822b', tool: true};
   const base = isLayerShown('ctOn', 'map') ? {step: CT.step, labels: CT.labels} : null;
-  if (tool === 'flatten') return Object.assign(base || {step: 0}, {single: brush.flatH});
+  if (tool === 'flatten' && (!brush.isFirstTouch || stroke)) return Object.assign(base || {step: 0}, {single: brush.flatH});
   return base;
 }
 function drawContours(r){
@@ -485,7 +493,7 @@ function drawContours(r){
       if (placed.some(p => Math.abs(p[0] - sx) < 90 && Math.abs(p[1] - sy) < 40)) continue; placed.push([sx, sy]);
       let a = lb.a; if (a > Math.PI / 2) a -= Math.PI; if (a < -Math.PI / 2) a += Math.PI;
       ctx.save(); ctx.translate(sx, sy); ctx.rotate(a); const t = Math.round(lb.v) + '';
-      ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(255,252,244,.92)'; ctx.strokeText(t, 0, 0); ctx.fillStyle = lb.v < 0 ? '#1d4f80' : '#5a3a18'; ctx.fillText(t, 0, 0); ctx.restore();
+      ctx.lineWidth = 3.2; ctx.strokeStyle = 'rgba(255,252,244,.92)'; ctx.strokeText(t, 0, 0); ctx.fillStyle = lb.v < seaLevel() ? '#1d4f80' : '#5a3a18'; ctx.fillText(t, 0, 0); ctx.restore();
     }
     ctx.restore();
   }
@@ -500,7 +508,8 @@ function drawCursorHud(){
   const hl = elev[y * N + Math.max(0, x - 1)], hr = elev[y * N + Math.min(N - 1, x + 1)], hu = elev[Math.max(0, y - 1) * N + x], hd = elev[Math.min(N - 1, y + 1) * N + x];
   const sl = Math.atan(Math.hypot((hr - hl) / (2 * mpp), (hd - hu) / (2 * mpp))) * 57.2958;
   let t = `${Math.round(h)} м · ${Math.round(sl)}°`;
-  if (tool === 'flatten') t += `  →  ${Math.round(brush.flatH)} м`;
+  if (tool === 'flatten' && (!brush.isFirstTouch || stroke)) t += `  →  ${Math.round(brush.flatH)} м`;
+  if (tool === 'terrain') t += `  →  ${Math.round(targetHeight())} м`;
   if (tool === 'terrace') t += `  · ступень ${brush.terraceStep} м`;
   if (tool === 'peak') { const P = peakHover(); t += `  →  ${brush.peakH} м, основание ≈ ${Math.round(P.base)} м, подножие ${fmtLen(P.R * 2)}`; }
   if (tool === 'terrain' || tool === 'raise') t += `  · кисть ${fmtLen(brush.size * mppNow())}`;
@@ -513,35 +522,43 @@ function drawCursorHud(){
 
 // river styles: brooks thin and light, mountain rivers a little bolder, calm rivers as before, navigable ones dark and wide
 const RIVER_STYLE = {stream: {min: 0.8, halo: 0, col: '#5aa7e3'}, mountain: {min: 1.15, halo: 1, col: '#4a9be0'}, river: {min: 1.6, halo: 2, col: '#3d8fd1'}, navigable: {min: 2.3, halo: 2.5, col: '#2c79bf'}};
-function drawLine(pts, kind, widthPx, isDraft, rkind){
+/** @param {?number[]} [widths] of every point in cells of the map, for a watercourse that is not even */
+function drawLine(pts, kind, widthPx, isDraft, rkind, widths = null){
   if (pts.length < 1) return;
   ctx.save(); ctx.lineJoin = 'round'; ctx.lineCap = 'round'; ctx.beginPath();
   pts.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
   const rs = kind === 'river' ? RIVER_STYLE[rkind] || RIVER_STYLE.river : null;
   const w = Math.max(rs ? rs.min : 1.4, widthPx * cam.zoom);
+  const places = widths && pts.map((p) => toScreen(p[0], p[1]));
+  /** @param {(width: number) => number} sizeOf the width of this pass for a width of the water */
+  const paint = (sizeOf) => {
+    if (!widths) {
+      ctx.lineWidth = sizeOf(w);
+      ctx.stroke();
+      return;
+    }
+    ctx.fillStyle = ctx.strokeStyle;
+    traceRibbon(ctx, places, widths.map((width) => sizeOf(Math.max(rs.min, width * cam.zoom))));
+    ctx.fill();
+  };
   if (rs) {
     if (rkind === 'stream' && cam.zoom < 0.6) ctx.globalAlpha = 0.7;
     if (rs.halo) {
       ctx.strokeStyle = 'rgba(16,40,70,.35)';
-      ctx.lineWidth = w + rs.halo;
-      ctx.stroke();
+      paint((size) => size + rs.halo);
     }
     if (w > 4) {
       ctx.strokeStyle = 'rgba(89,120,85,.48)';
-      ctx.lineWidth = w + Math.min(w * 0.35, 16);
-      ctx.stroke();
+      paint((size) => size + Math.min(size * 0.35, 16));
       ctx.strokeStyle = STYLE.palette.shallow;
-      ctx.lineWidth = w;
-      ctx.stroke();
+      paint((size) => size);
       ctx.strokeStyle = STYLE.palette.deep;
       ctx.globalAlpha *= 0.53;
-      ctx.lineWidth = w * 0.78;
-      ctx.stroke();
+      paint((size) => size * 0.78);
       if (w > 10) drawRipples(pts, w);
     } else {
       ctx.strokeStyle = SFX.on ? STYLE.palette.shallow : rs.col;
-      ctx.lineWidth = w;
-      ctx.stroke();
+      paint((size) => size);
     }
   } else {
     ctx.strokeStyle = 'rgba(255,248,230,.85)';

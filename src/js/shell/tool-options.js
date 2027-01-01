@@ -16,6 +16,7 @@ const MAIN_ROWS = {
   peak: ['pkH'],
   cliff: ['cH'],
   canyon: ['kD', 'kT'],
+  crest: ['crH', 'crW'],
   river: ['rW', 'rMe'],
   road: ['dW'],
   lake: ['lkDepth'],
@@ -39,7 +40,7 @@ const TYPED_ROWS = {
   ),
   bStr: (percent) => percent / 100,
   ...Object.fromEntries(
-    'eS tStep pkH cH kD kT rW dW lkDepth townRadius vgDen skRvW'
+    'eS tStep pkH cH kD kT crH crW rW dW lkDepth townRadius vgDen skRvW'
       .split(' ')
       .map((id) => [id, (value) => value]),
   ),
@@ -87,19 +88,6 @@ function choosePeakPreset(key) {
  * @type {Record<string, {label: string, attribute: string, items: () => object[], current: () => any, choose: (id: any) => void}>}
  */
 const TOOL_TARGETS = {
-  terrain: {
-    label: 'Тип местности',
-    attribute: 'data-ter',
-    items: () =>
-      TERRAIN.map(({name, h}, id) => ({
-        id,
-        name,
-        sign: dotOf(terrainSwatch(h)),
-        value: `${h > 0 ? '+' : ''}${h} м`,
-      })),
-    current: () => brush.terrain,
-    choose: (id) => (brush.terrain = +id),
-  },
   biome: {
     label: 'Биом',
     attribute: 'data-bio',

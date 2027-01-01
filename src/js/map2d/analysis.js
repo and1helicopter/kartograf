@@ -260,7 +260,7 @@ function analysisClasses({classify}, side) {
     for (let x = 0; x < side; x++) {
       const i = row + Math.floor((x + 0.5) * step);
       const k = y * side + x;
-      const isWater = elev[i] < 0 || (lakeLvl && lakeLvl[i] > elev[i]);
+      const isWater = elev[i] < seaLevel() || (lakeLvl && lakeLvl[i] > elev[i]);
       classes[k] = isWater ? NO_CLASS : classOf(i, k);
     }
   }
@@ -378,7 +378,7 @@ function putCaveDepths(context, {x, y, size}) {
   context.setLineDash([]);
   context.lineCap = 'round';
   for (const {points, radius} of active.caves || []) {
-    const width = Math.max(5, radius * 2 * pixel);
+    const stationWidth = (k) => Math.max(5, (points[k].radius || radius) * 2 * pixel);
     for (const [extra, isEdge] of [
       [3, true],
       [0, false],
@@ -388,7 +388,7 @@ function putCaveDepths(context, {x, y, size}) {
         context.beginPath();
         context.moveTo(...place(points[Math.max(0, k - 1)]));
         context.lineTo(...place(point));
-        context.lineWidth = width + extra;
+        context.lineWidth = Math.max(stationWidth(k), stationWidth(Math.max(0, k - 1))) + extra;
         context.strokeStyle = isEdge ? '#2b1a17' : colourOf(depth);
         context.stroke();
       });
@@ -410,7 +410,7 @@ function recolorPlain(x0, y0, x1, y1, d, lakesNow) {
       const gy = ((elev[north + x] - elev[south + x]) / (2 * metres)) * steepness;
       const light = (-0.5 * gx - 0.5 * gy + 0.7071) / Math.sqrt(gx * gx + gy * gy + 1) / 0.7071;
       const shade = clamp(0.5 + 0.5 * light, 0.45, 1.08);
-      const isWater = elev[i] < 0 || (lakesNow && lakesNow[i] > elev[i]);
+      const isWater = elev[i] < seaLevel() || (lakesNow && lakesNow[i] > elev[i]);
       const o = i * 4;
       d[o] = isWater ? 158 : 236 * shade;
       d[o + 1] = isWater ? 178 : 236 * shade;

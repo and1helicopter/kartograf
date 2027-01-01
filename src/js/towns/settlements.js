@@ -28,13 +28,13 @@ function townOutline(x, y, o) {
 function dryGround(x, y, levels = lakeLvl) {
   if (x < 0 || y < 0 || x >= N || y >= N) return false;
   const i = Math.floor(y) * N + Math.floor(x);
-  return elev[i] > 0 && !(levels && levels[i] > elev[i]);
+  return elev[i] > seaLevel() && !(levels && levels[i] > elev[i]);
 }
 
 function nearbySegments(lines, box, mpp) {
   const segments = [];
   for (const l of lines) {
-    const pad = (l.width / 2 + 10) / mpp;
+    const pad = (widestOf(l) / 2 + 10) / mpp;
     for (let k = 1; k < l.pts.length; k++) {
       const a = l.pts[k - 1],
         b = l.pts[k];
@@ -45,7 +45,7 @@ function nearbySegments(lines, box, mpp) {
         Math.max(a[1], b[1]) < box.y0 - pad
       )
         continue;
-      segments.push([...a, ...b, l.width / 2]);
+      segments.push([...a, ...b, Math.max(widthAt(l, k - 1), widthAt(l, k)) / 2]);
     }
   }
   const near = (x, y, gap) =>

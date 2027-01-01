@@ -24,14 +24,25 @@ const MAX_MASK_PRINT = 24;
  * @property {string} op of TERRAIN_OPS
  * @property {Record<string, number|string>} params
  * @property {number} strength 0..1
+ * @property {{u: number, v: number, h: number, w: number}[]} [line] only of an operation along a line: places as parts of
+ *   the side of the map, metres of height or depth, metres of influence to each side
  * @property {string} [mask] id
  * @property {boolean} [isHidden] left out of the finished map
  * @property {boolean} [isFrozen] keeps its result whatever changes under it
  * @property {boolean} [isStale] the kept result belongs to other parameters or to another ground
  */
 
+const MAX_LINE_POINTS = 60;
+const MAX_LINE_REACH = 200000; // m
+const FALLOFFS = {round: 'Плавный', sharp: 'Острый гребень', flat: 'Плоский верх или дно'};
+const LINE_PARAMS = {
+  falloff: {name: 'Спад к краю', choices: FALLOFFS, usual: 'round'},
+  rough: {name: 'Неровность', least: 0, most: 1, usual: 0.3},
+  seed: {name: 'Вариант', least: 1, most: 9999, isWhole: true, usual: 1},
+};
 const SEED_PARAM = {name: 'Вариант', least: 1, most: 9999, isWhole: true, usual: 1};
-/** @type {Record<string, {name: string, hint: string, params: Record<string, OpParam>}>} */
+/** `isLine`: the operation works along a line of its own. */
+/** @type {Record<string, {name: string, hint: string, isLine?: boolean, params: Record<string, OpParam>}>} */
 const TERRAIN_OPS = {
   smooth: {
     name: 'Сглаживание',
@@ -95,6 +106,14 @@ const TERRAIN_OPS = {
     hint: 'Реки прорезают долины по всей карте, мелкие детали остаются.',
     params: {power: {name: 'Сила рек', least: 0.05, most: 1, usual: 0.6}},
   },
+  ridgeLine: {
+    ...{name: 'Хребет по линии', isLine: true, params: LINE_PARAMS},
+    hint: 'Поднимает землю вдоль линии. Высоту и ширину задают её точки.',
+  },
+  valleyLine: {
+    ...{name: 'Долина по линии', isLine: true, params: LINE_PARAMS},
+    hint: 'Опускает землю вдоль линии. Глубину и ширину задают её точки.',
+  },
 };
 
 const usualParams = (op) =>
@@ -104,6 +123,17 @@ function readOpParam({least, most, isWhole, choices}, value) {
   if (choices) return Object.hasOwn(choices, value) ? value : null;
   if (!Number.isFinite(value)) return null;
   return clamp(isWhole ? Math.round(value) : value, least, most);
+}
+
+/** @returns {?{u: number, v: number, h: number, w: number}[]} */
+function readOpLine(raw) {
+  if (!Array.isArray(raw) || raw.length < 2 || raw.length > MAX_LINE_POINTS * 4) return null;
+  const points = raw.map((point) => {
+    const {u, v, h, w} = asObject(point);
+    const isGood = [u, v, h, w].every(Number.isFinite) && Math.abs(u) < 100 && Math.abs(v) < 100;
+    return isGood && {u, v, h: clamp(h, 0, H_MAX), w: clamp(w, 1, MAX_LINE_REACH)};
+  });
+  return points.every(Boolean) ? points : null;
 }
 
 /** The part of an operation that a reusable set keeps too. @returns {?{op: string, params: object, strength: number}} */
@@ -117,7 +147,9 @@ function readOpSettings(raw) {
     params[key] = given[key] === undefined ? param.usual : readOpParam(param, given[key]);
     if (params[key] === null) return null;
   }
-  return {op, params, strength};
+  if (!TERRAIN_OPS[op].isLine) return {op, params, strength};
+  const line = readOpLine(asObject(raw).line);
+  return line && {op, params, strength, line};
 }
 /** @returns {?TerrainOp} */
 function readTerrainOp(raw) {

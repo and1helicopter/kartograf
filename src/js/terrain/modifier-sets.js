@@ -13,7 +13,10 @@ function putOpSets(list) {
   renderTerrainSoon();
 }
 const settingsOfOps = (ops) =>
-  ops.map(({op, params, strength}) => ({op, params: {...params}, strength}));
+  ops.map(({op, params, strength, line}) => ({
+    ...{op, params: {...params}, strength},
+    ...(line && {line: structuredClone(line)}),
+  }));
 function hasSetRoom(count = 1) {
   if (opSets().length + count <= MAX_OP_SETS) return true;
   toast(`Наборов операций не больше ${MAX_OP_SETS}`);

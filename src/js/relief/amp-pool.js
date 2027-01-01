@@ -78,7 +78,7 @@ function ampPageStep() {
   if (!AMP.queue.length) return;
   const task = ampNextTask();
   try {
-    task.resolve(ampTile(task.job));
+    task.resolve(ampOnMap(task.job, ampTile(task.job)));
   } catch (e) {
     task.reject(e);
   }
@@ -88,7 +88,7 @@ function ampPageStep() {
 function ampDone(k, heights) {
   const task = AMP.busy[k];
   AMP.busy[k] = null;
-  task?.resolve(heights);
+  task?.resolve(ampOnMap(task.job, heights));
   ampPump();
 }
 
@@ -100,6 +100,22 @@ function ampCancel(filter, isExport = false) {
   const dropped = AMP.queue.filter((task) => filter(task.job));
   AMP.queue = AMP.queue.filter((task) => !dropped.includes(task));
   for (const task of dropped) task.reject(Object.assign(new Error('cancelled'), {isExport}));
+}
+
+// A tile is made in metres from the sea level: its rules for shores and beds know nothing of another zero.
+function ampShift(heights, metres) {
+  if (metres) for (let i = 0; i < heights.length; i++) heights[i] += metres;
+  return heights;
+}
+const ampOnMap = ({sea}, heights) => ampShift(heights, sea);
+/** River segments with the levels of their water from the sea; the other numbers stay. */
+function ampStrokesFromSea(strokes, sea) {
+  for (let s = 0; sea && s < strokes.length; s += AMP_STROKE)
+    if (strokes[s] === 1) {
+      strokes[s + 6] -= sea;
+      strokes[s + 7] -= sea;
+    }
+  return strokes;
 }
 
 // a window of a square raster; cells outside repeat the border
@@ -137,17 +153,19 @@ function ampJob(tile, source, guides, priority = 0) {
     calm: ampWindow(guides.calm, N, mapRect, Uint8Array),
     keep: ampWindow(guides.keep, N, mapRect, Uint8Array),
   };
+  const sea = seaLevel();
   return {
     ...tile,
-    base: ampWindow(source.data, source.side, rect, Float32Array),
+    sea,
+    base: ampShift(ampWindow(source.data, source.side, rect, Float32Array), -sea),
     bx0: rect.x0,
     by0: rect.y0,
     bw: rect.w,
     bh: rect.h,
     m0: source.m,
-    map: {...mapWindow, data: ampWindow(elev, N, mapRect, Float32Array)},
+    map: {...mapWindow, data: ampShift(ampWindow(elev, N, mapRect, Float32Array), -sea)},
     guide,
-    strokes: ampTileStrokes(guides.strokes, tile),
+    strokes: ampStrokesFromSea(ampTileStrokes(guides.strokes, tile), sea),
     seed: (meta.seed * 2654435761) >>> 0 || 1,
     detail: guides.detail,
     erosion: guides.erosion,
@@ -241,12 +259,13 @@ function ampRiverStrokes(river, out) {
     for (let s = 0; s < steps; s++) {
       const p = [ax + ((bx - ax) * s) / steps, ay + ((by - ay) * s) / steps],
         q = [ax + ((bx - ax) * (s + 1)) / steps, ay + ((by - ay) * (s + 1)) / steps];
+      const half = lerp(widthAt(river, k), widthAt(river, k + 1), (s + 0.5) / steps) / 2;
       const ground = ampRiverGround(p);
       if (ground - level > AMP_CUT_MAX) level = Infinity;
       level = Math.min(level, ground);
       const next = Math.min(level, ampRiverGround(q));
-      if (!dryGround(...p) || !dryGround(...q) || level <= 0.3) continue;
-      out.push(1, p[0] * m, p[1] * m, q[0] * m, q[1] * m, river.width / 2, level, next);
+      if (!dryGround(...p) || !dryGround(...q) || level <= seaLevel() + 0.3) continue;
+      out.push(1, p[0] * m, p[1] * m, q[0] * m, q[1] * m, half, level, next);
     }
   }
 }

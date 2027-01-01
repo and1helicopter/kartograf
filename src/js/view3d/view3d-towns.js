@@ -9,7 +9,7 @@ function townMeshes(THREE, {at, baseH, upm, width, vertical, list = towns}) {
     col = [],
     cl = new THREE.Color();
   const X = (px) => (px / N - 0.5) * width,
-    gy = (x, y) => (Math.max(at(x, y), 0) - baseH) * upm * vertical;
+    gy = (x, y) => (Math.max(at(x, y), seaLevel()) - baseH) * upm * vertical;
   const prism = (pts, height, hex, floors = 0, roof = 'flat') => {
     if (pts.length < 3) return;
     let base = Infinity,

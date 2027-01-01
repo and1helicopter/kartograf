@@ -59,9 +59,20 @@ function normalizeArtwork(d) {
           x: pageCoord(p.x),
           y: pageCoord(p.y),
           depth: clamp(+p.depth || 0, 0, 9000),
+          ...(+p.radius > 0 && {radius: clamp(+p.radius, 1, 2000)}),
+          ...(typeof p.level === 'string' && p.level && {level: cleanName(p.level)}),
         }));
+        const kept = (Array.isArray(c.kept) ? c.kept : [])
+          .filter((mark) => isStructureId(mark?.id))
+          .map(({id, x, y}) => ({id, x: pageCoord(x), y: pageCoord(y)}));
         return points.length
-          ? [{name: cleanName(c.name), radius: clamp(+c.radius || 10, 1, 2000), points}]
+          ? [
+              {
+                ...{name: cleanName(c.name), radius: clamp(+c.radius || 10, 1, 2000), points},
+                ...(isStructureId(c.id) && {id: c.id}),
+                ...(kept.length && {kept}),
+              },
+            ]
           : [];
       })
     : [];

@@ -41,7 +41,7 @@ function focusItems(items){
 function paintPolyBiome(pts, bi){
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
   const x0 = clamp(Math.floor(a), 0, N - 1), x1 = clamp(Math.ceil(c), 0, N - 1), y0 = clamp(Math.floor(b), 0, N - 1), y1 = clamp(Math.ceil(d), 0, N - 1);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] > 0 && pointInPoly(x + 0.5, y + 0.5, pts)) biome[i] = bi; }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] > seaLevel() && pointInPoly(x + 0.5, y + 0.5, pts)) biome[i] = bi; }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
 // puts proposals on the map: plots level the ground first, then road beds are cut, then the objects are placed

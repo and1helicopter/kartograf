@@ -13,7 +13,7 @@ function rasterPaths(M, fn){
   const d = g.getImageData(0, 0, M, M).data; const out = new Uint8Array(M * M); for (let i = 0; i < M * M; i++) out[i] = d[i * 4]; return out;
 }
 function world_mppOut(M){ return meta.km * 1000 / M; }
-function rasterLines(list, M){ return rasterPaths(M, (g, s, mpp) => { g.strokeStyle = '#fff'; for (const ln of list) { g.lineWidth = Math.max(1, ln.width / mpp); g.beginPath(); ln.pts.forEach((p, k) => k ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.stroke(); } }); }
+function rasterLines(list, M){ return rasterPaths(M, (g, s, mpp) => { g.strokeStyle = '#fff'; for (const ln of list) { const widths = widthsOf(ln); if (widths) { g.fillStyle = '#fff'; traceRibbon(g, ln.pts.map((p) => [p[0] * s, p[1] * s]), widths.map((width) => Math.max(1, width / mpp))); g.fill(); continue; } g.lineWidth = Math.max(1, ln.width / mpp); g.beginPath(); ln.pts.forEach((p, k) => k ? g.lineTo(p[0] * s, p[1] * s) : g.moveTo(p[0] * s, p[1] * s)); g.stroke(); } }); }
 /** Each area holds its number in the given list, from one. The numbers mean nothing without that list. */
 function rasterAreas(areas, M) {
   return rasterPaths(M, (context, scale) => {
@@ -47,9 +47,9 @@ function buildTD(cells){
 function serDoc(d){
   const ground = groundToSave(d);
   const q = new Int16Array(d.N * d.N); for (let i = 0; i < q.length; i++) q[i] = clamp(Math.round(ground.elev[i] * 2), -32768, 32767);
-  return {kind: d.kind, id: d.id, name: d.name, style: d.kind === 'world' ? d.style || null : undefined, size: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend || 0, rect: d.rect, detailAmp: d.detailAmp,
+  return {kind: d.kind, id: d.id, name: d.name, style: d.kind === 'world' ? d.style || null : undefined, size: d.N, km: d.km, latN: d.latN, latS: d.latS, seed: d.seed, blend: d.blend ?? undefined, rect: d.rect, detailAmp: d.detailAmp,
     elevation_q05_int16_b64: b64(new Uint8Array(q.buffer)), vscale: d.vscale || 1, manual: !!d.manual,
-    exportTarget: normalizeExportTarget(d.exportTarget), biome_u8_b64: b64(ground.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null, savedViews: d.savedViews || [], folders: d.folders || [], sightSets: d.sightSets || [], mapLooks: d.mapLooks || [], operationSets: d.operationSets?.length ? d.operationSets : undefined, guideGroups: d.guideGroups || [], guides: d.guides || [], hierarchies: d.hierarchies || [], ...terrainOfFile(d), isExcluded: !!d.isExcluded || undefined, link: d.link || undefined};
+    exportTarget: normalizeExportTarget(d.exportTarget), biome_u8_b64: b64(ground.biome), rivers: d.rivers, roads: d.roads, pois: d.pois, cliffs: d.cliffs, canyons: d.canyons || [], plots: d.plots, zones: d.zones || [], lakes: d.lakes || [], vegZones: d.vegZones || [], vegBiome: d.vegBiome || {}, towns: d.towns || [], proposals: d.proposals || [], atlas:d.atlas,caves:d.caves,sketch: d.sketch || null, ref: d.ref || null, savedViews: d.savedViews || [], folders: d.folders || [], sightSets: d.sightSets || [], mapLooks: d.mapLooks || [], operationSets: d.operationSets?.length ? d.operationSets : undefined, heightSets: d.heightSets?.length ? d.heightSets : undefined, ...natureFieldsOf(d), guideGroups: d.guideGroups || [], guides: d.guides || [], hierarchies: d.hierarchies || [], ...terrainOfFile(d), isExcluded: !!d.isExcluded || undefined, link: d.link || undefined};
 }
 function deDoc(o){
   const n = o.size | 0; if (!(n >= 64 && n <= 4096)) throw new Error('Неподдерживаемый размер сетки');
@@ -57,8 +57,9 @@ function deDoc(o){
   const q = new Int16Array(eb.buffer, eb.byteOffset, n * n); const e = new Float32Array(n * n); for (let i = 0; i < q.length; i++) e[i] = q[i] / 2;
   const d = newDoc(o.kind === 'region' ? 'region' : 'world');
   if (o.id) d.id = String(o.id);
-  Object.assign(d, {vscale: +o.vscale > 0 ? +o.vscale : 1, manual: !!o.manual, exportTarget: normalizeExportTarget(o.exportTarget), style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: o.blend || 0, rect: o.rect || null, detailAmp: o.detailAmp || 0,
+  Object.assign(d, {vscale: +o.vscale > 0 ? +o.vscale : 1, manual: !!o.manual, exportTarget: normalizeExportTarget(o.exportTarget), style: o.style || null, name: o.name || 'Без названия', N: n, km: o.km || 40, latN: o.latN ?? 55, latS: o.latS ?? 40, seed: o.seed || 7, blend: readBlend(o.blend, o.kind), rect: o.rect || null, detailAmp: o.detailAmp || 0,
     elev: e, biome: new Uint8Array(bb), rivers: o.rivers || [], roads: o.roads || [], pois: o.pois || [], cliffs: o.cliffs || [], canyons: o.canyons || [], plots: o.plots || [], zones: o.zones || [], lakes: o.lakes || [], vegZones: o.vegZones || [], vegBiome: o.vegBiome || {}, towns: o.towns || [], proposals: o.proposals || [], atlas:o.atlas,caves:o.caves,sketch: o.sketch || null, ref: o.ref || null, savedViews: readSavedViews(o.savedViews), ...readIdLists(o), isExcluded: o.isExcluded === true, link: o.link});
+  readNatureFields(d, o);
   return cleanLink(cleanArrangement(readTerrain(d, o)));
 }
 /** The format of the editor's own project; the files for a game have a format of theirs. */

@@ -132,6 +132,7 @@ function carriedBiomes(doc, {move, moves, kept}, {grid, ground, region}) {
   const [from, to] = isRegion ? [ground.world, ground.region] : [ground.region, ground.world];
   const [columnOf, rowOf] = ['x', 'y'].map((axis) => gridPlacer(doc, grid, region.rect, axis));
   const climateBiome = climateBiomeOf(doc);
+  const sea = seaLevel();
   const noise = makeNoise(doc.seed);
   const shake = (x, y, salt) =>
     isRegion ? (noise.fbm(x + salt, y + salt, 3) - 0.5) * 2 * BIOME_EDGE_SHAKE : 0;
@@ -142,7 +143,7 @@ function carriedBiomes(doc, {move, moves, kept}, {grid, ground, region}) {
       const atX = columnOf(x);
       if (isBesideGrid(doc, atX, cols)) continue;
       const i = y * size + x;
-      if (heights[i] < 0) continue; // the sea has no biome
+      if (heights[i] < sea) continue; // the sea has no biome
       const col = clamp(Math.round(atX + shake(atX, atY, 21)), 0, cols - 1);
       const row = clamp(Math.round(atY + shake(atX, atY, 47)), 0, rows - 1);
       const cell = row * cols + col;

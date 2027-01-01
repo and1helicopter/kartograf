@@ -344,7 +344,7 @@ function isToolReady(id) {
 
 /** Controls of «Свойства» that change the map at once, and not only the settings of the tool in hand. */
 const EDITING_CONTROLS = [
-  ...['odel', 'pdel', 'vzdel', 'ldel', 'zdel', 'pname', 'vzname', 'vzh', 'vzg', 'vbh', 'vbg'],
+  ...['odel', 'pdel', 'vzdel', 'ldel', 'zdel', 'pname', 'vzname', 'vzh', 'vzg'],
   ...['lname', 'llevel', 'zname', 'zreg', 'del-fall', 'look'],
 ].map((name) => `[data-${name}]`);
 EDITING_CONTROLS.push(
@@ -370,7 +370,7 @@ const VIEWING_SELECTOR = '#townFocus, #townScene, #townPng';
 function isEditingControl(target) {
   const control = target.closest('button, input, select, textarea');
   if (!control || control.matches(VIEWING_SELECTOR)) return false;
-  if (control.closest('#selectionPane, #propCard')) return true;
+  if (control.closest('#selectionPane, #propCard, .biomeborder, .vegfield')) return true;
   return !!control.closest('#toolBody') && control.matches(`${EDITING_SELECTOR}, .olist input`);
 }
 

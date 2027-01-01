@@ -39,6 +39,7 @@ function startWalk(x, y, height) {
   }
   WALK.keys.clear();
   WALK.isOn = true;
+  cutSceneForCaves(); // somebody inside sees the whole ground
   chooseLens3D(); // a walk needs the perspective; the choice of the view waits for its end
   boreLamp.value ||= new T3.THREE.Vector4();
   placeWalker((x / N - 0.5) * meta.km * 1000, (y / N - 0.5) * meta.km * 1000, height);

@@ -170,8 +170,9 @@ const HATCH = {period: 12, width: 6, tint: 0.3}; // px of the picture, and the s
 function shadeOf(heights, {cols}, cell, reach) {
   const before = heights[cell % cols && cell >= cols ? cell - cols - 1 : cell];
   const light = clamp((heights[cell] - before) / reach, -1, 1);
-  const base = heights[cell] < 0 ? 120 : 175;
-  return [base + light * 45, base + light * 45, base + light * 45 + (heights[cell] < 0 ? 35 : 0)];
+  const isSea = heights[cell] < seaLevel();
+  const base = isSea ? 120 : 175;
+  return [base + light * 45, base + light * 45, base + light * 45 + (isSea ? 35 : 0)];
 }
 
 /**

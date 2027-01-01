@@ -157,7 +157,7 @@ const storedDate = (at) =>
   });
 
 const DOC_PICTURE_SIDE = 160;
-/** A small picture of a document without opening it: heights and biomes, lit from the north-west. */
+/** A small picture of a world without opening it: heights and biomes, lit from the north-west. */
 function docPicture(doc) {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = DOC_PICTURE_SIDE;
@@ -168,9 +168,10 @@ function docPicture(doc) {
   const at = (x, y) =>
     heights[Math.min(n - 1, Math.floor(y * cell)) * n + Math.min(n - 1, Math.floor(x * cell))];
   const metres = (km * 1000) / DOC_PICTURE_SIDE;
+  const sea = doc.seaLevel || 0;
   for (let y = 0; y < DOC_PICTURE_SIDE; y++)
     for (let x = 0; x < DOC_PICTURE_SIDE; x++) {
-      const height = at(x, y);
+      const height = at(x, y) - sea;
       const slope = (at(x + 1, y) - at(Math.max(0, x - 1), y)) / (2 * metres);
       const drop = (at(x, y + 1) - at(x, Math.max(0, y - 1))) / (2 * metres);
       const light = clamp(1 + (slope + drop) * 1.6, 0.6, 1.25);

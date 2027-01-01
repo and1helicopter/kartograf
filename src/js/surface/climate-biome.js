@@ -2,12 +2,12 @@
 function latAt(y){ return meta.latN + (meta.latS - meta.latN) * (y + 0.5) / N; }
 const seaTempAt = (latitude) => 27 - 35 * Math.pow(Math.abs(latitude) / 90, 1.4);
 const seaTemp = (y) => seaTempAt(latAt(y));
-/** Temperature and rain of a place by its latitude, height and moisture, also of a map that is not open. */
+/** Temperature and rain of a place by its latitude, metres above the sea and moisture, also of a map that is not open. */
 const climateOfPlace = (latitude, height, moisture) => [
   seaTempAt(latitude) - (6.5 * Math.max(0, height)) / 1000,
   150 + Math.pow(moisture, 1.3) * 2000 * (height > 2500 ? 0.75 : 1),
 ];
-const autoClimate = (i, y) => climateOfPlace(latAt(y), elev[i], moist[i]);
+const autoClimate = (i, y) => climateOfPlace(latAt(y), elev[i] - seaLevel(), moist[i]);
 function classify(T, P, h){
   if (T < -6) return 1; if (T < -1) return 2; if (h > 2200 && T < 7) return 12;
   if (T < 4) return P < 300 ? 2 : 3;
@@ -20,10 +20,11 @@ function resolvedBiome(i) {
 }
 // Keep the terrain below a lake available for editing and for the separate 3D water surface.
 function groundBiome(i) {
-  if (elev[i] < 0) return 0;
+  const height = elev[i] - seaLevel();
+  if (height < 0) return 0;
   if (biome[i]) return biome[i];
   const c = autoClimate(i, (i / N) | 0);
-  return classify(c[0], c[1], elev[i]);
+  return classify(c[0], c[1], height);
 }
 /* Soft biome borders. bioIdx caches ground biomes (0 = sea). A blended field samples it through a
    noise warp (borders interfinger instead of running along a ruler) and box-blurs it, averaging land pixels only. */
@@ -36,8 +37,11 @@ function bioUpdate(x0, y0, x1, y1){
       bioIdx[i] = groundBiome(i);
     }
 }
-function blendPx(){ const m = mppNow(); return meta.blend > 0 ? clamp(meta.blend / m, 0, 160) : clamp(350 / m, 2.5, 40); }
-const blendReach = () => { const R = blendPx(); return R < 0.75 ? 0 : Math.ceil(R * 0.6 + R * 0.9 + 2); };
+/** @param {number} [metres] 0 for «авто» @returns {number} cells */
+function blendPx(metres = mapBlend()){ const m = mppNow(); return metres > 0 ? clamp(metres / m, 0, 160) : clamp(350 / m, 2.5, 40); }
+const reachOfBlend = (R) => R < 0.75 ? 0 : Math.ceil(R * 0.6 + R * 0.9 + 2);
+/** How far a change of a biome shows, over the widest border of the map. */
+const blendReach = () => Math.max(...borderLooks().list.map(({reach}) => reachOfBlend(reach)));
 let blendGN = null, blendGNseed = -1, blendBuf = null;
 function boxBlurWH(src, w, h, r, tmp, out){
   if (r < 1) return src; tmp = tmp || new Float32Array(w * h); out = out || new Float32Array(w * h); const inv = 1 / (2 * r + 1);
@@ -50,13 +54,13 @@ function boxBlurWH(src, w, h, r, tmp, out){
     const a = (y + r + 1 >= h ? h - 1 : y + r + 1) * w, b = (y - r < 0 ? 0 : y - r) * w; for (let x = 0; x < w; x++) acc[x] += tmp[a + x] - tmp[b + x]; }
   return out;
 }
-// → Float32Array(w*h*4): per pixel of the rect the blended 4-vector valueOf(biome, gridIndex) over the land around it
-function biomeBlendRect(x0, y0, x1, y1, valueOf){
-  if (!bioIdx || bioIdx.length !== N * N) bioUpdate(0, 0, N, N);
-  const w = x1 - x0, h = y1 - y0, out = new Float32Array(w * h * 4), R = blendPx();
+// → Float32Array(w*h*4): per pixel of the rect the blended 4-vector valueOf(biome, gridIndex) over the land around it,
+// all borders drawn in one way; `biomeBlendRect` chooses among them
+function blendPass([x0, y0, x1, y1], valueOf, {reach: R, isWarped}){
+  const w = x1 - x0, h = y1 - y0, out = new Float32Array(w * h * 4);
   if (R < 0.75) { for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) { const j = y * N + x, b = bioIdx[j]; if (!b) continue; const v = valueOf(b, j), o = ((y - y0) * w + x - x0) * 4; out[o] = v[0]; out[o + 1] = v[1]; out[o + 2] = v[2]; out[o + 3] = v[3]; } return out; }
   if (blendGNseed !== meta.seed) { blendGN = gradNoise(meta.seed * 17 + 3); blendGNseed = meta.seed; }
-  const Ri = Math.max(1, Math.round(R * 0.6)), A = R * 0.9, M = blendReach(), f = 1 / (R * 2.4);
+  const Ri = Math.max(1, Math.round(R * 0.6)), A = isWarped ? R * 0.9 : 0, M = reachOfBlend(R), f = 1 / (R * 2.4);
   const ex0 = Math.max(0, x0 - M), ey0 = Math.max(0, y0 - M), ex1 = Math.min(N, x1 + M), ey1 = Math.min(N, y1 + M), ew = ex1 - ex0, eh = ey1 - ey0;
   const nn = ew * eh; if (!blendBuf || blendBuf.n < nn) blendBuf = {n: nn, C: [0, 1, 2, 3, 4].map(() => new Float32Array(nn)), T: new Float32Array(nn), O: [0, 1, 2, 3, 4].map(() => new Float32Array(nn))};
   const C = blendBuf.C.map(c => { c.fill(0, 0, nn); return c; }), gn = blendGN;
@@ -87,7 +91,7 @@ const blendMap = (b, j) => { const c = BIOME_RGB[b]; return [c[0], c[1], c[2], j
 blendMap.perPixel = (b, j) => biome[j] ? 1 : 0;
 const blendNat = (b) => { const c = NAT_RGB[b] || NAT_RGB[7]; return [c[0], c[1], c[2], FOREST.has(b) ? 1 : 0]; };
 function climateAt(i){
-  const y = (i / N) | 0; const h = elev[i];
+  const y = (i / N) | 0; const h = elev[i] - seaLevel();
   if (h < 0) return [seaTemp(y), 4, 900, 25];
   if (biome[i]) { const b = BIOMES[biome[i]]; return [b.T, b.Tstd, b.P, b.Pcv]; }
   const [T, P] = autoClimate(i, y); const b = BIOMES[classify(T, P, h)]; return [T, b.Tstd, P, b.Pcv];

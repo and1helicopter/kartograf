@@ -17,7 +17,7 @@ const afterGesture = (e) => {
   if (e.pointerType === 'touch' && active && newestStep() !== stepBeforePress) gestureStep = newestStep();
 };
 function abortTouchAction(){
-  panning = null; dropMarquee(); regionDrag = null; poiDrag = null; contourDrag = null; skStroke = null; skDrag = null;
+  panning = null; dropMarquee(); regionDrag = null; poiDrag = null; contourDrag = null; lineWork.drag = null; skStroke = null; skDrag = null;
   dropStroke();
   if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
   if (!inSketch() && isStillNewest(gestureStep)) cancelStep();
@@ -73,6 +73,7 @@ cv.addEventListener('pointerdown', (e) => {
   const isCameraOnly = isDrawingPaused() || isWalkMoving() || (isHome() && space !== 'map');
   const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
   if (!isPanOnly && pressContour([mx, my], [sx, sy])) return;
+  if (!isPanOnly && pressLinePoint([sx, sy])) return;
   if (isPanOnly || tool === 'select') {
     // «Выбор» decides on release: a press that has not moved selects, a drag moves the map or draws a frame
     const pick = !isPanOnly ? [mx, my] : null;
@@ -105,7 +106,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (BRUSH_TOOLS.includes(tool)) {
     if (!mayPaintWith(tool)) return;
     const step = pushUndo();
-    const sign = isReversed(e) ? -1 : 1;
+    const sign = strokeSign(isReversed(e));
     stroke = {
       last: [atX, atY],
       cur: [atX, atY],
@@ -126,6 +127,10 @@ cv.addEventListener('pointerdown', (e) => {
   }
   if (tool === 'lake' && hydro.basin) {
     fillBasin(mx, my);
+    return;
+  }
+  if (tool === 'river' && brush.riverWay === 'spring') {
+    traceSpring(mx, my, brush.carve);
     return;
   }
   if (LINE_TOOLS.includes(tool)) {
@@ -194,6 +199,10 @@ cv.addEventListener('pointermove', (e) => {
     dragContour([mx, my], [sx, sy]);
     return;
   }
+  if (lineWork.drag) {
+    dragLinePoint([mx, my], [sx, sy]);
+    return;
+  }
   const isOnlySelecting = space === 'map' && tool === 'select';
   if (isHome() && !isToolReady('map') && !isOnlySelecting) {
     cv.style.cursor = 'default'; // the title says what a press does
@@ -251,7 +260,7 @@ function endStroke() {
     return;
   }
   const isOnMap = bb[2] >= bb[0];
-  if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb);
+  if (isLastEdit && hasTouchUp && isOnMap) touchUpStroke(bb, done.guard);
   if (isLastEdit && isOnMap) showLastEdit(done);
   scheduleSave();
 }
@@ -259,6 +268,7 @@ function endStroke() {
 function endPointer(e) {
   if (skStroke || skDrag) skUp();
   if (contourDrag) endContourDrag();
+  if (lineWork.drag) endLinePoint();
   if (panning) {
     const {pick, sx, sy, isSpent} = panning;
     panning = null;
@@ -348,14 +358,14 @@ function updateReadout(mx, my, shown){
   let s = Math.atan(Math.hypot((hr - hl) / (2 * mpp), (hd - hu) / (2 * mpp))) * 180 / Math.PI;
   if (shown) s = shown.slope;
   $('roS').textContent = `${s.toFixed(0)}°${s > 35 ? ' · скала' : ''}`;
-  $('roB').textContent = elev[i] < 0 || (lakeLvl&&lakeLvl[i]>elev[i]) ? 'вода' : BIOMES[resolvedBiome(i)].name + (biome[i] ? '' : ' (авто)');
+  $('roB').textContent = elev[i] < seaLevel() || (lakeLvl&&lakeLvl[i]>elev[i]) ? 'вода' : BIOMES[resolvedBiome(i)].name + (biome[i] ? '' : ' (авто)');
   const c = climateAt(i); $('roC').textContent = `${c[0].toFixed(1)}° · ${Math.round(c[2])} мм`;
   $('roR').textContent = riverInfoAt(mx, my, mpp);
 }
 // the river under the cursor (within its width plus a few screen pixels): kind, width, basin
 function riverInfoAt(mx, my, mpp){
   let best = null, bd = Infinity;
-  for (const rv of rivers) { const reach = rv.width / mpp / 2 + 4 / cam.zoom, p = rv.pts;
+  for (const rv of rivers) { const reach = widestOf(rv) / mpp / 2 + 4 / cam.zoom, p = rv.pts;
     for (let k = 0; k < p.length - 1; k++) { const [ax, ay] = p[k], [bx, by] = p[k + 1]; if (Math.min(ax, bx) - reach > mx || Math.max(ax, bx) + reach < mx || Math.min(ay, by) - reach > my || Math.max(ay, by) + reach < my) continue;
       const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy, t = l2 ? clamp(((mx - ax) * dx + (my - ay) * dy) / l2, 0, 1) : 0, d = Math.hypot(mx - ax - dx * t, my - ay - dy * t);
       if (d <= reach && d < bd) { bd = d; best = rv; } } }

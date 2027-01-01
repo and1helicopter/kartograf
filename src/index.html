@@ -10,6 +10,8 @@
 @include structure.css
 @include areas.css
 @include terrain.css
+@include heights.css
+@include nature.css
 @include aids.css
 @include looks.css
 @include compare.css
@@ -77,7 +79,13 @@
           <div class="draftoffer floating" id="draftOffer" role="group" aria-label="Начатая линия" hidden>
             <p><b id="draftOfferName"></b> <span id="draftOfferNews" role="status"></span></p>
             <button class="btn small primary" id="draftGoOn">Продолжить</button>
+            <button class="btn small" id="draftReroute" title="Изменившиеся отрезки пройдут по нынешнему рельефу. Сначала покажет, что получится" hidden>Провести заново по рельефу</button>
             <button class="btn small" id="draftAnew">Удалить и начать заново</button>
+          </div>
+          <div class="draftoffer floating" id="waterOffer" role="group" aria-label="Предпросмотр русел" hidden>
+            <p><span id="waterOfferText" role="status" data-noi18n></span></p>
+            <button class="btn small primary" id="waterAccept">Принять</button>
+            <button class="btn small" id="waterCancel">Отмена</button>
           </div>
           <aside class="navpanel floating" id="navPanel" aria-label="Навигация" hidden>
             <div class="navmaps">
@@ -233,10 +241,19 @@
       </div>
       <div class="pane" id="toolPane" role="tabpanel" aria-labelledby="toolTab">
         <div class="toolparams" id="toolParams">
+          <div class="heighttool" id="heightTool" hidden>
+            <div class="seg small" id="heightModes" role="group" aria-label="Что делать с высотой"></div>
+            <div class="seg small" id="heightShapes" role="group" aria-label="Форма кисти"></div>
+            <div class="heighttool" id="heightTarget" hidden>
+              <div class="heightcards" id="heightCards" role="group" aria-label="Избранные высоты"></div>
+              <div class="toolheight"><label for="heightMetres">Высота</label><input id="heightMetres" type="number" step="any"><span>м</span><button class="btn small" id="heightCatalogue" aria-haspopup="dialog">Каталог…</button></div>
+              <p class="hint" id="heightTargetNote"></p>
+            </div>
+          </div>
           <button class="toolmain" id="toolTarget" aria-haspopup="menu" aria-expanded="false" aria-controls="targetMenu"><span class="sign" id="toolTargetSign"></span><span class="names"><b id="toolTargetName"></b><small id="toolTargetValue"></small></span><span class="chev" data-icon="down"></span></button>
           <div class="chips" id="toolChips" role="group" aria-label="Тип местности" hidden></div>
           <div class="toolrows" id="toolRows"></div>
-          <div class="toolheight" id="flattenHeight" hidden><label for="fH">Высота</label><input id="fH" type="number" step="1"><span>м</span><button class="btn small" id="fPick" aria-pressed="false" title="Щёлкните по карте, чтобы взять высоту точки">Взять с карты</button></div>
+          <div class="toolheight" id="flattenHeight" hidden><label for="fH">Высота</label><input id="fH" type="number" step="1"><span>м</span><button class="btn small" id="fPick" aria-pressed="false" title="Щёлкните по карте, чтобы взять высоту точки">Взять с карты</button><label class="check"><input type="checkbox" id="firstTouch"> По первому касанию: высота места, где начат мазок</label></div>
           <div class="seg small" id="cliffSide" role="group" aria-label="Где верх обрыва" hidden><button id="cL">Верх слева</button><button id="cRt">Верх справа</button></div>
         </div>
         <section class="card" id="toolCard"><div id="toolBody" class="stack"></div></section>
@@ -602,6 +619,7 @@
       <div class="grid2">
         <div class="field" title="Сколько километров от западного края карты до восточного"><label for="worldKm" id="kmLabel">Ширина мира, км</label><input id="worldKm" type="number" min="0.1" max="5000" step="0.1" value="40"></div>
         <div class="field" title="Ширина полосы, где один биом плавно переходит в другой. Пусто — редактор подберёт сам"><label for="blendM">Переход биомов, м</label><input id="blendM" type="number" min="0" max="20000" step="10" placeholder="авто"></div>
+        <div class="field" title="На какой высоте стоит море мира и всех его регионов. Высоты карты при смене остаются прежними"><label for="seaLevel">Уровень моря, м</label><input id="seaLevel" type="number" step="any" value="0"><button class="btn" id="seaBack" type="button" hidden></button></div>
         <div class="field" title="Широта задаёт климат: от неё зависят температура и биомы по умолчанию"><label for="latN">Широта севера, °</label><input id="latN" type="number" min="-89" max="89" step="0.1" value="55"></div>
         <div class="field" title="Широта задаёт климат: от неё зависят температура и биомы по умолчанию"><label for="latS">Широта юга, °</label><input id="latS" type="number" min="-89" max="89" step="0.1" value="40"></div>
         <div class="field" title="Сколько точек высоты в карте по стороне. Чем их больше, тем мельче детали и тем медленнее правка"><label for="gridInfo">Сетка</label><input id="gridInfo" readonly value="512 × 512"></div>
@@ -918,6 +936,20 @@
     <footer class="actions"><button class="btn" data-close>Закрыть</button></footer>
   </div>
 </div>
+<div class="modal" id="heightModal" hidden role="dialog" aria-modal="true" aria-labelledby="heightTitle">
+  <div class="dialog heightdialog">
+    <header class="dlghead"><h3 id="heightTitle">Каталог высот</h3></header>
+    <div class="dlgbody">
+      <div class="twoparts">
+        <div class="heightlist" id="heightList"></div>
+        <div class="terrainsettings" id="heightCard"></div>
+      </div>
+      <h4>Наборы высот</h4>
+      <div class="terrainsettings" id="heightSetBox"></div>
+    </div>
+    <footer class="actions"><button class="btn" id="heightAdd">Новая высота</button><button class="btn" data-close>Закрыть</button></footer>
+  </div>
+</div>
 <div class="modal" id="linkModal" hidden role="dialog" aria-modal="true" aria-labelledby="linkTitle">
   <div class="dialog linkdialog">
     <header class="dlghead"><h3 id="linkTitle">Связать регион с миром</h3></header>
@@ -986,6 +1018,9 @@
   <button class="btn" id="focusStation">Приблизить</button>
   <button class="btn" id="portal">Выход на поверхность</button>
   <button class="btn" id="dropStation">Удалить точку</button></div>
+  <label class="field">Радиус в этой точке, м<input id="stationRadius" type="number" min="1" max="2000" step="any"></label>
+  <label class="field">Уровень<input id="stationLevel" type="text" maxlength="80" placeholder="например, нижний ярус"></label>
+  <button class="btn" id="insideStation">Осмотреть изнутри</button>
   <div id="profileBox">
   <h3>Разрез · <span id="spanLength"></span></h3>
   <canvas id="profile" width="500" height="160"></canvas>
@@ -995,6 +1030,8 @@
   <div class="stack">
   <h3>Маршруты</h3>
   <div id="caveList" class="stack"></div></div>
+  <div id="caveMeetings"></div>
+  <div id="caveViews"></div>
   <p class="hint">Туннели видны сквозь поверхность. Тонкие линии показаны увеличенными. В файле сохраняется точный радиус.</p>
 </template>
 
@@ -1010,6 +1047,7 @@
 @include js/core/documents.js
 @include js/core/tasks.js
 @include js/surface/climate-biome.js
+@include js/surface/biome-borders.js
 @include js/map2d/colors.js
 @include js/map2d/map-styles.js
 @include js/map2d/rendering.js
@@ -1027,6 +1065,8 @@
 @include js/core/guide-groups.js
 @include js/core/map-looks.js
 @include js/core/terrain-fields.js
+@include js/core/height-fields.js
+@include js/core/nature-fields.js
 @include js/core/modifier-fields.js
 @include js/core/arranged-lists.js
 @include js/core/locks.js
@@ -1039,11 +1079,14 @@
 @include js/generate/example-island.js
 @include js/generate/colour-map.js
 @include js/generate/example-koltsa.js
+@include js/surface/height-target.js
 @include js/surface/footprint.js
 @include js/surface/erosion.js
 @include js/surface/peaks.js
 @include js/surface/geometry-tools.js
 @include js/surface/drafts.js
+@include js/surface/line-math.js
+@include js/surface/landforms.js
 @include js/core/snapping.js
 @include js/core/alignment.js
 @include js/project/regions.js
@@ -1155,6 +1198,8 @@
 @include js/underground/cave-shape.js
 @include js/underground/cave-export.js
 @include js/underground/cave-profile.js
+@include js/underground/cave-contacts.js
+@include js/underground/cave-views.js
 @include js/underground/cave-view.js
 @include js/underground/cave-material.js
 @include js/underground/cave-xray.js
@@ -1163,6 +1208,9 @@
 @include js/map2d/materials.js
 @include js/view3d/surface-mesh.js
 @include js/water/hydrology.js
+@include js/water/river-points.js
+@include js/water/river-route.js
+@include js/water/water-tool.js
 @include js/towns/settlements.js
 @include js/towns/planning.js
 @include js/shell/studio.js
@@ -1178,7 +1226,15 @@
 @include js/shell/menus.js
 @include js/shell/status-bar.js
 @include js/shell/task-list.js
+@include js/terrain/heights.js
+@include js/shell/sea-level.js
+@include js/shell/height-pictures.js
 @include js/shell/tool-panel.js
+@include js/shell/brush-sets.js
+@include js/shell/height-tool.js
+@include js/shell/height-catalogue.js
+@include js/shell/biome-panel.js
+@include js/shell/vegetation-panel.js
 @include js/shell/selection-panel.js
 @include js/shell/layers.js
 @include js/shell/layer-reveal.js
@@ -1204,6 +1260,7 @@
 @include js/areas/contours.js
 @include js/areas/contour-edit.js
 @include js/areas/contour-pointer.js
+@include js/shell/line-points.js
 @include js/areas/area-sources.js
 @include js/areas/area-ranges.js
 @include js/areas/area-card.js
@@ -1215,6 +1272,7 @@
 @include js/terrain/modifiers.js
 @include js/terrain/modifier-ops.js
 @include js/terrain/modifier-run.js
+@include js/terrain/crest-line.js
 @include js/terrain/modifier-sets.js
 @include js/shell/terrain-panel.js
 @include js/shell/modifier-panel.js

@@ -106,7 +106,7 @@ function fillToolRows(rows) {
 
 /* ---------- target: chips and menu ---------- */
 
-const CHIP_TOOLS = ['terrain', 'erase', 'town', 'drafting']; // the few targets of these stand side by side, without a menu
+const CHIP_TOOLS = ['erase', 'town', 'drafting']; // the few targets of these stand side by side, without a menu
 
 function chipButton(target, {id, name, sign, value}) {
   const chip = document.createElement('button');
@@ -199,19 +199,24 @@ function syncFlattenHeight() {
   setHidden($('flattenHeight'), !isFlatten);
   if (document.activeElement !== $('fH')) $('fH').value = Math.round(brush.flatH);
   $('fPick').setAttribute('aria-pressed', String(pickArmed));
+  $('firstTouch').checked = brush.isFirstTouch;
+}
+/** A typed height holds for the next strokes, whatever they touch first. */
+function takeFlatHeight(metres) {
+  brush.flatH = clamp(metres, -H_MAX, H_MAX);
+  brush.isFirstTouch = false;
+  $('firstTouch').checked = false;
+  needsDraw = true;
 }
 $('fH').onchange = () => {
   if ($('fH').value === String(Math.round(brush.flatH))) return; // the rounded value itself is not a new one
   const typed = parseFloat($('fH').value);
-  if (Number.isFinite(typed)) brush.flatH = clamp(typed, -H_MAX, H_MAX);
+  if (Number.isFinite(typed)) takeFlatHeight(typed);
   $('fH').value = Math.round(brush.flatH);
-  needsDraw = true;
 };
 $('fH').oninput = () => {
   const typed = parseFloat($('fH').value);
-  if (!Number.isFinite(typed)) return;
-  brush.flatH = clamp(typed, -H_MAX, H_MAX);
-  needsDraw = true;
+  if (Number.isFinite(typed)) takeFlatHeight(typed);
 };
 let heightBeforeTyping = 0;
 $('fH').onfocus = () => (heightBeforeTyping = brush.flatH);
@@ -296,7 +301,8 @@ function toolTitleText() {
   if (space === 'caves') return 'Пещеры и туннели';
   const id = armedTool();
   if (id === 'select') return $('propCard').hidden ? 'Свойства' : 'Поселения';
-  return `${groupById(COMMANDS.get(id).group).name} · ${toolLabel(toolById(id))}`;
+  const name = HEIGHT_TOOLS.includes(id) ? 'Высота' : toolLabel(toolById(id));
+  return `${groupById(COMMANDS.get(id).group).name} · ${name}`;
 }
 
 function syncToolPanel() {
@@ -310,6 +316,7 @@ function syncToolPanel() {
   $('cRt').setAttribute('aria-pressed', String(brush.cliffSide === -1));
   setHidden($('markPanel'), space !== 'atlas');
   setHidden($('cavePanel'), space !== 'caves');
+  syncHeightTool();
   syncFlattenHeight();
   syncToolTarget();
   syncLineActions();

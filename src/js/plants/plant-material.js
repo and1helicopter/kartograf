@@ -330,7 +330,9 @@ void main() {
     auto: renderer.autoClear,
     shadow: renderer.shadowMap.autoUpdate,
     mapping: renderer.toneMapping,
+    planes: renderer.clippingPlanes,
   };
+  renderer.clippingPlanes = []; // the caves may cut the scene
   renderer.setClearAlpha(0);
   renderer.autoClear = renderer.shadowMap.autoUpdate = false;
   renderer.toneMapping = THREE.NoToneMapping;
@@ -378,6 +380,7 @@ void main() {
   renderer.autoClear = before.auto;
   renderer.shadowMap.autoUpdate = before.shadow;
   renderer.toneMapping = before.mapping;
+  renderer.clippingPlanes = before.planes;
   material.dispose();
   return {looks: targets[0].texture, faces: targets[1].texture};
 }

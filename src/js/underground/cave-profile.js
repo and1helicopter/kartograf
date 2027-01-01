@@ -15,10 +15,11 @@ function caveProfile(route) {
     for (let i = 0; i <= steps; i++) {
       const t = i / steps,
         h = caveHeight({x: lerp(a.x, b.x, t), y: lerp(a.y, b.y, t), depth: 0}),
-        z = lerp(vertical[j - 1], vertical[j], t);
-      samples.push([length + t * d, h, z]);
-      low = Math.min(low, h, z - route.radius);
-      high = Math.max(high, h, z + route.radius);
+        z = lerp(vertical[j - 1], vertical[j], t),
+        radius = lerp(a.radius || route.radius, b.radius || route.radius, t);
+      samples.push([length + t * d, h, z, radius]);
+      low = Math.min(low, h, z - radius);
+      high = Math.max(high, h, z + radius);
     }
     length += d;
   }
@@ -33,9 +34,9 @@ function caveProfile(route) {
   g.lineWidth = 4;
   g.lineCap = 'round';
   for (let i = 1; i < samples.length; i++) {
-    const [x, h, z] = samples[i],
+    const [x, h, z, radius] = samples[i],
       prev = samples[i - 1];
-    g.strokeStyle = z + route.radius > h ? '#fa7773' : '#f9ce86';
+    g.strokeStyle = z + radius > h ? '#fa7773' : '#f9ce86';
     g.beginPath();
     g.moveTo(X(prev[0]), Y(prev[2]));
     g.lineTo(X(x), Y(z));
@@ -47,7 +48,7 @@ function caveProfile(route) {
 
 function bindLowerRoute(samples, route) {
   const offset = Math.ceil(
-    samples.reduce((m, [, h, z]) => Math.max(m, z + route.radius - h + 1), 0),
+    samples.reduce((m, [, h, z, radius]) => Math.max(m, z + radius - h + 1), 0),
   );
   $('lowerRoute').hidden = !offset;
   $('lowerRoute').disabled = route.points.some((p) => p.depth + offset > 9000);

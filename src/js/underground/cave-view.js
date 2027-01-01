@@ -174,16 +174,21 @@ const boreGround = (x, z) => {
   return surfaceAt(x * scale + N / 2, z * scale + N / 2);
 };
 
-function boreRoute(c, radius = c.radius, ground = boreGround) {
+/** @param {number} [least] a thinner route is made this wide, to be seen from afar */
+function boreRoute(c, least = 0, ground = boreGround) {
   const points = c.points.map((p) => {
     const x = (p.x - 500) * meta.km,
       z = (p.y - 500) * meta.km;
     // a mouth stands on the ground as it is there; stations inside the rock keep their exported height
-    return [x, p.depth === 0 ? ground(x, z) : caveHeight(p), z];
+    return [
+      x,
+      p.depth === 0 ? ground(x, z) : caveHeight(p),
+      z,
+      Math.max(least, p.radius || c.radius),
+    ];
   });
   return {
     points,
-    radius,
     mouths: [c.points[0].depth === 0, c.points.at(-1).depth === 0],
     ground,
   };
@@ -203,7 +208,7 @@ function boreStamp({rings}) {
   return stamp;
 }
 
-const boreKey = (c) => JSON.stringify([c.points, c.radius]);
+const boreKey = (c) => JSON.stringify([c.points, c.radius, seaLevel()]);
 
 /** Brings the solid tubes in line with the routes. */
 function digBores(group) {
@@ -357,8 +362,9 @@ function deepStretches({rings, radius}) {
 /** Where a bore passes the level of the sea, whose surface must not lie across it. */
 function seaCrossings({rings}) {
   const runs = [];
+  const sea = seaLevel();
   rings.forEach(({at, r}, k) => {
-    if (Math.abs(at[1]) > r * 1.3) return;
+    if (Math.abs(at[1] - sea) > r * 1.3) return;
     if (runs.length && runs.at(-1)[1] === k - 1) runs.at(-1)[1] = k;
     else runs.push([k, k]);
   });

@@ -20,11 +20,12 @@ function gradNoise(seed){
 }
 // Particle hydraulic erosion on any height array. Heights are handled in cell units (metres / pixel)
 // so the same settings behave alike on a 78 m world pixel and a 1 m region pixel. Returns the touched bbox.
+// `opt.sea`: the level of the sea in the same metres, 0 when missing.
 const ERO_BRUSH = (() => { const r = 3, offs = [], w = []; let sum = 0;
   for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) { const d = Math.hypot(dx, dy); if (d <= r) { const wt = 1 - d / r; offs.push(dx, dy); w.push(wt); sum += wt; } }
   return {offs: Int8Array.from(offs), w: Float32Array.from(w.map(v => v / sum))}; })();
 function erodeCore(H, n, mpp, count, area, rnd, opt = {}){
-  const inv = 1 / mpp; const depth = opt.depth ?? 0.5, life = opt.life || 48;
+  const inv = 1 / mpp, sea = (opt.sea || 0) * inv; const depth = opt.depth ?? 0.5, life = opt.life || 48;
   const inertia = opt.inertia ?? 0.05, capF = 4, minCap = 0.01, erodeS = 0.15 + depth * 0.5, depS = opt.depS ?? 0.3, evap = 0.012, grav = 4;
   const {offs, w} = ERO_BRUSH; const nb = w.length;
   let bx0 = n, by0 = n, bx1 = 0, by1 = 0;
@@ -38,7 +39,7 @@ function erodeCore(H, n, mpp, count, area, rnd, opt = {}){
     for (let s = 0; s < life; s++) {
       const nx = px | 0, ny = py | 0; const fx = px - nx, fy = py - ny; const i = ny * n + nx;
       const hNW = H[i] * inv, hNE = H[i + 1] * inv, hSW = H[i + n] * inv, hSE = H[i + n + 1] * inv;
-      if (hNW < 0 && hNE < 0 && hSW < 0 && hSE < 0) break; // reached the sea
+      if (hNW < sea && hNE < sea && hSW < sea && hSE < sea) break; // reached the sea
       const gx = (hNE - hNW) * (1 - fy) + (hSE - hSW) * fy, gy = (hSW - hNW) * (1 - fx) + (hSE - hNE) * fx;
       const h0 = hNW * (1 - fx) * (1 - fy) + hNE * fx * (1 - fy) + hSW * (1 - fx) * fy + hSE * fx * fy;
       dirX = dirX * inertia - gx * (1 - inertia); dirY = dirY * inertia - gy * (1 - inertia);
@@ -54,7 +55,7 @@ function erodeCore(H, n, mpp, count, area, rnd, opt = {}){
         H[i] += a * (1 - fx) * (1 - fy); H[i + 1] += a * fx * (1 - fy); H[i + n] += a * (1 - fx) * fy; H[i + n + 1] += a * fx * fy;
       } else {
         // never cut below sea level: rivers grade down to the coast, not under it
-        const amt = Math.min((cap - sed) * erodeS, -dh, Math.max(0, h0 - 0.3 * inv));
+        const amt = Math.min((cap - sed) * erodeS, -dh, Math.max(0, h0 - sea - 0.3 * inv));
         for (let k = 0; k < nb; k++) {
           const xx = nx + offs[k * 2], yy = ny + offs[k * 2 + 1]; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue;
           const wa = amt * w[k]; H[yy * n + xx] -= wa * mpp; sed += wa;
@@ -129,12 +130,12 @@ function distanceField(mask, n){
   const out = new Float32Array(n * n); for (let i = 0; i < n * n; i++) out[i] = Math.sqrt(g[i]); return out;
 }
 // Priority-flood fill + steepest descent + flow accumulation (cells)
-function drainage(H, n, fillOnly=false){
+function drainage(H, n, fillOnly=false, sea=0){
   const N2 = n * n; const Z = Float64Array.from(H); const seen = new Uint8Array(N2);
   const hk = new Float64Array(N2 + 1), hi = new Int32Array(N2 + 1); let hs = 0;
   const push = (k, i) => { let c = ++hs; while (c > 1) { const p = c >> 1; if (hk[p] <= k) break; hk[c] = hk[p]; hi[c] = hi[p]; c = p; } hk[c] = k; hi[c] = i; };
   const pop = () => { const top = hi[1]; const k = hk[hs], i = hi[hs--]; let c = 1; for (;;) { let m = c << 1; if (m > hs) break; if (m + 1 <= hs && hk[m + 1] < hk[m]) m++; if (hk[m] >= k) break; hk[c] = hk[m]; hi[c] = hi[m]; c = m; } hk[c] = k; hi[c] = i; return top; };
-  for (let i = 0; i < N2; i++) { const x = i % n, y = (i / n) | 0; if (H[i] < 0 || x === 0 || y === 0 || x === n - 1 || y === n - 1) { seen[i] = 1; push(Z[i], i); } }
+  for (let i = 0; i < N2; i++) { const x = i % n, y = (i / n) | 0; if (H[i] < sea || x === 0 || y === 0 || x === n - 1 || y === n - 1) { seen[i] = 1; push(Z[i], i); } }
   const DX = [1, -1, 0, 0, 1, 1, -1, -1], DY = [0, 0, 1, -1, 1, -1, 1, -1], DL = [1, 1, 1, 1, 1.4142, 1.4142, 1.4142, 1.4142];
   const order = new Int32Array(N2); let oc = 0;
   while (hs) {
@@ -155,7 +156,7 @@ function drainage(H, n, fillOnly=false){
   }
   if (fillOnly) return Z;
   const rec = new Int32Array(N2).fill(-1);
-  for (let i = 0; i < N2; i++) { if (H[i] < 0) continue; const x = i % n, y = (i / n) | 0; let best = 0, bj = -1;
+  for (let i = 0; i < N2; i++) { if (H[i] < sea) continue; const x = i % n, y = (i / n) | 0; let best = 0, bj = -1;
     for (let k = 0; k < 8; k++) { const xx = x + DX[k], yy = y + DY[k]; if (xx < 0 || yy < 0 || xx >= n || yy >= n) continue; const j = yy * n + xx; const s = (Z[i] - Z[j]) / DL[k]; if (s > best) { best = s; bj = j; } }
     rec[i] = bj; }
   const acc = new Float32Array(N2).fill(1);
@@ -168,18 +169,18 @@ function drainage(H, n, fillOnly=false){
    fine detail stays. The result is the dendritic pattern of real ranges: spurs between valleys, gorges where rivers
    leave the mountains, foothills cut into ridges. */
 /** The same in stages, for a job that can be stopped between them: `H` gets the change only at the end. */
-function* fluvialStages(H, n, mpp, strength = 0.6, resist){
+function* fluvialStages(H, n, mpp, strength = 0.6, {resist, sea = 0} = {}){
   if (strength <= 0) return;
   const f = Math.max(1, n / 512 | 0), m = n / f, Hm = f > 1 ? downsampleBox(H, n, f) : H.slice(), H0 = Hm.slice(), dx = mpp * f;
   const Rm = resist ? (f > 1 ? downsampleBox(resist, n, f) : resist) : null; // hard ground (plateau lava) erodes slowly
   const iters = Math.round(8 + 22 * strength), Kf = 0.05 + 0.3 * strength, Ac = 10;
   for (let it = 0; it < iters; it++) {
-    const {acc, rec, order, oc} = drainage(Hm, m);
+    const {acc, rec, order, oc} = drainage(Hm, m, false, sea);
     for (let k = 0; k < oc; k++) {
-      const i = order[k], r = rec[i]; if (r < 0 || Hm[i] <= 0) continue;
+      const i = order[k], r = rec[i]; if (r < 0 || Hm[i] <= sea) continue;
       const diag = (i % m !== r % m) && ((i / m | 0) !== (r / m | 0)), L = (diag ? 1.4142 : 1) * dx, A = acc[i] / Ac;
       // lowlands stay lowlands: incision fades out toward sea level, so plains near the coast are not cut into gullies
-      const F = Kf * Math.sqrt(A) * (dx / L) * clamp((Hm[i] - 40) / 500, 0.06, 1) * (Rm ? 1 - 0.85 * Rm[i] : 1);
+      const F = Kf * Math.sqrt(A) * (dx / L) * clamp((Hm[i] - sea - 40) / 500, 0.06, 1) * (Rm ? 1 - 0.85 * Rm[i] : 1);
       let h = (Hm[i] + F * Hm[r]) / (1 + F);
       const smin = clamp(0.05 * Math.pow(A, -0.4), 0.0008, 0.08); // headwaters steeper, big rivers gentle
       h = Math.max(h, Hm[r] + smin * L);
@@ -192,8 +193,8 @@ function* fluvialStages(H, n, mpp, strength = 0.6, resist){
   const Dn = f > 1 ? resampleCubic(D, m, n) : D;
   for (let i = 0; i < n * n; i++) H[i] += Dn[i];
 }
-function fluvialCarve(H, n, mpp, strength) {
-  const stages = fluvialStages(H, n, mpp, strength);
+function fluvialCarve(H, n, mpp, strength, sea = 0) {
+  const stages = fluvialStages(H, n, mpp, strength, {sea});
   while (!stages.next().done);
 }
 /* ================= Natural relief: rivers grow the mountains =================

@@ -58,10 +58,13 @@ function opsSection(layer) {
     );
   return [...parts, recalcRow()];
 }
-const addOpItems = ({id}) =>
-  Object.entries(TERRAIN_OPS).map(([op, {name, hint}]) => ({
+const addOpItems = (layer) =>
+  Object.entries(TERRAIN_OPS).map(([op, {name, hint, isLine}]) => ({
     ...{label: name, note: hint},
-    run: () => chooseLayerOp(addLayerOp(id, op)),
+    run: () =>
+      isLine
+        ? startCrest(op === 'ridgeLine' ? 'ridge' : 'valley', isOpsLayer(layer) ? layer.id : '')
+        : chooseLayerOp(addLayerOp(layer.id, op)),
   }));
 
 /** Says whether anything waits, and starts the calculation. */
@@ -202,6 +205,8 @@ function opSettings(layer, op) {
       changeLayerOp(op.id, {params: {...opById(op.id)?.params, [key]: value}});
     box.append(opParamRow(`op-${key}`, param, op.params[key], change));
   }
+  if (op.line)
+    box.append(buttonRow(cardButton('opLine', 'Править точки на карте', () => editCrest(op.id))));
   const share = {name: 'Сила, %', least: 0, most: 100, usual: 100};
   box.append(
     opParamRow('op-strength', share, Math.round(op.strength * 100), (value) =>

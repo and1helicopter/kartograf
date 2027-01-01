@@ -76,7 +76,7 @@ function updateWalkHud(now) {
   write('walkMode', isFlying ? 'Полёт' : isRunning() ? 'Бег' : 'Шаг');
   const digits = speed < 10 && !Number.isInteger(speed) ? 1 : 0;
   write('walkSpeed', `${walkNumber(speed, digits)} м/с · ${Math.round(speed * 3.6)} км/ч`);
-  write('walkHeight', `${Math.round(altitude)} м`);
+  write('walkHeight', `${Math.round(altitude - seaLevel())} м`);
   write('walkPlace', walkPlaceText(place));
   write('walkAim', fmtDistance(aim));
   write('walkCross', fmtCrossing(crossing));

@@ -76,7 +76,7 @@ function boreExit(from, out, radius, ground) {
 }
 
 /** Points of the path with their direction, and where its bends and stations are. */
-function borePath(stations, radius, extents) {
+function borePath(stations, extents) {
   const path = [],
     marks = [0],
     bends = [];
@@ -93,11 +93,12 @@ function borePath(stations, radius, extents) {
   let total = extents[0] + extents[1];
   for (let i = 1; i < stations.length; i++)
     total += Math.hypot(...minus3(stations[i], stations[i - 1]));
-  const step = Math.max(radius / 6, total / BORE_RINGS);
+  const step = Math.max(Math.min(...stations.map((p) => p[3])) / 6, total / BORE_RINGS);
   let from = addScaled(stations[0], directions[0], -extents[0]);
   put(from, directions[0]);
   for (let i = 1; i < stations.length; i++) {
     const corner = stations[i],
+      radius = corner[3],
       dir = directions[i - 1],
       next = directions[i];
     const span = Math.hypot(...minus3(corner, from));
@@ -138,24 +139,35 @@ function borePath(stations, radius, extents) {
 
 const boreSpan = (stations, k) => Math.hypot(...minus3(stations[k + 1], stations[k]));
 
+/** The radius along a route: even between two stations. @returns {(s: number) => number} */
+function radiusAlong(stations, marks) {
+  return (s) => {
+    let k = 1;
+    while (k < marks.length - 1 && s > marks[k]) k++;
+    const t = clamp((s - marks[k - 1]) / (marks[k] - marks[k - 1] || 1), 0, 1);
+    return lerp(stations[k - 1][3], stations[k][3], t);
+  };
+}
+
 /**
  * The bore of a route.
- * @param {{points: number[][], radius: number, mouths: [boolean, boolean],
- *   ground: (x: number, z: number) => number}} route points: [x, y, z] of the stations;
+ * @param {{points: number[][], mouths: [boolean, boolean],
+ *   ground: (x: number, z: number) => number}} route points: [x, y, z, radius] of the stations;
  *   mouths: whether the first and the last station lie on the ground and lead out
- * @returns {{radius: number, rings: object[], marks: number[]}} rings: at, dir, side, up, s, r,
- *   floor, round; marks: s of the stations
+ * @returns {{radius: number, rings: object[], marks: number[]}} radius: the widest one; rings: at, dir, side, up, s,
+ *   r, floor, round, own (the radius of the route there); marks: s of the stations
  */
-function boreOf({points, radius, mouths, ground}) {
+function boreOf({points, mouths, ground}) {
   let stations = boreStations(points);
-  const isChamber = stations.length < 2;
+  const isChamber = stations.length < 2,
+    radius = Math.max(...stations.map((p) => p[3]));
   if (isChamber) {
     // a single chamber is a bore along its own diameter
     const [[x, y, z]] = stations,
       half = radius * 0.05;
     stations = [
-      [x - half, y, z],
-      [x + half, y, z],
+      [x - half, y, z, radius],
+      [x + half, y, z, radius],
     ];
   }
   const outward = (a, b) => unit3(minus3(stations.at(a), stations.at(b)));
@@ -164,40 +176,43 @@ function boreOf({points, radius, mouths, ground}) {
     [-1, -2],
   ].map(([a, b], k) =>
     mouths[k] && !isChamber
-      ? boreExit(stations.at(a), outward(a, b), radius, ground)
-      : radius * (isChamber ? 0.95 : 1),
+      ? boreExit(stations.at(a), outward(a, b), stations.at(a)[3], ground)
+      : stations.at(a)[3] * (isChamber ? 0.95 : 1),
   );
-  const {path, marks, bends} = borePath(stations, radius, extents),
+  const {path, marks, bends} = borePath(stations, extents),
     start = path[0].s,
     end = path.at(-1).s;
   // stations inside the rock are chambers
   const wide = marks.filter((_, k) =>
     k === 0 ? !mouths[0] : k === marks.length - 1 ? !mouths[1] : true,
   );
+  const radiusAt = radiusAlong(stations, marks);
   let side = null;
   const rings = path.map(({at, dir, s}) => {
+    const own = radiusAt(s);
     const rough = side || (Math.hypot(dir[0], dir[2]) > 1e-6 ? [-dir[2], 0, dir[0]] : [1, 0, 0]);
     side = unit3(minus3(rough, addScaled([0, 0, 0], dir, dot3(rough, dir))));
     const chamber = isChamber
       ? 1
       : wide.reduce(
-          (most, mark) => Math.max(most, 1 - smooth((Math.abs(s - mark) / radius - 0.7) / 1.8)),
+          (most, mark) => Math.max(most, 1 - smooth((Math.abs(s - mark) / own - 0.7) / 1.8)),
           0,
         );
-    const base = radius * lerp(BORE_PASSAGE, 1, chamber);
+    const base = own * lerp(BORE_PASSAGE, 1, chamber);
     // the ends are domes
-    const k = Math.max(0, 1 - Math.min(s - start, end - s) / (radius * 0.95));
+    const k = Math.max(0, 1 - Math.min(s - start, end - s) / (own * 0.95));
     const steep = (Math.asin(Math.min(1, Math.abs(dir[1]))) * 180) / Math.PI;
     return {
       at,
       dir,
       s,
+      own,
       side,
       up: cross3(side, dir)[1] < 0 ? cross3(dir, side) : cross3(side, dir),
       r: base * Math.sqrt(Math.max(0.03, 1 - k * k)),
       floor: base * BORE_FLOOR,
       round: smooth((steep - 46) / 10),
-      tight: tightestBend(bends, s, radius),
+      tight: tightestBend(bends, s, own),
     };
   });
   return {radius, rings, marks, isChamber};

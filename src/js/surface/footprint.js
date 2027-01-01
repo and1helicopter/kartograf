@@ -13,10 +13,11 @@ const MAX_FEATHER = 4;
  * @param {object} footprint
  * @param {number[]} footprint.box [x0, y0, x1, y1] in cells, both ends included; may reach beyond the map
  * @param {(i: number, x: number, y: number) => boolean} footprint.isInside asked before the touch-up runs
+ * @param {?(i: number, x: number, y: number) => number} [footprint.guard] the share of the touch-up that a cell takes
  * @param {number} [footprint.feather] width of the fade inside the edge, in cells
  * @param {() => void} touchUp
  */
-function keepInFootprint({box, isInside, feather}, touchUp) {
+function keepInFootprint({box, isInside, guard = null, feather}, touchUp) {
   const x0 = Math.max(0, box[0] - TOUCH_UP_REACH);
   const y0 = Math.max(0, box[1] - TOUCH_UP_REACH);
   const w = Math.min(N - 1, box[2] + TOUCH_UP_REACH) - x0 + 1;
@@ -27,7 +28,10 @@ function keepInFootprint({box, isInside, feather}, touchUp) {
   for (let y = 0; y < h; y++) {
     const row = (y0 + y) * N + x0;
     raw.set(elev.subarray(row, row + w), y * w);
-    for (let x = 0; x < w; x++) mask[y * w + x] = isInside(row + x, x0 + x, y0 + y) ? 1 : 0;
+    for (let x = 0; x < w; x++) {
+      const isKept = guard && guard(row + x, x0 + x, y0 + y) <= 0;
+      mask[y * w + x] = !isKept && isInside(row + x, x0 + x, y0 + y) ? 1 : 0;
+    }
   }
 
   touchUp();
@@ -51,7 +55,8 @@ function keepInFootprint({box, isInside, feather}, touchUp) {
       const j = y * w + x;
       const i = (y0 + y) * N + x0 + x;
       // squared for a flat start: in the notches between brush circles the blur is higher than at a straight edge
-      const weight = mask[j] ? smooth((blurred[j] - start) / (full - start)) ** 2 : 0;
+      const share = guard && mask[j] ? guard(i, x0 + x, y0 + y) : 1;
+      const weight = mask[j] ? share * smooth((blurred[j] - start) / (full - start)) ** 2 : 0;
       // the old height itself, not an interpolation: outside it must stay exact to the last bit
       elev[i] = weight > 0 ? lerp(raw[j], elev[i], weight) : raw[j];
     }
@@ -61,18 +66,20 @@ function keepInFootprint({box, isInside, feather}, touchUp) {
  * The same for an edit that has just changed `elev` after its own pushUndo(): the footprint is what it changed.
  * @param {number[]} box [x0, y0, x1, y1], holds every changed cell
  * @param {() => void} touchUp
+ * @param {?Function} [guard] see `makeBrushGuard`
  */
-function keepInLastEdit(box, touchUp) {
+function keepInLastEdit(box, touchUp, guard = null) {
   const before = mapBeforeStep().elev;
-  keepInFootprint({box, isInside: (i) => elev[i] !== before[i]}, touchUp);
+  keepInFootprint({box, isInside: (i) => elev[i] !== before[i], guard}, touchUp);
 }
 
 /** «Доводка» of a finished brush stroke, drawn in 2D or in 3D. */
-function touchUpStroke(box) {
+function touchUpStroke(box, guard = null) {
   const isGrown = (tool === 'raise' || tool === 'terrain') && brush.natural !== false;
-  keepInLastEdit(box, () => {
+  const touchUp = () => {
     // a new hill or range: its rivers cut valleys and spurs into it, then rain does the fine work
     const hasValleys = isGrown && growReliefLocal(...box, mapBeforeStep().elev);
     naturalize(...box, hasValleys ? ero.autoStr * 0.5 : ero.autoStr);
-  });
+  };
+  keepInLastEdit(box, touchUp, guard);
 }

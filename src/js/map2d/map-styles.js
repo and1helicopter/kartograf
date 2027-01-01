@@ -209,7 +209,7 @@ function sfxWater(h, cs){
 }
 // within reach of the shore? (for ink on land and foam on water)
 function sfxShore(x, y, reach, wantWater){
-  const R = Math.max(1, Math.round(reach)), at = (X, Y) => X >= 0 && Y >= 0 && X < N && Y < N && (elev[Y * N + X] < 0) === wantWater;
+  const R = Math.max(1, Math.round(reach)), sea = seaLevel(), at = (X, Y) => X >= 0 && Y >= 0 && X < N && Y < N && (elev[Y * N + X] < sea) === wantWater;
   for (let k = 1; k <= R; k++) if (at(x - k, y) || at(x + k, y) || at(x, y - k) || at(x, y + k)) return true;
   return R >= 2 && (at(x - 1, y - 1) || at(x + 1, y - 1) || at(x - 1, y + 1) || at(x + 1, y + 1));
 }

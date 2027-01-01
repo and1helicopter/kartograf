@@ -1,0 +1,54 @@
+/* ================= Biomes, vegetation and caves in «Свойства» ================= */
+.biomeborder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.biomeborder b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.biomeborder:hover,
+.biomeborder:focus-within {
+  background: var(--hover);
+}
+.biomeborder-set {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1 / -1;
+  gap: 6px;
+}
+.biomeborder-set select,
+.biomeborder-set input {
+  flex: 1 1 100px;
+  width: auto;
+  min-width: 0;
+}
+.vegfield {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.vegfield .field {
+  width: 100%;
+}
+.vegfield-title {
+  color: var(--muted);
+}
+.cavecontact {
+  display: grid;
+  gap: 4px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.cavecontact.is-contact {
+  color: var(--warn);
+}
+#caveSection {
+  display: block;
+  width: 100%;
+  border-radius: 6px;
+  background: var(--bg);
+}

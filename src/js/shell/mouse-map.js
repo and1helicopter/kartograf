@@ -194,7 +194,7 @@ const REVERSE_KEYS = {alt: 'Alt', ctrl: 'Control', shift: 'Shift'};
 
 /** The direction of a stroke follows the key: it turns back when the key goes up. */
 function followReverse(e) {
-  if (stroke) stroke.sign = isReversed(e) ? -1 : 1;
+  if (stroke) stroke.sign = strokeSign(isReversed(e));
 }
 
 /** The browser would take Alt for its own menu and the focus with it. */

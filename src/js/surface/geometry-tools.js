@@ -61,6 +61,10 @@ function finishDraft(){
     finishGuide();
     return;
   }
+  if (draft.kind === 'crest') {
+    finishCrest();
+    return;
+  }
   const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
   const kind = draft.kind;
   if (kind === 'zone' && pts.length >= 3 && selfCrossingOf({pts})) {
@@ -85,7 +89,7 @@ function finishDraft(){
     pushUndo(); vegZones.push({name: `Растительность ${vegZones.length + 1}`, pts, perHa: brush.vegPerHa, share: brush.vegShare.slice(), grass: brush.vegGrass, bush: brush.vegBush}); scheduleSave();
   } else if (kind === 'lake' && pts.length >= 3) {
     if (!lakeMask(pts).inside.some(v => v)) toast('Контур озера получился слишком узким. Обведите участок щелчками по его краю.');
-    else if (lakeFloor(pts) < 0) toast('Участок захватывает море: его самая низкая точка ниже уровня моря. Обведите озеро на суше.');
+    else if (lakeFloor(pts) < seaLevel()) toast('Участок захватывает море: его самая низкая точка ниже уровня моря. Обведите озеро на суше.');
     else {
       pushUndo(); const {lake: l, M} = makeLake(pts, {depth: brush.lakeDepth, bank: brush.lakeBank, flood: brush.lakeFlood});
       markDirty(M.x0, M.y0, M.x1 + 1, M.y1 + 1); scheduleSave();
@@ -97,7 +101,7 @@ function finishDraft(){
     const pl = {type: t.id, name: `${t.name} ${plots.filter(p => p.type === t.id).length + 1}`, pts, flatten: brush.flatten, margin: brush.plotMargin, wall: brush.plotWall, level: null};
     applyPlot(pl); plots.push(pl); scheduleSave();
   } else if (kind === 'cliff' && pts.length >= 2) {
-    pushUndo(); const cl = {pts: thinPts(smoothPath(pts), 1), height: brush.cliffH, slope: brush.cliffSlope, reach: brush.cliffReach, jag: brush.cliffJag, side: brush.cliffSide, mode: brush.cliffMode, ledges: brush.cliffLedges};
+    pushUndo(); const cl = {pts: thinPts(smoothPath(pts), 1), height: brush.cliffH, slope: brush.cliffSlope, reach: brush.cliffReach, jag: brush.cliffJag, side: brush.cliffSide, mode: brush.cliffMode, ledges: brush.cliffLedges, ...(isSoftForm('cliff') && {form: brush.slopeForm})};
     const bb = applyCliff(cl); cliffs.push(cl);
     if (bb && ero.auto && !isManual())
       keepInLastEdit(bb, () => naturalize(...bb, ero.autoStr * 0.6));
@@ -107,7 +111,7 @@ function finishDraft(){
     const bb = applyCanyon(cn);
     if (bb && ero.auto && !isManual())
       keepInLastEdit(bb, () => naturalize(...bb, ero.autoStr * 0.7));
-    if (cn.course) canyons.push({course: thinPts(cn.course, 1.5), floor: cn.floor, top: cn.top, depth: cn.depth});
+    if (cn.course) canyons.push({course: thinPts(cn.course, 1.5), floor: cn.floor, top: cn.top, depth: cn.depth, ...(cn.form && {form: cn.form})});
     if (brush.canyonRiver && cn.course) { const w = Math.max(2, Math.round(brush.canyonFloor * 0.3)); rivers.push({pts: thinPts(chaikin(cn.course, 1), 1.2), width: w, kind: w < 12 ? 'stream' : 'mountain'}); }
     scheduleSave();
   } else if ((kind === 'river' || kind === 'road') && pts.length >= 2) {
@@ -126,22 +130,26 @@ function drawnRiver(ctrl){
   const mpp = mppNow(), at = (p) => elev[clamp(Math.round(p[1]), 0, N - 1) * N + clamp(Math.round(p[0]), 0, N - 1)];
   const c = ctrl.map(p => p.slice()), j0 = joinAt('river', c[0][0], c[0][1]), j1 = joinAt('river', c[c.length - 1][0], c[c.length - 1][1]);
   if (j0) c[0] = [j0.x, j0.y]; if (j1) c[c.length - 1] = [j1.x, j1.y];
-  let pts = smoothPath(c), role = 'river', main = null; const hA = at(pts[0]), hB = at(pts[pts.length - 1]);
+  const isRouted = brush.riverWay === 'mouth';
+  let pts = isRouted ? wayThrough(c) : smoothPath(c), role = 'river', main = null, own = c; const hA = at(pts[0]), hB = at(pts[pts.length - 1]), start = pts[0];
   if (j1 && !j0) { main = rivers[j1.k]; role = hA >= hB - 0.5 ? 'tributary' : 'arm'; if (role === 'arm') pts.reverse(); }
   else if (j0 && !j1) { main = rivers[j0.k]; role = hB >= hA - 0.5 ? 'tributary' : 'arm'; if (role === 'tributary') pts.reverse(); }
   else if (hB > hA + 1) pts.reverse();
+  if (pts[0] !== start) own = own.slice().reverse();
   // a line drawn on past the coast stops at the shore (the first point in the water)
-  { const wi = pts.findIndex((p, k) => k > 0 && at(p) < 0); if (wi > 0 && wi < pts.length - 1) pts = pts.slice(0, wi + 1); }
+  { const wi = pts.findIndex((p, k) => k > 0 && at(p) < seaLevel()); if (wi > 0 && wi < pts.length - 1) { const places = nearestIndexes(pts, own); own = own.filter((_, k) => places[k] < wi); pts = pts.slice(0, wi + 1); own.push(pts[wi]); } }
   let w = brush.riverW; if (brush.riverAutoW && main) w = Math.max(2, Math.round(main.width * (role === 'tributary' ? 0.55 : 0.6)));
-  if (brush.riverMeander > 0) { let L = 0; for (let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) * mpp;
+  if (brush.riverMeander > 0 && !isRouted) { let L = 0; for (let k = 1; k < pts.length; k++) L += Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]) * mpp;
     if (L > 0 && Math.abs(at(pts[0]) - at(pts[pts.length - 1])) / L < 0.006) pts = meanderize(pts, elev, N, w / mpp, w, (rivers.length + 1) * 97, brush.riverMeander * 1.3); }
   pts = thinPts(pts, 1.1);
-  return {pts, width: w, kind: brush.riverKind && brush.riverKind !== 'auto' ? brush.riverKind : drawnRiverKind(pts, w), role};
+  const keys = keyIndexesUpTo(own, 1, MAX_RIVER_POINTS), points = ctrlOf(keys.map((k) => ({x: own[k][0], y: own[k][1]})));
+  return {pts, width: w, kind: brush.riverKind !== 'auto' ? brush.riverKind : drawnRiverKind(pts, w), role, ctrl: points};
 }
 /* Delta: where the river meets the sea or a lake, its sediment builds a lobed fan of low land and the river splits into
    arms across it, some of them splitting again. arms — how many, lenM — how far the fan reaches (0 = by the river's size). */
 function makeDelta(rv, arms, lenM, quiet){
-  const mpp = mppNow(), at = (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)], p = rv.pts;
+  // all heights here count from the sea
+  const mpp = mppNow(), sea = seaLevel(), at = (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)] - sea, p = rv.pts;
   let m = p.length - 1; while (m > 0 && at(p[m][0], p[m][1]) < 0) m--;
   const Lpx = Math.max(8, (lenM > 0 ? lenM : clamp(rv.width * 45, 600, 40000)) / mpp);
   // only where open water is ahead of the mouth
@@ -163,7 +171,7 @@ function makeDelta(rv, arms, lenM, quiet){
   const BW = bx1 - bx0 + 1, BH = by1 - by0 + 1, NB = BW * BH;
   // the nearest old shore for every water cell (vector-propagation distance transform)
   const sx = new Int32Array(NB).fill(-1), sy = new Int32Array(NB), land0 = new Uint8Array(NB);
-  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const j = y * BW + x; if (elev[(y + by0) * N + x + bx0] >= 0) { land0[j] = 1; sx[j] = x; sy[j] = y; } }
+  for (let y = 0; y < BH; y++) for (let x = 0; x < BW; x++) { const j = y * BW + x; if (elev[(y + by0) * N + x + bx0] >= sea) { land0[j] = 1; sx[j] = x; sy[j] = y; } }
   const up = (j, x, y, jn) => { if (sx[jn] < 0) return; const d = (sx[jn] - x) ** 2 + (sy[jn] - y) ** 2; if (sx[j] < 0 || d < (sx[j] - x) ** 2 + (sy[j] - y) ** 2) { sx[j] = sx[jn]; sy[j] = sy[jn]; } };
   for (let y = 0; y < BH; y++) { for (let x = 0; x < BW; x++) { const j = y * BW + x; if (x > 0) up(j, x, y, j - 1); if (y > 0) { up(j, x, y, j - BW); if (x > 0) up(j, x, y, j - BW - 1); if (x < BW - 1) up(j, x, y, j - BW + 1); } }
     for (let x = BW - 2; x >= 0; x--) up(y * BW + x, x, y, y * BW + x + 1); }
@@ -174,7 +182,7 @@ function makeDelta(rv, arms, lenM, quiet){
   const Pb = P, sg = P * 1.05, shD = 3.5, OFF = new Float32Array(NB), FB = new Float32Array(NB).fill(-1), T = new Float32Array(NB).fill(-60);
   for (let j = 0; j < NB; j++) {
     const x = j % BW, y = (j / BW) | 0, i = (y + by0) * N + x + bx0;
-    if (land0[j]) { T[j] = Math.min(elev[i], 3); continue; } if (sx[j] < 0) continue;
+    if (land0[j]) { T[j] = Math.min(elev[i] - sea, 3); continue; } if (sx[j] < 0) continue;
     const D = Math.hypot(x - sx[j], y - sy[j]), X = x + bx0 + 0.5, Y = y + by0 + 0.5, rM = Math.hypot(X - M0[0], Y - M0[1]);
     const off = Pb * Math.exp(-((rM / sg) ** 2)) * (1 + 0.2 * g.n2(X * 3 / P + 1.7, Y * 3 / P + 0.3));
     FB[j] = D - off; OFF[j] = off;
@@ -238,7 +246,7 @@ function makeDelta(rv, arms, lenM, quiet){
       const bank = Math.min(at(x + nx * (R + 1.5), y + ny * (R + 1.5)), at(x - nx * (R + 1.5), y - ny * (R + 1.5))); if (!(bank > 0)) continue;
       for (let yy = Math.max(by0, Math.floor(y - R)); yy <= Math.min(by1, Math.ceil(y + R)); yy++) for (let xx = Math.max(bx0, Math.floor(x - R)); xx <= Math.min(bx1, Math.ceil(x + R)); xx++) {
         const d = Math.hypot(xx + 0.5 - x, yy + 0.5 - y) / R; if (d > 1) continue; const i = yy * N + xx, j = (yy - by0) * BW + xx - bx0, f = bank * (0.97 + 0.03 * d);
-        if (elev[i] < f) { elev[i] = f; if (land0[j]) T[j] = Math.max(T[j], Math.min(f, 3)); } } } }
+        if (elev[i] - sea < f) { elev[i] = f + sea; if (land0[j]) T[j] = Math.max(T[j], Math.min(f, 3)); } } } }
   // soften the outline, then build up (never dig down)
   const Tb = new Float32Array(T), tmp = new Float32Array(NB), R2 = 2;
   for (let pass = 0; pass < 2; pass++) {
@@ -247,7 +255,7 @@ function makeDelta(rv, arms, lenM, quiet){
     for (let x = 0; x < BW; x++) { let acc = 0; for (let y = -R2; y <= R2; y++) acc += tmp[clamp(y, 0, BH - 1) * BW + x];
       for (let y = 0; y < BH; y++) { Tb[y * BW + x] = acc / (2 * R2 + 1); acc += tmp[clamp(y + R2 + 1, 0, BH - 1) * BW + x] - tmp[clamp(y - R2, 0, BH - 1) * BW + x]; } }
   }
-  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const j = (y - by0) * BW + x - bx0, i = y * N + x; if ((!land0[j] || T[j] > Math.min(elev[i], 3)) && T[j] > -59 && elev[i] < Tb[j]) elev[i] = Tb[j]; }
+  for (let y = by0; y <= by1; y++) for (let x = bx0; x <= bx1; x++) { const j = (y - by0) * BW + x - bx0, i = y * N + x; if ((!land0[j] || T[j] > Math.min(elev[i] - sea, 3)) && T[j] > -59 && elev[i] - sea < Tb[j]) elev[i] = Tb[j] + sea; }
   // the arms: each mouth runs on into open water; the old lower course gives way to the arms
   rv.pts = p.slice(0, a + 1);
   for (const e of edges) {
@@ -267,7 +275,7 @@ function drawnCanyon(ctrl){
   const at = (p) => elev[clamp(Math.round(p[1]), 0, N - 1) * N + clamp(Math.round(p[0]), 0, N - 1)];
   const c = ctrl.map(p => p.slice()), j0 = joinAt('canyon', c[0][0], c[0][1]), j1 = joinAt('canyon', c[c.length - 1][0], c[c.length - 1][1]);
   if (j0) c[0] = [j0.x, j0.y]; if (j1) c[c.length - 1] = [j1.x, j1.y];
-  let pts = smoothPath(c); const cn = {depth: brush.canyonDepth, top: brush.canyonTop, floor: brush.canyonFloor, steps: brush.canyonSteps, jag: brush.canyonJag, fixedDir: true};
+  let pts = smoothPath(c); const cn = {depth: brush.canyonDepth, top: brush.canyonTop, floor: brush.canyonFloor, steps: brush.canyonSteps, jag: brush.canyonJag, fixedDir: true, ...(isSoftForm('canyon') && {form: brush.valleyForm})};
   let head = null, mouth = null; const hA = at(pts[0]), hB = at(pts[pts.length - 1]);
   if (j0 && !j1) { if (hB > hA) { pts.reverse(); mouth = hA; } else head = hA; }
   else if (j1 && !j0) { if (hA >= hB) mouth = hB; else { pts.reverse(); head = hB; } }
@@ -284,20 +292,19 @@ function drawnRiverKind(pts, w){
   return riverKind(w, L > 0 ? Math.abs(at(pts[0]) - at(pts[pts.length - 1])) / L : 0, 0, 1);
 }
 function carveRiver(rv){
-  const mpp = mppNow(); const samples = [];
+  const mpp = mppNow(); const samples = [], depths = bedDepths(rv);
   for (let k = 0; k < rv.pts.length - 1; k++) {
     const [ax, ay] = rv.pts[k], [bx, by] = rv.pts[k + 1]; const n = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.7));
-    for (let s = 0; s < n; s++) samples.push([ax + (bx - ax) * s / n, ay + (by - ay) * s / n]);
+    for (let s = 0; s < n; s++) samples.push([ax + (bx - ax) * s / n, ay + (by - ay) * s / n, lerp(widthAt(rv, k), widthAt(rv, k + 1), s / n), lerp(depths[k], depths[k + 1], s / n)]);
   }
-  samples.push(rv.pts[rv.pts.length - 1]);
+  { const last = rv.pts.length - 1; samples.push([...rv.pts[last], widthAt(rv, last), depths[last]]); }
   const at = (x, y) => elev[clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1)];
-  let run = Infinity; const depth = Math.min(6 + rv.width / 12, 3 + rv.width / 6);
-  const radius = Math.max(1.2, rv.width / mpp / 2 + Math.max(1.5, 6 / mpp));
+  let run = Infinity;
   let minx = N, miny = N, maxx = 0, maxy = 0;
   // read the ground along the whole line before carving, otherwise each step would dig below the previous one
   const ground = samples.map(([x, y]) => at(x, y));
   for (let s = 0; s < samples.length; s++) {
-    const [x, y] = samples[s]; run = Math.min(run, ground[s]); const bed = run - depth;
+    const [x, y, width, depth] = samples[s], radius = Math.max(1.2, width / mpp / 2 + Math.max(1.5, 6 / mpp)); run = Math.min(run, ground[s]); const bed = run - depth;
     const x0 = Math.max(0, Math.floor(x - radius)), x1 = Math.min(N - 1, Math.ceil(x + radius));
     const y0 = Math.max(0, Math.floor(y - radius)), y1 = Math.min(N - 1, Math.ceil(y + radius));
     for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) {
@@ -310,16 +317,16 @@ function carveRiver(rv){
 }
 // Road bed: cut and fill to a smoothed centre line so the road is drivable; 5 m shoulders blend into the slope
 function carveRoadBed(rd){
-  const mpp = mppNow(), n = N, H = elev; if (rd.pts.length < 2) return;
+  const mpp = mppNow(), n = N, H = elev, sea = seaLevel(); if (rd.pts.length < 2) return;
   const at = (x, y) => H[clamp(Math.round(y), 0, n - 1) * n + clamp(Math.round(x), 0, n - 1)];
   const smp = []; for (let k = 0; k < rd.pts.length - 1; k++) { const [ax, ay] = rd.pts[k], [bx, by] = rd.pts[k + 1]; const m = Math.max(1, Math.ceil(Math.hypot(bx - ax, by - ay) / 0.7)); for (let s2 = 0; s2 < m; s2++) smp.push([ax + (bx - ax) * s2 / m, ay + (by - ay) * s2 / m]); }
-  smp.push(rd.pts[rd.pts.length - 1]); const hs = smp.map(([x, y]) => Math.max(0.6, at(x, y))); const win = Math.max(1, Math.round(14 / mpp));
+  smp.push(rd.pts[rd.pts.length - 1]); const hs = smp.map(([x, y]) => Math.max(sea + 0.6, at(x, y))); const win = Math.max(1, Math.round(14 / mpp));
   const hsm = hs.map((_, k) => { let s2 = 0, c = 0; for (let q = Math.max(0, k - win); q <= Math.min(hs.length - 1, k + win); q++) { s2 += hs[q]; c++; } return s2 / c; });
   const half = Math.max(0.5, rd.width / mpp / 2), sh = Math.max(1, 5 / mpp), R = half + sh; let x0 = n, y0 = n, x1 = 0, y1 = 0; for (const [x, y] of smp) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
   x0 = clamp(Math.floor(x0 - R - 1), 0, n - 1); y0 = clamp(Math.floor(y0 - R - 1), 0, n - 1); x1 = clamp(Math.ceil(x1 + R + 1), 0, n - 1); y1 = clamp(Math.ceil(y1 + R + 1), 0, n - 1);
   const W = x1 - x0 + 1, bd = new Float32Array(W * (y1 - y0 + 1)).fill(Infinity), bt = new Float32Array(bd.length);
   smp.forEach(([sx, sy], k) => { for (let y = Math.max(y0, Math.floor(sy - R)); y <= Math.min(y1, Math.ceil(sy + R)); y++) for (let x = Math.max(x0, Math.floor(sx - R)); x <= Math.min(x1, Math.ceil(sx + R)); x++) { const d = Math.hypot(x + 0.5 - sx, y + 0.5 - sy); const o = (y - y0) * W + x - x0; if (d < bd[o]) { bd[o] = d; bt[o] = hsm[k]; } } });
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = (y - y0) * W + x - x0, d = bd[o]; if (d >= R) continue; const i = y * n + x; if (H[i] < 0) continue; const t = d <= half ? 1 : 1 - smooth((d - half) / sh); H[i] = lerp(H[i], bt[o], t); }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const o = (y - y0) * W + x - x0, d = bd[o]; if (d >= R) continue; const i = y * n + x; if (H[i] < sea) continue; const t = d <= half ? 1 : 1 - smooth((d - half) / sh); H[i] = lerp(H[i], bt[o], t); }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
 // Cliff: sharp step along a line; high ground on `side` (+1 = left of drawing direction)
@@ -348,7 +355,7 @@ function softSlopeFor(W, H, hf){ const avg = Math.max(0.02, W / Math.max(1, H)),
 function applyCliff(cl){
   const mpp = mppNow(), pts = cl.pts, nseg = pts.length - 1; if (nseg < 1) return;
   const H = Math.abs(cl.height), lower = cl.mode === 'lower' ? -1 : 1, side = cl.side || 1;
-  const Wm = Math.max(cl.slope, H > 30 ? H * 0.45 : H * 0.12), Wpx = Math.max(0.6, Wm / mpp), Wtal = Math.max(0.8, 0.3 * H / 0.65 / mpp), R = Math.max(Wpx * 1.5, cl.reach / mpp);
+  const Wm = Math.max(cl.slope, H > 30 ? H * 0.45 : H * 0.12), Wpx = Math.max(0.6, Wm / mpp), isGentle = cl.form === 'gentle', Wtal = isGentle ? 0.8 : Math.max(0.8, 0.3 * H / 0.65 / mpp), R = Math.max(Wpx * 1.5, cl.reach / mpp);
   const ledges = cl.ledges || 0, hf = ledges ? 0.4 : 0.35, P = H / (ledges + 1), tanS = softSlopeFor(Wm, H * 0.88, hf);
   const cum = [0]; for (let k = 0; k < nseg; k++) cum.push(cum[k] + Math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]));
   const L = cum[nseg]; if (L < 0.5) return;
@@ -374,6 +381,7 @@ function applyCliff(cl){
     // frac: 0 below the scree, 1 on the top; the wall spans dT ∈ [−Wpx, 0]
     let frac;
     if (dT >= 0) frac = 1;
+    else if (isGentle) frac = smooth((dT + Wpx) / Wpx); // an even slope without beds, scree and re-entrants
     else if (dT > -Wpx) frac = 0.12 + 0.88 * strataWall((dT + Wpx) * mpp, 0, H * 0.88, tanS, P, hf, H * 0.88, 0.04 * P * g.n2(x * 0.05, y * 0.05)) / (H * 0.88);
     else if (dT > -Wpx - Wtal) { const u = (dT + Wpx + Wtal) / Wtal; frac = 0.12 * u * u; }
     else frac = 0;
@@ -386,7 +394,7 @@ function applyCliff(cl){
   }
   // re-entrants: short canyons that cut back into the top from the foot of the wall, ending in amphitheatres, so the
   // escarpment is a line of promontories and bays (Book Cliffs, Vermilion Cliffs), more with «Неровность»
-  const nre = Hp >= 1.5 ? Math.min(30, Math.round(jag * L / Math.max(4, 2.6 * Hp + Wpx))) : 0;
+  const nre = Hp >= 1.5 && !isGentle ? Math.min(30, Math.round(jag * L / Math.max(4, 2.6 * Hp + Wpx))) : 0;
   if (nre > 0) {
     const rnd = seeded(((pts[0][0] * 31) ^ (pts[0][1] * 7)) & 0xffff), at = (s) => { let k = 0; while (k < nseg - 1 && cum[k + 1] < s) k++; const t = clamp((s - cum[k]) / Math.max(1e-6, cum[k + 1] - cum[k]), 0, 1); return [pts[k][0] + (pts[k + 1][0] - pts[k][0]) * t, pts[k][1] + (pts[k + 1][1] - pts[k][1]) * t, k]; };
     const hAt = (x, y) => elev[clamp(Math.round(y), 0, N - 1) * N + clamp(Math.round(x), 0, N - 1)];
@@ -437,7 +445,7 @@ function carveCanyonPath(pts, o){
     const sg = sd >= 0 ? 1 : -1, alc = Math.sqrt(Math.min(1, Math.abs(g.n2(arc / lamN + 5.5 * sg, 1.7 * sg)) * 1.6));
     const d = best - scal * ((0.4 + 0.4 * g.n2(arc / lamS + 2.2 * sg, 9.1)) + 1.1 * alc) - jag * 0.6 * (detail[y * N + x] - 0.5);
     const i = y * N + x, orig = elev[i], F = o.floorAt(arc / L); if (orig <= F) continue;
-    const tgt = d <= fw ? F : strataWall((d - fw) * mpp, F, orig, o.tanS, o.P, o.hf, o.z0, 0.05 * o.P * g.n2(x * 0.04, y * 0.04), o.bench ?? -1);
+    const tgt = d <= fw ? F : o.isSoft ? F + (orig - F) * smooth((d - fw) / Math.max(0.5, hw - fw)) : strataWall((d - fw) * mpp, F, orig, o.tanS, o.P, o.hf, o.z0, 0.05 * o.P * g.n2(x * 0.04, y * 0.04), o.bench ?? -1);
     if (tgt < orig) elev[i] = tgt;
   }
   return [x0, y0, x1, y1];
@@ -472,7 +480,7 @@ function applyCanyon(cn){
   // soft-bed slope that gives the asked width: W = hard/4.5 + soft/tanS (+ the bench at a tenth of the slope)
   const hardT = cn.depth * hf, softT = cn.depth * (1 - hf), benchT = bench >= 0 ? P * (1 - hf) : 0;
   const tanS = clamp((softT + benchT * 9) / Math.max(1, Wm - hardT / 4.5), 0.18, 4.5);
-  const common = {mpp, g, tanS, P, hf, z0, bench};
+  const isSoft = cn.form === 'river', common = {mpp, g, tanS, P, hf, z0, bench, isSoft};
   const bbs = [carveCanyonPath(pts, Object.assign({hw, fw, jag, floorAt}, common))];
   // side canyons join at the floor and climb to the rim, ending in amphitheatres; the larger ones branch again
   const rnd = seeded(seed + 17);
@@ -492,14 +500,14 @@ function applyCanyon(cn){
         branch({pts: sp, L: L2, at: at2, floorAt: (u) => fa(u)}, 1, null, hw2, fw2, 0, 0, Math.round(rnd() * 2.4 * jag)); }
     }
   };
-  const nb = L > hw * 4 ? Math.min(14, Math.round(jag * L / (hw * 2.2))) : 0;
+  const nb = L > hw * 4 && !isSoft ? Math.min(14, Math.round(jag * L / (hw * 2.2))) : 0;
   branch({pts, L, at, floorAt}, 0, null, hw, fw, 0, 0, nb);
   let X0 = N, Y0 = N, X1 = 0, Y1 = 0; for (const bb of bbs) if (bb) { X0 = Math.min(X0, bb[0]); Y0 = Math.min(Y0, bb[1]); X1 = Math.max(X1, bb[2]); Y1 = Math.max(Y1, bb[3]); }
   if (X1 < X0) return null;
   markDirty(X0, Y0, X1 + 1, Y1 + 1); return [X0, Y0, X1, Y1];
 }
 let pickArmed = false;
-function pickHeight(mx, my){ const x = clamp(Math.floor(mx), 0, N - 1), y = clamp(Math.floor(my), 0, N - 1); brush.flatH = Math.round(elev[y * N + x]); pickArmed = false; renderToolBody(); needsDraw = true; toast(`Целевая высота: ${brush.flatH} м`); }
+function pickHeight(mx, my){ const x = clamp(Math.floor(mx), 0, N - 1), y = clamp(Math.floor(my), 0, N - 1); brush.flatH = Math.round(elev[y * N + x]); brush.isFirstTouch = false; pickArmed = false; renderToolBody(); needsDraw = true; toast(`Целевая высота: ${brush.flatH} м`); }
 function pointInPoly(x, y, pts){ let c = false; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) { const [xi, yi] = pts[i], [xj, yj] = pts[j]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
 function distToSeg(px, py, ax, ay, bx, by){ const dx = bx - ax, dy = by - ay; const l2 = dx * dx + dy * dy; let t = l2 ? ((px - ax) * dx + (py - ay) * dy) / l2 : 0; t = clamp(t, 0, 1); return Math.hypot(px - (ax + t * dx), py - (ay + t * dy)); }
 function distToPolyEdge(x, y, pts){ let m = Infinity; for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) m = Math.min(m, distToSeg(x, y, pts[j][0], pts[j][1], pts[i][0], pts[i][1])); return m; }
@@ -633,7 +641,7 @@ function paintZoneBiome(z){
   const t = ZONE_TYPES.find(q => q.id === z.type); if (!t || !t.biome) return;
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of z.pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
   const x0 = clamp(Math.floor(a), 0, N - 1), x1 = clamp(Math.ceil(c), 0, N - 1), y0 = clamp(Math.floor(b), 0, N - 1), y1 = clamp(Math.ceil(d), 0, N - 1);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] >= 0 && isInArea(x + 0.5, y + 0.5, z)) biome[i] = t.biome; }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] >= seaLevel() && isInArea(x + 0.5, y + 0.5, z)) biome[i] = t.biome; }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
 function hitRegion(mx, my){ for (let k = docs.regions.length - 1; k >= 0; k--) { const r = docs.regions[k].rect; if (mx >= r.x && my >= r.y && mx <= r.x + r.size && my <= r.y + r.size) return k; } return -1; }

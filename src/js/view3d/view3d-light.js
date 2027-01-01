@@ -9,6 +9,7 @@ const AIR = {
   uMetres: {value: 1}, // per world unit
   uStretch: {value: 1}, // vertical scale of the view
   uTime: {value: 0},
+  uSeaLevel: {value: 0}, // m
 };
 
 // Haze lies low, so that a high camera sees the ground clearly and only the horizon pale.
@@ -134,11 +135,11 @@ function hazeMaterial3D(material) {
 /**
  * Sunlight and open sky for every cell of a square height grid. Runs in a worker too, so it uses
  * nothing from outside.
- * @param {{heights: Float32Array, side: number, cell: number, sun: number[]}} grid cell and heights
+ * @param {{heights: Float32Array, side: number, cell: number, sun: number[], sea: number}} grid cell, heights and sea level
  *   in metres, sun: vector towards it with x and z along the grid
  * @returns {Uint8Array} per cell: sun, open sky, height around the sea level, hollow..ridge
  */
-function shadeRelief({heights, side, cell, sun}) {
+function shadeRelief({heights, side, cell, sun, sea}) {
   const out = new Uint8Array(side * side * 4),
     [sunX, sunY, sunZ] = sun;
   // The shadow of a ridge is a height that falls along the light. It is carried from column to
@@ -188,7 +189,7 @@ function shadeRelief({heights, side, cell, sun}) {
         hidden += steep / Math.sqrt(1 + steep * steep);
       }
       out[at * 4 + 1] = 255 * (1 - hidden / 8);
-      out[at * 4 + 2] = Math.min(255, Math.max(0, ((height + 40) / 80) * 255));
+      out[at * 4 + 2] = Math.min(255, Math.max(0, ((height - sea + 40) / 80) * 255));
       out[at * 4 + 3] = Math.min(255, Math.max(0, 128 - (around / 8 / cell) * 300));
     }
   return out;
