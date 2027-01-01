@@ -298,56 +298,60 @@ function seedOldRecords(databases) {
       check('a copy of this place saves there without a question', isBack, files);
     },
 
-    /** A file of the first format is kept as it was before anything is converted. */
+    /** Only the present format of the project is opened; another one leaves the map, its marks and its steps alone. */
     async oldFormat() {
       const page = await steps.openOnFake(session);
-      await page.evaluate(() => {
-        const size = 64;
-        const text = (array) => btoa(String.fromCharCode(...new Uint8Array(array.buffer)));
-        const project = {
-          ...{format: 'kartograf/1', name: 'Первый формат', size, worldKm: 10, latN: 50, latS: 40},
-          ...{seed: 7, rivers: [], roads: [], pois: []},
-          elevation_m_int16_b64: text(new Int16Array(size * size).fill(120)),
-          biome_u8_b64: text(new Uint8Array(size * size).fill(3)),
-        };
-        window.__fake.files.set('старый.json', {text: JSON.stringify(project), at: 5});
+      await stroke(page, 300, 300);
+      const stateOf = async () => ({
+        name: await nameOf(page),
+        mark: await page.innerText('#saveState'),
+        steps: await read.undoN(page),
+        map: await page.evaluate(() => JSON.stringify(window.__kartograf.state())),
       });
-      const openOld = async () => {
-        await setFake(page, {next: 'старый.json'});
-        await ui.runFromMenu(page, 'file', 'openFile');
+      const before = JSON.stringify(await stateOf());
+      const contents = {
+        'первый.json': {format: 'kartograf/1', name: 'Первый формат'},
+        'второй.json': {format: 'kartograf/2', world: {name: 'Второй формат'}, regions: []},
+        'будущий.json': {format: 'kartograf/4', world: {name: 'Из будущего'}, regions: []},
+        'чужой.json': {name: 'Не проект'},
       };
-      const before = await nameOf(page);
-      await setFake(page, {dbError: 'QuotaExceededError'});
-      await openOld();
-      await page.waitForSelector('#askModal:not([hidden])');
-      const question = await page.innerText('#askModal');
-      check('a refused copy is asked about', /старого проекта сделать не/.test(question), question);
-      await page.click('#askCancel');
-      await settle(page);
-      check('«Отмена» opens nothing', (await nameOf(page)) === before, await nameOf(page));
-      await setFake(page, {dbError: ''});
-      await openOld();
-      await page.waitForFunction(
-        () => document.getElementById('mapName').value === 'Первый формат',
-      );
-      const stored = await page.evaluate(() => {
-        const {copies, data} = Object.fromEntries(
-          window.__fake.databases.get('kartograf-projects'),
+      let toldBefore = '';
+      for (const [file, project] of Object.entries(contents)) {
+        const text = JSON.stringify(project);
+        await page.evaluate(
+          ([name, written]) => window.__fake.files.set(name, {text: written, at: 5}),
+          [file, text],
         );
-        const about = [...copies.values()].find(({kind}) => kind === 'old');
-        const {v, elev: heights, world} = data.get(about.id);
-        return {v, height: heights[0], fields: Object.keys(world)};
+        await setFake(page, {next: file});
+        await ui.runFromMenu(page, 'file', 'openFile');
+        // the words of the file before may still stand there
+        await page
+          .waitForFunction(
+            (text) => document.querySelector('#toast').innerText !== text,
+            toldBefore,
+            {
+              timeout: 5000,
+            },
+          )
+          .catch(() => null);
+        const told = await page.innerText('#toast');
+        toldBefore = told;
+        const isClear = project.format
+          ? told.includes(project.format) && told.includes('kartograf/3')
+          : /не файл проекта/.test(told);
+        check(`${file}: the refusal says why`, isClear, told);
+        const after = JSON.stringify(await stateOf());
+        check(`${file}: the open map stays as it was`, after === before, {before, after});
+        const kept = await page.evaluate((name) => window.__fake.files.get(name).text, file);
+        check(`${file}: the file is not written`, kept === text);
+      }
+      const isCopied = await page.evaluate(() => {
+        const {copies} = Object.fromEntries(
+          window.__fake.databases.get('kartograf-projects') || [],
+        );
+        return [...(copies?.values() || [])].some(({kind}) => kind === 'old');
       });
-      const isOriginal =
-        stored.v === 1 && stored.height === 120 && !stored.fields.includes('atlas');
-      check('the copy holds the values of the file', isOriginal, stored);
-      await openRecovery(page);
-      const row = rowOf(page, 'Старый проект до преобразования');
-      await row.locator('text="Открыть копией"').click();
-      if (await page.isVisible('#askModal')) await page.click('#askGo');
-      await page.waitForFunction(() => /копия/.test(document.getElementById('mapName').value));
-      const height = await page.evaluate(() => window.__kartograf.heightAt(10, 10));
-      check('and opens', height === 120, height);
+      check('no copy of a refused project is made', !isCopied);
     },
   });
 })();

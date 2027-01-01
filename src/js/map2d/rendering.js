@@ -27,16 +27,33 @@ function repaintBase(x0, y0, x1, y1) {
 }
 /** The lakes are part of the picture of the ground. */
 function repaintLakes() {
+  lakesPainted++;
   if (lakes.length) repaintBase(0, 0, N, N);
 }
-function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = isLayerShown('waterOn', 'map')){
+let lakesPainted = 0; // pictures made of this one compare it
+/** @type {{of: ?Float32Array, list: object[], levels: ?Float32Array}} the water of the lakes that the 2D map shows */
+let shownLakes = {of: null, list: [], levels: null};
+/** Water level per pixel as `lakeLvl`, without the lakes that are hidden by themselves; null when there is none. */
+function shownLakeLevels() {
+  if (!lakeLvl || !isLayerShown('waterOn', 'map')) return null;
+  const list = recordsLeftIn('lakes', 'map');
+  if (list === lakes) return lakeLvl;
+  const isSame =
+    shownLakes.of === lakeLvl &&
+    shownLakes.list.length === list.length &&
+    shownLakes.list.every((lake, k) => lake === list[k]);
+  if (!isSame) shownLakes = {of: lakeLvl, list, levels: lakeLevels(list)};
+  return shownLakes.levels;
+}
+function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, lakesNow = shownLakeLevels()){
   if (y1 - y0 > 256) {
     for (let by = y0; by < y1; by += 256)
-      recolor(x0, by, x1, Math.min(y1, by + 256), d, vmode, showLakes);
+      recolor(x0, by, x1, Math.min(y1, by + 256), d, vmode, lakesNow);
     return;
   }
   if (vmode === '3d') vmode = 'map';
-  if (vmode === 'relief') return recolorRelief(x0, y0, x1, y1, d, showLakes);
+  if (vmode === 'relief') return recolorRelief(x0, y0, x1, y1, d, lakesNow);
+  if (isAnalysis(vmode)) return recolorPlain(x0, y0, x1, y1, d, lakesNow);
   const BL = vmode === 'height' ? null : biomeBlendRect(x0, y0, x1, y1, blendMap), bw = x1 - x0;
   const cs = meta.km * 1000 / N, S = SFX.on && vmode === 'map', BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   // exaggerate shading on coarse maps, keep it honest on detailed ones
@@ -46,8 +63,8 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = isL
     for (let x = x0; x < x1; x++) {
       const i = yr + x; let h = elev[i];
       // a lake pixel below its water level is water: its depth is measured from the surface (not for the height view)
-      if (showLakes && lakeLvl && vmode !== 'height') {
-        const lv = lakeLvl[i];
+      if (lakesNow && vmode !== 'height') {
+        const lv = lakesNow[i];
         if (lv === lv && h < lv) h -= lv;
       }
       const hl = elev[yr + (x > 0 ? x - 1 : 0)], hr = elev[yr + (x < N - 1 ? x + 1 : N - 1)];
@@ -99,15 +116,15 @@ function recolor(x0, y0, x1, y1, d = baseImg.data, vmode = view, showLakes = isL
 }
 // "Relief" style: natural ground colours under a soft key light from the north-west, a cool fill and sky light,
 // hollows a little darker and crests lighter, and a depth gradient at sea from turquoise shallows to navy deeps.
-function recolorRelief(x0, y0, x1, y1, d, showLakes){
+function recolorRelief(x0, y0, x1, y1, d, lakesNow){
   const BL = biomeBlendRect(x0, y0, x1, y1, blendNat), bw = x1 - x0;
   const cs = meta.km * 1000 / N, ex = cs > 20 ? 2.3 : cs > 4 ? 1.4 : 1.05, k3 = cs > 20 ? 2 : 3, lnDeep = Math.log(1 + 3000 / 30), S = SFX.on, BF = S && (SFX.light === 1 || SFX.bands) ? sfxBlurField(x0, y0, x1, y1) : null;
   for (let y = y0; y < y1; y++) {
     const yu = (y > 0 ? y - 1 : 0) * N, yd = (y < N - 1 ? y + 1 : N - 1) * N, yr = y * N, yu3 = Math.max(0, y - k3) * N, yd3 = Math.min(N - 1, y + k3) * N;
     for (let x = x0; x < x1; x++) {
       const i = yr + x; let h = elev[i];
-      if (showLakes && lakeLvl) {
-        const lv = lakeLvl[i];
+      if (lakesNow) {
+        const lv = lakesNow[i];
         if (lv === lv && h < lv) h -= lv;
       }
       let gx = (elev[yr + (x < N - 1 ? x + 1 : x)] - elev[yr + (x > 0 ? x - 1 : x)]) / (2 * cs), gy = (elev[yd + x] - elev[yu + x]) / (2 * cs);
@@ -172,7 +189,8 @@ function resizeCanvas(){
 const FIT_SHARE = 0.98; // of the free part of the stage: a narrow rim shows where the map ends
 function fit() {
   const {width, height} = stageFree();
-  const zoom = (Math.min(width, height) / N) * FIT_SHARE;
+  const share = isAroundShown() ? AROUND_FIT : FIT_SHARE;
+  const zoom = (Math.min(width, height) / N) * share;
   cam.zoom = zoom > 0 ? zoom : 1;
   cam.x = (width - N * cam.zoom) / 2;
   cam.y = (height - N * cam.zoom) / 2;
@@ -186,7 +204,7 @@ function updateZoomHud(){ $('hudZoom').textContent = Math.round(cam.zoom * 100) 
 const mppNow = () => meta.km * 1000 / N;
 
 function draw(){
-  const at = toolHover();
+  const at = snappedHover();
   syncLineActions();
   flushBase();
   const dpr = flatRatio();
@@ -194,15 +212,16 @@ function draw(){
   const r = cv.getBoundingClientRect(); ctx.clearRect(0, 0, r.width, r.height);
   if (inSketch()) { drawSketch(); return; }
   if(space==="atlas"){paintAtlas();return}
+  if (isRegion()) drawLayer('aroundOn', drawSurroundings);
   ctx.imageSmoothingEnabled = cam.zoom < 3 && !(SFX.on && SFX.pixel > 1); ctx.imageSmoothingQuality = 'high';
   ctx.drawImage(base, cam.x, cam.y, N * cam.zoom, N * cam.zoom);
+  putBaseAnalysis(ctx, mode2d, {x: cam.x, y: cam.y, size: N * cam.zoom});
   if (refOn && active && active.ref && active.ref.src) {
     if (refImgSrc !== active.ref.src) { refImgSrc = active.ref.src; refImg = new Image(); refImg.onload = () => { needsDraw = true; }; refImg.src = refImgSrc; }
     if (refImg && refImg.complete && refImg.naturalWidth) { const rf = active.ref; ctx.save(); ctx.globalAlpha = 0.55; ctx.imageSmoothingEnabled = true; ctx.drawImage(refImg, cam.x + rf.x * cam.zoom, cam.y + rf.y * cam.zoom, rf.w * cam.zoom, rf.h * cam.zoom); ctx.restore(); }
   }
   drawDetail();
-  if (!stroke) drawWetness();
-  drawFlat();
+  drawOverlays();
   ctx.strokeStyle = 'rgba(236,248,255,.15)'; ctx.lineWidth = 1; ctx.strokeRect(cam.x - 0.5, cam.y - 0.5, N * cam.zoom + 1, N * cam.zoom + 1);
   drawContours(r);
   const mpp = mppNow();
@@ -220,13 +239,15 @@ function draw(){
       ctx.strokeStyle = 'rgba(20,20,20,.75)'; ctx.lineWidth = 7; ctx.stroke(); ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3.5; ctx.stroke(); ctx.restore(); }
   }
   drawSelectedRefs();
+  drawContourWork();
   drawWaitingDrafts();
   if (draft) drawDraftLine(draft.kind, draft.pts.concat(at ? [[at[0], at[1]]] : []));
   else if ((tool === 'river' || tool === 'canyon') && at) drawJoins(tool, [at]);
   if (tab === 'struct' && showProps && proposals.length) drawProposals();
+  const isInSight = recordSight('map');
   pois.forEach((p, i) => {
     const layer = layerOfRecord('pois', p);
-    if (!isLayerShown(layer, 'map')) return;
+    if (!isInSight('pois', p)) return;
     ctx.save();
     ctx.globalAlpha = (isStructPoi(p) ? dim : 1) * layerAlpha(layer);
     drawPoiFootprint(p, i === selectedPoi);
@@ -235,18 +256,21 @@ function draw(){
   if (tool === 'town' && at) drawTownDraft();
   drawPoisLayer();
   if (!isRegion()) drawLayer('regionsOn', drawRegions);
+  else drawLayer('aroundOn', drawRegionBorder);
   drawHistoryMarks();
   if (regionDrag) {
-    const q = squareRect(regionDrag.a, regionDrag.b); const [sx, sy] = toScreen(q.x, q.y);
+    const q = squareRect(regionDrag.a, regionDrag.b, SNAPPED_DIGITS); const [sx, sy] = toScreen(q.x, q.y);
     ctx.save(); ctx.fillStyle = 'rgba(224,164,71,.18)'; ctx.fillRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
     ctx.strokeStyle = MAPCOL.sel; ctx.lineWidth = 2; ctx.strokeRect(sx, sy, q.size * cam.zoom, q.size * cam.zoom);
     ctx.font = '600 12px "JetBrains Mono", monospace'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.6)'; ctx.lineWidth = 3;
     const lbl = fmtLen(q.size * mpp); ctx.strokeText(lbl, sx + 6, sy + 16); ctx.fillText(lbl, sx + 6, sy + 16); ctx.restore();
   }
   if (sketch) drawLayer('skOverlay', () => drawSketch(true));
-  drawLayer('pathsOn', drawCavePlan);
+  // the picture of the underground draws them itself, by their depth
+  if (mode2d !== 'underground') drawLayer('pathsOn', drawCavePlan);
   drawLayer('overlayOn', drawAtlasOverlay);
   drawMapGrid(r);
+  drawGuides();
   if (at && tool === 'peak') {
     const P = peakHover(), [sx, sy] = toScreen(at[0], at[1]), rad = P.R / P.mpp * cam.zoom;
     ctx.save(); ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(255,255,255,.9)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([5, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
@@ -258,6 +282,7 @@ function draw(){
     ctx.beginPath(); ctx.arc(sx, sy, rad, 0, Math.PI * 2); ctx.strokeStyle = 'rgba(0,0,0,.55)'; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
   }
   drawCursorHud();
+  drawPastMap(r);
   drawScaleBar(r);
 }
 /** Draws one layer of the 2D map if it is shown, as pale as the person wants it. */
@@ -271,32 +296,33 @@ function drawLayer(id, paint, alpha = 1) {
 function drawFeatureLayers(mpp, dim) {
   const typeOf = (types, id, other) => types.find((type) => type.id === id) || other;
   drawLayer('zonesOn', () => {
-    for (const {pts, type, name, outline} of zones)
-      drawZone(pts, typeOf(ZONE_TYPES, type, ZONE_TYPES[4]), name, false, outline);
+    for (const zone of shownRecords('zones', 'map'))
+      drawZone(zone, zoneLook(zone), ruleValue(zone, 'name') ? zone.name : '', false);
   });
+  drawLayer('rangesOn', drawAreaRanges);
   const hasNames = isLayerShown('namesOn', 'map');
   drawLayer('waterOn', () => {
-    for (const {pts, name} of lakes) drawZone(pts, LAKE_TYPE, hasNames ? name : '', false);
+    for (const {pts, name} of shownRecords('lakes', 'map')) drawZone({pts}, LAKE_TYPE, hasNames ? name : '', false);
   });
   drawLayer('vegOn', () => {
-    for (const {pts, name} of vegZones) drawZone(pts, VEG_TYPE, name, false);
+    for (const {pts, name} of shownRecords('vegZones', 'map')) drawZone({pts}, VEG_TYPE, name, false);
   });
   const drawPlots = () => {
-    for (const {pts, type, name} of plots)
+    for (const {pts, type, name} of shownRecords('plots', 'map'))
       drawPlot(pts, typeOf(PLOT_TYPES, type, PLOT_TYPES[0]), name, false);
   };
   drawLayer('plotsOn', drawPlots, dim);
   drawLayer('townsOn', drawTowns, dim);
   const drawRoads = () => {
-    for (const {pts, width} of roads) drawLine(pts, 'road', width / mpp);
+    for (const {pts, width} of shownRecords('roads', 'map')) drawLine(pts, 'road', width / mpp);
   };
   drawLayer('roadsOn', drawRoads, dim);
   drawLayer('waterOn', () => {
-    for (const river of rivers) drawRiverFeature(river, mpp);
+    for (const river of shownRecords('rivers', 'map')) drawRiverFeature(river, mpp);
   });
   drawLayer('townsOn', () => drawBridges(mpp));
   drawLayer('cliffsOn', () => {
-    for (const {pts, side} of cliffs) drawCliff(pts, side, false);
+    for (const {pts, side} of shownRecords('cliffs', 'map')) drawCliff(pts, side, false);
   });
 }
 /** The course of a canyon is only of use to who works on it: the canyon itself is in the ground. */
@@ -306,7 +332,7 @@ function drawCanyonLines() {
     ctx.setLineDash([5, 5]);
     ctx.strokeStyle = 'rgba(150,78,28,.75)';
     ctx.lineWidth = 1.5;
-    for (const {course} of canyons) {
+    for (const {course} of shownRecords('canyons', 'map')) {
       ctx.beginPath();
       course.forEach(([x, y], k) => ctx[k ? 'lineTo' : 'moveTo'](...toScreen(x, y)));
       ctx.stroke();
@@ -315,10 +341,14 @@ function drawCanyonLines() {
 }
 /** A line or an outline that is not finished, with the values of the brush. */
 function drawDraftLine(kind, pts) {
+  if (kind === 'drafting') {
+    drawGuideDraft(pts);
+    return;
+  }
   const mpp = mppNow();
-  if (kind === 'zone') drawZone(pts, ZONE_TYPES[brush.zoneType], '', true);
-  if (kind === 'lake') drawZone(pts, LAKE_TYPE, '', true);
-  if (kind === 'veg') drawZone(pts, VEG_TYPE, '', true);
+  if (kind === 'zone') drawZone({pts}, ZONE_TYPES[brush.zoneType], '', true);
+  if (kind === 'lake') drawZone({pts}, LAKE_TYPE, '', true);
+  if (kind === 'veg') drawZone({pts}, VEG_TYPE, '', true);
   else if (kind === 'plot') drawPlot(pts, PLOT_TYPES[brush.plotType], '', true);
   else if (kind === 'cliff') {
     drawCliff(smoothPath(pts), brush.cliffSide, false);
@@ -413,47 +443,6 @@ function ctWanted(){
   const base = isLayerShown('ctOn', 'map') ? {step: CT.step, labels: CT.labels} : null;
   if (tool === 'flatten') return Object.assign(base || {step: 0}, {single: brush.flatH});
   return base;
-}
-/* «Ровные места»: where a village, a field or a town fits — slope under 6° green, 6–12° yellow. Recomputed from the
-   heights after edits (throttled), at most 2048² samples. */
-const FL = {cv: null, ver: -1, N: 0, timer: 0};
-function flatCompute(){
-  FL.timer = 0; const r = Math.min(N, 2048), st = N / r, mpp = mppNow(), c = FL.cv && FL.cv.width === r ? FL.cv : document.createElement('canvas');
-  c.width = r; c.height = r; const img = new ImageData(r, r), d = img.data, t6 = Math.tan(6 * Math.PI / 180) ** 2, t12 = Math.tan(12 * Math.PI / 180) ** 2;
-  for (let y = 0; y < r; y++) {
-    const Y = Math.min(N - 1, Math.round((y + 0.5) * st)),
-      ya = Math.max(0, Y - st),
-      yb = Math.min(N - 1, Y + st);
-    for (let x = 0; x < r; x++) {
-      const X = Math.min(N - 1, Math.round((x + 0.5) * st)),
-        i = Y * N + X;
-      if (elev[i] <= 0 || (lakeLvl && lakeLvl[i] > elev[i])) continue;
-      const xa = Math.max(0, X - st),
-        xb = Math.min(N - 1, X + st),
-        gx = (elev[Y * N + xb] - elev[Y * N + xa]) / ((xb - xa) * mpp),
-        gy = (elev[yb * N + X] - elev[ya * N + X]) / ((yb - ya) * mpp),
-        s2 = gx * gx + gy * gy,
-        o = (y * r + x) * 4;
-      if (s2 < t6) {
-        d[o] = 47;
-        d[o + 1] = 191;
-        d[o + 2] = 74;
-        d[o + 3] = 120;
-      } else if (s2 < t12) {
-        d[o] = 232;
-        d[o + 1] = 194;
-        d[o + 2] = 42;
-        d[o + 3] = 110;
-      }
-    }
-  }
-  c.getContext('2d').putImageData(img, 0, 0); FL.cv = c; FL.ver = editVer; FL.N = N; needsDraw = true;
-}
-function drawFlat(){
-  if (!isLayerShown('flatOn', 'map') || view === '3d') return;
-  if ((FL.ver !== editVer || FL.N !== N) && !FL.timer) FL.timer = setTimeout(flatCompute, FL.cv && FL.N === N ? 250 : 0);
-  if (!FL.cv || FL.N !== N) return;
-  ctx.save(); ctx.imageSmoothingEnabled = cam.zoom < 2; ctx.drawImage(FL.cv, cam.x, cam.y, N * cam.zoom, N * cam.zoom); ctx.restore();
 }
 function drawContours(r){
   const want = ctWanted(); if (!want) return;
@@ -631,11 +620,15 @@ function drawPlot(pts, type, name, isDraft){
   ctx.restore();
 }
 // zone (climate belt, region border): dashed outline in the zone colour, a faint wash, the name in spaced capitals
-function drawZone(pts, type, name, isDraft, outline){
+function drawZone({pts, outline, holes = []}, type, name, isDraft){
   if (pts.length < 2) { if (isDraft) drawVertices(pts); return; }
   ctx.save(); ctx.beginPath();
   pts.forEach((p, k) => { const [sx, sy] = toScreen(p[0], p[1]); k ? ctx.lineTo(sx, sy) : ctx.moveTo(sx, sy); });
   ctx.closePath(); const c = hex(type.color);
+  for (const ring of holes) {
+    ring.forEach((point, k) => ctx[k ? 'lineTo' : 'moveTo'](...toScreen(...point)));
+    ctx.closePath();
+  }
   if (outline) { // a planned region: dashed frame, its name in the corner
     ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3; ctx.stroke(); ctx.strokeStyle = type.color; ctx.lineWidth = 1.6; ctx.setLineDash([5, 4]); ctx.stroke(); ctx.setLineDash([]);
     if (name && cam.zoom * N > 260) { let x0 = Infinity, y0 = Infinity; for (const p of pts) { x0 = Math.min(x0, p[0]); y0 = Math.min(y0, p[1]); } const [sx, sy] = toScreen(x0, y0);
@@ -643,9 +636,20 @@ function drawZone(pts, type, name, isDraft, outline){
     ctx.restore(); return;
   }
   if(type!==LAKE_TYPE||isDraft||tool==='lake'||view==='height'){
-  ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.09)`; ctx.fill();
-  ctx.lineJoin = 'round'; ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 4; ctx.stroke();
-  ctx.strokeStyle = type.color; ctx.lineWidth = 2; ctx.setLineDash([9, 5]); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = `rgba(${c[0]},${c[1]},${c[2]},.09)`; ctx.fill('evenodd');
+  const {outlineLook = 'dash'} = type; // chosen for an area; everything else is dashed
+  if (outlineLook !== 'none') {
+    const width = outlineLook === 'bold' ? 4.5 : 2;
+    ctx.lineJoin = 'round';
+    ctx.strokeStyle = 'rgba(255,255,255,.7)';
+    ctx.lineWidth = width + 2;
+    ctx.stroke();
+    ctx.strokeStyle = type.color;
+    ctx.lineWidth = width;
+    if (outlineLook === 'dash') ctx.setLineDash([9, 5]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
   }
   if (name) {
     let cx = 0, cy = 0, x0 = Infinity, x1 = -Infinity; for (const p of pts) { cx += p[0]; cy += p[1]; x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); } cx /= pts.length; cy /= pts.length;
@@ -706,17 +710,17 @@ const POI_TIER = {city: 1, port: 1, rockcity: 1, ring: 1, castle: 1, village: 2,
 const TIER_ZOOM = [0, 260, 1100, 1900];
 function poiFont(){return cam.zoom*N<500?'bold 11px Georgia,serif':'bold 15px Georgia,serif'}
 function drawPoisLayer(){
-  const [areTownsShown, areNamesShown] = ['townsOn', 'namesOn'].map((id) => isLayerShown(id, 'map'));
+  const areNamesShown = isLayerShown('namesOn', 'map');
   // a settlement that is big enough on the screen needs no sign of itself
   const isInPlan = (p) =>
     townMarker(p) &&
-    towns.some(
+    shownRecords('towns', 'map').some(
       ({outline}) =>
         outline && townBounds(outline).span * cam.zoom > 80 && pointInPoly(p.x, p.y, outline),
     );
   const isInSight = recordSight('map');
   const shown = (p) =>
-    isInSight('pois', p) && !(tool !== 'poi' && areTownsShown && isInPlan(p));
+    isInSight('pois', p) && !(tool !== 'poi' && isInPlan(p));
   const order = pois.map((p, i) => i).filter(i => shown(pois[i])).sort((a, b) => (a === selectedPoi ? -1 : b === selectedPoi ? 1 : (POI_TIER[pois[a].type] || 3) - (POI_TIER[pois[b].type] || 3)));
   const boxes = []; ctx.save(); ctx.font = poiFont();
   const label = new Set();
@@ -748,7 +752,7 @@ function townPath(c, pts, close){ c.beginPath(); pts.forEach((p, k) => { const [
 function drawBridges(mpp) {
   ctx.save();
   ctx.lineCap = 'round';
-  for (const t of towns)
+  for (const t of shownRecords('towns', 'map'))
     for (const st of t.streets)
       if (st.bridge && (st.width * cam.zoom) / mpp > 0.75) {
         townPath(ctx, st.pts, false);
@@ -767,7 +771,7 @@ function drawTowns() {
   ctx.save();
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
-  for (const t of towns) {
+  for (const t of shownRecords('towns', 'map')) {
     if (t.outline && !drawTownBase(t, mpp)) continue;
     for (const st of t.streets) {
       townPath(ctx, st.pts, false);

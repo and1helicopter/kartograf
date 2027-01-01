@@ -11,8 +11,7 @@ const selectedTown = () => (towns.includes(editingTown) ? editingTown : null);
 let lastPick = null;
 
 /** A click takes the upper object; the next clicks at the same place go down through the others. */
-function objectsAtClick(mx, my, screenAt) {
-  const found = refsAt(mx, my);
+function objectAtClick(found, screenAt) {
   const isRepeated =
     lastPick?.view === space &&
     Math.hypot(lastPick.x - screenAt[0], lastPick.y - screenAt[1]) <= CLICK_SLOP;
@@ -22,19 +21,35 @@ function objectsAtClick(mx, my, screenAt) {
   return isRepeated && at >= 0 ? found[(at + 1) % found.length] : found[0];
 }
 
-/**
- * @param {number} mx @param {number} my in map pixels
- * @param {{mode?: string, screenAt?: number[]}} [press]
- */
-function selectAt(mx, my, {mode = '', screenAt = [mx * cam.zoom, my * cam.zoom]} = {}) {
+/** What a click does with the objects it has found. @param {{mode?: string, screenAt: number[]}} press */
+function selectAmong(found, {mode = '', screenAt}) {
   if (isProjectBusy()) return;
   if (mode) {
-    const [top] = refsAt(mx, my);
-    if (top) changeSelection([top], mode);
+    if (found.length) changeSelection([found[0]], mode);
     return;
   }
-  const ref = objectsAtClick(mx, my, screenAt);
-  takeSubject(ref || null);
+  pointedPlace = null;
+  takeSubject(objectAtClick(found, screenAt) || null);
+}
+
+/**
+ * @param {number} mx @param {number} my in map pixels
+ * @param {{mode?: string, screenAt?: number[], found?: Ref[]}} [press] `found`: when more than the place itself tells
+ *   what is there
+ */
+function selectAt(mx, my, {mode, screenAt = [mx, my].map((v) => v * cam.zoom), found} = {}) {
+  const refs = found || refsAt(mx, my);
+  // a guideline lies over the areas and the other outlines of the ground, and under the objects
+  const isGroundOnly = refs.every(({list}) => CLOSED_LISTS.includes(list));
+  const guide = !mode && isGroundOnly && guideAt([mx, my]);
+  if (guide) {
+    pickGuide(guide.id);
+    return;
+  }
+  // the name and the border of a region lie over the areas and the other outlines of the ground
+  const region = !mode && !isProjectBusy() && regionFrameAt(mx, my);
+  if (region && isGroundOnly) pointAtPlace(region);
+  else selectAmong(refs, {mode, screenAt});
 }
 
 /** Selects what a click or the menu has found; nothing lets the selection go. @param {?Ref} ref */
@@ -56,6 +71,7 @@ function toolCursor(at) {
   if (isDrawingPaused()) return 'grab';
   if (isHome() && space !== 'map') return isToolReady('map') ? 'crosshair' : 'default';
   if (tool === 'hand') return 'grab';
+  if (tool !== 'select' && at && isInSurroundings(...at)) return 'not-allowed';
   if (tool === 'poi' || tool === 'erase') return 'pointer';
   if (tool !== 'select') return 'crosshair';
   if (!at) return 'grab';

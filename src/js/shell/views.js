@@ -311,6 +311,8 @@ function setLocked(id, isLocked) {
 /** @returns {?Block} why the open view does not change the map */
 function editBlock(id = space) {
   if (isProjectBusy()) return projectBlock();
+  const comparing = comparingBlock(id);
+  if (comparing) return comparing;
   if (!lockedViews.has(id)) return null;
   return {
     reason: `Вид «${VIEW_NAMES[id]}» открыт только для просмотра`,
@@ -329,7 +331,12 @@ function mayEdit(id = space) {
 /** Whether the tool of a view would work on the next press there. */
 function isToolReady(id) {
   if (!isHome()) return true;
-  if (lockedViews.has(id) || isProjectBusy() || (WALK.isOn && id === 'map' && !isWalkEditing()))
+  if (
+    comparingBlock(id) ||
+    lockedViews.has(id) ||
+    isProjectBusy() ||
+    (WALK.isOn && id === 'map' && !isWalkEditing())
+  )
     return false;
   // a view that is only drawn is still not the active one
   return (space === id && !isBorrowing) || paneOptions.isCrossEdit;
@@ -374,22 +381,31 @@ function isGuarded(target) {
 }
 const FOCUSABLE_FIELD = 'button, input, select, textarea';
 
+/** Fields of the lists of the tools: the data attribute holds the place of the record in its list. */
 const LISTS_OF_FIELDS = {
-  plots: '[data-pname]',
-  zones: '[data-zname]',
-  vegZones: '[data-vzname], [data-vzh], [data-vzg]',
-  lakes: '[data-lname], [data-llevel]',
+  plots: ['pname'],
+  zones: ['zname'],
+  vegZones: ['vzname', 'vzh', 'vzg'],
+  lakes: ['lname', 'llevel'],
 };
-/** The locked layers that keep a control from working. What reaches several objects leaves the locked ones out itself. */
+/** @returns {Ref[]} the object that a field of a list belongs to */
+function refsOfField({dataset}) {
+  for (const [list, keys] of Object.entries(LISTS_OF_FIELDS)) {
+    const key = keys.find((name) => name in dataset);
+    const record = key && objectLists()[list][+dataset[key]];
+    if (record) return [{list, record}];
+  }
+  return [];
+}
+/** The locks that keep a control from working. What reaches several objects leaves the locked ones out itself. */
 function lockOfControl(target) {
   // a settlement and its sign get one name: a lock of either keeps both from it
-  if (target.id === 'cardName' && isHome()) return layersBlock(renameTargets().map(layerOfRef));
+  if (target.id === 'cardName' && isHome()) return refsBlock(renameTargets());
   if (target.closest('#selectionPane') && isHome()) {
     const {free, locked} = splitLocked(selectedRefs());
-    return free.length ? null : layersBlock(locked.map(layerOfRef));
+    return free.length ? null : refsBlock(locked);
   }
-  const list = Object.keys(LISTS_OF_FIELDS).find((name) => target.matches(LISTS_OF_FIELDS[name]));
-  return list ? layersBlock([layerOfRecord(list)]) : null;
+  return refsBlock(refsOfField(target));
 }
 /** @returns {?Block} why a control must not change the map now */
 function controlBlock(target) {

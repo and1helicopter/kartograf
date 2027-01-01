@@ -68,7 +68,6 @@ const {historySteps, PLACES} = require('../history-steps');
       const drawn = await heightsAt(page, [A, B]);
       const cards = {
         exclusion: () => chooseFor(page, stepLine(page, 0), 'Исключить…'),
-        comparison: () => chooseFor(page, branchLine(page, 1), 'Сравнить'),
         merge: () => chooseFor(page, branchLine(page, 1), 'Объединить…'),
       };
       for (const [name, openCard] of Object.entries(cards)) {
@@ -85,6 +84,10 @@ const {historySteps, PLACES} = require('../history-steps');
         const inWorld = [await read.undoN(page), await heightsAt(page, [A, B])];
         check(`${name}: and so is the world`, same(inWorld, [1, drawn]), inWorld);
       }
+      await chooseFor(page, branchLine(page, 1), 'Сравнить');
+      check('the comparison is open', await page.isVisible('#compareWork'), null);
+      await openRegion();
+      check('another map ends it', !(await page.isVisible('#compareWork')), null);
     },
 
     /** The new step of an exclusion pushes the oldest one out, and that is the one that is being taken out. */

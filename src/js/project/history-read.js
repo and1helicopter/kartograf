@@ -82,7 +82,9 @@ const isPlainObject = (value) => !!value && typeof value === 'object' && !Array.
 function isFieldGood(field, value) {
   if (field === 'vegBiome') return isPlainObject(value);
   if (field === 'atlas') return isPlainObject(value) && (value.marks || []).every(isPlainObject);
-  return Array.isArray(value) && value.every(isPlainObject);
+  if (!Array.isArray(value) || !value.every(isPlainObject)) return false;
+  if (!value.every(hasGoodHoles)) return false; // an undo would draw them
+  return !ID_LISTS[field] || readIdRecords(field, value).length === value.length;
 }
 function readObjects(raw, budget) {
   const entries = Object.entries(asObject(raw));

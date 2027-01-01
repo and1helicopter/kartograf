@@ -17,7 +17,8 @@
  * @property {string} [sceneSwitch] the id it has in the 3D view when that differs
  * @property {string} [sceneName]
  * @property {string[]} [lists] of the document that it shows
- * @property {boolean} [canDim] the 2D map can draw it pale
+ * @property {boolean} [canDim] the 2D map can draw it pale; for the 3D view see view3d-fade.js
+ * @property {string} [analysis] the picture of analysis.js that it puts over the ground
  * @property {string} [note] what is worth knowing about it
  */
 
@@ -83,6 +84,13 @@ const LAYERS = [
     views: ['map'],
     lists: ['zones'],
     canDim: true,
+  },
+  {
+    id: 'rangesOn',
+    name: 'Диапазоны высот областей',
+    icon: 'zone',
+    views: BOTH_VIEWS,
+    note: 'Штриховка на карте и стены в 3D у областей, которым задан диапазон высот',
   },
   {
     id: 'vegOn',
@@ -152,6 +160,15 @@ const LAYERS = [
     isOnFirst: false,
   },
   {
+    id: 'aroundOn',
+    name: 'Окружение региона',
+    icon: 'places',
+    views: ['map'],
+    isAid: true,
+    isOnFirst: false,
+    note: 'Карта мира вокруг открытого региона, бледная. Править её отсюда нельзя',
+  },
+  {
     id: 'ctOn',
     name: 'Горизонтали',
     icon: 'viewHeight',
@@ -168,14 +185,24 @@ const LAYERS = [
     views: BOTH_VIEWS,
     sceneSwitch: 'v3Grid',
     isOnFirst: false,
-    note: 'Оси и линии координат (Shift+G). Формат — в настройках',
+    note: 'Оси и линии координат (Shift+G). Шаг и начало — на панели «Сетка и привязки»',
+  },
+  {
+    id: 'guidesOn',
+    name: 'Построения',
+    icon: 'guides',
+    group: 'sizes',
+    views: BOTH_VIEWS,
+    isAid: true,
+    note: 'Точки, линии, окружности и уровни для черчения. В игру не попадают; привязка к ним работает и без показа',
   },
   {
     id: 'flatOn',
     name: 'Ровные места',
     icon: 'plot',
     group: 'check',
-    views: ['map'],
+    analysis: 'building',
+    views: BOTH_VIEWS,
     isOnFirst: false,
     note: 'Где можно ставить сёла, поля и города: зелёным — уклон до 6°, жёлтым — 6–12° (строить на террасах)',
   },
@@ -184,12 +211,54 @@ const LAYERS = [
     name: 'Влажность почвы',
     icon: 'groundWater',
     group: 'check',
-    views: ['map'],
+    analysis: 'hydrology',
+    views: BOTH_VIEWS,
     isOnFirst: false,
     note: 'Золотистый — сухо, бирюзовый — влажно',
   },
+  {
+    id: 'slopeOn',
+    name: 'Уклоны',
+    icon: 'lookSlope',
+    group: 'check',
+    analysis: 'slope',
+    views: BOTH_VIEWS,
+    isOnFirst: false,
+    note: 'Крутизна склонов в градусах',
+  },
+  {
+    id: 'rainOn',
+    name: 'Осадки',
+    icon: 'climate',
+    group: 'check',
+    analysis: 'moisture',
+    views: BOTH_VIEWS,
+    isOnFirst: false,
+    note: 'Сколько осадков выпадает за год',
+  },
+  {
+    id: 'warmOn',
+    name: 'Температура воздуха',
+    icon: 'lookWarmth',
+    group: 'check',
+    analysis: 'warmth',
+    views: BOTH_VIEWS,
+    isOnFirst: false,
+    note: 'Средняя температура за год',
+  },
+  {
+    id: 'groundOn',
+    name: 'Материалы поверхности',
+    icon: 'materials',
+    group: 'check',
+    analysis: 'ground',
+    views: BOTH_VIEWS,
+    isOnFirst: false,
+    note: 'Из чего состоит верхний слой земли',
+  },
 ].map((layer) => ({group: 'content', isOnFirst: true, isSystem: true, ...layer}));
 
+const OVERLAY_IDS = LAYERS.filter(({analysis}) => analysis).map(({id}) => id);
 const LAYER_BY_ID = new Map(LAYERS.map((layer) => [layer.id, layer]));
 const layerById = (id) => LAYER_BY_ID.get(id);
 const layersOf = (viewId) => LAYERS.filter(({views}) => views.includes(viewId));
@@ -217,6 +286,13 @@ function layerOfRecord(list, record) {
  * @property {Set<string>[]} isolations the sets of layers left alone, the inner one last
  * @property {Reveal[]} reveals what a piece of work has uncovered for itself; see layer-reveal.js
  * @property {Set<string>} dimmed
+ * @property {Set<string>} seenThrough the layers whose objects show through the ground; of the 3D view alone
+ * @property {Object<string, number>} overlayOpacity of the overlays whose opacity is not the usual one
+ * @property {string[]} overlayOrder ids of the overlays, the lowest first; empty until somebody moves one
+ * @property {Set<object>} hiddenRecords objects hidden on purpose, each by itself
+ * @property {Set<string>} hiddenFolders ids of folders hidden on purpose, with everything inside
+ * @property {Set<string>} hiddenGuides ids of guidelines hidden one by one
+ * @property {Set<string>} hiddenGuideGroups ids of their hidden groups
  */
 
 /** Settings of the browser from before the layer list: they go on, and `keepBrowserLayers` writes them. */
@@ -233,6 +309,13 @@ function newLayerSight(viewId) {
     isolations: [],
     reveals: [],
     dimmed: new Set(),
+    seenThrough: new Set(),
+    overlayOpacity: {},
+    overlayOrder: [],
+    hiddenRecords: new Set(),
+    hiddenFolders: new Set(),
+    hiddenGuides: new Set(),
+    hiddenGuideGroups: new Set(),
   };
 }
 const layerSights = {map: newLayerSight('map'), scene: newLayerSight('scene')};
@@ -271,22 +354,59 @@ function isLayerShown(id, viewId) {
 }
 
 /**
- * Whether objects are on the picture of a view, as far as their layers go. Made for one pass over them: each layer is
- * asked once.
+ * Whether objects are hidden by themselves or with their folder, whatever their layers do.
+ * @param {ViewId} viewId
+ * @returns {(record: object) => boolean}
+ */
+function recordHiding(viewId) {
+  const {hiddenRecords, hiddenFolders} = layerSights[viewId];
+  const folders = hiddenFolders.size ? branchesOf(({id}) => hiddenFolders.has(id)) : null;
+  return (record) => hiddenRecords.has(record) || !!folders?.has(record.folder);
+}
+
+/**
+ * The one question about the visibility of objects: the layer, then the object and its folders, then what the work in
+ * hand has uncovered. Made for one pass over them: each layer is asked once.
  * @param {ViewId} viewId
  * @returns {(list: string, record: object) => boolean}
  */
 function recordSight(viewId) {
   const known = {};
+  const isHidden = hasFixedLayers ? () => false : recordHiding(viewId);
+  const uncovered = hasFixedLayers ? null : revealedRecords(viewId);
   return (list, record) => {
     const id = layerOfRecord(list, record);
-    return (known[id] ??= isLayerShown(id, viewId));
+    const isShown = (known[id] ??= isLayerShown(id, viewId));
+    return isShown && (!isHidden(record) || uncovered.has(record));
   };
+}
+/** The records that pass; the list itself when that is all of them. */
+function passingRecords(records, isIn) {
+  const passing = records.filter(isIn);
+  return passing.length === records.length ? records : passing;
+}
+/** The objects of a list that a view shows. */
+function shownRecords(list, viewId) {
+  const isShown = recordSight(viewId);
+  return passingRecords(objectLists()[list], (record) => isShown(list, record));
+}
+/** The same whatever the layer does: for pictures that are made once and then shown and hidden with the layer. */
+function recordsLeftIn(list, viewId) {
+  if (hasFixedLayers) return objectLists()[list];
+  const isHidden = recordHiding(viewId);
+  const uncovered = revealedRecords(viewId);
+  return passingRecords(
+    objectLists()[list],
+    (record) => !isHidden(record) || uncovered.has(record),
+  );
 }
 
 /** How strongly the 2D map draws a layer. */
 const DIM_ALPHA = 0.35;
-const layerAlpha = (id) => (!hasFixedLayers && layerSights.map.dimmed.has(id) ? DIM_ALPHA : 1);
+function layerAlpha(id) {
+  if (hasFixedLayers) return 1;
+  return layerSights.map.dimmed.has(id) || isShownPale(id) ? DIM_ALPHA : 1;
+}
 
 /* ---------- changing it ---------- */
 
@@ -343,6 +463,35 @@ const shownLayers = (viewId) =>
 /** What the pictures show now, to find the difference. */
 const drawnLayers = {map: null, scene: null};
 
+/** Objects of the open document that are left out of the pictures although their layers may be shown. */
+function unseenRecords(viewId) {
+  const isHidden = recordHiding(viewId);
+  const uncovered = revealedRecords(viewId);
+  const unseen = new Map();
+  for (const [list, records] of Object.entries(objectLists()))
+    for (const record of records)
+      if (isHidden(record) && !uncovered.has(record))
+        unseen.set(record, layerOfRecord(list, record));
+  return unseen;
+}
+/** @type {{doc: ?object, map: Map<object, string>, scene: Map<object, string>}} the same in the pictures as they are */
+let drawnRecords = {doc: null, map: new Map(), scene: new Map()};
+/** After the pictures have been made anew: the history or another document has put other records in. */
+const noteDrawnRecords = () =>
+  (drawnRecords = {doc: active, map: unseenRecords('map'), scene: unseenRecords('scene')});
+
+/** The layers where an object has gone or come back since the picture was made. */
+function layersOfChangedRecords(viewId) {
+  const before = drawnRecords.doc === active ? drawnRecords[viewId] : new Map();
+  const now = unseenRecords(viewId);
+  drawnRecords = {...drawnRecords, doc: active, [viewId]: now};
+  const changed = [
+    ...[...now].filter(([record]) => !before.has(record)),
+    ...[...before].filter(([record]) => !now.has(record)),
+  ];
+  return [...new Set(changed.map(([, id]) => id))];
+}
+
 /** Brings the pictures in line with the state; does nothing when they are. */
 function layersChanged() {
   if (!active) return; // the page is still starting
@@ -357,12 +506,15 @@ function layersChanged() {
     const changed = layersOf(viewId)
       .map(({id}) => id)
       .filter((id) => shown.has(id) !== before.has(id));
-    if (!changed.length) continue;
-    if (viewId === 'map') redrawMapLayers(changed);
-    else redrawSceneLayers(changed);
+    const apart = layersOfChangedRecords(viewId).filter((id) => !changed.includes(id));
+    if (viewId === 'map' && changed.length + apart.length) redrawMapLayers([...changed, ...apart]);
+    else if (changed.length) redrawSceneLayers(changed);
+    if (viewId === 'scene' && apart.length) redrawSceneRecords(apart);
   }
   needsDraw = true;
   followMarks3D();
+  followGuides3D();
+  followRanges3D();
   syncLayers();
   sessionLayersChanged();
 }
@@ -385,9 +537,18 @@ function redrawSceneLayers(changed) {
     refreshReadout();
   }
   if (!T3) return;
+  if (has(OVERLAY_IDS)) repaintGround3D();
   if (has(['waterOn'])) showWater3D();
   if (has(['xray'])) drawCaves3D();
   if (!isSceneShown()) return;
   if (has(GROUND_PAINTED)) build3D(true);
   else if (has(STANDING_LAYERS)) placePois3D();
+}
+
+/** Some objects of a layer have come or gone while the layer itself stays. */
+function redrawSceneRecords(changed) {
+  if (!T3 || !isSceneShown()) return;
+  // the water is one surface with the ground under it, and settlements, roads and plots are painted on the ground
+  if (changed.some((id) => id === 'waterOn' || GROUND_PAINTED.includes(id))) build3D(true);
+  else placePois3D();
 }

@@ -83,7 +83,7 @@ function layoutPlaceNames3D() {
     if (!sprite.visible) continue;
     lowerPlaceName3D(sprite, isMarked, height);
     sprite.scale.set(size * aspect, size, 1);
-    sprite.material.depthTest = !isMarked && !isSeenFromAbove();
+    sprite.material.depthTest = !isMarked && !isSeenFromAbove() && !isSeenThrough('namesOn');
     const box = spriteBox3D(sprite, height * aspect, height);
     sprite.visible = !!box && !taken.some((other) => areNamesTouching(box, other));
     if (sprite.visible) taken.push(box);
@@ -93,6 +93,9 @@ function layoutPlaceNames3D() {
 /** Brings everything of constant size up to date; called before a picture is drawn. */
 function layoutLabels3D() {
   layoutMarks3D();
+  layoutSceneSnap();
+  layoutGuides3D();
+  layoutRanges3D();
   layoutPlaceNames3D();
   for (const {userData, scale} of T3.caverns?.children || [])
     if (userData.station) scale.setScalar(userData.size * spriteUnit3D());

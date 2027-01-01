@@ -85,6 +85,7 @@ $('startRecovery').onclick = () => openProjects('recovery');
 function projectOpened() {
   isProjectClosed = false;
   isLastStored = true;
+  forgetHidden();
   hideStartPage();
 }
 

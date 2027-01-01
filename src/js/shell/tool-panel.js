@@ -106,7 +106,7 @@ function fillToolRows(rows) {
 
 /* ---------- target: chips and menu ---------- */
 
-const CHIP_TOOLS = ['terrain', 'erase', 'town']; // the few targets of these stand side by side, without a menu
+const CHIP_TOOLS = ['terrain', 'erase', 'town', 'drafting']; // the few targets of these stand side by side, without a menu
 
 function chipButton(target, {id, name, sign, value}) {
   const chip = document.createElement('button');

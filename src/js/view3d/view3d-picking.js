@@ -136,6 +136,7 @@ let restingHover3D = null; // the last place of the pointer over the view, to re
 let hoverVersion3D = -1; // `editVer` of the ground read there
 function clearHover3D() {
   pendingHover3D = null;
+  pointSceneSnap(null);
   updateReadout(-1, -1);
 }
 /** Reads the changed ground under a pointer that stands still, once the view shows that ground. */
@@ -149,6 +150,7 @@ function readTerrain3D({clientX, clientY}) {
   hoverVersion3D = editVer;
   if (hit) updateReadout(...hit, {height: surfaceAt(...hit), slope: surfaceSlope(...hit)});
   else clearHover3D();
+  pointSceneSnap(hit, [clientX, clientY]);
 }
 
 function hoverTerrain3D(event) {
@@ -170,8 +172,12 @@ function hoverTerrain3D(event) {
 function start3DStroke(e) {
   if (!T3 || !T3.terrain || !built) return;
   if (tool !== 'biome' && !mayChangeHeights()) return;
+  const screenAt = [e.clientX, e.clientY];
+  const place = terrainHit3D(...screenAt);
+  const spot = place && snapOnScene(place, screenAt);
   const step = pushUndo();
   stroke = {
+    heldAt: spot && screenAt, // it stays at the target until the pointer leaves
     last: [0, 0],
     cur: [0, 0],
     sign: isReversed(e) ? -1 : 1,
@@ -181,13 +187,13 @@ function start3DStroke(e) {
     step,
   };
   orbit.mode = null;
-  paint3D(e);
+  if (place) paint3D(spot ? [spot.x, spot.y] : place);
   if (stroke.isOnGround) holdStroke();
 }
-function paint3D(e) {
-  const hit = terrainHit3D(e.clientX, e.clientY);
-  if (!hit) return;
-  const [px, py] = hit;
+/** @param {?number[]} place on the ground, in cells; none beside the map */
+function paint3D(place) {
+  if (!place) return;
+  const [px, py] = place;
   dab(px, py, stroke.sign);
   stroke.cur = [px, py];
   stroke.isOnGround = true;
@@ -225,7 +231,10 @@ function withSceneReach(find) {
 function clickScene(e) {
   const place = terrainHit3D(e.clientX, e.clientY);
   const mode = selectionMode(e);
-  if (place) withSceneReach(() => selectAt(...place, {mode, screenAt: [e.clientX, e.clientY]}));
+  const screenAt = [e.clientX, e.clientY];
+  const found = refsUnder(screenAt);
+  if (place) withSceneReach(() => selectAt(...place, {mode, screenAt, found}));
+  else if (found.length) selectAmong(found, {mode, screenAt});
   else if (!mode) clearSelection();
 }
 
@@ -323,6 +332,7 @@ function bindView3D(canvas) {
     'wheel',
     (e) => {
       e.preventDefault();
+      if (cycleCandidates(e, 'scene')) return;
       if (!WALK.isOn) zoomScene(Math.exp(-wheelZoom(e, WHEEL_3D)));
     },
     {passive: false},
@@ -333,6 +343,7 @@ function bindView3D(canvas) {
 function zoomScene(factor) {
   orbit.r = clamp(orbit.r * factor, minOrbit(), R_MAX);
   applyOrbit();
+  hoverVersion3D = -1; // another place is under the pointer now
 }
 
 function dragView3D(e) {
@@ -355,7 +366,7 @@ function dragView3D(e) {
   p.x = e.clientX;
   p.y = e.clientY;
   if (stroke && stroke.is3D) {
-    paint3D(e);
+    if (!isStrokeHeld([e.clientX, e.clientY])) paint3D(terrainHit3D(e.clientX, e.clientY));
     return;
   }
   if (WALK.isOn) {

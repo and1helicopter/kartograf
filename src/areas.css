@@ -1,0 +1,460 @@
+/* ================= Areas and regions: their tree, the large window, and the bar that tells where the person is ================= */
+.areasurface {
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+}
+#areasPanelList {
+  min-height: 240px;
+  padding: 12px;
+  background: none;
+}
+.areachoices {
+  display: flex;
+  flex: none;
+  gap: 8px;
+}
+.areachoice {
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.areachoice select {
+  min-width: 0;
+  width: 100%;
+  color: var(--ink);
+}
+/* side by side in a wide place; in a panel each has a line, so no word of a choice is cut */
+@container (max-width: 360px) {
+  .areachoices {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .areachoice {
+    flex: none;
+    grid-template-columns: 66px minmax(0, 1fr);
+    align-items: center;
+  }
+}
+.areahint {
+  margin: 0;
+}
+.arealist {
+  --tree-row: 30px;
+  flex: 1 1 auto;
+  min-height: 120px;
+}
+#placeList .arealist {
+  max-height: 60vh;
+}
+
+/* ---------- a row ---------- */
+.arearow.treerow {
+  position: static;
+  gap: 5px;
+  padding-left: calc(4px + (var(--level, 1) - 1) * 14px);
+}
+.arearow .treeturn {
+  display: flex;
+  flex: none;
+}
+.arearow.leaf .treeturn {
+  visibility: hidden;
+}
+.arearow:is([data-type='world'], [data-type='region'], [data-type='kind']) .treename {
+  font-weight: 600;
+}
+.arearow .treename {
+  flex: 1 1 70px;
+  min-width: 48px;
+}
+.arearow :is(.areabadge, .areakind, .areaholder, .areasize, .areacell),
+.areacolumns {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.arearow .areabadge:empty,
+.arearow .areakind:empty,
+.arearow .areasize:empty {
+  display: none;
+}
+.arearow :is(.areabadge, .areasize) {
+  flex: none;
+}
+.arearow.opendoc .areabadge {
+  color: var(--accent);
+  font-weight: 600;
+}
+.arearow .btn {
+  flex: none;
+  min-height: 22px;
+  padding: 1px 8px;
+}
+/* a panel tells what a row is by its icon, the size of a map and how an area got into another one */
+.arearow :is(.areaholder, .areacell),
+.arearow:is([data-type='world'], [data-type='region']) .areakind,
+.arearow[data-type='area'] .areasize,
+.arearow[aria-level]:has(.areabadge:not(:empty))[data-type='area'] .areakind {
+  display: none;
+}
+
+/* ---------- the large window: the same rows with columns ---------- */
+.areadialog {
+  width: min(960px, 100%);
+}
+#areaManager {
+  min-height: min(480px, 70vh);
+}
+/* the menu of a row in the large window lies over the window */
+body:has(#areaModal:not([hidden])) .app > .popover {
+  z-index: calc(var(--z-modal) + 1);
+}
+.areacolumns {
+  display: flex;
+  flex: none;
+  gap: 5px;
+  padding: 0 12px 0 6px;
+  font-weight: 600;
+}
+#areaManager .arearow > *,
+.areacolumns > * {
+  display: block;
+}
+#areaManager .arearow > :is(.treeturn, .treeicon, .treesigns) {
+  display: flex;
+}
+#areaManager .arearow > [hidden] {
+  display: none;
+}
+#areaManager .arearow .treename,
+.areacolumns .areaname {
+  flex: 1 1 140px;
+}
+#areaManager .areabadge {
+  flex: none;
+  order: 0;
+}
+#areaManager :is(.areakind, .areaholder) {
+  flex: 0 0 122px;
+}
+#areaManager :is(.areasize, .areacell) {
+  flex: 0 0 74px;
+  text-align: right;
+}
+/* what stands at the end of a row keeps one width, so the columns stay straight */
+#areaManager .arearow .treesigns {
+  flex: 0 0 50px;
+  justify-content: flex-end;
+}
+#areaManager .arearow .areaopen {
+  flex: 0 0 74px;
+}
+#areaManager .arearow:not(:has(.areaopen:not([hidden]))) .treesigns {
+  margin-right: 79px;
+}
+.areacolumns .areaend {
+  flex: 0 0 145px;
+}
+#areaManager .arearow .plain {
+  display: block;
+  opacity: 0.45;
+}
+#areaManager .arearow:is(:hover, .current) .plain {
+  opacity: 1;
+}
+
+/* ---------- where the person is ---------- */
+.crumbs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  max-width: 100%;
+  min-height: 34px;
+  padding: 3px 8px;
+  font-size: 13px;
+}
+.crumbs[hidden],
+.crumbs > [hidden],
+.crumb[hidden] {
+  display: none;
+}
+.crumbsteps {
+  display: flex;
+  min-width: 0;
+}
+.besidepanel .crumbsteps {
+  flex-wrap: wrap;
+}
+.crumb {
+  max-width: 170px;
+  padding: 3px 4px;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: var(--accent);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.crumb:hover {
+  background: var(--hover);
+}
+.crumb[aria-current] {
+  color: var(--ink);
+  font-weight: 600;
+}
+.crumb:not([hidden]) ~ .crumb::before {
+  content: '› ';
+  color: var(--muted);
+  font-weight: 400;
+}
+.crumbback {
+  flex: none;
+  width: 24px;
+  height: 24px;
+}
+.crumbfacts {
+  color: var(--muted);
+}
+.crumbaround[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--tint);
+  color: var(--accent);
+}
+
+/* ---------- linking a region with the world ---------- */
+.dialog.linkdialog {
+  width: min(1000px, 100%);
+}
+#linkPlace {
+  margin: 0;
+}
+#linkPlace [data-noi18n] {
+  font-weight: 600;
+}
+.linkdialog .notice {
+  margin: 0;
+}
+.linkkinds {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.linkkind {
+  display: grid;
+  gap: 6px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.linkkind > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.linkicon svg {
+  display: block;
+  width: 20px;
+  height: 20px;
+}
+.linkfact {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.linkfact .steplabel {
+  overflow: visible;
+  white-space: normal;
+}
+.linksides {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+}
+.linkkind > header .linktick {
+  margin-left: auto;
+}
+.linktick {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+.linkticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.linkquiet {
+  display: grid;
+  gap: 8px;
+}
+.linkpart {
+  display: grid;
+  gap: 6px;
+  padding: 4px 0 6px;
+}
+.linkside-title {
+  font-weight: 600;
+}
+.linkeffects {
+  display: grid;
+  gap: 4px;
+}
+.linkeffects:empty {
+  display: none;
+}
+.linkremoval {
+  color: var(--danger);
+  font-weight: 600;
+}
+.linkbefore {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.linkbefore p {
+  margin: 0;
+}
+#linkBreak {
+  flex: none;
+}
+.linkmethod p {
+  margin: 0;
+}
+.linkside {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+#linkPicture {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  image-rendering: pixelated;
+}
+.linklegend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 13px;
+}
+.linkmethod {
+  display: grid;
+  gap: 6px;
+}
+.dialog > .actions .btn[aria-disabled='true'] {
+  opacity: 0.55;
+}
+
+/* ---------- «Свойства» of an area ---------- */
+.areasection .morebody > :is(p, dl, ul) {
+  margin: 0;
+}
+.areabuttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.areabuttons .btn[aria-disabled='true'] {
+  opacity: 0.55;
+}
+.arealinks {
+  display: grid;
+  gap: 2px;
+  padding: 0;
+  list-style: none;
+}
+.arealinks li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+}
+.arealinks span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.areahierarchymenu {
+  flex: none;
+  align-self: end;
+  width: 28px;
+  height: 28px;
+}
+.arearule {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 4px 6px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.arearule:last-child {
+  border-bottom: 0;
+}
+.arearule > :not(.field, .arearulename, .arearulemenu) {
+  grid-column: 1 / -1;
+}
+.arearule > .btn {
+  justify-self: start;
+}
+.arearulename {
+  align-self: center;
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+.arearulemenu {
+  width: 28px;
+  height: 28px;
+}
+.arearule input[type='color'] {
+  width: 64px;
+  height: 28px;
+  padding: 2px;
+}
+.areakinds {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 4px 10px;
+}
+.areaconflicts {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+.areaconflicts .linkbtn {
+  margin: 0;
+}
+.areaplan {
+  display: grid;
+  gap: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+}
+.areaplan p {
+  margin: 0;
+  font-size: var(--fs-md);
+}
+@container (max-width: 360px) {
+  .areahierarchymenu {
+    align-self: start;
+  }
+}

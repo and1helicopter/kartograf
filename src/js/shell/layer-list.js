@@ -8,7 +8,13 @@ const LAYER_COLUMNS = {
 };
 const LAYER_LIST_KEY = 'kartograf.layerList';
 /** How the person likes the list: a setting of the browser, not of a project. */
-const layerListLook = {columns: ['count', 'lock'], hidesEmpty: true};
+const layerListLook = {
+  columns: ['count', 'lock'],
+  hidesEmpty: true,
+  isTogether: false, // with the list of objects below
+  order: ['count', 'eyes', 'pick', 'lock'],
+  widths: {}, // px of the columns that have been changed
+};
 let pickedLayers = new Set(); // rows that the next command works on
 let layerAnchor = ''; // where a range of rows begins
 let layerSweep = null; // {viewId, isShown, start, isMoved} while the pointer goes along the eyes
@@ -18,7 +24,10 @@ function readLayerListLook() {
     const saved = asObject(JSON.parse(localStorage.getItem(LAYER_LIST_KEY) || 'null'));
     if (Array.isArray(saved.columns))
       layerListLook.columns = Object.keys(LAYER_COLUMNS).filter((id) => saved.columns.includes(id));
-    if (typeof saved.hidesEmpty === 'boolean') layerListLook.hidesEmpty = saved.hidesEmpty;
+    layerListLook.hidesEmpty = pickFlag(saved.hidesEmpty, true);
+    layerListLook.isTogether = pickFlag(saved.isTogether, false);
+    layerListLook.order = readColumnOrder(saved.order);
+    layerListLook.widths = readColumnWidths(saved.widths);
   } catch {
     // blocked storage or a broken record: the list looks as at the beginning
   }
@@ -135,7 +144,6 @@ function buildLayerRows() {
   for (const layer of LAYERS)
     document.querySelector(`[data-layer-group="${layer.group}"]`).append(layerRow(layer));
   layerRowOf('ctOn').after($('ctRow'));
-  layerRowOf('flatOn').after($('flatLeg'));
 }
 const layerRowOf = (id) => $('mapOpts').querySelector(`[data-layer="${id}"]`);
 const layerRows = () => [...$('mapOpts').querySelectorAll('.layerrow:not([hidden])')];
@@ -197,7 +205,7 @@ function syncLayerRow(row, shownViews) {
     mark.dataset.title = reason;
     mark.title = reason;
   }
-  row.classList.toggle('dimmed', layerSights.map.dimmed.has(id));
+  row.classList.toggle('dimmed', isLayerDimmed(id, mainView));
   row.classList.toggle('apart', layerLink.isOn && layer.views.length > 1 && !isLayerLinked(id));
   setAttribute(row, 'aria-selected', String(pickedLayers.has(id)));
   for (const cell of row.querySelectorAll('.eyecell')) {
@@ -216,9 +224,12 @@ function syncLayerList() {
   const shownViews = isPairShown() ? BOTH_VIEWS : isHome() ? [space] : [];
   for (const row of $('mapOpts').querySelectorAll('.layerrow')) syncLayerRow(row, shownViews);
   setHidden($('layerHead'), !shownViews.length);
-  for (const name of $('layerHead').querySelectorAll('[data-view]'))
-    setHidden(name, shownViews.length < 2);
+  setHidden($('layerColumns'), !shownViews.length);
+  for (const name of $('layerColumns').querySelectorAll('[data-view]'))
+    setHidden(name, !shownViews.includes(name.dataset.view));
+  syncColumns();
   setAttribute($('layerLink'), 'aria-pressed', String(layerLink.isOn));
+  keepLayerInSight(); // rows that come and go move the others
   // one row takes the Tab key: the last one that had the focus, or the first
   const rows = layerRows();
   if (rows.some((row) => row.tabIndex === 0)) return;
@@ -231,6 +242,7 @@ function followLayerTab() {
   const isShown = isStructureShown('mapOpts');
   if (isShown && !isLayerTabShown) syncLayerList();
   isLayerTabShown = isShown;
+  if (isShown) markPickedLayers();
 }
 
 /* ---------- which rows are meant ---------- */

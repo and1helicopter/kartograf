@@ -255,9 +255,12 @@ const {historySteps} = require('../history-steps');
       await renameZone(page, 'Озёрный край');
       const before = await everything(page);
       await chooseFor(page, branchLine(page, 1), 'Сравнить');
-      const rows = await linkedNames(page);
-      check('only the name differs', same(rows, ['область: другие 1']), rows);
-      await press(page, '#historyCancel');
+      const told = await page.textContent('#compareSummary');
+      check(
+        'only the name differs',
+        /Земля одинаковая/.test(told) && /область: другие 1/.test(told),
+      );
+      await press(page, '#compareEnd');
       check('closing changes nothing', (await everything(page)) === before, null);
     },
 

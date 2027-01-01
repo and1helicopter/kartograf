@@ -634,7 +634,6 @@ const NOTE_MS = 7000; // a note stays for so long
       await page.selectOption('#setMode', theme);
       await page.keyboard.press('Escape');
       await settle(page);
-      await wheel(page, 1); // the ring takes the colour of the look with the next picture
       const mark = await isMarked(page, page, [180, 200]);
       check(`marked in the ${theme} look`, mark.isDrawn, mark);
       await shot(page, `mark-${theme}`);
@@ -766,7 +765,17 @@ const NOTE_MS = 7000; // a note stays for so long
   };
   /** Standing with «Правка на месте»: a place that no near slope covers has its ring. */
   async function onFoot() {
-    const page = await openWith();
+    // signs all round the walker, so some of each distance are in front whichever way it looks
+    const DISTANCES = {'Ближние': 0.4, 'Средние': 4, 'Дальние': 40};
+    const pois = Object.entries(DISTANCES).flatMap(([name, distance]) =>
+      Array.from({length: 12}, (_, k) => ({
+        type: 'ruins',
+        name: `${name} ${k + 1}`,
+        x: 180 + distance * Math.cos((k * Math.PI) / 6),
+        y: 200 + distance * Math.sin((k * Math.PI) / 6),
+      })),
+    );
+    const page = await openWith({...OBJECTS, pois: [...OBJECTS.pois, ...pois]});
     await openScene(page);
     await openTree(page);
     await openKind(page, 'Значки и места');
@@ -790,6 +799,15 @@ const NOTE_MS = 7000; // a note stays for so long
     await shot(page, 'mark-on-foot');
     check('the picture stands while nothing is done', still < 0.0002, still);
     check('a selected place gets a ring', changed > 0.0005 && changed < 0.005, changed);
+    for (const name of Object.keys(DISTANCES)) {
+      await page.fill('#treeFilter', name);
+      await settle(page);
+      await pick(page, `${name} 1`);
+      await pick(page, `${name} 12`, 'Shift');
+      const share = await differenceOf(page, [second, await look()]);
+      await shot(page, `mark-on-foot-${Object.keys(DISTANCES).indexOf(name)}`);
+      check(`${name}: some are ringed`, share > 0.0002, share);
+    }
     check('nothing is changed', (await read.undoN(page)) === 0);
   }
 

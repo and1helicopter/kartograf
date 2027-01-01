@@ -51,6 +51,27 @@ async function putObjects(page, lists) {
   await settle(page);
 }
 
+/**
+ * Regions for the interface alone: copies of the open world with their own ids. Nothing is cut out or generated.
+ * @param {{name: string, rect: {x: number, y: number, size: number}, km?: number, zones?: object[]}[]} regions
+ */
+async function addRegions(page, regions) {
+  await page.evaluate((added) => {
+    const app = window.__kartograf;
+    const world = {...app.world(), sketch: undefined, atlas: undefined};
+    const place = app.regions().length;
+    added.forEach(({name, rect, km, zones = []}, k) =>
+      app.regions().push({
+        ...structuredClone(world),
+        ...{kind: 'region', id: `region-${place + k}`, name, rect, zones},
+        km: km || (world.km * rect.size) / world.N,
+      }),
+    );
+    window.dispatchEvent(new Event('resize'));
+  }, regions);
+  await settle(page);
+}
+
 /** The share of the pixels that differ clearly between two pictures. @param {string[]} pictures base64 */
 const differenceOf = (page, pictures) =>
   page.evaluate(async (texts) => {
@@ -211,4 +232,6 @@ function structureSteps(session) {
   };
 }
 
-module.exports = {structureSteps, doubleClick, differenceOf, putObjects, square, OBJECTS, TOWN};
+module.exports = {
+  ...{structureSteps, doubleClick, differenceOf, putObjects, addRegions, square, OBJECTS, TOWN},
+};

@@ -3,7 +3,7 @@
 const {startSession, settle, read} = require('../session');
 const ui = require('../ui');
 const {structureSteps, differenceOf, putObjects, OBJECTS} = require('../structure-steps');
-const {markOf} = require('../saving-steps');
+const {markOf, reload} = require('../saving-steps');
 
 (async () => {
   const session = await startSession(process.argv[2]);
@@ -385,5 +385,117 @@ const {markOf} = require('../saving-steps');
     check('the view comes home as it was', await page.isVisible('#view3d'));
   }
 
-  await run({views, emptyRows, savedView, list, isolate, reveal, link, detached});
+  /** The columns go to other places and take other widths, with the mouse and with the keys; a browser keeps it. */
+  async function columns() {
+    const page = await open();
+    await ui.openLayers(page);
+    const heads = () =>
+      page.$$eval('#layerColumns .columnhead:not([hidden])', (all) =>
+        all
+          .map((one) => ({id: one.dataset.column, box: one.getBoundingClientRect()}))
+          .sort((a, b) => a.box.left - b.box.left)
+          .map(({id, box}) => ({id, left: box.left, right: box.right, y: box.top + 12})),
+      );
+    const order = async () => (await heads()).map(({id}) => id);
+    /** Where the parts of one row stand: they have to follow the heads. */
+    const inRow = (id) =>
+      row(page, 'showStruct').evaluate(
+        (one, name) => one.querySelector(name).getBoundingClientRect().left,
+        {count: '.layercount', eyes: '.eyecell', lock: '.layerlock'}[id],
+      );
+    check('three columns at first', same(await order(), ['count', 'eyes', 'lock']), await order());
+    const drag = async ([x, y], to) => {
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move((x + to) / 2, y, {steps: 3});
+      await page.mouse.move(to, y, {steps: 3});
+      await page.mouse.up();
+      await settle(page);
+    };
+    const [count, , lock] = await heads();
+    await drag([(count.left + count.right) / 2 + 3, count.y], lock.right + 6);
+    check(
+      'a dragged head goes to the end',
+      same(await order(), ['eyes', 'lock', 'count']),
+      await order(),
+    );
+    check('the rows follow', (await inRow('count')) > (await inRow('lock')));
+    check('no menu opens', !(await page.isVisible('#menuPopover')));
+    const wide = (await heads()).at(-1);
+    await drag([wide.left - 1, wide.y], wide.left - 25);
+    const wider = (await heads()).at(-1);
+    const growth = wider.right - wider.left - (wide.right - wide.left);
+    check('its edge makes it wider', Math.abs(growth - 24) < 3, growth);
+    await page.focus('#layerColumns [data-column="eyes"]');
+    for (const key of ['ArrowRight', 'ArrowRight', 'Enter']) await page.keyboard.press(key);
+    await settle(page);
+    await ui.chooseItem(page, 'Левее');
+    await settle(page);
+    check('the menu moves it too', same(await order(), ['eyes', 'count', 'lock']), await order());
+    const focus = await page.evaluate(() => document.activeElement.dataset.column);
+    check('the focus stays on the column', focus === 'count', focus);
+    await shot(page, 'layers-columns');
+    await reload(page);
+    await ui.openLayers(page);
+    await settle(page);
+    check(
+      'a reload keeps the order',
+      same(await order(), ['eyes', 'count', 'lock']),
+      await order(),
+    );
+    await page.click('#layerListMenu');
+    await ui.chooseItem(page, 'Вернуть обычные столбцы');
+    await settle(page);
+    check('and it can be put back', same(await order(), ['count', 'eyes', 'lock']), await order());
+  }
+
+  /** Both lists in one panel: what is selected in one of them is marked in the other. */
+  async function together() {
+    const page = await open();
+    await putObjects(page, OBJECTS);
+    await ui.openLayers(page);
+    check('one list at first', !(await page.isVisible('#objects')));
+    await page.click('#togetherBtn');
+    await settle(page);
+    check('both lists', (await page.isVisible('#mapOpts')) && (await page.isVisible('#objects')));
+    const holding = () =>
+      page.$$eval('#mapOpts .layerrow.holds', (rows) => rows.map((one) => one.dataset.layer));
+    await steps.openKind(page, 'Области');
+    await steps.treeRow(page, 'Область А').locator('.treename').click();
+    await settle(page);
+    check('the layer of the object is marked', same(await holding(), ['zonesOn']), await holding());
+    await chooseForLayer(page, 'cliffsOn', 'Выделить объекты слоя: 1');
+    check('a layer selects its objects', same(await holding(), ['cliffsOn']), await holding());
+    check('the list of objects shows it', (await steps.selectedRows(page)).length === 1);
+    await shot(page, 'layers-together');
+    await page.click('#areasTab');
+    await settle(page);
+    check('«Области» stands alone', !(await page.isVisible('#mapOpts')) && !(await page.isVisible('#objects'))); // prettier-ignore
+    await page.click('#objectsTab');
+    await settle(page);
+    check(
+      'and both come back',
+      (await page.isVisible('#mapOpts')) && (await page.isVisible('#objects')),
+    );
+    await page.click('#togetherBtn');
+    await settle(page);
+    check(
+      'then one again',
+      (await page.isVisible('#objects')) && !(await page.isVisible('#mapOpts')),
+    );
+    check('no step', (await read.undoN(page)) === 0);
+  }
+
+  await run({
+    views,
+    emptyRows,
+    savedView,
+    list,
+    isolate,
+    reveal,
+    link,
+    detached,
+    columns,
+    together,
+  });
 })();

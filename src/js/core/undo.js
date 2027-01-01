@@ -55,6 +55,7 @@ function showRestored(follow = sameIndex) {
   skCache.plan = null;
   syncSketchUI();
   if (isSceneShown()) build3D(true);
+  syncLayers(); // the folders and what they hide may be other ones
   scheduleSave();
 }
 

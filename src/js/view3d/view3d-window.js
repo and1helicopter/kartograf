@@ -106,7 +106,4 @@ $('v3Native').onclick = () => {
   });
 };
 $('v3Overview').onclick = () => scheduleView3D({changeArea: true});
-$('v3Look').onchange = (e) => {
-  v3.look = e.target.value;
-  if (T3) scheduleView3D({keepView: true, selection: built?.window});
-};
+$('v3Look').onchange = (e) => setScenePicture(e.target.value === 'natural' ? 'natural' : 'map');

@@ -506,10 +506,17 @@ function* sketchGen(sk, opt){
 function lockedLossText() {
   const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns};
   const lost = new Set();
+  let count = 0;
   for (const [list, records] of Object.entries(lists))
-    for (const record of records) if (isRecordLocked(list, record)) lost.add(layerOfRecord(list, record));
+    for (const record of records) {
+      if (isLayerLocked(layerOfRecord(list, record))) lost.add(layerOfRecord(list, record));
+      else if (isRecordLocked(list, record)) count++;
+    }
   const names = [...lost].map((id) => `«${layerById(id).name}»`).join(', ');
-  return lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '';
+  return [
+    lost.size ? `Заблокированные слои тоже будут заменены: ${names}. ` : '',
+    count ? `Заблокированные объекты тоже будут заменены: ${count}. ` : '',
+  ].join('');
 }
 async function buildFromSketch(){
   if (!sketch || !mayStartProjectTask()) return;

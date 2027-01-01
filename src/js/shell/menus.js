@@ -12,7 +12,10 @@ const MENUS = [
   {
     id: 'projectMenu',
     name: 'Проект',
-    commands: ['project', '', 'layers', 'objectTree', 'places', 'toWorld'],
+    commands: [
+      ...['project', '', 'layers', 'objectTree', 'places', 'hierarchy', ''],
+      ...['toWorld', 'placeBack', 'surroundings'],
+    ],
   },
   {
     id: 'settings',
@@ -48,7 +51,10 @@ const openMode = () => MODES.find(({space: target}) => target === frameKind());
  * @property {boolean} [isToggle] with `isChecked`: switched on its own, not one of several
  * @property {?string} [blocked] why the item cannot be used now
  * @property {boolean} [isUserText] a name typed by a person: shown as it is, not translated
+ * @property {string} [subject] a name typed by a person that follows the label
+ * @property {string} [note] a line under the label: what the choice would do
  * @property {string} [command] the id of the command it stands for
+ * @property {() => void} [point] called when the item gets the pointer or the focus
  * @property {() => void} run
  */
 
@@ -72,12 +78,25 @@ function menuRow(item) {
   label.textContent = item.label;
   if (item.isUserText) label.dataset.noi18n = '';
   row.append(label);
+  if (item.subject) {
+    const subject = document.createElement('span');
+    subject.className = 'menusubject';
+    subject.dataset.noi18n = '';
+    subject.textContent = `«${item.subject}»`;
+    row.append(subject);
+  }
   if (item.key) {
     const key = document.createElement('kbd');
     key.textContent = item.key;
     key.dataset.noi18n = '';
     row.append(key);
   }
+  if (item.note) {
+    const note = document.createElement('small');
+    note.textContent = item.note;
+    row.append(note);
+  }
+  if (item.point) row.onfocus = row.onpointerenter = item.point;
   row.onclick = () => {
     closePopover(true);
     item.run();
@@ -86,7 +105,7 @@ function menuRow(item) {
 }
 
 /** Opens a menu at a button, or at a place of the page for a right click. */
-function openMenu(button, items, {at, label, isWide = false} = {}) {
+function openMenu(button, items, {at, label, isWide = false, onClose} = {}) {
   const menu = $('menuPopover');
   menu.replaceChildren(...items.map(menuRow));
   menu.classList.toggle('wide', isWide);
@@ -94,6 +113,7 @@ function openMenu(button, items, {at, label, isWide = false} = {}) {
   showPopover(menu, button, {
     at,
     isColumn: true,
+    onClose,
     focus: isWide ? null : menu.querySelector('[aria-checked="true"]'),
   });
 }

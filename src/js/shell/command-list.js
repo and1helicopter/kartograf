@@ -6,6 +6,10 @@ const blockAwayFromHome = () =>
   isHome()
     ? null
     : {reason: 'Работает на 2D- и 3D-карте', fixLabel: 'Вернуться к карте', fix: returnToMap};
+/** Commands on objects of the map need some that are selected. @returns {?Block} */
+const blockWithoutObjects = () =>
+  blockAwayFromHome() ||
+  (selectedRefs().length ? null : {reason: 'Выделите объекты на карте или в «Структуре»'});
 const PLURAL_TOOLS = ['veg', 'terrace', 'materials'];
 
 function blockOfTool({id, name}) {
@@ -69,31 +73,74 @@ addCommands([
     keys: ['Shift+V'],
     spaces: ['map', 'scene'],
     keepsPause: true,
-    run: () => setFraming(!isFraming),
-    isOn: () => isFraming,
+    run: () => setFraming(!isRectOn()),
+    isOn: () => isRectOn(),
+    block: blockAwayFromHome,
+  },
+  {
+    id: 'lasso',
+    group: 'edit',
+    name: 'Лассо',
+    desc: 'Обвести объекты линией от руки. Берёт то, что целиком внутри; с «И задетые» — всё, чего линия коснулась. Shift добавляет, Ctrl добавляет или убирает.',
+    words: 'обвести выделить произвольно',
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run: () => setFraming(!isLassoOn(), 'lasso'),
+    isOn: () => isLassoOn(),
     block: blockAwayFromHome,
   },
   {
     id: 'locking',
     group: 'edit',
     name: 'Блокировка',
-    fullName: 'Заблокировать слой',
-    desc: 'Запретить или снова разрешить правку слоёв, в которых лежат выделенные объекты. Рельеф под ними менять можно.',
+    fullName: 'Заблокировать выделенное',
+    desc: 'Запретить или снова разрешить правку выделенных объектов или выбранных слоёв. Рельеф под ними менять можно.',
     keys: ['Shift+L'],
     keepsPause: true,
     run() {
-      const ids = lockableInWork();
-      setLayersLocked(ids, 'edit', !ids.every(isLayerLocked));
+      const {refs, layers} = lockableInWork();
+      const isLocked = isWorkLocked();
+      if (refs.length) setRefsFlag(refs, 'isLocked', !isLocked);
+      else setLayersLocked(layers, 'edit', !isLocked);
     },
-    isOn: () => lockableInWork().length > 0 && lockableInWork().every(isLayerLocked),
-    block: () =>
-      lockableInWork().length
+    isOn: isWorkLocked,
+    block() {
+      const {refs, layers} = lockableInWork();
+      if (refs.length) return lockedByFolder(refs);
+      return layers.length
         ? null
-        : {reason: 'Выделите объект на карте или слой с объектами в «Структуре»'},
+        : {reason: 'Выделите объект на карте или слой с объектами в «Структуре»'};
+    },
+  },
+  {
+    id: 'grouping',
+    group: 'edit',
+    name: 'В папку',
+    fullName: 'Перенести в папку',
+    desc: 'Положить выделенные объекты в папку «Структуры» или в новую. Папку можно скрыть, заблокировать или не выгружать целиком.',
+    words: 'группировка группа сгруппировать',
+    keepsPause: true,
+    run: () => askFolderFor({refs: selectedRefs()}),
+    block: () => blockWithoutObjects() || editBlock(),
+  },
+  {
+    id: 'batch',
+    group: 'edit',
+    name: 'Общие свойства',
+    fullName: 'Свойства нескольких объектов',
+    desc: 'Изменить тип, владельца и назначение у всех выделенных объектов одним шагом. Заблокированные пропускаются.',
+    words: 'пакетная обработка групповая правка',
+    keepsPause: true,
+    run() {
+      propsTab = 'selection';
+      openProps();
+      renderToolBody();
+    },
+    block: () =>
+      blockWithoutObjects() ||
+      (selectedRefs().length > 1 ? null : {reason: 'Выделите несколько объектов на карте'}),
   },
   ...planned('edit', {
-    grouping: 'Группировка',
-    batch: 'Пакетная обработка',
     macro: 'Запись действий',
   }),
   {
@@ -211,11 +258,68 @@ addCommands([
     id: 'places',
     group: 'areas',
     name: 'Мир и регионы',
-    desc: 'Список мира и его регионов: открыть, удалить, вернуть удалённый.',
+    words: 'области дерево структура',
+    desc: 'Дерево мира, регионов и областей: выбрать, перейти к месту, открыть карту региона.',
     run: () => openStructure('places'),
     isOn: () => isStructureShown('places'),
   },
-  ...planned('areas', {hierarchy: 'Иерархия', outlines: 'Операции над контурами'}),
+  {
+    id: 'hierarchy',
+    group: 'areas',
+    name: 'Иерархия',
+    words: 'области регионы дерево таблица',
+    desc: 'То же дерево областей в большом окне: виды, вложенность, размеры и точность карт.',
+    keepsPause: true,
+    run: openAreaManager,
+    isOn: () => isManagerOpen(),
+  },
+  {
+    id: 'areasPanel',
+    group: 'areas',
+    name: 'Области отдельной панелью',
+    words: 'открепить дерево регионы',
+    desc: 'Дерево областей рядом со слоями и объектами.',
+    keepsPause: true,
+    run: () => (isPanelShown('areas') ? closePanel('areas') : detachAreas()),
+    isOn: () => isPanelShown('areas'),
+  },
+  {
+    id: 'surroundings',
+    group: 'areas',
+    name: 'Окружение региона',
+    words: 'мир вокруг граница',
+    desc: 'Показать вокруг открытого региона карту мира, бледную и только для просмотра.',
+    keepsPause: true,
+    run: toggleSurroundings,
+    isOn: () => isAroundInSight(),
+    block: () => (isRegion() ? null : {reason: 'Окружение есть у региона, а открыт мир'}),
+  },
+  {
+    id: 'placeBack',
+    group: 'areas',
+    name: 'Назад к прежней карте',
+    words: 'регион мир вернуться',
+    desc: 'Открыть карту, которая была открыта до этой, с её камерой, инструментом и выделением.',
+    run: goBackToMap,
+    block: () => (previousMap() ? null : {reason: 'Другую карту ещё не открывали'}),
+  },
+  {
+    id: 'outlines',
+    group: 'areas',
+    name: 'Контуры',
+    fullName: 'Операции над контурами',
+    words: 'объединить вычесть пересечь разделить отверстие точки граница',
+    desc: 'Объединить, вычесть, пересечь или разделить выбранные области, вырезать отверстие, править точки и границы.',
+    run: () => openAreaSection('contours'),
+    block: () =>
+      isHome() && selectedRefs().some(({list}) => list === 'zones')
+        ? null
+        : {
+            reason: 'Сначала выберите область на карте или в «Областях»',
+            fixLabel: 'Открыть «Области»',
+            fix: () => openStructure('places'),
+          },
+  },
 ]);
 
 /* ---------- the map: showing, instruments, generation ---------- */
@@ -266,18 +370,32 @@ addCommands([
     block: blockAwayFromHome,
   },
   {
+    id: 'hideSelected',
+    group: 'display',
+    name: 'Скрыть',
+    fullName: 'Скрыть выделенное',
+    desc: 'Скрыть выделенные объекты в активном виде или снова показать. На карте и в игре они остаются.',
+    keepsPause: true,
+    run() {
+      const refs = selectedRefs();
+      setRecordsShown(refs, !areRefsShown(refs));
+    },
+    isOn: () => isHome() && selectedRefs().length > 0 && !areRefsShown(selectedRefs()),
+    block: blockWithoutObjects,
+  },
+  {
     id: 'showAll',
     group: 'display',
     name: 'Показать всё',
-    fullName: 'Показать все слои',
-    desc: 'Вернуть все скрытые слои активного вида.',
+    fullName: 'Показать всё скрытое',
+    desc: 'Вернуть все скрытые слои, папки и объекты активного вида.',
     keys: ['Shift+H'],
     spaces: ['map', 'scene'],
     keepsPause: true,
     run: () => showAllLayers(layerView()),
     block: () =>
       blockAwayFromHome() ||
-      (hiddenLayers(layerView()).length || isIsolated(layerView())
+      (countHidden(layerView()) || isIsolated(layerView())
         ? null
         : {reason: 'В этом виде ничего не скрыто'}),
   },
@@ -326,7 +444,18 @@ addCommands([
     block: () =>
       isHome() && isSceneShown() ? null : {reason: 'Покраска меняет 3D-вид', ...FIX_TO_3D},
   },
-  ...planned('display', {analysis: 'Анализ', guides: 'Направляющие'}),
+  {
+    id: 'guides',
+    group: 'display',
+    name: 'Направляющие',
+    words: 'построения линии показать скрыть',
+    desc: 'Показать или скрыть построения. Чертить их — «Инструменты» → «Построения».',
+    spaces: ['map', 'scene'],
+    keepsPause: true,
+    run: toggleGuides,
+    isOn: () => isLayerShown('guidesOn', layerView()),
+    block: blockAwayFromHome,
+  },
 
   {
     id: 'walk',
@@ -362,8 +491,21 @@ addCommands([
     id: 'gridFormat',
     group: 'instruments',
     name: 'Настройка сетки',
-    desc: 'Шаг, начало координат и подписи координатной сетки.',
-    run: () => openSettings('setGrid'),
+    words: 'панель шаг начало координат подписи',
+    desc: 'Шаг, начало координат и подписи координатной сетки — на панели «Сетка и привязки».',
+    run: () => openAids(),
+  },
+  {
+    id: 'snapping',
+    group: 'instruments',
+    name: 'Привязки',
+    words: 'привязка прилипание магнит сетка точки линии границы snap',
+    desc: 'Новые точки встают точно на сетку, точки, линии и границы рядом с указателем. К чему привязывать — на панели «Сетка и привязки».',
+    keys: ['Shift+S'],
+    spaces: ['map', 'scene'],
+    run: toggleSnapping,
+    isOn: () => snapping.isOn,
+    block: blockAwayFromHome,
   },
   {
     id: 'mapCheck',
@@ -372,7 +514,11 @@ addCommands([
     desc: 'Что может помешать в игре: затопленные дома, реки без стока.',
     run: openExport,
   },
-  ...planned('instruments', {measure: 'Измерения', drafting: 'Построения', snapping: 'Привязки'}),
+  toolCommand('drafting', 'instruments', {
+    words:
+      'направляющие линия параллель перпендикуляр окружность дуга контур уровень плоскость чертить',
+  }),
+  ...planned('instruments', {measure: 'Измерения'}),
 
   {
     id: 'newWorld',
@@ -455,6 +601,16 @@ const settingsCommand = (id, section, name, desc) => ({
 });
 
 addCommands([
+  {
+    id: 'listsTogether', // the button beside the tabs is its place: it needs none in a strip
+    icon: 'layers',
+    name: 'Слои и объекты вместе',
+    words: 'оба списка структура',
+    desc: 'Оба списка панели «Структура» друг под другом.',
+    keepsPause: true,
+    run: toggleListsInSight,
+    isOn: () => areListsInSight(),
+  },
   {
     id: 'openFile',
     name: 'Открыть…',
@@ -554,7 +710,12 @@ addCommands([
     'Скорость, высота глаз, препятствия, подъёмы и показатели прогулки.',
   ),
   settingsCommand('setShortcuts', 'setKeys', 'Сочетания клавиш', 'Назначить клавиши командам.'),
-  settingsCommand('set3d', 'setGrid', '3D и сетка', 'Вертикальный масштаб и координатная сетка.'),
+  settingsCommand(
+    'set3d',
+    'setGrid',
+    '3D и сетка',
+    'Вертикальный масштаб 3D и ссылка на настройку сетки.',
+  ),
   settingsCommand(
     'setSaving',
     'setSaving',
@@ -574,6 +735,18 @@ addCommands([
     keys: ['F1'],
     keepsPause: true,
     run: () => openGuide(guideSection()),
+  },
+  {
+    id: 'guideGroup',
+    icon: 'guides',
+    name: 'Новая группа построений',
+    words: 'построения папка собрать объединить',
+    desc: 'Собрать построения под одним именем, чтобы вместе скрывать и блокировать. Список — на панели «Сетка и привязки».',
+    run() {
+      openAids('guideGroupNew');
+      askNewGuideGroup();
+    },
+    block: () => blockAwayFromHome() || editBlock(),
   },
   {id: 'guide', name: 'Гайд', keepsPause: true, run: () => openGuide()},
   {id: 'guideKeysPage', name: 'Горячие клавиши', keepsPause: true, run: () => openGuide('keys')},

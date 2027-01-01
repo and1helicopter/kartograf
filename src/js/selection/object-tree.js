@@ -10,6 +10,7 @@ let treeRows = [];
 let treeCurrent = null; // key of the row that the keys work on
 let treeAnchor = null; // record where a range begins
 let treeShownMain = null; // the main object that the list was brought to
+let treeHeight = 0; // of the visible part when the list was drawn last
 /** @type {Map<object|string, HTMLElement>} the rows that stand in the page */
 let treeElements = new Map();
 let treeFollowTimer = 0;
@@ -75,17 +76,18 @@ const OBJECT_FLAG_TEXTS = {
   isExcluded: EXCLUDED_TEXT,
 };
 /** Small signs after the name: what is hidden, locked, left out of the game or pinned, and why. */
-function treeSigns({list, record}, isSeen) {
+function treeSigns({list, record}, isSeen, linkSigns = recordLinkSigns()) {
   const layer = layerOfRecord(list, record);
   const signs = flagSigns((flag) => {
     if (flag === 'isPinned') return record.isPinned ? 'Закреплён' : '';
     if (record[flag]) return OBJECT_FLAG_TEXTS[flag];
-    if (hasRecordFlag(record, flag)) return FOLDER_FLAG_TEXTS[flag];
+    if (hasArrangedFlag(record, flag)) return FOLDER_FLAG_TEXTS[flag];
+    if (hasRuleFlag(record, flag)) return 'Так задано параметром области';
     if (flag === 'isLocked' && isLayerLocked(layer)) return 'Слой заблокирован';
     return flag === 'isUnpickable' && !isLayerPickable(layer) ? 'Выбор слоя запрещён' : '';
   });
   const hidden = isSeen(list, record) ? null : hiddenSign({list, record});
-  return hidden ? [hidden, ...signs] : signs;
+  return [...(hidden ? [hidden] : []), ...signs, ...linkSigns(record)];
 }
 const FOLDER_FLAG_TEXTS = {
   isLocked: 'Папка заблокирована',
@@ -115,8 +117,11 @@ function fillTreeSigns(element, shown) {
   element.title = shown.map(([, text]) => tr(text)).join(', ');
 }
 
-/** @param {{selected: Set<object>, isSeen: (list: string, record: object) => boolean}} state of the list as a whole */
-function fillTreeRow(element, row, index, {selected, isSeen}) {
+/**
+ * @param {{selected: Set<object>, isSeen: (list: string, record: object) => boolean, linkSigns: Function}} state of the
+ *   list as a whole
+ */
+function fillTreeRow(element, row, index, {selected, isSeen, linkSigns}) {
   const [isObject, isFolder] = [isObjectRow(row), isFolderRow(row)];
   const {list, record, folder} = row;
   element.id = `tree-${index}`;
@@ -143,7 +148,7 @@ function fillTreeRow(element, row, index, {selected, isSeen}) {
   const kind = isObject && NAMED_LISTS.includes(list) ? recordType(list, record) : '';
   setText(type, isObject ? kind : amount);
   setAttribute(type, 'title', kind);
-  if (isObject) fillTreeSigns(signs, treeSigns(row, isSeen));
+  if (isObject) fillTreeSigns(signs, treeSigns(row, isSeen, linkSigns));
   else fillTreeSigns(signs, isFolder ? folderSigns(folder) : []);
   const hasActions = isObject || isFolder;
   setHidden(eye, !hasActions || !!folder?.filter);
@@ -162,7 +167,7 @@ function drawTreeRows() {
   const first = Math.max(0, Math.floor(scrollTop / TREE_ROW_HEIGHT) - TREE_MARGIN_ROWS);
   const last = Math.ceil((scrollTop + clientHeight) / TREE_ROW_HEIGHT) + TREE_MARGIN_ROWS;
   const selected = new Set(selectedRefs().map(({record}) => record));
-  const state = {selected, isSeen: sightInViews()};
+  const state = {selected, isSeen: sightInViews(), linkSigns: recordLinkSigns()};
   const near = new Map();
   treeRows.slice(first, last).forEach((row, k) => {
     // a row keeps its element, so that a double click meets the same one
@@ -203,9 +208,21 @@ function followMainInTree() {
   }
 }
 
+/** A list that is shown together with others loses height after it was drawn: the main row stays in sight if it was. */
+function keepMainInSight() {
+  const list = $('treeList');
+  const before = treeHeight;
+  treeHeight = list.clientHeight;
+  const at = rowOfKey(treeShownMain);
+  const top = at * TREE_ROW_HEIGHT;
+  const wasInSight = top >= list.scrollTop && top + TREE_ROW_HEIGHT <= list.scrollTop + before;
+  if (at >= 0 && treeHeight && wasInSight) scrollToTreeRow(at);
+}
+
 /** Brings the tab in line with the map, the filter and the selection. */
 function renderTree() {
-  if (!active || !isStructureShown('objects')) return;
+  // a pane that is still hidden or folded cannot be scrolled: what is selected waits until the list has a place
+  if (!active || !isStructureShown('objects') || !$('objects').clientHeight) return;
   const before = treeShownMain;
   followMainInTree();
   const place = rowOfKey(treeCurrent);
@@ -214,10 +231,11 @@ function renderTree() {
   if (rowOfKey(treeCurrent) < 0)
     treeCurrent = treeRows[clamp(place, 0, treeRows.length - 1)]?.key ?? null;
   $('treeSpace').style.height = `${treeRows.length * TREE_ROW_HEIGHT}px`;
+  syncTreeNotes(); // before the scroll: they take a part of the height
   const isNewMain = treeShownMain && treeShownMain !== before;
   if (isNewMain && treeCurrent === treeShownMain) scrollToTreeRow(rowOfKey(treeCurrent));
+  keepMainInSight();
   drawTreeRows();
-  syncTreeNotes();
 }
 
 function syncTreeNotes() {
@@ -253,6 +271,7 @@ function followObjectsSoon() {
     if (stroke) return;
     if (isStructureShown('objects')) renderTree();
     if (isStructureShown('mapOpts')) syncLayerList();
+    followAreas();
   }, TREE_DELAY);
 }
 
@@ -260,9 +279,12 @@ function followObjectsSoon() {
 
 /** Objects are looked at with «Выбор»; another tool is put away first. */
 function chooseInTree(refs, main) {
+  treeShownMain = main?.record || null; // the list is here already
+  chooseObjects(refs, main);
+}
+function chooseObjects(refs, main) {
   if (!isHome()) returnToMap();
   if (armedTool() !== 'select') setTool('select');
-  treeShownMain = main?.record || null; // the list is here already
   selectRefs(refs, main);
   revealRecords(refs);
 }
@@ -372,16 +394,19 @@ function turnInTree(at, isOpening, e) {
   else if (treeRows[at + 1]?.level > row.level) moveInTree(at + 1, e);
 }
 
+/** Keys that do something with a row; the ones that only move go on while they are held. */
+const SINGLE_KEYS = ['Enter', ' ', 'Delete', 'Backspace', 'F2'];
 function pressTreeKey(e) {
   const at = rowOfKey(treeCurrent);
   const row = treeRows[at];
-  if (!row || e.target !== $('treeList')) return;
-  if (e.repeat && ['Enter', ' '].includes(e.key)) {
-    // a held key is one wish: the row that it has worked on may have given its place to the next one
+  if (e.target !== $('treeList')) return;
+  if (e.repeat && SINGLE_KEYS.includes(e.key)) {
+    // a held key is one wish: the row that it has worked on may have given its place to the next one, or to none
     e.preventDefault();
     e.stopPropagation();
     return;
   }
+  if (!row) return;
   const page = Math.max(1, Math.floor($('treeList').clientHeight / TREE_ROW_HEIGHT) - 1);
   const moves = {
     ArrowUp: Math.max(0, at - 1),
@@ -431,7 +456,10 @@ $('treeList').addEventListener('contextmenu', (e) => {
     label: 'Действия с объектом',
   });
 });
-new ResizeObserver(() => isStructureShown('objects') && drawTreeRows()).observe($('treeList'));
+new ResizeObserver(() => {
+  keepMainInSight();
+  if (isStructureShown('objects')) drawTreeRows();
+}).observe($('treeList'));
 $('treeFilter').oninput = () => setObjectFilter({text: $('treeFilter').value});
 $('treeGrouping').onclick = () => toggleMenu($('treeGrouping'), groupingItems());
 $('treeNewFolder').onclick = () => askNewFolder();

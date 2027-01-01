@@ -27,12 +27,17 @@ function snapLine(list, x, y, tol, skip = -1){
 const snapTol = () => 12 / cam.zoom;
 // where a new river or canyon would join an existing one, for the draft preview and the finished line
 function joinAt(kind, x, y){ if (kind === 'river') return snapLine(rivers, x, y, snapTol()); if (kind === 'canyon') return snapLine(canyons.map(c => ({pts: c.course, floor: c.floor})), x, y, snapTol()) || snapLine(rivers, x, y, snapTol()); return null; }
+/** The points of a finished line, rounded. One too near to the point before it goes, unless it stands at a target. */
 function cleanPts(pts, tolerance = 0.75) {
   const out = [];
   for (const p of pts) {
     const l = out[out.length - 1];
-    if (!l || Math.hypot(p[0] - l[0], p[1] - l[1]) > tolerance)
-      out.push([+p[0].toFixed(2), +p[1].toFixed(2)]);
+    const isSnapped = snappedPoints.has(p);
+    const place = p.map((v) => +v.toFixed(isSnapped ? SNAPPED_DIGITS : 2));
+    const isApart = isSnapped
+      ? !l || place[0] !== l[0] || place[1] !== l[1]
+      : !l || Math.hypot(p[0] - l[0], p[1] - l[1]) > tolerance;
+    if (isApart) out.push(place);
   }
   return out;
 }
@@ -52,8 +57,26 @@ function finishDraft(){
   if (!draft || !mayEdit('map')) return;
   if (cutsGround(draft.kind) && !mayChangeHeights()) return; // the line stays in hand
   if (!mayChangeLayers(layersOfLine(draft.kind))) return;
+  if (draft.kind === 'drafting') {
+    finishGuide();
+    return;
+  }
   const pts = cleanPts(draft.pts, draft.kind === 'plot' ? Math.min(0.75, 2 / cam.zoom) : 0.75);
   const kind = draft.kind;
+  if (kind === 'zone' && pts.length >= 3 && selfCrossingOf({pts})) {
+    // the line stays in hand
+    showBlock(null, {
+      reason: 'Контур пересекает сам себя. Продолжите линию без пересечения или уберите точку',
+      fixLabel: 'Убрать последнюю точку',
+      fix() {
+        draft?.pts.pop();
+        if (!draft?.pts.length) draft = null;
+        needsDraw = true;
+        syncLineActions();
+      },
+    });
+    return;
+  }
   draft = null;
   if (kind === 'zone' && pts.length >= 3) {
     pushUndo(); const t = ZONE_TYPES[brush.zoneType]; const z = {type: t.id, name: `${t.name}${zones.some(q => q.type === t.id) ? ' ' + (zones.filter(q => q.type === t.id).length + 1) : ''}`, pts};
@@ -500,8 +523,6 @@ function applyPlot(pl){
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
 function hitPoi(mx, my, isAnyTab = false){ const tol = 10 / cam.zoom, isShown = recordSight(layerView()); for (let k = pois.length - 1; k >= 0; k--) { const p = pois[k]; if ((!isAnyTab && !poiInTab(p)) || !isShown('pois', p)) continue; if (Math.hypot(p.x - mx, p.y - my) <= tol) return k; } return -1; }
-function hitTown(mx, my){ for (let k = towns.length - 1; k >= 0; k--) for (const b of towns[k].buildings) if (pointInPoly(mx, my, b.pts)) return k; return -1; }
-function hitLine(list, mx, my){ const tol = 7 / cam.zoom; for (let k = list.length - 1; k >= 0; k--) { const p = list[k].pts; for (let j = 0; j < p.length - 1; j++) if (distToSeg(mx, my, p[j][0], p[j][1], p[j+1][0], p[j+1][1]) <= tol) return k; } return -1; }
 function hitPlot(mx, my){ for (let k = plots.length - 1; k >= 0; k--) if (pointInPoly(mx, my, plots[k].pts)) return k; return -1; }
 /* ---------- lakes: an outline with a water level; the basin is dug below the level and rises to the shore ---------- */
 const LAKE_TYPE = {id: 'lake', name: 'Озеро', color: '#3a77ab'};
@@ -585,8 +606,18 @@ function carveLake(l, bankDeg = LAKE_BANK_DEG){
 // the water level of every pixel inside a lake's outline (NaN elsewhere): rendering shows water where the ground is below it
 function rebuildLakes(){
   if (!lakes.length || !N) { lakeLvl = null; return; }
-  lakeLvl = new Float32Array(N * N).fill(NaN);
-  for (const l of lakes) { const M = lakeMask(l.pts); for (let y = 0; y < M.h; y++) for (let x = 0; x < M.w; x++) if (M.inside[y * M.w + x]) lakeLvl[(M.y0 + y) * N + M.x0 + x] = l.level; }
+  lakeLvl = lakeLevels(lakes);
+}
+/** Water level per pixel of some lakes, NaN outside them. */
+function lakeLevels(list) {
+  const levels = new Float32Array(N * N).fill(NaN);
+  for (const {pts, level} of list) {
+    const M = lakeMask(pts);
+    for (let y = 0; y < M.h; y++)
+      for (let x = 0; x < M.w; x++)
+        if (M.inside[y * M.w + x]) levels[(M.y0 + y) * N + M.x0 + x] = level;
+  }
+  return levels;
 }
 /* ---------- vegetation: zones with their own tree density, species, grass and bush; biomes give the defaults ---------- */
 const VEG_TYPE = {id: 'veg', name: 'Растительность', color: '#4f8f3a'};
@@ -597,14 +628,12 @@ function normSpecies(share){ const s = share.reduce((a, b) => a + b, 0) || 1; re
 // what world.json carries per biome
 function vegExport(id){ const v = vegOfBiome(id); return {trees_per_ha: +v.perHa.toFixed(2), species: normSpecies(v.share), tree_scale: [v.sMin, v.sMax], grass: +v.grass.toFixed(3), bush: +v.bush.toFixed(3)}; }
 function hitVeg(mx, my){ for (let k = vegZones.length - 1; k >= 0; k--) if (pointInPoly(mx, my, vegZones[k].pts)) return k; return -1; }
-function hitLake(mx, my){ for (let k = lakes.length - 1; k >= 0; k--) if (pointInPoly(mx, my, lakes[k].pts)) return k; return -1; }
-function hitZone(mx, my){ for (let k = zones.length - 1; k >= 0; k--) if (pointInPoly(mx, my, zones[k].pts)) return k; return -1; }
 // fills the zone's biome inside its outline (land only), so a whole climate belt is painted at once
 function paintZoneBiome(z){
   const t = ZONE_TYPES.find(q => q.id === z.type); if (!t || !t.biome) return;
   let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const p of z.pts) { a = Math.min(a, p[0]); b = Math.min(b, p[1]); c = Math.max(c, p[0]); d = Math.max(d, p[1]); }
   const x0 = clamp(Math.floor(a), 0, N - 1), x1 = clamp(Math.ceil(c), 0, N - 1), y0 = clamp(Math.floor(b), 0, N - 1), y1 = clamp(Math.ceil(d), 0, N - 1);
-  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] >= 0 && pointInPoly(x + 0.5, y + 0.5, z.pts)) biome[i] = t.biome; }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) { const i = y * N + x; if (elev[i] >= 0 && isInArea(x + 0.5, y + 0.5, z)) biome[i] = t.biome; }
   markDirty(x0, y0, x1 + 1, y1 + 1);
 }
 function hitRegion(mx, my){ for (let k = docs.regions.length - 1; k >= 0; k--) { const r = docs.regions[k].rect; if (mx >= r.x && my >= r.y && mx <= r.x + r.size && my <= r.y + r.size) return k; } return -1; }

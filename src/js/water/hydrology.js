@@ -79,7 +79,7 @@ function fillBasin(x, y) {
   }
   if (pts.length < 3) return;
   const lake = {pts, level, depth: level - floor, name: tr('Озеро') + ' ' + (lakes.length + 1)};
-  if (!mayChangeLayers(['waterOn'])) return;
+  if (!mayAddTo('lakes')) return;
   pushUndo();
   lakes.push(lake);
   rebuildLakes();
@@ -98,9 +98,10 @@ function generateDrainage() {
     toast('Недостаточно стока. Увеличьте густоту сети.');
     return;
   }
-  if (!mayChangeLayers(['waterOn'])) return;
+  if (!mayAddTo('rivers')) return;
+  const keep = rivers.filter((r) => !r.runoff || isRecordLocked('rivers', r));
+  const locked = keep.filter((r) => r.runoff).map((record) => ({list: 'rivers', record}));
   pushUndo();
-  const keep = rivers.filter((r) => !r.runoff);
   for (const r of network) {
     r.pts = r.pts.map(([x, y]) => [x * factor, y * factor]);
     r.runoff = true;
@@ -109,6 +110,7 @@ function generateDrainage() {
   }
   rivers = keep.concat(network);
   commitWater();
+  if (locked.length) tellSkipped(`Рассчитано рек: ${network.length}`, locked);
 }
 
 function traceSpring(x, y) {
@@ -137,7 +139,7 @@ function traceSpring(x, y) {
   const pts = thinPts(chaikin(path, 2), factor * 0.8);
   const r = {pts, width: brush.riverW, kind: drawnRiverKind(pts, brush.riverW), role: 'spring'};
   if (hydro.incise && !mayChangeHeights()) return;
-  if (!mayChangeLayers(['waterOn'])) return;
+  if (!mayAddTo('rivers')) return;
   pushUndo();
   if (hydro.incise) carveRiver(r);
   r.falls = findFalls(r);
@@ -157,21 +159,23 @@ function commitWater() {
   renderToolBody();
 }
 
-function surfaceHeight([x, y]) {
+/** @param {?Float32Array} [levels] water of the lakes that count, see `lakeLevels`; null: there are none */
+function surfaceHeight([x, y], levels = lakeLvl) {
   const i = clamp(Math.floor(y), 0, N - 1) * N + clamp(Math.floor(x), 0, N - 1);
-  return lakeLvl && lakeLvl[i] > elev[i]
-    ? lakeLvl[i]
+  return levels && levels[i] > elev[i]
+    ? levels[i]
     : Math.max(0, sampleCubic(elev, N, x - 0.5, y - 0.5));
 }
 
 // The stored segment index survives grid upscaling. Recheck drops after sculpting.
-function cascade(r, index) {
+function cascade(r, index, levels = lakeLvl) {
   const a = r.pts[index],
     b = r.pts[index + 1];
-  if (!a || !b || !dryGround(...a) || b[0] < 0 || b[1] < 0 || b[0] >= N || b[1] >= N) return null;
+  if (!a || !b || !dryGround(...a, levels)) return null;
+  if (b[0] < 0 || b[1] < 0 || b[0] >= N || b[1] >= N) return null;
   const length = Math.hypot(a[0] - b[0], a[1] - b[1]) * mppNow();
-  const top = surfaceHeight(a),
-    bottom = surfaceHeight(b),
+  const top = surfaceHeight(a, levels),
+    bottom = surfaceHeight(b, levels),
     drop = top - bottom;
   if (length < 0.1 || drop < 2 || drop / length < 0.35) return null;
   return {index, a, b, top, bottom, drop, length};
@@ -189,8 +193,9 @@ function findFalls(r) {
   }
   return picks.map((f) => f.index);
 }
-function cascades(r) {
-  return (r.falls || []).map((i) => cascade(r, i)).filter(Boolean);
+/** The waterfalls of a river. @param {?Float32Array} [levels] as for `surfaceHeight` */
+function cascades(r, levels = lakeLvl) {
+  return (r.falls || []).map((i) => cascade(r, i, levels)).filter(Boolean);
 }
 function toggleFall(x, y) {
   const hit = snapLine(rivers, x, y, 14 / cam.zoom);
@@ -204,7 +209,7 @@ function toggleFall(x, y) {
     toast('На этом отрезке нужен перепад от 2 м и уклон от 35%.');
     return;
   }
-  if (!mayChangeLayers(['waterOn'])) return;
+  if (!mayChangeRecord('rivers', r)) return;
   pushUndo();
   r.falls = r.falls || [];
   if (r.falls.includes(hit.seg)) r.falls = r.falls.filter((i) => i !== hit.seg);
@@ -223,7 +228,7 @@ function bindWidth(input, r) {
       input.value = +r.width.toFixed(1);
       return;
     }
-    if (!mayChangeLayers(['waterOn'])) {
+    if (!mayChangeRecord('rivers', r)) {
       input.value = +r.width.toFixed(1);
       return;
     }
@@ -316,10 +321,15 @@ function waterPanel(parts, binds, add) {
       <div class="zlist olist">${list.map((f, k) => `<div class="row"><button class="btn small" data-fall="${k}">${k + 1} · ↓ ${fmtLen(f.drop)}</button>${widthField(f.r)}<button class="btn small" data-3d-fall="${k}">3D</button><button class="btn small" aria-label="Удалить" data-del-fall="${k}">✕</button></div>`).join('')}</div>`);
     binds.push(() => {
       $('findFalls').onclick = () => {
-        if (!rivers.length || !mayChangeLayers(['waterOn'])) return;
+        const {free, locked} = splitLocked(rivers.map((record) => ({list: 'rivers', record})));
+        if (!free.length) {
+          if (locked.length) showBlock(null, refsBlock(locked));
+          return;
+        }
         pushUndo();
-        for (const r of rivers) r.falls = findFalls(r);
+        for (const {record} of free) record.falls = findFalls(record);
         commitWater();
+        if (locked.length) tellSkipped(`Изменено: ${free.length}`, locked);
       };
       list.forEach(({a, b, r, index}, k) => {
         const button = document.querySelector('[data-fall="' + k + '"]');
@@ -331,7 +341,7 @@ function waterPanel(parts, binds, add) {
         document.querySelector('[data-3d-fall="' + k + '"]').onclick = () =>
           inspectScene([a, b], r.width);
         document.querySelector('[data-del-fall="' + k + '"]').onclick = () => {
-          if (!mayChangeLayers(['waterOn'])) return;
+          if (!mayChangeRecord('rivers', r)) return;
           pushUndo();
           r.falls = r.falls.filter((i) => i !== index);
           commitWater();

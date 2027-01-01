@@ -43,10 +43,11 @@ function scheduleSave(isOfWorld = true) {
   fileDirty = true;
   projectRevision++;
   editRevision++;
-  if (isOfWorld) noteEdit();
-  if (isOfWorld) noteHistoryEdit();
   clearTimeout(saveTimer);
-  saveTimer = setTimeout(autosave, 1200);
+  saveTimer = setTimeout(autosave, 1200); // before anything is drawn: a failure there must not cost the copy
+  if (isOfWorld) noteEdit();
+  if (isOfWorld) followAreaRules();
+  if (isOfWorld) noteHistoryEdit();
   setSaveState(saveBroken ? 'failed' : 'pending');
 }
 const plainDoc = (d) => ({
@@ -84,6 +85,14 @@ const plainDoc = (d) => ({
   sketch: d.sketch || null,
   ref: d.ref || null,
   savedViews: d.savedViews || [],
+  folders: d.folders || [],
+  sightSets: d.sightSets || [],
+  mapLooks: d.mapLooks || [],
+  guideGroups: d.guideGroups || [],
+  guides: d.guides || [],
+  hierarchies: d.hierarchies || [],
+  isExcluded: !!d.isExcluded,
+  link: d.link || null,
 });
 /** A document as it is now: the map may be edited before the database has taken the record. */
 const copiedDoc = (doc) => ({
@@ -266,12 +275,15 @@ function readStoredDoc(stored, kind) {
     kind,
     exportTarget: normalizeExportTarget(stored.exportTarget),
     savedViews: readSavedViews(stored.savedViews),
+    ...readIdLists(stored),
+    isExcluded: stored.isExcluded === true,
     vegBiome: stored.vegBiome || {},
     sketch: stored.sketch || null,
   });
   for (const field of RECORD_LISTS) doc[field] ||= [];
   const cells = doc.N * doc.N;
-  return doc.elev?.length === cells && doc.biome?.length === cells ? doc : null;
+  if (doc.elev?.length !== cells || doc.biome?.length !== cells) return null;
+  return cleanLink(cleanArrangement(doc));
 }
 
 /** @returns {?object} the project of a record of any version; null when it cannot be read */

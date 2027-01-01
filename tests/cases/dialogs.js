@@ -54,10 +54,6 @@ const TEMPLATES = 9;
     exportBtn: (page) => page.click('#exportBtn'),
     settings: ui.openSettings,
     help: ui.openGuide,
-    gridSettings: async (page) => {
-      await ui.openLayers(page);
-      await page.click('#gridSettings');
-    },
     projectMenu: ui.openProject,
   };
 
@@ -279,12 +275,15 @@ const TEMPLATES = 9;
       await ui.openSettings(page, section);
       check(`${section} needs no scroll`, (await scroll()) <= 0, await scroll());
     }
-    await closeDialog(page);
+    await page.click('#setAids');
+    check('the settings lead to the grid', await page.isVisible('#aids #gridLabels'));
+    check('and close', !(await page.isVisible('#setModal')));
+    await page.click('#aids [data-panel-close]');
     await ui.openLayers(page);
     await page.click('#gridSettings');
-    check('layers lead to the grid', await page.isVisible('#gridLabels'));
+    check('layers lead to the grid', await page.isVisible('#aids #gridLabels'));
     await page.click('#gridLabels [value="km"]');
-    await closeDialog(page);
+    await page.click('#aids [data-panel-close]');
 
     await ui.openProject(page);
     await page.fill('#docName', 'Новое имя');

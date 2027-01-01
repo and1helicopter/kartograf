@@ -396,9 +396,9 @@ ${
   - \`terrain_color.png\` — природная покраска без теней (${N}×${N}): общий цвет земли издалека (colormap), поверх него тайлящиеся материалы вблизи.
   - \`plots_mask.png\` — участки: значение пикселя = номер типа участка (список в world.json).
   - \`biome_splat_0..${Math.ceil((BIOMES.length - 1) / 4) - 1}.png\` — веса биомов (RGBA = 4 биома на картинку).${
-    zones.length
+    m.hasZones
       ? `
-  - \`zones_mask.png\` — зоны: значение пикселя = номер зоны в world.json → zones (0 — вне зон).`
+  - \`zones_mask.png\` — зоны: значение пикселя = номер зоны в world.json → zones (0 — вне зон). Вырезы зоны — в \`holes\`, в маске там 0.`
       : ''
   }
   - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог.
@@ -434,6 +434,11 @@ ${
   }${
     m.project
       ? `- \`${m.projectName}\` — файл проекта (мир и все регионы): «Открыть» в Картографе, чтобы продолжить. Можно открыть и сам архив — Картограф достанет проект из него.
+`
+      : ''
+  }${
+    m.engine && (m.excluded.objects || m.excluded.regions)
+      ? `- Не выгружено по отметке «Не выгружать»: объектов — ${m.excluded.objects}, регионов — ${m.excluded.regions}. Их нет ни в списках, ни в масках; форма земли под ними осталась.
 `
       : ''
   }
@@ -511,9 +516,9 @@ ${
   - \`terrain_color.png\` — natural colouring without shading (${N}×${N}): the overall ground colour from afar (colormap), with tiling materials on top up close.
   - \`plots_mask.png\` — plots: the pixel value is the plot type number (the list is in world.json).
   - \`biome_splat_0..${Math.ceil((BIOMES.length - 1) / 4) - 1}.png\` — biome weights (RGBA = 4 biomes per image).${
-    zones.length
+    m.hasZones
       ? `
-  - \`zones_mask.png\` — zones: the pixel value is the zone number in world.json → zones (0 — outside zones).`
+  - \`zones_mask.png\` — zones: the pixel value is the zone number in world.json → zones (0 — outside zones). The holes of a zone are in \`holes\`; the mask has 0 there.`
       : ''
   }
   - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks.
@@ -549,6 +554,11 @@ ${
   }${
     m.project
       ? `- \`${m.projectName}\` — the project file (the world and all regions): «Open» it in Kartograf to carry on. The archive itself can be opened too — Kartograf takes the project out of it.
+`
+      : ''
+  }${
+    m.engine && (m.excluded.objects || m.excluded.regions)
+      ? `- Left out by «Leave out of the game»: objects — ${m.excluded.objects}, regions — ${m.excluded.regions}. They are in no list and no mask; the shape of the ground below them stays.
 `
       : ''
   }
@@ -812,6 +822,10 @@ async function exportFiles(opt, progress = () => {}) {
   const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
   opt = exportOptionsForTarget(opt, target);
   const files = [];
+  const lists = exportedLists();
+  const {pois, towns, rivers, lakes, roads, plots, zones, vegZones, cliffs} = lists;
+  const biomeAt = exportedBiomes(lakes);
+  const lakeWater = exportedLakeLevels(lakes);
   const reg = isRegion();
   const W = docs.world;
   const mppW = (W.km * 1000) / W.N;
@@ -828,6 +842,8 @@ async function exportFiles(opt, progress = () => {}) {
     project: opt.project,
     sizeM: meta.km * 1000,
     regionDirs: opt.regionDirs || null,
+    hasZones: zones.length > 0,
+    excluded: countExcluded(),
   };
   if (reg)
     m.region = {
@@ -886,7 +902,7 @@ async function exportFiles(opt, progress = () => {}) {
     files.push({name: 'engine/rock_mask.png', data: await encodePNG(M, M, 0, 8, rock)});
     progress('Природная покраска…');
     {
-      const c = makeNaturalCanvas(allStructures(), true);
+      const c = makeNaturalCanvas({plots, roads, towns}, rivers);
       files.push({
         name: 'engine/terrain_color.png',
         data: new Uint8Array(
@@ -896,7 +912,7 @@ async function exportFiles(opt, progress = () => {}) {
     }
     progress('Маски биомов и участков…');
     const res = new Uint8Array(N * N);
-    for (let i = 0; i < res.length; i++) res[i] = resolvedBiome(i);
+    for (let i = 0; i < res.length; i++) res[i] = biomeAt(i);
     const idxRgb = new Uint8Array(N * N * 3);
     for (let i = 0; i < res.length; i++) {
       const c = res[i] ? BIOME_RGB[res[i]] : [58, 110, 165];
@@ -961,12 +977,12 @@ async function exportFiles(opt, progress = () => {}) {
     if (zones.length)
       files.push({
         name: 'engine/zones_mask.png',
-        data: await encodePNG(M, M, 0, 8, rasterZones(M)),
+        data: await encodePNG(M, M, 0, 8, rasterAreas(zones, M)),
       });
     let lakeIds = null;
     if (lakes.length) {
       // a lake covers only the part of its outline that lies below its level, so the mask keeps only those pixels
-      const lm = rasterLakes(M),
+      const lm = rasterAreas(lakes, M),
         hm = resampleHeights(M);
       for (let i = 0; i < lm.length; i++) if (lm[i] && !(hm[i] < lakes[lm[i] - 1].level)) lm[i] = 0;
       lakeIds = lm;
@@ -975,9 +991,12 @@ async function exportFiles(opt, progress = () => {}) {
     if (vegZones.length)
       files.push({
         name: 'engine/vegetation_mask.png',
-        data: await encodePNG(M, M, 0, 8, rasterVeg(M)),
+        data: await encodePNG(M, M, 0, 8, rasterAreas(vegZones, M)),
       });
-    files.push({name: 'engine/plots_mask.png', data: await encodePNG(M, M, 0, 8, rasterPlots(M))});
+    files.push({
+      name: 'engine/plots_mask.png',
+      data: await encodePNG(M, M, 0, 8, rasterPlots(plots, M)),
+    });
     progress('Реки и дороги…');
     const riverMask = rasterLines(rivers, M);
     files.push({name: 'engine/rivers_mask.png', data: await encodePNG(M, M, 0, 8, riverMask)});
@@ -1156,12 +1175,13 @@ async function exportFiles(opt, progress = () => {}) {
           index: k + 1,
           type: z.type,
           name: z.name,
-          color: t.color,
+          color: ruleValue(z, 'colour'),
           biome: t.biome ? BIOMES[t.biome].id : null,
           planned_region: !!z.outline,
           size_km: z.size_km || null,
           in_mask: !z.outline,
           polygon: z.pts.map((q) => toW(q[0], q[1])),
+          holes: z.holes?.map((ring) => ({polygon: ring.map((q) => toW(q[0], q[1]))})),
         };
       }),
       pois: pois.map((p) => ({
@@ -1171,16 +1191,15 @@ async function exportFiles(opt, progress = () => {}) {
         elevation_m: hAt(p.x, p.y),
         ...poiParams(p),
         biome:
-          BIOMES[
-            resolvedBiome(clamp(Math.floor(p.y), 0, N - 1) * N + clamp(Math.floor(p.x), 0, N - 1))
-          ].id,
+          BIOMES[biomeAt(clamp(Math.floor(p.y), 0, N - 1) * N + clamp(Math.floor(p.x), 0, N - 1))]
+            .id,
       })),
       rivers: rivers.map((r) =>
         Object.assign(
           {
             width_m: r.width,
             points: r.pts.map((p) => ({...toW(...p), bed_m: hAt(...p)})),
-            waterfalls: cascades(r).map((f) => ({
+            waterfalls: cascades(r, lakeWater).map((f) => ({
               segment: f.index,
               drop_m: +f.drop.toFixed(2),
               top_m: +f.top.toFixed(2),
@@ -1245,7 +1264,7 @@ async function exportFiles(opt, progress = () => {}) {
   }
   if (opt.glb) {
     progress('3D-модель рельефа…');
-    const g = await buildGLB(256, 1024);
+    const g = await buildGLB(256, 1024, lists);
     files.push({name: 'engine/terrain_preview.glb', data: g.bytes});
     m.glb = true;
   }
@@ -1310,7 +1329,7 @@ async function exportFiles(opt, progress = () => {}) {
 // The export archive of the open document. With opt.regions a world also carries every region, each in its own
 // folder with its own README: the regions are opened one after another and the document that was open comes back.
 async function buildExport(opt, progress = () => {}) {
-  const rs = opt.regions && !isRegion() ? docs.regions.slice() : [];
+  const rs = opt.regions && !isRegion() ? exportedRegions() : [];
   const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
   const dirs = rs.map((r, k) => `regions/${String(k + 1).padStart(2, '0')}_${slug(r.name)}`);
   const main = await exportFiles(
@@ -1355,7 +1374,7 @@ async function buildExport(opt, progress = () => {}) {
  */
 function mapPicture(town = null) {
   // the lakes lie in the picture of the ground, which the screen shares
-  const areLakesHidden = !isLayerShown('waterOn', 'map');
+  const areLakesHidden = shownLakeLevels() !== lakeLvl;
   try {
     return withFixedLayers(() => {
       if (areLakesHidden) repaintLakes();
@@ -1459,7 +1478,8 @@ const DP_FINISHED = 3;
 const SHADE_SLICE = 25; // ms of colouring before the page may answer input
 // eslint-disable-next-line prefer-const -- assigned in rendering.js, which shares this scope
 let editVer = 0;
-function dpWanted() {
+/** The window of the 2D map that the layer «Детально» would fill now; null when it has nothing to add. */
+function dpWindow() {
   if (
     !isLayerShown('dpOn', 'map') ||
     inSketch() ||
@@ -1482,6 +1502,11 @@ function dpWanted() {
   if (s < 1.6) return null;
   return {x: x0, y: y0, L, s, n: Math.ceil(L * s)};
 }
+/**
+ * The fine relief is made from the open map alone. An earlier map has none, so while two are compared neither shows it:
+ * what differs then differs in the maps.
+ */
+const dpWanted = () => (comparison ? null : dpWindow());
 function dpSchedule() {
   clearTimeout(DP.timer);
   DP.timer = setTimeout(dpCompute, 260);
@@ -1597,7 +1622,7 @@ async function dpCompute() {
 // contrast is wanted: a coarse picture gets that of the fine one that will replace it. The page
 // answers in between; null when no longer wanted.
 async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
-  const showLakes = isLayerShown('waterOn', 'map') && lakeLvl && vmode !== 'height';
+  const lakesNow = vmode === 'height' ? null : shownLakeLevels();
   const img = new ImageData(n, n),
     d = img.data;
   const bx0 = Math.max(0, Math.floor(w.x) - 1),
@@ -1659,10 +1684,10 @@ async function shadeDetail(H, n, cs, w, vmode, {look = cs, isWanted}) {
     for (let x = 0; x < n; x++) {
       const i = yr + x;
       let h = H[i];
-      if (showLakes) {
+      if (lakesNow) {
         const x0 = clamp(Math.floor(w.x + (x + 0.5) / w.s), 0, N - 1),
           y0 = clamp(Math.floor(w.y + (y + 0.5) / w.s), 0, N - 1);
-        const lv = lakeLvl[y0 * N + x0];
+        const lv = lakesNow[y0 * N + x0];
         if (h < lv) h -= lv;
       }
       const gx = (H[yr + Math.min(n - 1, x + 1)] - H[yr + Math.max(0, x - 1)]) / (2 * cs),
@@ -1819,6 +1844,7 @@ function drawDetail() {
 
 /* ---------- grid upscale: the same amplifier, written back into the map at twice the resolution ---------- */
 function scaleFeatures(d, f) {
+  d.guides = scaledGuides(d.guides, f);
   const P = (pts) =>
     pts &&
     pts.forEach((p) => {
@@ -1826,7 +1852,11 @@ function scaleFeatures(d, f) {
       p[1] *= f;
     });
   for (const l of [d.rivers, d.roads, d.cliffs, d.plots, d.zones, d.lakes, d.vegZones])
-    (l || []).forEach((o) => P(o.pts));
+    (l || []).forEach((o) => {
+      P(o.pts);
+      (o.holes || []).forEach(P);
+      P(o.seams); // linked stretches of areas
+    });
   (d.canyons || []).forEach((c) => P(c.course));
   (d.pois || []).forEach((p) => {
     p.x *= f;

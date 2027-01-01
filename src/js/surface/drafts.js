@@ -14,6 +14,7 @@ const DRAFT_VALUES = {
   zone: ['zoneType', 'zonePaint'],
   lake: ['lakeDepth', 'lakeBank', 'lakeFlood'],
   veg: ['vegPerHa', 'vegShare', 'vegGrass', 'vegBush'],
+  drafting: ['guideType'],
 };
 const OUTLINE_TOOLS = ['plot', 'zone', 'lake', 'veg'];
 const GROUND_CHANGE = 0.1; // m; less than this is not a change of the ground under a line
@@ -109,8 +110,11 @@ function joinedCourse(kind, [x, y]) {
 }
 const courseOf = ({course}) => ({pts: course});
 
+/** Guidelines are drawn over the map: nothing under them matters. */
+const hasGround = (kind) => kind !== 'drafting';
 /** The heights along every stretch of a line, its points under water, and what its ends join. */
 function surveyLine(kind, pts) {
+  if (!hasGround(kind)) return {heights: [], isWet: [], joins: []};
   const ends = OUTLINE_TOOLS.includes(kind) ? [...pts.slice(1), pts[0]] : pts.slice(1);
   const heights = ends.map(([toX, toY], k) => {
     const [x, y] = pts[k];
@@ -134,7 +138,9 @@ function surveyLine(kind, pts) {
 function scaleWaitingDrafts(doc, factor) {
   for (const waiting of waitingDrafts(doc).values()) {
     waiting.earlier = consequencesOf(waiting);
-    waiting.pts = waiting.pts.map(([x, y]) => [x * factor, y * factor]);
+    const snapped = snappedIndexes(waiting.pts);
+    const scaled = waiting.pts.map(([x, y]) => [x * factor, y * factor]);
+    waiting.pts = markSnapped(scaled, snapped);
   }
 }
 /** After it: the lines are compared with the new ground from now on. */

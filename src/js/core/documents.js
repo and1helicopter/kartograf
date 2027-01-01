@@ -11,7 +11,7 @@ let active = null; // the doc object currently mirrored in globals
 let selectedPoi = -1;
 
 // id: a short stable name of the document; the Unity importer keeps each map's assets in a folder named after it
-function newDoc(kind){ return {kind, id: Math.random().toString(36).slice(2, 8), name:'', N:512, km:40, vscale:1, manual:false, exportTarget:'unity', vegZones:[], vegBiome:{}, latN:55, latS:40, seed:7, blend:0, elev:null, biome:null, rivers:[], roads:[], pois:[], cliffs:[], canyons:[], plots:[], zones:[], lakes:[], towns:[], proposals:[], sketch:null, rect:null, detailAmp:0, ref:null, savedViews:[]}; }
+function newDoc(kind){ return {kind, id: Math.random().toString(36).slice(2, 8), name:'', N:512, km:40, vscale:1, manual:false, exportTarget:'unity', vegZones:[], vegBiome:{}, latN:55, latS:40, seed:7, blend:0, elev:null, biome:null, rivers:[], roads:[], pois:[], cliffs:[], canyons:[], plots:[], zones:[], lakes:[], towns:[], proposals:[], sketch:null, rect:null, detailAmp:0, ref:null, savedViews:[], folders:[], sightSets:[], mapLooks:[], guideGroups:[], guides:[], hierarchies:[], isExcluded:false, link:null}; }
 function saveActive(){
   if (!active) return;
   Object.assign(active, {N, elev, biome, rivers, roads, pois, cliffs, canyons, plots, zones, lakes, vegZones, vegBiome, towns, proposals, sketch, name: meta.name, km: meta.km, latN: meta.latN, latS: meta.latS, seed: meta.seed, blend: meta.blend});
@@ -26,7 +26,7 @@ function isRegion(){ return active && active.kind === 'region'; }
 // manual finishing: strokes set heights as drawn, with no recalculation and no erosion (see the relief panel)
 function isManual(){ return !!(active && active.manual); }
 
-const brush = {lakeDepth: 6, lakeBank: 30, lakeFlood: false, vegPerHa: 120, vegShare: [0.5, 0.5, 0, 0], vegGrass: 0.6, vegBush: 0.2, peakPreset: 'matterhorn', peakForm: 'horn', peakH: 4478, peakSteep: 52, peakWidth: 0, peakFaces: 4, peakRot: 0, peakTwin: 0, peakRough: 0.6, peakGlacier: true, peakSnow: 3300, riverAutoW: true, riverMeander: 0.5, deltaArms: 0, deltaLen: 0, size:40, strength:0.5, terrain:4, biome:4, poiT:{nature:'cave', struct:'city'}, riverW:40, roadW:8, carve:true, roadBed:true, zoneType:0, zonePaint:false,
+const brush = {lakeDepth: 6, lakeBank: 30, lakeFlood: false, vegPerHa: 120, vegShare: [0.5, 0.5, 0, 0], vegGrass: 0.6, vegBush: 0.2, peakPreset: 'matterhorn', peakForm: 'horn', peakH: 4478, peakSteep: 52, peakWidth: 0, peakFaces: 4, peakRot: 0, peakTwin: 0, peakRough: 0.6, peakGlacier: true, peakSnow: 3300, riverAutoW: true, riverMeander: 0.5, deltaArms: 0, deltaLen: 0, size:40, strength:0.5, terrain:4, biome:4, poiT:{nature:'cave', struct:'city'}, guideType:'line', riverW:40, roadW:8, carve:true, roadBed:true, zoneType:0, zonePaint:false,
   terraceStep:8, terraceRiser:0.22, cliffH:25, cliffSlope:3, cliffReach:80, cliffJag:0.4, cliffSide:1, cliffMode:'raise', cliffLedges:0,
   flatH:200, flatMode:'both', flatHard:0.5,
   canyonDepth:150, canyonTop:500, canyonFloor:60, canyonSteps:2, canyonJag:0.35, canyonRiver:true,
@@ -34,14 +34,17 @@ const brush = {lakeDepth: 6, lakeBank: 30, lakeFlood: false, vegPerHa: 120, vegS
 let tool = 'select';
 let view = 'map';
 
+const fieldNoise = (seed) => makeNoise(seed * 7919 + 13);
+const moistureAt = (noise, x, y, scale) => noise.fbm(x * scale + 50, y * scale + 50, 5);
+const MOISTURE_SCALE = 3.2; // spots over the side of a map
 function buildFields(){
-  const nz = makeNoise(meta.seed * 7919 + 13);
+  const nz = fieldNoise(meta.seed);
   detail = new Float32Array(N * N); moist = new Float32Array(N * N);
-  const fd = 18 / 512, fm = 3.2 / N;
+  const fd = 18 / 512, fm = MOISTURE_SCALE / N;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const i = y * N + x;
     detail[i] = nz.fbm(x * fd + 100, y * fd + 100, 4);
-    moist[i] = nz.fbm(x * fm + 50, y * fm + 50, 5);
+    moist[i] = moistureAt(nz, x, y, fm);
   }
 }
 

@@ -11,6 +11,7 @@ const v3 = {
     return isLayerShown('namesOn', 'scene');
   },
   look: 'natural',
+  picture: 'map', // what the ground is coloured with in the look «map»: a way of the 2D map, see MODES_2D
   edit: false,
 }; // edit: brush strokes on the 3D terrain
 // vertical scale of the 3D view: a per-document setting (Settings → Вертикальный масштаб); 1.0 = true metres
@@ -398,7 +399,7 @@ function addFlatWater3D(THREE) {
   }
   // lakes: each water surface lies flat at its level over the outline
   T3.lakeMeshes = [];
-  for (const l of lakes) {
+  for (const l of recordsLeftIn('lakes', 'scene')) {
     if (built.window && l.level < low) continue;
     const sh = new THREE.Shape(
       l.pts.map((p) => new THREE.Vector2((p[0] / N - 0.5) * 1000, -((p[1] / N - 0.5) * 1000))),

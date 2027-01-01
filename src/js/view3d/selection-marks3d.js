@@ -1,9 +1,11 @@
 /* ================= 3D view: marks of the selected places and settlements ================= */
 // The names and the pins of small places disappear far away and close by. What is selected has to be found at any
-// distance, so it has a ring of constant size on the screen, the same as on the 2D map. The ring is drawn over the relief.
+// distance, so it has a ring of constant size on the screen, the same as on the 2D map. The ring is drawn over the relief:
+// a hill in front of a place does not cover it, neither from above nor on foot.
 // It belongs to the selection: objects of a hidden layer have none, and all others keep their limits.
 const MARK_PX = 32; // of the whole picture
 const MARK_DETAIL = 4; // pixels of the picture for each CSS px
+const MARKS_LAYER = 1; // of the camera: a walk draws the marks by themselves
 
 /** @type {{x: number, y: number, sign: ?object}[]} */
 let markedPlaces3D = [];
@@ -105,6 +107,7 @@ function layoutMarks3D() {
     if (!group.children[k]) {
       const mark = new T3.THREE.Sprite(group.userData.material);
       mark.renderOrder = 11; // over the names
+      mark.layers.enable(MARKS_LAYER);
       group.add(mark);
     }
     const mark = group.children[k];

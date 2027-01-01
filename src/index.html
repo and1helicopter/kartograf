@@ -8,6 +8,10 @@
 @include history.css
 @include projects.css
 @include structure.css
+@include areas.css
+@include aids.css
+@include looks.css
+@include compare.css
 </style>
 <div class="app" data-space="map">
   <header class="header" id="header" tabindex="-1" aria-label="Картограф">
@@ -55,10 +59,15 @@
           </div>
           <div id="atlasCanvas" hidden></div>
           <canvas id="view" tabindex="-1" aria-label="Карта. Рисуйте выбранным инструментом."></canvas>
+          <canvas id="pastView" aria-hidden="true" hidden></canvas>
+          <div id="pastWipe" role="slider" tabindex="0" aria-label="Граница между прежней и нынешней картой" aria-valuemin="0" aria-valuemax="100" title="Перетащите границу; двойной щелчок — посередине" hidden></div>
+          <span class="comparetag" id="pastTag" hidden>Раньше</span>
+          <span class="comparetag" id="nowTag" hidden>Сейчас</span>
           <div class="hleg floating" id="hLegend" hidden>
             <select id="hMode" aria-label="Окраска высот"><option value="bands">Пояса по шагу</option><option value="smooth">Плавная шкала</option><option value="grey">Серая, как в экспорте</option></select>
             <canvas id="hLegCv" width="460" height="60" aria-label="Шкала высот"></canvas>
           </div>
+          <div class="lookkeys" id="mapKeys" role="group" aria-label="Обозначения цветов" hidden></div>
           <div class="north" aria-hidden="true"><svg viewBox="0 0 60 76" fill="none" stroke="currentColor"><text x="30" y="12" text-anchor="middle" fill="currentColor" stroke="none" font-size="13" font-weight="600">N</text><circle cx="30" cy="45" r="20"/><circle cx="30" cy="45" r="23" stroke-dasharray="1 5"/><path d="M3 45h54M30 16l7 36-7-6-7 6z" /><path d="M30 16v30l-7 6z" fill="currentColor"/><path d="M30 46v26"/></svg></div>
           <div class="lineactions floating" id="lineActions" role="group" aria-label="Начатая линия" hidden>
             <button class="btn primary" id="draftDone" title="Завершить линию (Enter)">Завершить</button>
@@ -127,6 +136,7 @@
           <div class="panebody" id="sceneBody">
           <canvas id="view3d" tabindex="-1" aria-label="Трёхмерный вид карты"></canvas>
           <div class="stagenotes" id="sceneNotes"></div>
+          <div class="lookkeys" id="sceneKeys" role="group" aria-label="Обозначения цветов" hidden></div>
           <div class="scale3d" id="scale3d" hidden><span id="scale3dText"></span><i id="scale3dBar"></i></div>
           <p class="walkask" id="walkAsk" hidden>Щёлкните по земле, куда спуститься. Enter — в центр вида, Esc — отмена.</p>
           <div class="walk" id="walkHud" hidden>
@@ -260,9 +270,19 @@
           <button class="btn" id="townPng" data-icon="save">Сохранить план (PNG)</button>
           <button class="btn" id="townFromPoi" data-icon="town" hidden>План поселения</button>
         </div>
+        <section class="card" id="cardArrange" hidden>
+          <label class="field">Владелец<input id="cardOwner" type="text" maxlength="60" list="knownOwners" autocomplete="off" data-noi18n></label>
+          <button class="linkbtn" id="clearOwner" hidden>Убрать владельца у всех</button>
+          <label class="field">Назначение<input id="cardPurpose" type="text" maxlength="60" list="knownPurposes" autocomplete="off" data-noi18n></label>
+          <button class="linkbtn" id="clearPurpose" hidden>Убрать назначение у всех</button>
+          <datalist id="knownOwners" data-noi18n></datalist>
+          <datalist id="knownPurposes" data-noi18n></datalist>
+        </section>
         <section class="card" id="selectionCard"><div class="stack" id="selectionBody"></div></section>
       </div>
-      <div class="framerow" id="frameRow" hidden><button class="btn small" id="frameToggle" data-icon="frame" aria-pressed="false">Рамка</button><span class="hint">Слева направо — только целиком внутри, справа налево — всё, чего она коснётся</span></div>
+      <div class="framerow" id="frameRow" hidden><button class="btn small" id="frameToggle" data-icon="frame" aria-pressed="false">Рамка</button><button class="btn small" id="lassoToggle" data-icon="lasso" aria-pressed="false">Лассо</button><span class="hint" id="frameHint">Слева направо — только целиком внутри, справа налево — всё, чего она коснётся</span><label class="check" id="lassoTouching" hidden><input type="checkbox" id="lassoTouch">И задетые</label>
+        <div class="scenereach" id="sceneReach" hidden><label class="check"><input type="checkbox" id="reachThrough">Сквозь рельеф</label><span class="reachrow" role="group" aria-label="Расстояние от камеры, м">Расстояние, м<input type="number" id="reachFrom" min="0" step="any" placeholder="от" aria-label="От, м"><input type="number" id="reachTo" min="0" step="any" placeholder="до" aria-label="До, м"></span><span class="hint" id="reachNote"></span></div>
+      </div>
       <p class="hint panelempty" id="propsEmpty" hidden>Выберите инструмент или объект на карте: здесь появятся его настройки.</p>
     </div>
   </aside>
@@ -276,18 +296,21 @@
       <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
     </div>
     <div class="panelbody">
-      <div class="paneltabs" id="structureTabs" role="tablist" aria-label="Структура">
-        <button role="tab" id="layersTab" aria-controls="mapOpts" aria-selected="true">Слои</button>
-        <button role="tab" id="objectsTab" aria-controls="objects" aria-selected="false">Объекты</button>
-        <button role="tab" id="areasTab" aria-controls="places" aria-selected="false">Области</button>
+      <div class="tabrow">
+        <div class="paneltabs" id="structureTabs" role="tablist" aria-label="Структура" aria-multiselectable="true">
+          <button role="tab" id="layersTab" aria-controls="mapOpts" aria-selected="true">Слои</button>
+          <button role="tab" id="objectsTab" aria-controls="objects" aria-selected="false">Объекты</button>
+          <button role="tab" id="areasTab" aria-controls="places" aria-selected="false">Области</button>
+        </div>
+        <button class="plain" id="togetherBtn" data-icon="pair" title="Слои и объекты вместе" aria-pressed="false"></button>
       </div>
       <div class="pane layers switches" id="mapOpts" role="tabpanel" aria-labelledby="layersTab">
         <div class="layerhead" id="layerHead">
           <button class="btn small" id="layerLink" data-icon="link" aria-pressed="false" title="Слой, включённый в одном виде, включается и в другом">Связать показ 2D и 3D</button>
+          <button class="plain" id="sightSets" data-icon="eye" title="Наборы показа" aria-haspopup="menu" aria-expanded="false"></button>
           <button class="plain" id="layerListMenu" data-icon="dots" title="Вид списка слоёв" aria-haspopup="menu" aria-expanded="false"></button>
-          <span class="eyehead" data-view="map" aria-hidden="true">2D</span>
-          <span class="eyehead" data-view="scene" aria-hidden="true">3D</span>
         </div>
+        <div class="layercolumns" id="layerColumns" role="toolbar" aria-label="Столбцы списка слоёв"><span class="columnname">Слой</span></div>
         <p class="hint" data-for="caves">В пещерах слоёв нет. Маршруты перечислены в «Свойствах».</p>
         <label class="field" data-for="atlas">Стиль<select id="paper"></select></label>
         <div class="layergroup" data-for="map scene sketch atlas" role="group" aria-labelledby="layersContent">
@@ -306,11 +329,11 @@
         <div class="layergroup" data-for="map" role="group" aria-labelledby="layersCheck">
           <h3 id="layersCheck">Где строить и сажать</h3>
           <div data-layer-group="check"></div>
-          <span class="flatleg" id="flatLeg" hidden><i style="background:#2fbf4a"></i>до 6° <i style="background:#e8c22a"></i>6–12°</span>
         </div>
         <div class="layergroup" data-for="scene" role="group" aria-labelledby="layersLook">
           <h3 id="layersLook">3D-вид</h3>
-          <label class="field">Покраска<select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option></select></label>
+          <label class="field">Покраска<select id="v3Look"><option value="natural" selected>Природная</option><option value="map">Как на карте</option><option value="other" id="v3LookOther" hidden></option></select></label>
+          <button class="linkbtn" id="looksOpen">Другие картины и наложения</button>
           <div class="actiongrid" id="v3Window" hidden><button class="btn" id="v3Native">Детально здесь</button><button class="btn" id="v3Overview">Весь мир</button></div>
           <p class="hint" id="v3Info"></p>
           <details class="more">
@@ -340,6 +363,8 @@
       <div class="pane" id="objects" role="tabpanel" aria-labelledby="objectsTab" hidden>
         <div class="treehead">
           <input type="search" id="treeFilter" maxlength="60" placeholder="Название или вид" aria-label="Найти объект в списке">
+          <button class="plain" id="treeNewFolder" data-icon="newFolder" title="Новая папка…"></button>
+          <button class="plain" id="treeGrouping" data-icon="layers" title="Группировать список" aria-haspopup="menu" aria-expanded="false"></button>
           <button class="plain" id="treeFilterMenu" data-icon="filter" title="Фильтр" aria-haspopup="menu" aria-expanded="false" aria-pressed="false"></button>
         </div>
         <div class="treequick" id="treeQuick" role="group" aria-label="Быстрый фильтр"></div>
@@ -351,10 +376,139 @@
         </div>
       </div>
       <div class="pane" id="places" role="tabpanel" aria-labelledby="areasTab" hidden>
-        <div class="reglist" id="placeList"></div>
+        <div id="placeList"></div>
         <p class="hint" id="regHint">Регион — детальная карта участка мира (1–2 м на пиксель). Выберите инструмент «Регион» (M) и выделите квадрат на карте.</p>
         <button class="btn" id="newRegionBtn" data-icon="region">Выделить новый регион</button>
       </div>
+    </div>
+  </aside>
+
+  <aside class="panel" id="areas" data-panel="areas" tabindex="-1" aria-label="Области">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Области</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody"><div class="pane" id="areasPanelList"></div></div>
+  </aside>
+
+  <aside class="panel" id="looks" data-panel="looks" tabindex="-1" aria-label="Анализ и наложения">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Анализ и наложения</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody">
+      <section class="pane stack" aria-labelledby="looksBase">
+        <div class="lookhead"><h3 id="looksBase">Картина</h3><span id="looksView"></span></div>
+        <div class="looktiles" id="lookTiles" role="radiogroup" aria-labelledby="looksBase"></div>
+        <p class="hint">У каждого вида своя картина. Карта и игра от неё не меняются.</p>
+      </section>
+      <section class="pane stack" aria-labelledby="looksOver">
+        <div class="lookhead"><h3 id="looksOver">Наложения</h3><button class="btn small" id="overlayAdd" aria-haspopup="menu" aria-expanded="false">Добавить</button></div>
+        <ul class="overlayrows" id="overlayRows" aria-labelledby="looksOver"></ul>
+        <p class="hint" id="overlayNone">Поверх картины можно положить несколько прозрачных анализов.</p>
+        <p class="hint" id="overlayHidden" hidden>В природном виде 3D наложения не видны. <button class="linkbtn" id="overlayShow">Раскрасить как карту</button></p>
+      </section>
+      <section class="pane stack" aria-labelledby="looksSaved">
+        <div class="lookhead"><h3 id="looksSaved">Сочетания</h3><button class="btn small" id="lookSave">Сохранить</button></div>
+        <ul class="lookrows" id="lookRows" aria-labelledby="looksSaved"></ul>
+        <p class="hint">Сочетание помнит картину, слои и наложения. Оно включается только в активном виде и хранится в проекте.</p>
+      </section>
+      <section class="pane stack" aria-labelledby="looksTools">
+        <h3 id="looksTools">Слои для инструментов</h3>
+        <div class="field"><label for="revealTool">Инструмент</label><select id="revealTool"></select></div>
+        <div class="field"><label for="revealHidden">Если слой инструмента скрыт</label><select id="revealHidden"></select></div>
+        <p class="hint" id="revealNote" hidden></p>
+        <div class="lookhead"><span id="revealExtra"></span><button class="btn small" id="revealAdd" aria-haspopup="menu" aria-expanded="false">Показывать ещё</button></div>
+        <button class="linkbtn" id="revealReset">Как обычно</button>
+        <p class="hint">Действует на 2D-карте, пока инструмент в руках. Ваш выбор слоёв не меняется.</p>
+      </section>
+    </div>
+  </aside>
+  <aside class="panel" id="compare" data-panel="compare" tabindex="-1" aria-label="Сравнение">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Сравнение</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody">
+      <section class="pane stack">
+        <div class="field"><label for="compareRef">Открытую карту сравнить с</label><select id="compareRef"></select></div>
+        <p class="hint" id="compareEnded" role="status" hidden></p>
+        <p class="hint" id="compareNone" hidden>Сравнивать пока не с чем: сделайте правку или снимок версии.</p>
+        <p class="hint" id="compareIdle" hidden>Выберите шаг или версию. Карта и история не изменятся.</p>
+        <div class="stack" id="compareWork" hidden>
+          <div class="seg small" id="compareWays" role="group" aria-label="Как показать прежнюю карту"></div>
+          <button class="btn" id="compareHold">Держите: прежняя карта</button>
+          <p class="hint" id="compareWipeNote">Слева от границы прежняя карта, справа нынешняя.</p>
+          <p class="hint" id="compareFlat">Сравнение видно на 2D-карте. <button class="linkbtn" id="compareOpenFlat">Открыть её</button></p>
+          <p class="hint" id="compareCoarse" role="status" hidden>Слой «Детально» убран с обеих карт: у прежней его нет. После сравнения он вернётся.</p>
+          <p class="hint" id="compareScene">3D-вид показывает карту сейчас.</p>
+          <label class="check"><input type="checkbox" id="compareMarks">Отметить отличия на карте</label>
+          <div class="stack" id="compareSummary" role="status"></div>
+          <button class="btn small" id="compareEnd">Закончить сравнение</button>
+        </div>
+      </section>
+    </div>
+  </aside>
+  <aside class="panel" id="aids" data-panel="aids" tabindex="-1" aria-label="Сетка и привязки">
+    <div class="panelhead">
+      <span class="grip" data-icon="grip"></span>
+      <h2>Сетка и привязки</h2>
+      <button class="plain" data-panel-menu data-icon="dots" title="Расположение панели" aria-haspopup="menu" aria-expanded="false"></button>
+      <button class="plain" data-panel-fold data-icon="minus" title="Свернуть" aria-expanded="true"></button>
+      <button class="plain" data-panel-close data-icon="close" title="Закрыть панель"></button>
+    </div>
+    <div class="panelbody">
+      <section class="pane stack" aria-labelledby="aidsGrid">
+        <h3 id="aidsGrid">Сетка</h3>
+        <div class="grid2">
+          <div class="field"><label for="gridKind">Вид сетки</label><select id="gridKind"></select></div>
+          <div class="field"><label for="gridStep">Шаг, м</label><input type="number" id="gridStep" min="1" max="1000000" step="any" placeholder="Авто" title="Расстояние между главными линиями. Пустое поле — шаг подбирается по масштабу"></div>
+          <div class="field"><label for="gridOrigin">Начало координат</label><select id="gridOrigin"><option value="centre">Центр карты</option><option value="corner">Северо-запад</option></select></div>
+          <div class="field"><label for="gridShow">Рисовать</label><select id="gridShow"><option value="both">Оси и сетку</option><option value="grid">Только сетку</option><option value="axes">Только оси</option></select></div>
+          <div class="field" data-grid-kind="custom" hidden><label for="gridTurn">Поворот, °</label><input type="number" id="gridTurn" min="-180" max="180" step="any" title="Против часовой стрелки от направления на восток"></div>
+          <div class="field" data-grid-kind="custom" hidden><label for="gridBetween">Между линиями, °</label><input type="number" id="gridBetween" min="15" max="165" step="any" title="Угол, под которым пересекаются линии сетки"></div>
+          <div class="field" data-grid-kind="polar" hidden><label for="gridRays">Лучей</label><input type="number" id="gridRays" min="2" max="72" step="1"></div>
+        </div>
+        <div class="field"><span id="gridLabelsName">Подписи</span>
+          <div class="choice" id="gridLabels" role="radiogroup" aria-labelledby="gridLabelsName">
+            <label><input type="radio" name="gridLabels" value="auto">Метры и километры</label>
+            <label><input type="radio" name="gridLabels" value="m">В метрах</label>
+            <label><input type="radio" name="gridLabels" value="km">В километрах</label>
+            <label><input type="radio" name="gridLabels" value="none">Без подписей</label>
+          </div>
+        </div>
+        <details>
+          <summary>Оси и экспорт</summary>
+          <p class="hint">Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.</p>
+        </details>
+        <p class="hint" id="gridSight"></p>
+      </section>
+      <section class="pane stack" aria-labelledby="aidsSnap">
+        <h3 id="aidsSnap">Привязки</h3>
+        <label class="check" title="Shift+S"><input type="checkbox" id="snapOn"> Привязывать новые точки</label>
+        <div class="snaptargets" id="snapTargets" role="group" aria-label="К чему привязывать"></div>
+        <div class="row"><label for="snapRadius">Радиус, пикселей</label><input type="number" id="snapRadius" min="4" max="40" step="1"></div>
+        <p class="hint">Привязываются точки рек, дорог, участков, областей и регионов, знаки и поселения, начало мазка кисти. То, что уже на карте, не сдвигается.</p>
+        <p class="hint">Удерживайте клавишу Ё (`) слева от цифры 1, чтобы поставить точку без привязки.</p>
+      </section>
+      <section class="pane stack" aria-labelledby="aidsGuides">
+        <h3 id="aidsGuides">Построения</h3>
+        <div class="guidelist" id="guideList" role="group" aria-labelledby="aidsGuides"></div>
+        <p class="hint" id="guidesEmpty">Пока ничего нет. Точки, линии, окружности и контуры помогают чертить и в игру не попадают.</p>
+        <div class="guidebuttons">
+          <button class="btn" id="guideDraw">Чертить построения</button>
+          <button class="btn" id="guideGroupNew">Новая группа…</button>
+        </div>
+      </section>
     </div>
   </aside>
 
@@ -585,6 +739,7 @@
           <h4>Что получится</h4>
           <dl class="facts" id="exFacts"></dl>
           <ul class="contents" id="exContents"></ul>
+          <p class="hint" id="exExcluded" hidden>Исключённых объектов не будет в списках и масках игры. Форма земли под ними останется: высоты уже изменены. Файл проекта сохранит всё.</p>
           <div class="notice" id="exRelief" hidden>
             <p id="exReliefText"></p>
             <button class="btn small" id="exReliefOn">Включить высокое разрешение</button>
@@ -641,20 +796,8 @@
         <section class="stack" id="setSaving" hidden></section>
         <section class="stack" id="setGrid" hidden>
           <h4>Координатная сетка</h4>
-      <p class="hint">Включается в «Структуре», на вкладке «Слои», или клавишами Shift+G. Красная ось — x, на восток, зелёная — y, синяя в 3D — высота. Экспорт всегда считает от северо-западного угла, x на восток и y на юг.</p>
-      <div class="grid2">
-        <div class="field"><label for="gridShow">Показывать</label><select id="gridShow"><option value="both">Оси и сетку</option><option value="grid">Только сетку</option><option value="axes">Только оси</option></select></div>
-        <div class="field"><label for="gridStep">Шаг, м</label><input type="number" id="gridStep" min="1" max="1000000" step="any" placeholder="Авто" title="Расстояние между главными линиями. Пустое поле — шаг подбирается по масштабу"></div>
-        <div class="field"><label for="gridOrigin">Начало координат</label><select id="gridOrigin"><option value="centre">Центр карты</option><option value="corner">Северо-западный угол</option></select></div>
-      </div>
-          <div class="field"><span id="gridLabelsName">Подписи</span>
-            <div class="choice" id="gridLabels" role="radiogroup" aria-labelledby="gridLabelsName">
-              <label><input type="radio" name="gridLabels" value="auto">Метры и километры</label>
-              <label><input type="radio" name="gridLabels" value="m">В метрах</label>
-              <label><input type="radio" name="gridLabels" value="km">В километрах</label>
-              <label><input type="radio" name="gridLabels" value="none">Без подписей</label>
-            </div>
-          </div>
+          <p class="hint">Шаг, начало координат, подписи и привязки настраивают на панели «Сетка и привязки», рядом с картой.</p>
+          <div class="row"><button class="btn small" id="setAids">Открыть «Сетка и привязки»</button></div>
           <h4>Вертикальный масштаб</h4>
       <p class="hint">По умолчанию 1.0: высоты в истинном масштабе, 1 м по высоте = 1 м по горизонтали. Меняет только 3D-вид; экспорт всегда в метрах.</p>
       <div class="row"><label for="setVscale">Масштаб по вертикали</label><input type="number" id="setVscale" min="0.1" max="10" step="0.1" value="1"></div>
@@ -753,6 +896,51 @@
     </footer>
   </div>
 </div>
+<div class="modal" id="folderModal" hidden role="dialog" aria-modal="true" aria-labelledby="folderTitle">
+  <div class="dialog">
+    <header class="dlghead"><h3 id="folderTitle">В какую папку?</h3></header>
+    <form class="dlgbody" id="folderForm">
+      <p class="hint" id="folderCount"></p>
+      <div class="field"><label for="folderSelect">Папка</label><select id="folderSelect"></select></div>
+      <div class="field" id="folderNameField"><label for="folderName">Название</label><input type="text" id="folderName" maxlength="60" autocomplete="off" data-noi18n></div>
+    </form>
+    <footer class="actions"><button class="btn" id="folderCancel">Отмена</button><button class="btn primary" form="folderForm">Перенести</button></footer>
+  </div>
+</div>
+<div class="modal" id="areaModal" hidden role="dialog" aria-modal="true" aria-labelledby="areaTitle">
+  <div class="dialog areadialog">
+    <header class="dlghead"><h3 id="areaTitle">Мир, регионы и области</h3></header>
+    <div class="dlgbody" id="areaManager"></div>
+    <footer class="actions"><button class="btn" data-close>Закрыть</button></footer>
+  </div>
+</div>
+<div class="modal" id="linkModal" hidden role="dialog" aria-modal="true" aria-labelledby="linkTitle">
+  <div class="dialog linkdialog">
+    <header class="dlghead"><h3 id="linkTitle">Связать регион с миром</h3></header>
+    <div class="dlgbody">
+      <p id="linkPlace"></p>
+      <p class="notice warning" id="linkStale" role="alert" tabindex="-1" hidden>Одна из карт изменилась, пока окно было открыто. Сравнение сделано заново, выберите ещё раз.</p>
+      <p class="notice" id="linkOrigin"></p>
+      <div class="twoparts">
+        <div class="linkkinds" id="linkKinds"></div>
+        <aside class="linkside">
+          <canvas id="linkPicture" role="img" aria-label="Где регион отличается от мира"></canvas>
+          <div class="linklegend" id="linkLegend"></div>
+          <div class="linkmethod" id="linkMethod"></div>
+        </aside>
+      </div>
+    </div>
+    <footer class="actions">
+      <div class="grow linkbefore">
+        <p class="linkfact linkremoval" id="linkRemoval" role="alert" hidden></p>
+        <p class="hint" id="linkReason" role="status"></p>
+      </div>
+      <button class="btn" id="linkBreak" hidden>Разорвать связь…</button>
+      <button class="btn" id="linkCancel" data-close>Отмена</button>
+      <button class="btn primary" id="linkGo">Связать</button>
+    </footer>
+  </div>
+</div>
 <div class="modal" id="layerLinkModal" hidden role="dialog" aria-modal="true" aria-labelledby="layerLinkTitle">
   <div class="dialog">
     <header class="dlghead"><h3 id="layerLinkTitle">С какого вида взять показ слоёв?</h3></header>
@@ -821,12 +1009,24 @@
 @include js/map2d/colors.js
 @include js/map2d/map-styles.js
 @include js/map2d/rendering.js
+@include js/map2d/analysis.js
+@include js/map2d/overlays.js
+@include js/map2d/grid-kinds.js
 @include js/map2d/grid.js
 @include js/towns/structures-view.js
+@include js/map2d/region-frames.js
+@include js/map2d/guideline-drawing.js
 @include js/shell/layer-registry.js
+@include js/core/area-fields.js
+@include js/core/folders.js
+@include js/core/guidelines.js
+@include js/core/guide-groups.js
+@include js/core/map-looks.js
+@include js/core/arranged-lists.js
 @include js/core/locks.js
 @include js/core/history.js
 @include js/core/history-links.js
+@include js/core/past-map.js
 @include js/core/undo.js
 @include js/surface/brushes.js
 @include js/surface/terrain-cores.js
@@ -838,7 +1038,18 @@
 @include js/surface/peaks.js
 @include js/surface/geometry-tools.js
 @include js/surface/drafts.js
+@include js/core/snapping.js
+@include js/core/alignment.js
 @include js/project/regions.js
+@include js/project/region-grid.js
+@include js/project/region-objects.js
+@include js/project/region-compare.js
+@include js/project/region-link.js
+@include js/project/region-places.js
+@include js/project/region-biomes.js
+@include js/project/region-carry.js
+@include js/project/region-transfer.js
+@include js/project/region-sync.js
 @include js/shell/tools-ui.js
 @include js/shell/tool-options.js
 @include js/shell/pause.js
@@ -846,6 +1057,7 @@
 @include js/shell/poi-panel.js
 @include js/shell/select-tool.js
 @include js/shell/keymap.js
+@include js/shell/point-input.js
 @include js/shell/pointer.js
 @include js/shell/doc-panel.js
 @include js/view3d/view3d.js
@@ -863,6 +1075,8 @@
 @include js/view3d/selection-marks3d.js
 @include js/view3d/view3d-picking.js
 @include js/view3d/view3d-textures.js
+@include js/view3d/view3d-pictures.js
+@include js/view3d/view3d-fade.js
 @include js/view3d/view3d-stroke-colour.js
 @include js/view3d/view3d-light.js
 @include js/view3d/view3d-relief-map.js
@@ -870,6 +1084,7 @@
 @include js/view3d/view3d-ground.js
 @include js/view3d/view3d-water.js
 @include js/view3d/view3d-grid.js
+@include js/view3d/view3d-guidelines.js
 @include js/plants/plant-shapes.js
 @include js/plants/plant-places.js
 @include js/plants/plant-material.js
@@ -888,6 +1103,7 @@
 @include js/walk/walk-input.js
 @include js/export/glb-export.js
 @include js/core/encoders.js
+@include js/export/export-lists.js
 @include js/export/export.js
 @include js/export/export-targets.js
 @include js/export/ground-textures.js
@@ -960,7 +1176,9 @@
 @include js/shell/selection-panel.js
 @include js/shell/layers.js
 @include js/shell/layer-reveal.js
+@include js/shell/tool-reveals.js
 @include js/shell/layer-menu.js
+@include js/shell/layer-columns.js
 @include js/shell/layer-list.js
 @include js/shell/layer-link.js
 @include js/selection/selection-set.js
@@ -969,11 +1187,52 @@
 @include js/selection/unseen-changes.js
 @include js/selection/selection-card.js
 @include js/selection/object-filter.js
+@include js/selection/arrange-card.js
+@include js/selection/tree-rows.js
 @include js/selection/object-tree.js
+@include js/selection/area-nesting.js
+@include js/selection/area-tree.js
+@include js/areas/hierarchy.js
+@include js/areas/rules.js
+@include js/areas/contour-math.js
+@include js/areas/contours.js
+@include js/areas/contour-edit.js
+@include js/areas/contour-pointer.js
+@include js/areas/area-sources.js
+@include js/areas/area-ranges.js
+@include js/areas/area-card.js
+@include js/areas/contour-card.js
+@include js/selection/folder-game.js
+@include js/selection/folder-changes.js
+@include js/selection/folder-dialogs.js
+@include js/selection/scene-reach.js
+@include js/selection/candidates.js
+@include js/shell/snap-marker.js
 @include js/selection/marquee.js
 @include js/shell/panels.js
+@include js/shell/guideline-actions.js
+@include js/shell/guide-group-actions.js
+@include js/shell/guideline-card.js
+@include js/shell/guideline-list.js
+@include js/shell/aids-panel.js
+@include js/shell/looks.js
+@include js/shell/looks-panel.js
+@include js/shell/overlay-rows.js
+@include js/shell/look-list.js
+@include js/shell/link-effects.js
+@include js/shell/link-rows.js
+@include js/shell/link-dialog.js
+@include js/shell/area-actions.js
+@include js/shell/area-view.js
+@include js/shell/map-memory.js
+@include js/shell/surroundings.js
+@include js/shell/breadcrumbs.js
+@include js/selection/tree-menu.js
+@include js/selection/sight-sets.js
 @include js/shell/history-panel.js
 @include js/shell/history-preview.js
+@include js/shell/compare.js
+@include js/shell/compare-panel.js
 @include js/shell/version-list.js
 @include js/shell/arrangement.js
 @include js/shell/panes.js

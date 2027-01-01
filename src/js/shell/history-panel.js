@@ -112,6 +112,11 @@ function stepItems(step) {
       blocked: step === newestStep() ? 'Карта сейчас на этом шаге' : historyBlock(),
       run: () => openStep(step),
     },
+    {
+      label: 'Сравнить с открытой картой',
+      blocked: step === newestStep() ? 'Карта сейчас на этом шаге' : compareBlock(),
+      run: () => openCompare({step}),
+    },
     {label: 'Исключить…', blocked, run: () => previewExclusion(step)},
   ];
 }
@@ -215,7 +220,7 @@ function branchItems(branch) {
       },
     },
     '',
-    {label: 'Сравнить', blocked: own || historyBlock(), run: () => previewComparison(branch)},
+    {label: 'Сравнить', blocked: own || compareBlock(), run: () => openCompare({step: branch.tip})},
     {label: 'Объединить…', blocked: own || locked, run: () => previewMerge(branch)},
     '',
     {label: 'Удалить…', blocked: own, run: () => deleteBranch(branch)},
@@ -365,6 +370,7 @@ function renderHistory() {
   const focused = focusedRow();
   syncHistoryTabs();
   renderVersions();
+  syncCompare();
   if (isSketch) closeHistoryCard();
   setHidden($('historySketch'), !isSketch);
   setHidden($('branchPart'), isSketch);
@@ -393,12 +399,14 @@ function renderHistorySoon() {
 /** An edit or a move through the history: a preview made for another state of the map is not true any more. */
 function noteHistoryEdit() {
   if (closeHistoryCard()) toast('Карта изменилась, предпросмотр закрыт');
+  noteComparedEdit();
   renderHistorySoon();
 }
 
 /** Another document opens: its history has nothing to do with the preview or the name being typed. */
 function leaveHistory() {
   renamedBranch = null;
+  endComparison('Открыта другая карта, сравнение закончено');
   if (closeHistoryCard()) toast('Открыта другая карта, предпросмотр закрыт');
 }
 

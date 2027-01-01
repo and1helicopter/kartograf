@@ -226,7 +226,18 @@ const focusMap = () => mapSurface().focus({preventScroll: true});
 
 /** The regions in their order; the panels one by one. */
 function focusRegions() {
-  const regions = ['header', 'groupStrip', 'toolStrip', 'structure', 'props', 'history'].map($);
+  const regions = [
+    'header',
+    'groupStrip',
+    'toolStrip',
+    'structure',
+    'areas',
+    'props',
+    'aids',
+    'looks',
+    'compare',
+    'history',
+  ].map($);
   const edgeTabs = [...document.querySelectorAll('.edgetab')];
   const bars = isPairShown() ? Object.values(PANE_BARS) : [];
   const parts = [...regions, ...edgeTabs, ...bars, $('statusBar'), mapSurface()];

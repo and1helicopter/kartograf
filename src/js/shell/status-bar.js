@@ -24,6 +24,14 @@ const TOOL_HINTS = {
 function selectStatus(context) {
   const camera = cameraHint(context);
   const name = toolLabel(toolById('select'));
+  if (marquee?.line)
+    return {
+      icon: 'lasso',
+      name: 'Лассо',
+      hint: isTouchingFrame()
+        ? 'Всё, чего коснётся линия. Esc — отменить'
+        : 'Только то, что целиком внутри. Esc — отменить',
+    };
   if (marquee)
     return {
       icon: 'marquee',
@@ -34,20 +42,24 @@ function selectStatus(context) {
     };
   if (isFraming)
     return {
-      icon: 'marquee',
-      name: 'Рамка',
+      icon: isLassoOn() ? 'lasso' : 'marquee',
+      name: isLassoOn() ? 'Лассо' : 'Рамка',
       // in 3D Shift belongs to the camera when the press begins, so it counts only at the end of the frame
       hint: `${tr(
-        context === 'scene'
-          ? 'Протяните рамку. Shift, нажатый уже во время рамки, добавляет, Ctrl добавляет или убирает'
-          : 'Протяните рамку: Shift добавляет, Ctrl добавляет или убирает',
+        isLassoOn()
+          ? 'Обведите объекты: Shift в конце добавляет, Ctrl добавляет или убирает'
+          : context === 'scene'
+            ? 'Протяните рамку. Shift, нажатый уже во время рамки, добавляет, Ctrl добавляет или убирает'
+            : 'Протяните рамку: Shift добавляет, Ctrl добавляет или убирает',
       )}, ${camera}`,
     };
   const isShiftFree =
     context === 'map' &&
     !mouseChoices('map', 'pan').some((it) => isSameChoice(it, {button: 'left', modifier: 'shift'}));
   const frame = isShiftFree ? tr('с Shift — рамка') : '';
-  const hint = [tr(TOOL_HINTS.select), frame, camera].filter(Boolean).join(', ');
+  const among = `Alt + ${tr('колёсико')} — ${tr('объекты под указателем')}`;
+  const reach = context === 'scene' && isReachChanged() ? tr('выбор в 3D с ограничениями') : '';
+  const hint = [tr(TOOL_HINTS.select), reach, frame, camera, among].filter(Boolean).join(', ');
   return {icon: 'select', name, hint};
 }
 
@@ -55,15 +67,20 @@ function toolStatus() {
   const id = armedTool();
   const context = space === 'scene' || space === 'sketch' ? space : 'map';
   if (id === 'select' && isHome()) return selectStatus(context);
+  const line =
+    id === 'drafting'
+      ? GUIDE_TYPES[guideTypeInHand()].hint
+      : 'Щелчки — точки, Enter — завершить, Esc — отменить';
   const own = LINE_TOOLS.includes(id)
-    ? 'Щелчки — точки, Enter — завершить, Esc — отменить'
+    ? line
     : TOOL_HINTS[id] || (inSketch() ? 'Проведите линию одним движением' : '');
   const reverse = REVERSED_TOOLS.includes(id) ? `${reverseName()} — ${tr('наоборот')}` : '';
+  const free = isSnapping() && canSnap(id) ? tr('Ё (`) — без привязки') : '';
   const work = tr(BRUSH_TOOLS.includes(id) ? 'Левая кнопка — кисть' : own);
   return {
     icon: id,
     name: toolLabel(toolById(id)),
-    hint: [work, reverse, cameraHint(context)].filter(Boolean).join(', '),
+    hint: [work, reverse, free, cameraHint(context)].filter(Boolean).join(', '),
   };
 }
 

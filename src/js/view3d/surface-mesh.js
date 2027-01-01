@@ -35,8 +35,8 @@ function gridGround(hg, G) {
 // World-space water ribbons. At a fall the outer sheet leaves the lip, then
 // accelerates downwards until it reaches the toe. Pale strips mark aerated water.
 // The ground's `part` is 'all', 'falls' or 'ribbon': a chunk of the 3D map carries the ribbon over
-// it, cut at its border, and the falls are one mesh for all.
-function waterGeometry(THREE, ground, list = rivers) {
+// it, cut at its border, and the falls are one mesh for all. The falls end at the water of `levels`, see `lakeLevels`.
+function waterGeometry(THREE, ground, list = rivers, levels = lakeLvl) {
   const {at, course, part, grid} = ground,
     isRibbon = part === 'ribbon';
   const pos = [],
@@ -98,7 +98,7 @@ function waterGeometry(THREE, ground, list = rivers) {
     }
   }
   for (const r of list) {
-    const falls = new Set(cascades(r).map((f) => f.index)),
+    const falls = new Set(cascades(r, levels).map((f) => f.index)),
       pts = r.pts;
     let prev = null,
       distance = 0;
@@ -289,7 +289,8 @@ function addRivers3D(THREE) {
   const {hg, G, upm, baseH} = built;
   T3.falls = null;
   T3.riverMaterial = null;
-  if (!rivers.length) return;
+  const shown = recordsLeftIn('rivers', 'scene');
+  if (!shown.length) return;
   const material = riverMaterial3D(THREE);
   let mesh;
   if (CHUNKS.root) {
@@ -301,7 +302,7 @@ function addRivers3D(THREE) {
     T3.groundSerial = -1; // the next frame builds them
     for (const node of CHUNKS.built) meshChunkRivers(node);
   } else {
-    const geometry = waterGeometry(THREE, gridGround(hg, G));
+    const geometry = waterGeometry(THREE, gridGround(hg, G), shown);
     if (!geometry) return;
     mesh = new THREE.Mesh(geometry, material);
   }
@@ -321,7 +322,9 @@ function meshChunkRivers(node) {
   }
   if (!riverMaterial) return;
   const ground = chunkGround(node),
-    list = rivers.filter((river) => !ground.isOutside(...riverBox(river), river.width / mppNow()));
+    list = recordsLeftIn('rivers', 'scene').filter(
+      (river) => !ground.isOutside(...riverBox(river), river.width / mppNow()),
+    );
   const geometry = list.length ? waterGeometry(THREE, ground, list) : null;
   if (!geometry) return;
   const {upm, baseH} = built,
@@ -383,7 +386,7 @@ const fallsGround = () => ({
 });
 
 // Append merged, unindexed geometry after cave nodes. Metres, Y up, origin at map centre.
-function prepareSurfaceMeshes(parts, hg, G) {
+function prepareSurfaceMeshes(parts, hg, G, {rivers, lakes, towns}) {
   const T = window.THREE;
   const objects = [];
   function collect(name, geo) {
@@ -420,7 +423,7 @@ function prepareSurfaceMeshes(parts, hg, G) {
     geo.dispose();
   }
   const ground = gridGround(hg, G);
-  collect('rivers', waterGeometry(T, ground));
+  collect('rivers', waterGeometry(T, ground, rivers, exportedLakeLevels(lakes)));
   if (lakes.length) {
     const pos = [],
       colors = [],
@@ -450,6 +453,7 @@ function prepareSurfaceMeshes(parts, hg, G) {
       upm: 1,
       width: meta.km * 1000,
       vertical: 1,
+      list: towns,
     });
     if (town) {
       collect('settlements', town.geometry);

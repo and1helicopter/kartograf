@@ -1,6 +1,14 @@
 /* ================= Panels: where they stand, and what «Свойства» and «Структура» show ================= */
-const PANEL_NAMES = {props: 'Свойства', structure: 'Структура', history: 'История и версии'};
-const SIDE_ORDER = ['structure', 'props', 'history']; // of several panels on one side
+const PANEL_NAMES = {
+  props: 'Свойства',
+  structure: 'Структура',
+  areas: 'Области',
+  aids: 'Сетка и привязки',
+  looks: 'Анализ и наложения',
+  compare: 'Сравнение',
+  history: 'История и версии',
+};
+const SIDE_ORDER = ['structure', 'areas', 'props', 'aids', 'looks', 'compare', 'history']; // of several panels on one side
 const HEAD_HEIGHT = 34; // of a panel: at least this much stays in the stage
 const DOCK_REACH = 24; // px from the edge of the stage where a dragged panel docks
 const PANEL_MARGIN = 12;
@@ -44,6 +52,21 @@ function shownPropsTab() {
   return hasToolSettings() ? 'tool' : '';
 }
 
+const FRAME_HINTS = {
+  rect: 'Слева направо — только целиком внутри, справа налево — всё, чего она коснётся',
+  lasso: 'Обведите объекты одним движением',
+};
+function syncFrameRow() {
+  setAttribute($('frameToggle'), 'aria-pressed', String(isRectOn()));
+  setAttribute($('lassoToggle'), 'aria-pressed', String(isLassoOn()));
+  setText($('frameHint'), FRAME_HINTS[isLassoOn() ? 'lasso' : 'rect']);
+  setHidden($('lassoTouching'), !isLassoOn());
+  if (!$('frameRow').hidden) syncReach();
+}
+
+/** «Рамка» and «Лассо» have options of their own, with or without a selection. */
+const hasFrameOptions = () => isFraming && isHome() && armedTool() === 'select';
+
 function syncPropsContent() {
   const chosen = selection();
   const hasSelection = !!subjectOf(chosen);
@@ -51,23 +74,32 @@ function syncPropsContent() {
   setHidden($('propsTabs'), !(hasSelection && hasToolSettings()));
   setHidden($('toolPane'), shown !== 'tool');
   setHidden($('selectionPane'), shown !== 'selection');
-  setHidden($('propsEmpty'), !!shown);
+  setHidden($('propsEmpty'), !!shown || hasFrameOptions());
   setHidden($('toolHelp'), shown === 'selection');
   setHidden($('frameRow'), !isHome() || armedTool() !== 'select');
-  setAttribute($('frameToggle'), 'aria-pressed', String(isFraming));
+  syncFrameRow();
   setAttribute($('toolTab'), 'aria-selected', String(shown === 'tool'));
   setAttribute($('selectionTab'), 'aria-selected', String(shown === 'selection'));
   setText($('toolTitle'), shown === 'selection' ? selectionTitleText(chosen) : toolTitleText());
 }
 
+/** The lists of layers and objects may stand in the panel together. */
+const isPaneOpen = (pane) =>
+  structurePane === pane ||
+  (layerListLook.isTogether && pane !== 'places' && structurePane !== 'places');
+
+/** Whether both lists are open now: «Области» stand alone in the panel, whatever the option says. */
+const areListsTogether = () => isPaneOpen('mapOpts') && isPaneOpen('objects');
+
 function syncStructureContent() {
+  setAttribute($('togetherBtn'), 'aria-pressed', String(areListsTogether()));
   for (const [tab, pane] of [
     ['layersTab', 'mapOpts'],
     ['objectsTab', 'objects'],
     ['areasTab', 'places'],
   ]) {
-    setHidden($(pane), structurePane !== pane);
-    setAttribute($(tab), 'aria-selected', String(structurePane === pane));
+    setHidden($(pane), !isPaneOpen(pane));
+    setAttribute($(tab), 'aria-selected', String(isPaneOpen(pane)));
   }
 }
 
@@ -100,11 +132,29 @@ function isPanelShown(id, fitted = fittedPanels()) {
   const {isOpen, isTab, place} = fitted[id];
   if (!isOpen) return false;
   if (isTab) return peekPanel === id;
-  return id !== 'props' || place !== 'float' || !!shownPropsTab();
+  return id !== 'props' || place !== 'float' || !!shownPropsTab() || hasFrameOptions();
 }
 
 const dockedOn = (side, fitted) =>
   SIDE_ORDER.filter((id) => fitted[id].isOpen && !fitted[id].isTab && fitted[id].place === side);
+
+/** The panel in front on a side where they lie on top of each other as tabs; empty where each has its own place. */
+function frontOfSide(side, fitted) {
+  const ids = dockedOn(side, fitted);
+  const {mode, active: chosen} = sideModeOf(side);
+  if (mode !== 'tabs' || ids.length < 2) return '';
+  return ids.includes(chosen) ? chosen : ids[0];
+}
+
+/** Whether the content of a panel is really seen: not folded, not behind another tab. A sliding panel is never folded. */
+function isPanelInSight(id) {
+  const fitted = fittedPanels();
+  if (!isPanelShown(id, fitted)) return false;
+  const {isTab, place} = fitted[id];
+  if (isTab) return true;
+  const front = frontOfSide(place, fitted);
+  return !frameLayout.panels[id].isFolded && (!front || front === id);
+}
 
 function moveTo(parent, element) {
   if (element.parentElement !== parent) parent.append(element);
@@ -166,10 +216,10 @@ function fillSideTabs(side, ids) {
 function syncSide(side, fitted) {
   const box = SIDE_BOXES[side];
   const ids = dockedOn(side, fitted);
-  const {mode, active: chosen} = sideModeOf(side);
+  const {mode} = sideModeOf(side);
   if (side === 'between') setHidden(box, !ids.length);
-  const hasTabs = mode === 'tabs' && ids.length > 1;
-  const shown = ids.includes(chosen) ? chosen : ids[0];
+  const shown = frontOfSide(side, fitted);
+  const hasTabs = !!shown;
   box.dataset.mode = ids.length > 1 ? mode : 'stack';
   let tabs = box.querySelector('.sidetabs');
   const shownTabs = tabs && [...tabs.children].map((tab) => tab.dataset.sideTab);
@@ -222,6 +272,63 @@ function edgeTab(id) {
   return tab;
 }
 
+/**
+ * A panel that is moved to another part of the page would lose the focus and the scroll of its lists.
+ * @param {() => void} move
+ */
+function keepingPlace(move) {
+  const at = document.activeElement;
+  const note = focusNotes.get(at);
+  const scrolled = [...document.querySelectorAll('.panelbody, #mapOpts, .treelist, .steplist')]
+    .filter(({scrollTop}) => scrollTop)
+    .map((box) => [box, box.scrollTop]);
+  move();
+  for (const [box, top] of scrolled) if (box.scrollTop !== top) box.scrollTop = top;
+  if (document.activeElement === at || !at.isConnected || !at.offsetParent) return;
+  at.focus({preventScroll: true});
+  if (note) focusNotes.set(at, note);
+}
+
+/** The trees and the bar over the view that tell where the person is. */
+function followAreas() {
+  renderAreas();
+  syncCrumbs();
+}
+
+const NOTES_ROOM = 160; // px: in less than this the buttons of the path would not fit
+const KEYS_ROOM = 234; // px: a key of the colours with its margins
+/**
+ * An auto-hidden panel lies over the edge of a view. While it is out, the path and the notes of the view stand between it
+ * and a floating panel, the keys of the colours and the names of the compared maps too; the map does not move.
+ */
+function placeNotesBesidePeek(fitted) {
+  const shown = PANEL_IDS.filter((id) => fitted[id].isTab || fitted[id].place === 'float')
+    .map((id) => panelBox(id))
+    .filter((box) => peekPanel && !box.hidden)
+    .map((box) => box.getBoundingClientRect());
+  for (const notes of Object.values(LAYER_NOTES)) {
+    const pane = notes.parentElement.getBoundingClientRect();
+    let [from, to] = [pane.left, pane.right];
+    for (const {left, right, top} of shown) {
+      const isBeside = right <= from || left >= to || top > pane.top + HEAD_HEIGHT * 2;
+      if (isBeside || notes.ownerDocument !== document) continue;
+      if (left + right < pane.left + pane.right) from = right;
+      else to = left;
+    }
+    const hasRoom = to - from >= NOTES_ROOM;
+    notes.classList.toggle('besidepanel', hasRoom && (from > pane.left || to < pane.right));
+    notes.style.left = hasRoom && from > pane.left ? `${from - pane.left + PANEL_MARGIN}px` : '';
+    notes.style.right = hasRoom && to < pane.right ? `${pane.right - to + PANEL_MARGIN}px` : '';
+    const {parentElement: body} = notes;
+    body.style.setProperty('--peek-left', `${from - pane.left}px`);
+    body.style.setProperty('--peek-right', `${pane.right - to}px`);
+    const isKeyBeside = from > pane.left && to - from >= KEYS_ROOM;
+    body.querySelector('.lookkeys').style.left = isKeyBeside
+      ? `${from - pane.left + PANEL_MARGIN}px`
+      : '';
+  }
+}
+
 /** Brings the panels in line with the layout, the window and what there is to show. */
 function syncPanels() {
   if (!active) return; // the page is still starting
@@ -229,17 +336,23 @@ function syncPanels() {
   syncStructureContent();
   const fitted = fittedPanels();
   if (peekPanel && !(fitted[peekPanel].isOpen && fitted[peekPanel].isTab)) peekPanel = '';
-  for (const id of PANEL_IDS) {
-    placePanel(id, fitted);
-    setHidden(panelBox(id), !isPanelShown(id, fitted));
-  }
-  syncSide('left', fitted);
-  syncSide('right', fitted);
-  syncSide('between', fitted);
+  keepingPlace(() => {
+    for (const id of PANEL_IDS) {
+      placePanel(id, fitted);
+      setHidden(panelBox(id), !isPanelShown(id, fitted));
+    }
+    syncSide('left', fitted);
+    syncSide('right', fitted);
+    syncSide('between', fitted);
+  });
   syncEdgeTabs(fitted);
   renderTree();
+  followAreas();
   followLayerTab();
+  syncLooksPanel();
+  syncCompare();
   renderHistorySoon();
+  placeNotesBesidePeek(fitted);
   setAttribute($('propsBtn'), 'aria-pressed', String(isPanelShown('props', fitted)));
 }
 
@@ -265,6 +378,7 @@ function hidePeek() {
 function isPeekHeld() {
   const box = panelBox(peekPanel);
   if (box.matches(':hover') || document.querySelector('.edgetab:hover')) return true;
+  if (document.querySelector('.stagenotes > :hover')) return true; // the path beside it would move under the pointer
   if (openPopover && box.contains(openPopover.button)) return true;
   const at = document.activeElement;
   // a click leaves the focus on a control; the keyboard, typing and a focus that was given back hold the panel
@@ -285,10 +399,11 @@ function leavePeek() {
 
 function openPanel(id) {
   frameLayout.panels[id].isOpen = true;
-  frameLayout.panels[id].isFolded = false;
   const {place, isAuto} = frameLayout.panels[id];
   if (frameLayout.sides[place]) frameLayout.sides[place].active = id;
+  // a sliding panel comes out unfolded anyway: how it stands at the side stays as the person has left it
   if (fittedPanels()[id].isTab || isAuto) showPeek(id);
+  else frameLayout.panels[id].isFolded = false;
   saveLayout();
   syncRibbon();
 }
@@ -300,6 +415,7 @@ function closePanel(id) {
   setPanel(id, {isOpen: false});
   syncRibbon();
   if (id === 'props') passFocus($('propsBtn'), from);
+  else if (id === 'areas' && isStructureShown('places')) passFocus(areaSurfaceOf('tab').list, from);
   else focusMap();
 }
 
@@ -310,12 +426,13 @@ function openStructure(pane) {
   if (peekPanel === 'structure')
     $('structureTabs').querySelector(`[aria-controls="${pane}"]`).focus();
 }
-const isStructureShown = (pane) => isPanelShown('structure') && structurePane === pane;
+const isStructureShown = (pane) => isPanelShown('structure') && isPaneOpen(pane);
 
 $('frameToggle').onclick = () => runCommand('marquee');
+$('lassoToggle').onclick = () => runCommand('lasso');
 $('propsBtn').onclick = () => {
   if (isPanelShown('props')) closePanel('props');
-  else if (!frameLayout.panels.props.isOpen || shownPropsTab()) openProps();
+  else if (!frameLayout.panels.props.isOpen || shownPropsTab() || hasFrameOptions()) openProps();
   else toast($('propsEmpty').textContent);
 };
 

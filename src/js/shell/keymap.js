@@ -92,13 +92,23 @@ function keyConflicts(command, combos) {
   );
 }
 
+/** What the key that holds snapping back types alone in the Russian and the Latin layout. */
+/*I18N-SKIP-BEGIN*/
+const SNAP_HOLD_COMBOS = ['Ё', '`', '~', 'Shift+Ё', 'Shift+~'];
+/*I18N-SKIP-END*/
+
 /** @returns {string} why the combination cannot be assigned; empty when it can */
 function comboRefusal(combo) {
   const isFixed =
     combo === 'Space' || FIXED_KEYS.some((key) => combo.split(/\+(?=.)/).at(-1) === key);
   if (isFixed) return 'Esc, Enter, пробел, Delete, Tab и F6 нельзя переназначить';
+  if (SNAP_HOLD_COMBOS.includes(combo))
+    return 'Клавишу Ё (`) удерживают, чтобы ставить точки без привязки';
   return COMBO.test(combo) ? '' : 'Эту клавишу назначить нельзя';
 }
+
+/** Whether a combination that was given earlier stays: a new key of the program does not take it away. */
+const isKeptCombo = (combo) => !comboRefusal(combo) || SNAP_HOLD_COMBOS.includes(combo);
 
 /* ---------- remembering ---------- */
 
@@ -113,7 +123,7 @@ function loadOwnKeys() {
   if (raw && typeof raw === 'object')
     for (const [id, keys] of Object.entries(raw)) {
       if (!COMMANDS.has(id) || !Array.isArray(keys)) continue;
-      const isGood = (key) => typeof key === 'string' && !comboRefusal(key);
+      const isGood = (key) => typeof key === 'string' && isKeptCombo(key);
       read[id] = keys.filter(isGood).slice(0, MAX_KEYS);
     }
   ownKeys = read;

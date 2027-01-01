@@ -1,0 +1,249 @@
+/* ================= Grid, snapping and constructions: the panel, the field of the strip, the marker over a view ================= */
+#aids .pane {
+  flex: none;
+  gap: 10px;
+  padding: 12px;
+  background: none;
+}
+#aids .pane + .pane {
+  border-top: 1px solid var(--line);
+}
+#aids h3 {
+  margin: 0;
+}
+#aids .grid2 {
+  align-items: end;
+}
+.snaptargets {
+  display: grid;
+  gap: 8px;
+}
+.snaptargets.off {
+  opacity: 0.6;
+}
+.snaptarget {
+  align-items: flex-start;
+}
+.snaptarget small {
+  display: block;
+  color: var(--muted);
+}
+
+/* ---------- the list of guidelines ---------- */
+.guidelist {
+  display: grid;
+  max-height: 232px;
+  padding: 2px; /* the ring of the focus is not cut */
+  overflow: auto;
+}
+.guiderow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  border-radius: var(--r-md);
+}
+.guiderow:hover {
+  background: var(--hover);
+}
+.guiderow:has(.guidename[aria-pressed='true']) {
+  background: var(--tint);
+}
+.guiderow .guidename {
+  display: flex;
+  width: 100%;
+  height: auto;
+  gap: 8px;
+  align-items: baseline;
+  justify-content: flex-start;
+  min-width: 0;
+  padding: 6px 8px;
+  text-align: left;
+}
+.guidename span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.guidename small {
+  flex: none;
+  color: var(--muted);
+}
+.guiderow.unseen .guidename span {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+.guiderow :is(.guideeye, .guidelock)[aria-pressed='false'] {
+  opacity: 0.35;
+}
+
+.guidegroupbox .guiderow:not(.guidegroup) {
+  margin-left: 14px;
+}
+.guidegroupbox {
+  padding-bottom: 4px;
+}
+.guidegroup {
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+}
+.guidegroup .guidename span {
+  font-weight: 600;
+}
+.guiderow button:disabled {
+  cursor: default;
+}
+.guidegroupfield select {
+  text-overflow: ellipsis;
+}
+.guidebuttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.guidebuttons .btn {
+  flex: 1 1 auto;
+}
+
+/* the names of the kinds are longer than those of other tools */
+.chips[data-shown^='drafting'] {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* ---------- the step in the strip of tools ---------- */
+.stripfield {
+  display: grid;
+  flex: none;
+  align-content: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 0 8px;
+  border-left: 1px solid var(--line);
+  color: var(--muted);
+  white-space: nowrap;
+}
+.stripfield input {
+  box-sizing: border-box;
+  width: 96px;
+  padding: 3px 6px;
+  border: 1px solid var(--edge);
+  border-radius: var(--r-md);
+  background: var(--bg);
+  color: var(--ink);
+}
+.toolstrip:is([data-place='left'], [data-place='right']) .stripfield {
+  margin: 6px 0 0;
+  padding: 6px 8px 0;
+  border-width: 1px 0 0;
+  border-style: solid;
+  border-color: var(--line);
+  white-space: normal;
+}
+.toolstrip:is([data-place='left'], [data-place='right']) .stripfield input {
+  width: 100%;
+  min-width: 48px;
+}
+
+/* ---------- the place that the pointer takes ---------- */
+.snapmark {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.snapmark::before {
+  content: '';
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--sel);
+  outline: 1px solid rgb(20 20 20 / 0.75);
+  border-radius: 50%;
+}
+/* the shape tells the target without the colour and without the words */
+.snapmark[data-target='grid']::before {
+  border-radius: 0;
+}
+.snapmark[data-target='lines']::before {
+  border-radius: 0;
+  rotate: 45deg;
+}
+.snapmark[data-target='borders']::before {
+  border-radius: 0 50% 50% 0;
+}
+.snapmark[data-target='guides']::before {
+  border-width: 5px;
+  border-style: double;
+}
+.snapmark[data-target='align']::before {
+  border-radius: 50% 0;
+}
+.snapmark[data-target='align'] > div:first-child {
+  max-width: 300px;
+}
+/* an alignment: a dashed line from the point to the place it stands in one line with, which gets a small end */
+.alignlines i {
+  position: absolute;
+  top: -1px;
+  left: -1px;
+  box-sizing: border-box;
+  filter: drop-shadow(0 0 1px rgb(20 20 20 / 0.9));
+}
+.alignlines i[data-axis='x'] {
+  border-left: 2px dashed var(--sel);
+}
+.alignlines i[data-axis='y'] {
+  border-top: 2px dashed var(--sel);
+}
+.alignlines i::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 7px;
+  height: 7px;
+  background: var(--sel);
+}
+.alignlines i.back::after {
+  inset: -3px auto auto -3px;
+}
+.snapmark > div:first-child {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: flex;
+  gap: 6px;
+  max-width: 220px;
+  width: max-content;
+  padding: 2px 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+.snapmark.toleft > div {
+  right: 12px;
+  left: auto;
+}
+.snapmark b {
+  flex: none;
+  font-weight: 600;
+}
+.snapmark span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.snapmark span:empty {
+  display: none;
+}
+
+/* the longest kind of the grid fits into half of the panel */
+#aids .grid2 select {
+  padding-left: var(--s-3);
+}

@@ -1,0 +1,145 @@
+/* ================= Comparison: the earlier map over the 2D map, and its panel ================= */
+#pastView {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.panebody[data-compare='wipe'] #pastView {
+  clip-path: inset(0 calc(100% - var(--wipe, 50%)) 0 0);
+}
+.panebody[data-compare='pair'] #pastView {
+  right: auto;
+  width: 50%;
+  box-shadow: 2px 0 0 var(--accent); /* a border would squeeze the picture */
+  cursor: grab;
+  pointer-events: auto;
+  touch-action: none;
+}
+.panebody[data-compare='pair'] #view {
+  left: 50%;
+  width: 50%;
+}
+#pastWipe {
+  position: absolute;
+  inset: 0 auto 0 var(--wipe, 50%);
+  z-index: 2;
+  width: 24px;
+  margin-left: -12px;
+  cursor: ew-resize;
+  touch-action: none;
+}
+#pastWipe::before {
+  content: '';
+  position: absolute;
+  inset: 0 11px;
+  background: var(--accent);
+  box-shadow: 0 0 0 1px var(--panel);
+}
+#pastWipe::after {
+  content: '↔';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 36px;
+  margin-top: -18px;
+  border: 1px solid var(--accent);
+  border-radius: var(--r-md);
+  background: var(--panel);
+  color: var(--accent);
+}
+#pastWipe:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.comparetag {
+  position: absolute;
+  top: calc(12px + var(--notes-room, 0px));
+  z-index: 2;
+  padding: 4px 10px;
+  border-radius: var(--r-md);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  pointer-events: none;
+}
+:is(#pastView, #pastWipe, .comparetag)[hidden] {
+  display: none;
+}
+#pastTag {
+  left: 50%;
+  transform: translateX(-50%);
+}
+#nowTag {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.panebody[data-compare='wipe'] #pastTag {
+  left: calc(var(--wipe, 50%) - 18px);
+  transform: translateX(-100%);
+}
+.panebody[data-compare='wipe'] #nowTag {
+  left: calc(var(--wipe, 50%) + 18px);
+  transform: none;
+}
+.panebody[data-compare='pair'] #pastTag {
+  left: calc(25% + var(--peek-left, 0px) / 2);
+}
+.panebody[data-compare='pair'] #nowTag {
+  left: calc(75% - var(--peek-right, 0px) / 2);
+}
+
+/* ---------- the panel ---------- */
+#compare .pane {
+  flex: none;
+  gap: 10px;
+  padding: 12px;
+  background: none;
+}
+#compare select {
+  width: 100%;
+}
+#compareWays {
+  display: grid;
+  grid-template-columns: auto auto auto;
+}
+#compareWays button {
+  padding-inline: 6px;
+  white-space: nowrap;
+}
+#compareHold {
+  min-height: 44px;
+  touch-action: none;
+  user-select: none;
+}
+#compareHold.held {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+#compareEnd {
+  justify-self: start;
+}
+#compareSummary {
+  gap: 6px;
+}
+.differencerow {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 7px;
+}
+.differencerow i {
+  flex: none;
+  width: 14px;
+  height: 12px;
+  border: 1px solid rgb(0 0 0 / 0.35);
+  border-radius: 2px;
+}
+:is(#compare, #compareWork) :is(p, [id])[hidden] {
+  display: none;
+}

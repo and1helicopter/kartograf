@@ -29,13 +29,44 @@
 }
 .eyehead {
   flex: none;
-  width: 24px;
-  color: var(--muted);
-  font-size: var(--fs-sm);
+  width: var(--wide-eyes);
   text-align: center;
 }
 .eyehead[hidden] {
   display: none;
+}
+
+/* ---------- the tabs, and two lists at once ---------- */
+.tabrow {
+  display: flex;
+  flex: none;
+  align-items: flex-end;
+  border-bottom: 1px solid var(--line);
+}
+.tabrow .paneltabs {
+  flex: 1 1 auto;
+  border: 0;
+}
+.tabrow .plain {
+  flex: none;
+  margin: 0 12px 4px 0;
+}
+.tabrow .plain[aria-pressed='true'] {
+  background: var(--tint);
+  color: var(--accent);
+}
+.panelbody:has(> #mapOpts:not([hidden])):has(> #objects:not([hidden])) {
+  overflow: hidden;
+}
+.panelbody:has(> #objects:not([hidden])) > #mapOpts {
+  flex: 0 1 45%;
+  min-height: 120px;
+  overflow: hidden auto;
+  border-bottom: 1px solid var(--line);
+}
+.panelbody:has(> #mapOpts:not([hidden])) > #objects {
+  flex: 1 1 55%;
+  min-height: 180px;
 }
 
 /* ---------- a row of a layer ---------- */
@@ -93,7 +124,8 @@
 }
 .layercount {
   flex: none;
-  min-width: 18px;
+  order: var(--at-count);
+  width: var(--wide-count);
   color: var(--muted);
   font-size: var(--fs-sm);
   text-align: right;
@@ -101,12 +133,103 @@
 .layercell {
   display: flex;
   flex: none;
+  order: var(--at-eyes);
   justify-content: center;
-  width: 24px;
+  width: var(--wide-eyes);
 }
 .layerrow .plain {
   width: 22px;
   height: 24px;
+}
+.layerrow .layerpick {
+  order: var(--at-pick);
+  width: var(--wide-pick);
+}
+.layerrow .layerlock {
+  order: var(--at-lock);
+  width: var(--wide-lock);
+}
+.layerrow .layermenu {
+  order: 9;
+}
+/* the layer of what is selected on the map or in the list of objects */
+.layerrow.holds .layername {
+  color: var(--accent);
+  font-weight: 600;
+}
+.layerrow.holds {
+  box-shadow: inset 3px 0 var(--accent);
+}
+
+/* ---------- the heads of its columns ---------- */
+.layercolumns {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding-right: 24px; /* below it stands the menu of a row */
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+.layercolumns[hidden],
+.columnhead[hidden] {
+  display: none;
+}
+.columnname {
+  flex: 1 1 0;
+}
+.columnhead {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: none;
+  color: inherit;
+  font-size: inherit;
+  touch-action: none;
+}
+.columnhead[data-column='count'] {
+  order: var(--at-count);
+  width: var(--wide-count);
+}
+.columnhead[data-column='eyes'] {
+  order: var(--at-eyes);
+  gap: 2px;
+}
+.columnhead[data-column='pick'] {
+  order: var(--at-pick);
+  width: var(--wide-pick);
+}
+.columnhead[data-column='lock'] {
+  order: var(--at-lock);
+  width: var(--wide-lock);
+}
+.columnhead:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+.columnhead.moving {
+  opacity: 0.5;
+}
+.columnhead.before {
+  box-shadow: -2px 0 var(--accent);
+}
+.columnhead svg {
+  width: 14px;
+  height: 14px;
+}
+.columnedge {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: -3px;
+  width: 6px;
+  border-left: 1px solid var(--line);
+  cursor: col-resize;
 }
 /* a layer without objects has nothing to lock: the empty place keeps the eyes in one column */
 .layerrow .plain:disabled {
@@ -186,7 +309,7 @@
   padding: 12px;
 }
 /* the list gives way to its foot, so what is selected outside the filter is always told */
-.panelbody:has(> #objects:not([hidden])) {
+.panel:not(.folded) > .panelbody:has(> #objects:not([hidden])) {
   display: flex;
   flex-direction: column;
 }
@@ -237,13 +360,21 @@
   align-items: center;
   gap: 4px;
   height: var(--tree-row);
-  padding: 0 2px 0 22px;
+  padding: 0 2px 0 calc(22px + (var(--level, 2) - 2) * 14px);
   cursor: default;
   user-select: none;
 }
 .treerow.kind {
-  padding-left: 2px;
+  padding-left: calc(2px + (var(--level, 1) - 1) * 14px);
   font-weight: 600;
+}
+.treerow.dropping,
+.treelist.dropping {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.treelist.dragging {
+  cursor: grabbing;
 }
 .treerow:hover {
   background: var(--hover);
@@ -281,10 +412,14 @@
 }
 .treename {
   flex: 1 1 0;
-  min-width: 50%;
+  /* the signs and the buttons of a deep row keep their place */
+  min-width: min(50%, 100% - 134px);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.treerow.kind .treename {
+  min-width: 0;
 }
 .treetype {
   flex: 0 1 auto;
@@ -358,4 +493,95 @@
 #structure .pane,
 #props .pane {
   background: none;
+}
+
+/* ---------- «Свойства»: where an object belongs ---------- */
+#cardArrange {
+  display: grid;
+  gap: 8px;
+}
+#cardArrange .linkbtn {
+  justify-self: start;
+  margin: 0;
+}
+#cardArrange[hidden] {
+  display: none;
+}
+
+/* ---------- «Лассо», the options of the frame, several objects at one place ---------- */
+.framerow {
+  flex-wrap: wrap;
+}
+.framerow > .hint {
+  flex: 1 1 130px;
+}
+.scenereach {
+  display: grid;
+  flex: 1 0 100%;
+  gap: 8px;
+}
+.scenereach[hidden],
+.framerow > .check[hidden] {
+  display: none;
+}
+.reachrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.reachrow input {
+  width: 72px;
+  min-width: 0;
+}
+.lasso,
+.candidatemark {
+  position: absolute;
+  z-index: 4;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.lasso path {
+  fill: color-mix(in srgb, var(--accent) 14%, transparent);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+.lasso[data-takes='touching'] path {
+  fill: color-mix(in srgb, var(--sel) 18%, transparent);
+  stroke: var(--sel);
+  stroke-dasharray: 6 4;
+}
+.candidatemark path {
+  fill: none;
+  stroke: var(--panel);
+  stroke-linejoin: round;
+  stroke-width: 7;
+}
+.candidatemark path + path {
+  stroke: var(--sel);
+  stroke-dasharray: 8 4;
+  stroke-width: 3;
+}
+.candidatetag {
+  position: absolute;
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+  max-width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+  pointer-events: none;
+}
+.candidatetag b {
+  flex: none;
+}
+.candidatetag span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -28,6 +28,6 @@ function toast(msg){
 // The interface colours the map drawing follows, read from the tokens once per change of the look instead of on
 // every frame. Labels and the scale bar stay dark on a white halo in every look: they are part of the map.
 const MAPCOL = {sel: '#e0a447'};
-function refreshMapCol(){ MAPCOL.sel = cssVar('--sel') || '#e0a447'; needsDraw = true; }
+function refreshMapCol(){ MAPCOL.sel = cssVar('--sel') || '#e0a447'; needsDraw = need3D = true; }
 function cssVar(name){ return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
 

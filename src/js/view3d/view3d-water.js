@@ -221,7 +221,7 @@ function addNaturalWater3D(THREE) {
       T3.group.add(T3.ocean);
     }
   }
-  for (const lake of lakes) {
+  for (const lake of recordsLeftIn('lakes', 'scene')) {
     if (built.window && lake.level < low) continue;
     const outline = new THREE.Shape(
       lake.pts.map(([x, y]) => new THREE.Vector2((x / N - 0.5) * 1000, -(y / N - 0.5) * 1000)),

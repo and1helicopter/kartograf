@@ -1,15 +1,17 @@
 /* ================= «Свойства», tab «Выделение»: name, facts, actions and settings of what is selected ================= */
 /**
  * What is selected in the open view. A city marker gives both a settlement and an object.
- * @returns {{town: ?object, object: ?object, refs: ?Ref[], label: ?object, sign: ?object}} `refs`: several objects, or one
- *   of the kinds without an editor; `label` is a mark of the sketch, `sign` a mark of the diagram
+ * @returns {{town: ?object, object: ?object, refs: ?Ref[], guide: ?Guideline, label: ?object, sign: ?object}} `refs`:
+ *   several objects, or one of the kinds without an editor; `label` is a mark of the sketch, `sign` a mark of the diagram
  */
 function selection() {
-  const nothing = {town: null, object: null, refs: null, label: null, sign: null};
+  const nothing = {town: null, object: null, refs: null, guide: null, label: null, sign: null};
   if (isHome() && armedTool() === 'select') {
     const refs = selectedRefs();
     if (refs.length > 1 || (refs[0] && !['pois', 'towns'].includes(refs[0].list)))
       return {...nothing, refs};
+    const guide = guideInHand();
+    if (guide) return {...nothing, guide};
   }
   if (isHome() && ['select', 'poi', 'town'].includes(armedTool()))
     return {...nothing, town: selectedTown(), object: pois[selectedPoi] || null};
@@ -17,8 +19,9 @@ function selection() {
   if (space === 'atlas') return {...nothing, sign: active.atlas.marks[markIndex] || null};
   return nothing;
 }
-const subjectOf = ({town, object, refs, label, sign}) =>
-  town || object || refs?.[0].record || label || sign;
+/** What the card is about; a guideline is known by its id, for a change puts a new record in its place. */
+const subjectOf = ({town, object, refs, guide, label, sign}) =>
+  town || object || refs?.[0].record || guide?.id || label || sign;
 let shownSubject = null; // a newly selected thing brings its tab forward, once
 let propsTab = 'tool'; // the tab of «Свойства» that is open: 'tool' or 'selection'
 
@@ -38,7 +41,8 @@ function townFacts(town) {
   ].filter(Boolean);
 }
 
-function cardFacts({town, object, refs, label, sign}) {
+function cardFacts({town, object, refs, guide, label, sign}) {
+  if (guide) return guideFacts(guide);
   if (refs) return refs.length > 1 ? severalFacts(refs) : itemFacts(refs[0]);
   if (town) return townFacts(town);
   if (object) {
@@ -52,14 +56,16 @@ function cardFacts({town, object, refs, label, sign}) {
   return [['Знак', markTypes[sign.type]]];
 }
 
-function selectionTitleText({town, object, refs, label}) {
+function selectionTitleText({town, object, refs, guide, label}) {
+  if (guide) return GUIDE_TYPES[guide.type].name;
   if (refs) return refs.length > 1 ? `Выделено: ${refs.length}` : OBJECT_KINDS[refs[0].list].one;
   if (town) return 'Поселение';
   if (object) return POI_TYPES.find((t) => t.id === object.type)?.name || 'Объект';
   return label ? 'Метка' : 'Знак';
 }
 
-const nameOf = ({town, object, refs, label, sign}) => {
+const nameOf = ({town, object, refs, guide, label, sign}) => {
+  if (guide) return guide.name;
   if (refs) return refs[0].record.name || '';
   if (label) return label.label || '';
   return sign ? sign.text : (town || object).name;
@@ -107,18 +113,19 @@ function syncSelection() {
     $('selectionBody').replaceChildren();
     return;
   }
-  const {town, object, refs, sign} = chosen;
+  const {town, object, refs, guide, sign} = chosen;
   const isNameless = refs && (refs.length > 1 || !NAMED_LISTS.includes(refs[0].list));
   setHidden($('cardName').parentElement, isNameless || sign?.type === 'trail');
   if (document.activeElement !== $('cardName')) $('cardName').value = nameOf(chosen);
   syncCardFacts(chosen);
-  setHidden($('cardActions'), !town && !object && !refs);
+  setHidden($('cardActions'), !town && !object && !refs && !guide);
   const isNowhere = !!town && !townMiddle(town);
   for (const id of ['townFocus', 'townScene']) setHidden($(id), isNowhere);
   setHidden($('townPng'), !town || !hasTownPlan(town));
   setHidden($('townFromPoi'), !!town || !object || !townMarker(object));
-  if (refs) {
-    fillSelectionCard(refs);
+  if (refs || guide) {
+    if (guide) fillGuideCard(guide);
+    else fillSelectionCard(refs);
     return;
   }
   const parts = [],
@@ -140,7 +147,7 @@ function syncSelection() {
 let nameStep = null; // one step of undo for one visit of the name field
 let isLabelUndoKept = false; // the same for a label of the sketch, which has its own list of steps
 $('cardName').onfocus = () => {
-  nameStep = null;
+  nameStep = guideNameStep = null;
   isLabelUndoKept = false;
 };
 
@@ -164,6 +171,10 @@ function renameSelection(name) {
 $('cardName').oninput = () => {
   const chosen = selection();
   if (!subjectOf(chosen)) return;
+  if (chosen.guide) {
+    if (!renameGuide(chosen.guide, $('cardName').value)) $('cardName').value = chosen.guide.name;
+    return;
+  }
   if (isHome() && !mayChangeRefs(renameTargets())) {
     $('cardName').value = nameOf(chosen);
     return;
@@ -277,7 +288,8 @@ function signSettings(sign, parts, binds, add) {
 
 /** The outline the camera shows: of the settlement, or a square around what is selected. */
 function selectionOutline() {
-  const {town, object, refs} = selection();
+  const {town, object, refs, guide} = selection();
+  if (guide) return cornersAround(guide.pts);
   if (town?.outline?.length) return town.outline;
   if (object) return cornersAround([[object.x, object.y]], Math.max(object.d || 0, 400));
   const shown = refs || [{list: 'towns', record: town}];

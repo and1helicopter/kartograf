@@ -51,6 +51,7 @@ function putMain(ref) {
 
 /** Puts a selection into the variables without showing it. @param {Ref[]} refs @param {?Ref} [main] */
 function putSelection(refs, main = refs[0] || null) {
+  pickedGuide = '';
   putMain(main);
   picks = {main, rest: refs.filter((ref) => !isSameRef(ref, main))};
 }
@@ -193,7 +194,10 @@ function holdSelections() {
     selectedPoi = pois.indexOf(open.poi);
     editingTown = open.town;
     followMarks(follow);
+    followAreaRows(follow);
     followHeld(follow);
+    followHidden(oldLists, follow);
+    noteDrawnRecords();
     parked.forEach((next, k) => {
       const {state} = states[k + 1];
       Object.assign(state, next, {
@@ -201,18 +205,6 @@ function holdSelections() {
       });
     });
   };
-}
-
-/* ---------- a map that is left and opened again ---------- */
-
-/** @type {WeakMap<object, Ref[]>} document → its selection, while another one is open */
-const keptSelections = new WeakMap();
-const keepSelectionOf = (doc) => keptSelections.set(doc, selectedRefs());
-function recallSelectionOf(doc) {
-  const lists = objectLists();
-  const refs = keptSelections.get(doc)?.filter(({list, record}) => lists[list].includes(record));
-  keptSelections.delete(doc);
-  if (refs?.length && armedTool() === 'select') putSelection(refs);
 }
 
 /* ---------- deleting ---------- */
@@ -239,7 +231,7 @@ function tellSkipped(text, locked) {
     toast(text);
     return;
   }
-  const {fixLabel, fix} = layersBlock(locked.map(layerOfRef));
+  const {fixLabel, fix} = refsBlock(locked);
   showBlock(null, {reason: `${text}, заблокировано и пропущено: ${locked.length}`, fixLabel, fix});
 }
 
@@ -254,37 +246,83 @@ function takeOutOfLists(refs) {
 }
 
 /**
+ * @typedef {object} RefsChange
+ * @property {string} action see `UnseenAction`
+ * @property {string} [value]
+ * @property {string} label of the button that repeats it after a question
+ * @property {string} done what is told after a change of several objects: «Удалено»
+ * @property {boolean} [isForLocked] it is about the lock itself, so a lock does not stop it
+ * @property {boolean} [isHarmless] nothing on the map or in the game follows from it, so unseen objects are not asked about
+ * @property {boolean} [isTold] it is told also when there is one object
+ * @property {string} [effect] what else has followed, told after the number
+ * @property {string} [numbers] see `UnseenAction`
+ * @property {boolean} [isAlwaysAsked] see `UnseenAction`
+ * @property {(free: Ref[]) => void} apply writes the change
+ */
+
+/**
+ * The one way in which something is done to several objects, from the tree, menus, lists, keys and «Свойства». The guards
+ * of the view and of the tasks come first, then the locks, then the question about objects that nobody sees. A refusal
+ * leaves no step; a change is one step.
+ * @param {Ref[]} refs
+ * @param {RefsChange} change
+ * @returns {Ref[]} the changed ones
+ */
+function changeRefs(refs, change) {
+  const present = presentRefs(refs);
+  if (!present.length || !mayEdit()) return [];
+  const {free, locked} = change.isForLocked ? {free: present, locked: []} : splitLocked(present);
+  if (!free.length) {
+    showBlock(null, refsBlock(locked));
+    return [];
+  }
+  const {action, value, label, isHarmless, numbers, isAlwaysAsked, effect} = change;
+  const run = () => changeRefs(present, change);
+  const asked = {action, value, label, run, numbers, isAlwaysAsked};
+  if (!isHarmless && !mayChangeUnseen(free, asked)) return [];
+  pushUndo();
+  change.apply(free);
+  saveActive();
+  objectsChanged();
+  if (present.length > 1 || change.isTold)
+    tellSkipped([`${tr(change.done)}: ${free.length}`, effect].filter(Boolean).join('. '), locked);
+  return free;
+}
+
+/** Everything that shows the objects follows a change of them. */
+function objectsChanged() {
+  layersChanged(); // a folder may have hidden or uncovered some of them
+  renderToolBody();
+  syncRibbon();
+  needsDraw = true;
+  scheduleSave();
+}
+
+/**
  * The one way in which objects of the map are deleted: from the tree, menus, lists, keys and the eraser.
  * @param {Ref[]} refs
  * @returns {number} how many are gone
  */
 function deleteRefs(refs) {
-  const present = presentRefs(refs);
-  if (!present.length || !mayEdit()) return 0;
-  const {free, locked} = splitLocked(present);
-  if (!free.length) {
-    showBlock(null, layersBlock(locked.map(layerOfRef)));
-    return 0;
-  }
-  const label = present.length > 1 ? deleteLabel(present) : 'Удалить';
-  const run = () => deleteRefs(present);
-  if (!mayChangeUnseen(free, {action: 'delete', label, run})) return 0;
+  const gone = changeRefs(refs, {
+    action: 'delete',
+    label: refs.length > 1 ? deleteLabel(presentRefs(refs)) : 'Удалить',
+    done: 'Удалено',
+    apply: dropRecords,
+  });
+  if (gone.length && isSceneShown() && T3) placePois3D();
+  return gone.length;
+}
+
+/** Takes objects off the map, inside a step that has been made already. */
+function dropRecords(refs) {
   const selected = selectedRefs();
-  pushUndo();
-  takeOutOfLists(free);
-  const lakesGone = free.filter(({list}) => list === 'lakes');
+  takeOutOfLists(refs);
+  const lakesGone = refs.filter(({list}) => list === 'lakes');
   if (lakesGone.length) rebuildLakes();
-  if (free.some(({list}) => list === 'lakes' || list === 'rivers')) wetPreview = null;
+  if (refs.some(({list}) => list === 'lakes' || list === 'rivers')) dropWetness();
   for (const {record} of lakesGone) lakeDirty(record);
   hlObj = null;
-  const gone = new Set(free.map(({record}) => record));
+  const gone = new Set(refs.map(({record}) => record));
   putSelection(selected.filter(({record}) => !gone.has(record)));
-  saveActive();
-  renderToolBody();
-  syncRibbon();
-  needsDraw = true;
-  scheduleSave();
-  if (isSceneShown() && T3) placePois3D();
-  if (present.length > 1) tellSkipped(`Удалено: ${free.length}`, locked);
-  return free.length;
 }

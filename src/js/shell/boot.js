@@ -25,7 +25,8 @@ async function boot() {
     active = null;
     activate(rec.active >= 0 && rec.regions[rec.active] ? rec.regions[rec.active] : rec.world);
     const problem = installHistory(rec);
-    if (problem) toast(problem);
+    const told = joinProblems(problem, leftOutText());
+    if (told) toast(told);
     isHistoryDamaged = !!problem;
     fileDirty = rec.dirty;
     projectState().place = rec.place;
@@ -129,7 +130,7 @@ window.__kartograf = {
   },
   vegOf: (id) => vegOfBiome(id),
   vegExport: (id) => vegExport(id),
-  rasterVegMask: (M) => rasterVeg(M),
+  rasterVegMask: (M) => rasterAreas(vegZones, M),
   setVegBiome: (id, o) => {
     vegBiome[id] = Object.assign({}, vegBiome[id] || {}, o);
     saveActive();

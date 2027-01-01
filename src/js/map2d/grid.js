@@ -5,6 +5,7 @@ const GRID_KEY = 'kartograf.grid';
 const GRID_STEP_MIN = 1; // metres
 const GRID_STEP_MAX = 1000000;
 const GRID_CHOICES = {
+  kind: ['square', 'hex', 'iso', 'polar', 'custom'],
   labels: ['auto', 'm', 'km', 'none'],
   origin: ['centre', 'corner'],
   show: ['both', 'grid', 'axes'],
@@ -17,6 +18,10 @@ const GRID_DEFAULTS = {
   labels: 'auto',
   origin: 'centre',
   show: 'both',
+  kind: 'square',
+  turn: 0,
+  between: 90,
+  rays: 12,
 };
 const GRID_MAJOR_PX = 90; // the auto step makes major cells at least so long
 const GRID_CROWDED_PX = 8; // major lines never come closer
@@ -32,6 +37,13 @@ const GRID_INK = {
   yText: '#c4f2ba',
   zText: '#bcd8ff',
 };
+
+/** Fields of the panel and the numbers they set. */
+const GRID_NUMBER_FIELDS = [
+  ['gridTurn', 'turn'],
+  ['gridBetween', 'between'],
+  ['gridRays', 'rays'],
+];
 
 const mapGrid = loadMapGrid();
 let mapGridLabels = []; // of the 2D map as it was drawn last: {axis, value, text, x, y}
@@ -56,6 +68,7 @@ function loadMapGrid() {
   if (typeof saved.step === 'number') state.step = mapGridStep(saved.step);
   for (const [field, choices] of Object.entries(GRID_CHOICES))
     if (choices.includes(saved[field])) state[field] = saved[field];
+  for (const field of Object.keys(GRID_NUMBERS)) state[field] = gridNumberOf(field, saved[field]);
   return state;
 }
 
@@ -76,9 +89,14 @@ function setMapGrid(change) {
 
 function syncMapGrid() {
   $('gridStep').value = mapGrid.step ?? '';
+  if ($('stripStep')) $('stripStep').value = mapGrid.step ?? '';
   $('gridShow').value = mapGrid.show;
   $('gridLabels').querySelector(`[value="${mapGrid.labels}"]`).checked = true;
   $('gridOrigin').value = mapGrid.origin;
+  $('gridKind').value = mapGrid.kind;
+  for (const [id, field] of GRID_NUMBER_FIELDS) $(id).value = mapGrid[field];
+  for (const row of document.querySelectorAll('[data-grid-kind]'))
+    row.hidden = row.dataset.gridKind !== mapGrid.kind;
 }
 
 /** In the active view, and in the other one if their layers are linked. */
@@ -93,6 +111,13 @@ function mapGridKey(event) {
   return true;
 }
 
+$('gridKind').append(...Object.entries(GRID_KINDS).map(([kind, name]) => new Option(name, kind)));
+$('gridKind').onchange = (event) => setMapGrid({kind: event.target.value});
+for (const [id, field] of GRID_NUMBER_FIELDS)
+  $(id).onchange = ({target}) => {
+    const typed = target.value === '' ? NaN : Number(target.value);
+    setMapGrid({[field]: gridNumberOf(field, typed)});
+  };
 $('gridStep').onchange = (event) => setMapGrid({step: mapGridStep(event.target.value)});
 $('gridShow').onchange = (event) => setMapGrid({show: event.target.value});
 $('gridLabels').onchange = (event) => setMapGrid({labels: event.target.value});
@@ -125,7 +150,8 @@ function mapGridSteps(mpp) {
   while (major < GRID_CROWDED_PX * mpp) major *= 10;
   const parts = String(Number(major.toPrecision(6))).replace(/[0.]/g, '')[0] === '2' ? 4 : 5,
     minor = major / parts;
-  return {major, minor: minor < GRID_MINOR_PX * mpp ? 0 : minor, parts, auto};
+  const isFine = hasFineLines() && minor >= GRID_MINOR_PX * mpp;
+  return {major, minor: isFine ? minor : 0, parts, auto};
 }
 
 /** Metres from the north-west corner to the origin, the same to the east and to the south. */
@@ -140,6 +166,20 @@ const mapGridNorth = () => (mapGrid.origin === 'centre' ? -1 : 1);
 function mapGridPoint(east, south) {
   const origin = mapGridOrigin();
   return {x: east - origin, y: (south - origin) * mapGridNorth()};
+}
+
+/**
+ * The crossing of the grid that is nearest to a place. It follows the step and the origin and not the picture: the grid
+ * may be hidden, and lines that would be too close together are left out of the picture only.
+ * @param {[number, number]} place in cells @param {number} shownMpp metres per CSS pixel, for the auto step
+ * @returns {[number, number]}
+ */
+function gridNodeNear(place, shownMpp) {
+  const mpp = mppNow();
+  const step = (mapGrid.step ?? mapGridSteps(shownMpp).auto) / mpp;
+  const origin = mapGridOrigin() / mpp;
+  const inSteps = place.map((v) => (v - origin) / step);
+  return gridCrossingNear(inSteps).map((v) => origin + v * step);
 }
 
 /** A number with a true minus and the decimal separator of the language, without spare zeros. */
@@ -209,7 +249,8 @@ function drawMapGrid(canvasSize) {
   ctx.beginPath();
   ctx.rect(frame.left, frame.top, frame.right - frame.left, frame.bottom - frame.top);
   ctx.clip();
-  if (mapGrid.show !== 'axes') {
+  if (mapGrid.show !== 'axes' && mapGrid.kind !== 'square') strokeGridKind(frame, steps);
+  else if (mapGrid.show !== 'axes') {
     if (steps.minor) strokeGridLines(frame, steps.minor, steps.parts, GRID_INK.minor);
     strokeGridLines(frame, steps.major, 0, GRID_INK.major);
   }
@@ -317,6 +358,10 @@ function writeGridLabels(frame, step) {
     mapGridLabels.push({axis, value, text: tr(text), x: atX, y: atY});
   };
   write({axis: 'origin', value: 0, atX: x + 5, atY: y + 10, colour: '#ffffff'});
+  if (mapGrid.kind !== 'square') {
+    writeGridDistances(frame, step, write);
+    return;
+  }
   for (const k of gridMarks(top - y, bottom - y, pixels).filter(Boolean)) {
     const atY = y + k * pixels - 9;
     const value = k * step * mapGridNorth();

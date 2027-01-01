@@ -63,10 +63,24 @@ const SETTINGS_FOUND = [
   ['setMouse', 'mouse-reverse', 'Кисть наоборот', 'опустить клавиша Alt Ctrl'],
   ['setMouse', 'mouse-step', 'Шаг колёсика', 'масштаб мышь'],
   ['setMouse', 'mouse-flip', 'Направление колёсика', 'масштаб мышь перевернуть'],
-  ['setGrid', 'gridStep', 'Шаг координатной сетки', 'размер'],
-  ['setGrid', 'gridOrigin', 'Начало координат', 'сетка'],
   ['setGrid', 'setVscale', 'Масштаб по вертикали', 'высота 3D'],
   ['setSaving', 'startupChoice', 'При запуске', 'стартовая страница последний проект'],
+];
+
+/** Fields of the panel «Сетка и привязки». */
+const AIDS_FOUND = [
+  ['gridKind', 'Вид сетки', 'шестиугольная гексы изометрическая полярная угол'],
+  ['gridStep', 'Шаг координатной сетки', 'размер'],
+  ['gridOrigin', 'Начало координат', 'сетка'],
+  ['gridShow', 'Оси и линии сетки', 'рисовать координаты'],
+  ['snapRadius', 'Радиус привязки', 'магнит расстояние пиксели'],
+  ['snap-grid', 'Привязка к сетке', 'магнит главные линии пересечения шаг'],
+  ['snap-align', 'Привязка к выравниванию', 'магнит вертикаль горизонталь вровень оси'],
+  ['guideDraw', 'Список построений', 'направляющие линии группы панель'],
+  ['snap-guides', 'Привязка к построениям', 'магнит направляющие'],
+  ['snap-points', 'Привязка к точкам', 'магнит углы вершины'],
+  ['snap-lines', 'Привязка к линиям', 'магнит река дорога'],
+  ['snap-borders', 'Привязка к границам', 'магнит область участок край'],
 ];
 
 /**
@@ -145,6 +159,15 @@ const foundSettings = () =>
     },
   }));
 
+const foundAids = () =>
+  AIDS_FOUND.map(([field, name, words]) => ({
+    name,
+    kind: 'Сетка и привязки',
+    words,
+    icon: 'gridFormat',
+    run: () => openAids(field),
+  }));
+
 const foundGuide = () =>
   (GUIDE[lang()] || GUIDE.ru).map(([id, title]) => ({
     name: title,
@@ -220,6 +243,7 @@ function searchEverything(text) {
     ...foundCommands(),
     ...foundOnMap(),
     ...foundSettings(),
+    ...foundAids(),
     ...foundGuide(),
   ];
   return all

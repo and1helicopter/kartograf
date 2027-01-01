@@ -200,7 +200,8 @@ function followReverse(e) {
 /** The browser would take Alt for its own menu and the focus with it. */
 function keepAlt(e) {
   if (e.key !== 'Alt' || isTextField(e.target)) return;
-  if (stroke || BRUSH_TOOLS.includes(armedTool())) e.preventDefault();
+  const isCycling = isHome() && armedTool() === 'select'; // the wheel with Alt
+  if (stroke || isCycling || BRUSH_TOOLS.includes(armedTool())) e.preventDefault();
 }
 for (const type of ['keydown', 'keyup'])
   window.addEventListener(
@@ -234,7 +235,10 @@ function loseWindow() {
   stopPress();
   spaceDown = false;
   isSpaceHeld = false;
+  holdSnapping(false);
   WALK.keys.clear();
   WALKING.drag = null;
+  stopWipe();
+  holdPast(false);
 }
 window.addEventListener('blur', ({target}) => target === window && loseWindow());

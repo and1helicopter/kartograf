@@ -177,6 +177,7 @@ async function commitHeights(task, heights, isStep = true) {
   else settleStep(doc);
   doc.elev.set(heights);
   if (doc === active) markDirty(0, 0, N, N);
+  else worldAround.world = null; // the picture of the world is older than its ground
   updUndo();
   scheduleSave();
   return true;

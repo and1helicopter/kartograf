@@ -1015,12 +1015,32 @@
   color: var(--ink);
   text-align: left;
 }
+.menusubject {
+  overflow: hidden;
+  max-width: 220px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .menuitem kbd {
   margin-left: auto;
   padding-left: 18px;
   border: 0;
   background: none;
   color: var(--muted);
+}
+/* what the choice would do, on a line of its own */
+.menuitem:has(small) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.menuitem small {
+  flex: 1 0 100%;
+  width: 0;
+  min-width: 100%; /* it wraps and never widens the menu */
+  color: var(--muted);
+}
+.menuitem[aria-checked] small {
+  padding-left: 24px;
 }
 .menuitem[aria-checked]::before {
   content: '';

@@ -15,6 +15,7 @@ function outlineArea(points) {
   }, 0);
   return (Math.abs(doubled) / 2) * mppNow() ** 2;
 }
+const holesArea = ({holes = []}) => holes.reduce((sum, ring) => sum + outlineArea(ring), 0);
 const areaText = (metres) =>
   metres >= 1e6 ? `${(metres / 1e6).toFixed(1)} км²` : `${(metres / 1e4).toFixed(1)} га`;
 
@@ -22,7 +23,7 @@ const areaText = (metres) =>
 function itemFacts({list, record}) {
   const outline = recordOutline(list, record);
   const size = isClosedList(list)
-    ? ['Площадь', areaText(outlineArea(outline))]
+    ? ['Площадь', areaText(outlineArea(outline) - holesArea(record))]
     : ['Длина', fmtLen(lineLength(outline))];
   const own = {
     rivers: () => ['Ширина', fmtLen(record.width)],
@@ -51,26 +52,14 @@ function severalFacts(refs) {
 
 /** One type for all selected objects of a kind, in one step. The locked ones are left out and told about. */
 function setSharedType(refs, type) {
-  const present = presentRefs(refs);
-  if (!present.length || !mayEdit()) return;
-  const {free, locked} = splitLocked(present);
-  if (!free.length) {
-    showBlock(null, layersBlock(locked.map(layerOfRef)));
-    return;
-  }
-  const label = `Изменить: ${free.length}`;
-  const run = () => setSharedType(present, type);
-  if (!mayChangeUnseen(free, {action: 'type', value: type, label, run})) {
-    renderToolBody(); // the field shows what the objects still have
-    return;
-  }
-  pushUndo();
-  for (const {record} of free) record.type = type;
-  saveActive();
-  renderToolBody();
-  needsDraw = true;
-  scheduleSave();
-  if (present.length > 1) tellSkipped(`Изменено: ${free.length}`, locked);
+  const changed = changeRefs(refs, {
+    ...{action: 'type', value: type, done: 'Изменено'},
+    label: `Изменить: ${splitLocked(refs).free.length}`,
+    apply(free) {
+      for (const {record} of free) record.type = type;
+    },
+  });
+  if (!changed.length) renderToolBody(); // the field shows what the objects still have
 }
 
 function sharedTypeField(refs) {
@@ -104,11 +93,12 @@ function fillSelectionCard(refs) {
   const parts = [];
   const isOneKind = refs.every(({list}) => list === refs[0].list);
   if (isOneKind && SHARED_TYPES[refs[0].list]) parts.push(sharedTypeField(refs));
+  parts.push(...areaSections(refs));
   const button = document.createElement('button');
   button.className = 'btn danger';
   button.id = 'dropSelected';
   button.textContent = refs.length > 1 ? deleteLabel(refs) : 'Удалить объект';
   button.onclick = () => deleteRefs(refs);
   parts.push(button);
-  $('selectionBody').replaceChildren(...parts);
+  putKeepingFocus($('selectionBody'), parts);
 }

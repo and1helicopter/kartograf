@@ -58,12 +58,14 @@ const MANY = 3000;
     await settle(page);
     check('a double click goes there', !same(await read.camera(page), before));
 
+    check('none of it is an edit', (await read.undoN(page)) === steps);
+
     await treeRow(page, 'Озеро А').hover();
     await treeRow(page, 'Озеро А').locator('.treestar').click();
+    check('a favourite is kept in the project', (await read.undoN(page)) === steps + 1);
     await page.click('#treeQuick >> text="Избранные"');
     const names = await page.locator('#treeList .treerow:not(.kind) .treename').allTextContents();
     check('favourites are listed alone', same(names, ['Озеро А']), names);
-    check('none of it is an edit', (await read.undoN(page)) === steps);
   }
   function inZone() {
     return {type: 'ruins', name: 'Башня Б', x: 215, y: 315};
@@ -219,11 +221,10 @@ const MANY = 3000;
     const kinds = await page.locator('#treeList .treerow.kind').count();
     check('a kind can be listed alone', kinds === 1, kinds);
     await page.click('#treeFilterMenu');
-    const item = page.locator('#menuPopover >> text="Только исключённые из игры"');
-    const isOff = await item.evaluate(
-      (one) => one.closest('button').getAttribute('aria-disabled') === 'true',
-    );
-    check('what is not there yet does not pretend', isOff);
+    await ui.chooseItem(page, 'Только исключённые из игры');
+    await settle(page);
+    const none = await page.textContent('#treeEmpty');
+    check('nothing is excluded yet, and it is told', /ничего не найдено/.test(none), none);
   }
 
   /** Locked objects stay out of a change of several, and it is told. */
@@ -486,7 +487,7 @@ const MANY = 3000;
       const isInPanel = () => page.evaluate(() => !!document.activeElement.closest('#structure'));
       for (let k = 0; k < 8 && !(await isInPanel()); k++) await page.keyboard.press('F6');
       check(`${lang}: F6 comes to the panel`, await isInPanel(), await read.focus(page));
-      for (let k = 0; k < 12 && (await read.focus(page)) !== 'treeList'; k++)
+      for (let k = 0; k < 16 && (await read.focus(page)) !== 'treeList'; k++)
         await page.keyboard.press('Tab');
       check(`${lang}: and Tab to the tree`, (await read.focus(page)) === 'treeList');
       await press(page, 'Home', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowRight');

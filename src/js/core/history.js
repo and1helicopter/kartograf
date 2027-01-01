@@ -11,7 +11,8 @@ const MEGABYTE = 1048576;
 /** What a step remembers besides the heights and the biomes. */
 const HISTORY_FIELDS = [
   ...['atlas', 'caves', 'rivers', 'roads', 'pois', 'cliffs', 'canyons', 'plots', 'zones', 'lakes'],
-  ...['vegZones', 'vegBiome', 'towns', 'proposals'],
+  ...['vegZones', 'vegBiome', 'towns', 'proposals', 'folders', 'sightSets', 'guideGroups'],
+  ...['guides', 'hierarchies'],
 ];
 
 /**

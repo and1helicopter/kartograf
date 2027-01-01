@@ -44,26 +44,35 @@ function showItems(id, ids) {
     .filter(Boolean);
 }
 
+/** Names of the two views are added only while both are open. */
+const DIM_WORDS = {map: 'Приглушить на 2D-карте', scene: 'Приглушить в 3D'};
+
+function dimItem(id, ids, viewId) {
+  const isDim = isLayerDimmed(id, viewId);
+  return {
+    label: DIM_WORDS[viewId],
+    isChecked: isDim,
+    isToggle: true,
+    blocked: dimBlock(id, viewId),
+    run: () => setLayersDimmed(ids, viewId, !isDim),
+  };
+}
+
 /** @returns {MenuItem[]} */
 function lookItems(id, ids) {
-  const {dimmed} = layerSights.map;
-  const isDim = dimmed.has(id);
-  const {canDim, views} = layerById(id);
+  const {views} = layerById(id);
+  const shown = (isPairShown() ? BOTH_VIEWS : [layerView()]).filter((viewId) =>
+    canShowLayer(id, viewId),
+  );
+  const isSeen = layerSights.scene.seenThrough.has(id);
   return [
+    ...shown.map((viewId) => dimItem(id, ids, viewId)),
     {
-      label: 'Приглушить на 2D-карте',
-      isChecked: isDim,
+      label: 'Видеть сквозь рельеф в 3D',
+      isChecked: isSeen,
       isToggle: true,
-      blocked: canDim ? '' : 'Этот слой рисуется вместе с рельефом и не бывает бледным',
-      run: () =>
-        changeLayers(() => {
-          for (const one of ids) if (layerById(one).canDim) dimmed[isDim ? 'delete' : 'add'](one);
-        }),
-    },
-    {
-      label: 'Видеть сквозь слой',
-      blocked: 'Сквозь рельеф видны только туннели: для них есть слой «Туннели сквозь рельеф»',
-      run() {},
+      blocked: seeThroughBlock(id, shown),
+      run: () => setLayersSeenThrough(ids, !isSeen),
     },
     {
       label: 'Не связывать с другим видом',
@@ -100,6 +109,7 @@ function layerItems(id) {
     },
     '',
     {label: 'К содержимому слоя', run: () => goToLayer(id)},
+    layerById(id).lists ? selectLayerItem(ids) : null,
   ].filter((item) => item !== null);
 }
 
@@ -118,7 +128,14 @@ function layerListItems() {
           columns: columns.includes(id) ? columns.filter((one) => one !== id) : [...columns, id],
         }),
     })),
+    resetColumnsItem(),
     '',
+    {
+      label: 'Слои и объекты вместе',
+      isChecked: areListsTogether(),
+      isToggle: true,
+      run: toggleTogether,
+    },
     {
       label: 'Скрывать пустые слои',
       isChecked: hidesEmpty,
@@ -135,7 +152,7 @@ function layerListItems() {
     {
       label: 'Показать все слои',
       key: shownKey(COMMANDS.get('showAll')),
-      blocked: hiddenLayers(viewId).length ? '' : 'Скрытых слоёв нет',
+      blocked: countHidden(viewId) ? '' : 'Ничего не скрыто',
       run: () => showAllLayers(viewId),
     },
   ];

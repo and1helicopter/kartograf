@@ -24,10 +24,11 @@ function townOutline(x, y, o) {
   });
 }
 
-function dryGround(x, y) {
+/** @param {?Float32Array} [levels] water of the lakes that count, see `lakeLevels`; null: there are none */
+function dryGround(x, y, levels = lakeLvl) {
   if (x < 0 || y < 0 || x >= N || y >= N) return false;
   const i = Math.floor(y) * N + Math.floor(x);
-  return elev[i] > 0 && !(lakeLvl && lakeLvl[i] > elev[i]);
+  return elev[i] > 0 && !(levels && levels[i] > elev[i]);
 }
 
 function nearbySegments(lines, box, mpp) {

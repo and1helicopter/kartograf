@@ -49,7 +49,8 @@ function sunTarget(place, extent) {
 
 /**
  * From 0.1 m to beyond the map is too much for one depth range: ground and water far away would
- * fight. The far part is drawn first, then the near one over it with a clear depth.
+ * fight. The far part is drawn first, then the near one over it with a clear depth. The marks of the selection come last
+ * and over the whole range: the near ground would cover the ring of a place far away, which no relief hides.
  */
 function renderWalk3D() {
   const {renderer, scene, camera, sky} = T3,
@@ -63,6 +64,7 @@ function renderWalk3D() {
   // the shadow map lies wholly within the near part
   shadowMap.autoUpdate = false;
   if (PLANTS.near) PLANTS.near.visible = GRASS.group.visible = false;
+  if (T3.marks) T3.marks.visible = false;
   showPlotsBetween(WALK_SPLIT_M, Infinity);
   setWalkRange(WALK_SPLIT_M * upm * 0.999, WALK_FAR);
   renderer.render(scene, camera);
@@ -79,11 +81,23 @@ function renderWalk3D() {
   renderer.clearDepth();
   setWalkRange(WALK_NEAR_M * upm, WALK_SPLIT_M * upm);
   renderer.render(scene, camera);
+  showPlotsBetween(0, Infinity);
+  setWalkRange(WALK_NEAR_M * upm, WALK_FAR);
+  shadowMap.autoUpdate = false;
+  renderWalkMarks3D();
   if (sky) sky.visible = isSkyShown;
   scene.background = background;
   renderer.autoClear = info.autoReset = shadowMap.autoUpdate = true;
-  showPlotsBetween(0, Infinity);
-  setWalkRange(WALK_NEAR_M * upm, WALK_FAR);
+}
+
+/** The marks alone, over the finished picture. */
+function renderWalkMarks3D() {
+  if (!T3.marks?.children.length || !areMarksShown3D()) return;
+  const {renderer, scene, camera, marks} = T3;
+  marks.visible = true;
+  camera.layers.set(MARKS_LAYER);
+  renderer.render(scene, camera);
+  camera.layers.set(0);
 }
 
 /** The coast may turn out to be land when the ground gets finer: then the walk begins on foot. */

@@ -25,6 +25,10 @@ const ui = require('../ui');
       const {id, dataset, tagName} = document.activeElement;
       return id || dataset.command || dataset.group || dataset.menu || tagName;
     });
+  /** The button of the tab «Области» that opens a dialog from the panel «Структура». */
+  const EXPAND = '#placeList .areaexpand';
+  const hasFocus = (page, selector) =>
+    page.evaluate((wanted) => document.activeElement.matches(wanted), selector);
   const mapAt = (page) => read.screenOf(page, 256, 256);
   const zoomOf = async (page) => (await read.camera(page)).zoom;
   /** A drag from where the pointer is, at (700, 450), with Space held already. */
@@ -270,18 +274,18 @@ const ui = require('../ui');
       'keyboard, Esc': ['keyboard', (page) => page.keyboard.press('Escape')],
     };
     for (const [name, [how, close]] of Object.entries(WAYS))
-      for (const opener of ['gridSettings', 'toolHelp']) {
+      for (const opener of [EXPAND, '#toolHelp']) {
         const page = await open({size: [960, 640]});
-        const panel = opener === 'toolHelp' ? 'props' : 'structure';
+        const panel = opener === '#toolHelp' ? 'props' : 'structure';
         await page.keyboard.press('r');
         await page.click('#props [data-panel-menu]');
         await ui.chooseItem(page, 'Справа');
-        if (panel === 'structure') await ui.openLayers(page);
+        if (panel === 'structure') await ui.openPlaces(page);
         else await page.hover('[data-edge-tab="props"]');
-        if (how === 'mouse') await press(page, `#${opener}`);
+        if (how === 'mouse') await press(page, opener);
         else {
           await page.keyboard.press('Shift');
-          await page.focus(`#${opener}`);
+          await page.focus(opener);
           await page.keyboard.press('Enter');
         }
         await page.mouse.move(480, 300, {steps: 3});
@@ -289,8 +293,8 @@ const ui = require('../ui');
         await close(page);
         await page.waitForTimeout(500);
         const at = `${name}, ${opener}`;
-        check(`${at}: has the focus`, (await focusOf(page)) === opener, await focusOf(page));
-        check(`${at}: is in view`, await page.isVisible(`#${opener}`));
+        check(`${at}: has the focus`, await hasFocus(page, opener), await focusOf(page));
+        check(`${at}: is in view`, await page.isVisible(opener));
         await page.keyboard.press('Tab');
         check(`${at}: Tab keeps the frame`, await page.isVisible('#header'), await focusOf(page));
         await page.mouse.click(480, 300);
@@ -678,15 +682,15 @@ const ui = require('../ui');
   async function quickClose() {
     for (const ms of [0, 100, 200, 300, 500]) {
       const page = await open({size: [960, 640]});
-      await ui.openLayers(page);
-      const closing = page.locator('#setModal [data-close]').first();
-      await press(page, '#gridSettings');
+      await ui.openPlaces(page);
+      const closing = page.locator('#areaModal [data-close]').first();
+      await press(page, EXPAND);
       const box = await closing.boundingBox();
       await page.waitForTimeout(ms);
       await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
       await page.waitForTimeout(700);
-      const got = [await focusOf(page), await page.isVisible('#gridSettings')];
-      check(`${ms} ms: the opener has the focus`, same(got, ['gridSettings', true]), got);
+      const got = [await hasFocus(page, EXPAND), await page.isVisible(EXPAND)];
+      check(`${ms} ms: the opener has the focus`, same(got, [true, true]), got);
       if (!ms) await shot(page, 'shell_focus_quick_close');
       await pressKeys(page, 'Tab');
       check(`${ms} ms: Tab keeps the frame`, await page.isVisible('#header'));
@@ -723,7 +727,8 @@ const ui = require('../ui');
       await page.mouse.move(2, 400, {steps: 3});
       await page.hover('[data-edge-tab="structure"]');
       await settle(page);
-      await press(page, '#gridSettings');
+      await page.click('#areasTab');
+      await press(page, EXPAND);
       await page.mouse.move(683, 384, {steps: 2});
       if (ms) await page.waitForTimeout(ms);
       await page.keyboard.press('Escape');

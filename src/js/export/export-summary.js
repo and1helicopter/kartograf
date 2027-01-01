@@ -17,8 +17,8 @@ function exportContents() {
     rows.push(['Реки, дороги и объекты в метрах', 'world.json']);
     rows.push([`Стиль «${tr(styleName(STYLE))}»`, 'style/']);
     if (isOn('exImporter')) rows.push(['Импортёр для Unity', UNITY_PKG_NAME]);
-    if (isOn('exRegions') && !isRegion() && docs.regions.length) {
-      rows.push([`Регионов: ${docs.regions.length}`, 'regions/']);
+    if (isOn('exRegions') && !isRegion() && exportedRegions().length) {
+      rows.push([`Регионов: ${exportedRegions().length}`, 'regions/']);
     }
   }
   if (isOn('exGlb')) rows.push(['3D-модель рельефа', 'terrain_preview.glb']);
@@ -32,6 +32,10 @@ function exportFacts() {
   const size = fmtLen(meta.km * 1000);
   const facts = [['Размер карты', `${size} × ${size}`]];
   if ($('exEngine').checked) facts.push(['Точка высот', $('exPx').value]);
+  const {objects, regions} = countExcluded();
+  if (objects) facts.push(['Не выгружается объектов', String(objects)]);
+  if (regions && ($('exRegions').checked || !exportedRegions().length))
+    facts.push(['Не выгружается регионов', String(regions)]);
   return facts;
 }
 
@@ -58,6 +62,7 @@ function syncExportSummary() {
     rows.push(row);
   }
   $('exContents').replaceChildren(...rows);
+  setHidden($('exExcluded'), !countExcluded().objects);
 }
 $('exportModal').addEventListener('change', syncExportSummary);
 i18nHooks.push(() => {

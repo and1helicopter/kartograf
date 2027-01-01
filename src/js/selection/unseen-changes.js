@@ -12,6 +12,8 @@
  * @property {string} [value] the new value, or the field that is written in
  * @property {string} [label] of the button in the note; without it the person does the same again
  * @property {() => void} [run]
+ * @property {string} [numbers] what else follows from the action, told first
+ * @property {boolean} [isAlwaysAsked] the person has not seen these numbers yet: it is asked about seen objects as well
  */
 /**
  * @typedef {object} AskedChange
@@ -123,12 +125,14 @@ function unseenText(refs, unseen, single) {
  */
 function mayChangeUnseen(refs, action) {
   const unseen = unseenRefs(refs);
-  if (!unseen.length) return true;
+  if (!unseen.length && !action.isAlwaysAsked) return true;
   if ([askedChange, grantedChange].some((asked) => isAskedAbout(asked, refs, action))) return true;
   const viewId = layerView();
   const single = unseen.filter((ref) => isLayerShown(layerOfRef(ref), viewId));
   revealRecords(unseen);
-  const text = unseenText(refs, unseen, single) + (action.run ? '' : '. Повторите действие');
+  const text =
+    [action.numbers, unseenText(refs, unseen, single)].filter(Boolean).join('. ') +
+    (action.run ? '' : '. Повторите действие');
   const asked = {
     what: actionKey(action),
     context: contextOf(refs),
@@ -215,7 +219,8 @@ const isDoubleClick = ({type, detail, target}) =>
 
 /* ---------- the settings of the selected thing ---------- */
 
-const ASKING_CONTROLS = '#dropSelected, #sharedType, #poiDel, #townDrop, #cardArrange input'; // their actions ask by themselves
+const ASKING_CONTROLS =
+  '#dropSelected, #sharedType, #poiDel, #townDrop, #cardArrange input, #cardArrange button'; // their actions ask by themselves
 const HARMLESS_KEYS = ['Tab', 'Escape', 'F6', 'Shift', 'Control', 'Alt', 'Meta'];
 let isJustAsked = false; // the other events of the same attempt are not a new one
 

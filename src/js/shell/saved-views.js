@@ -53,7 +53,7 @@ function readSavedView(raw) {
   if (!isWithin(x, 10) || !isWithin(y, 10) || !isWithin(span, 100) || span <= 0) return null;
   const own = readKindOfView(raw);
   if (!own) return null;
-  const isKeyGood = typeof key === 'string' && key.length < 30 && !!key && !comboRefusal(key);
+  const isKeyGood = typeof key === 'string' && key.length < 30 && !!key && isKeptCombo(key);
   return {
     id: isViewId(id) ? id : '', // `readSavedViews` gives a new one
     name: name.trim().slice(0, MAX_VIEW_NAME),
@@ -185,18 +185,27 @@ let awaitedView = null;
 /** Layers that one switch showed together in the records of 0.0.0.11. */
 const SPLIT_LAYERS = {roadsOn: 'showStruct', plotsOn: 'showStruct'};
 
-/**
- * A layer that the record does not name stays as it is. The other view keeps its own: a linked layer that the two show
- * differently after it leaves the link, and the page says which.
- */
+/** A layer that the record does not name stays as it is. */
 function showLayers({view: kind, layers}) {
+  const chosen = layersOf(kind).map((layer) => {
+    const id = layerSwitchId(layer, kind);
+    return [layer.id, layers[id] ?? (kind === 'map' ? layers[SPLIT_LAYERS[id]] : undefined)];
+  });
+  changeOneView(kind, Object.fromEntries(chosen));
+}
+
+/**
+ * Puts a remembered choice into one view. The other one keeps its own: a linked layer that the two show differently after
+ * it leaves the link, and the page says which.
+ * @param {ViewId} viewId @param {Object<string, boolean>} chosen by the id of the layer
+ * @param {() => void} [change] what else belongs to it
+ */
+function changeOneView(viewId, chosen, change = () => {}) {
   const linked = pairedLayers().filter(isLayerLinked);
   changeLayers(() => {
-    for (const layer of layersOf(kind)) {
-      const id = layerSwitchId(layer, kind);
-      const isShown = layers[id] ?? (kind === 'map' ? layers[SPLIT_LAYERS[id]] : undefined);
-      if (typeof isShown === 'boolean') chooseLayer(layer.id, kind, isShown);
-    }
+    change();
+    for (const {id} of layersOf(viewId))
+      if (typeof chosen[id] === 'boolean') chooseLayer(id, viewId, chosen[id]);
     for (const id of layersApart(linked)) layerLink.apart.add(id);
   });
   const parted = linked.filter((id) => !isLayerLinked(id)).map((id) => layerById(id).name);

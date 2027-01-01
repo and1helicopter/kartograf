@@ -74,6 +74,7 @@ function pickTest(viewId) {
  * @returns {Ref[]}
  */
 function refsAt(mx, my, viewId = layerView()) {
+  if (viewId === 'map' && isInSurroundings(mx, my)) return [];
   const lists = objectLists();
   const canPick = pickTest(viewId);
   const found = HIT_ORDER.flatMap((list) =>

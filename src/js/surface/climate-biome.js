@@ -1,7 +1,13 @@
 /* ================= Climate & biome ================= */
 function latAt(y){ return meta.latN + (meta.latS - meta.latN) * (y + 0.5) / N; }
-function seaTemp(y){ const lat = Math.abs(latAt(y)); return 27 - 35 * Math.pow(lat / 90, 1.4); }
-function autoClimate(i, y){ const h = elev[i]; return [seaTemp(y) - 6.5 * Math.max(0, h) / 1000, 150 + Math.pow(moist[i], 1.3) * 2000 * (h > 2500 ? 0.75 : 1)]; }
+const seaTempAt = (latitude) => 27 - 35 * Math.pow(Math.abs(latitude) / 90, 1.4);
+const seaTemp = (y) => seaTempAt(latAt(y));
+/** Temperature and rain of a place by its latitude, height and moisture, also of a map that is not open. */
+const climateOfPlace = (latitude, height, moisture) => [
+  seaTempAt(latitude) - (6.5 * Math.max(0, height)) / 1000,
+  150 + Math.pow(moisture, 1.3) * 2000 * (height > 2500 ? 0.75 : 1),
+];
+const autoClimate = (i, y) => climateOfPlace(latAt(y), elev[i], moist[i]);
 function classify(T, P, h){
   if (T < -6) return 1; if (T < -1) return 2; if (h > 2200 && T < 7) return 12;
   if (T < 4) return P < 300 ? 2 : 3;

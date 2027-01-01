@@ -168,6 +168,13 @@ const TOOL_TARGETS = {
     current: () => townDefaults.layout,
     choose: (id) => (townDefaults.layout = id),
   },
+  drafting: {
+    label: 'Что чертить',
+    attribute: 'data-guide',
+    items: () => Object.entries(GUIDE_TYPES).map(([id, {name}]) => ({id, name})),
+    current: () => guideTypeInHand(),
+    choose: chooseGuideType,
+  },
   erase: {
     label: 'Что удалять',
     attribute: 'data-erase',

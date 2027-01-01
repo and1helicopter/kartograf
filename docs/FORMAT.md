@@ -5,7 +5,11 @@ Two things are documented here: the **export archive** (what an engine or a tool
 (what Kartograf itself saves and reopens).
 
 Compatibility rule: fields are only ever **added**. A reader must ignore keys it does not know. A change that breaks an
-existing reader gets a new version in `format` (`kartograf-world/3`, `kartograf/3`); the old version is still read.
+existing reader gets a new version in `format`. The two formats have versions of their own: the archive for a game is
+`kartograf-world/2`, the project of the editor is `kartograf/3`.
+
+Kartograf opens **only** projects of `kartograf/3`, also inside an archive. A file of version 1, 2 or an unknown one is
+refused with a message; the open map, its unsaved changes and the file itself stay as they were. Nothing is converted.
 
 ## 1. Export archive
 
@@ -94,7 +98,10 @@ Every point is `{x_m, z_m, u, v}`.
 - Each entry in `rivers[]` has `width_m`, `points[]` ordered downstream and optional `name`, `kind`, `navigable`, `fast`, `basin_km2` and `gradient`. Each point includes `bed_m`, the elevation sampled from the working grid. Each entry in `waterfalls[]` refers to a zero-based `segment` between `points[segment]` and `points[segment + 1]`. The surface heights `top_m`, `bottom_m` and their difference `drop_m` include lake levels and use interpolation. They can differ from the nearest bed samples.
 - `roads[]`: `width_m`, `points[]`.
 - `lakes[]`: `index`, `name`, `level_m` (water level), `depth_m`, `polygon[]`.
-- `zones[]`: `index`, `type`, `name`, `color`, `biome`, `polygon[]`.
+- `zones[]`: `index`, `type`, `name`, `color`, `biome`, `planned_region`, `size_km`, `in_mask`, `polygon[]` and optional
+  `holes[]`. Each hole is `{polygon[]}`: a ring inside the outline that does not belong to the zone, so `zones_mask.png`
+  has 0 there (or the number of another zone). The key is absent when there are no holes. A reader that needs only the
+  mask may ignore it. The Unity importer reads and scales the zones and their holes and builds nothing from them.
 - `veg_zones[]`: `index`, `name`, `trees_per_ha`, `species`, `grass`, `bush`, `polygon[]`.
 - `plots[]`: `type`, `name`, `level_m`, `flattened`, `edge`, `polygon[]`.
 - `cliffs[]`: `height_m`, `face_width_m`, `top_reach_m`, `high_side`, `points[]` with `elevation_m`.
@@ -103,6 +110,13 @@ Every point is `{x_m, z_m, u, v}`.
   - Each street has a `polyline[]`, `width_m`, `rank` and optional boolean `bridge`. Adjacent bridge spans can share an endpoint. Their decks cross over the water. Keep the river below the street in the terrain data.
   - Walls use `polyline[]`, `closed`, `thickness_m`, `tower_shape` and `towers[]` with a `scale` at each tower location. Open spans leave gaps at entrances and waterways.
 - `pois[]`: objects such as structures and landmarks: `type`, `name`, a point, `elevation_m`, `biome` and type-specific sizes.
+
+**Excluded objects.** An object marked «Не выгружать» in the editor, by itself or through a folder, is in no list, mask,
+count or model of the archive, and an excluded region has no folder in `regions/`. The numbers follow the lists that are
+written: `index` and the values of the masks begin at 1 and have no gaps. Such objects are not reported in `world.json`;
+the `README.md` of the archive tells how many there are. The heights stay as the object has shaped them, and waterfalls end
+at the water of the lakes that are written. An object that
+is only hidden in the editor is exported. The project file in the archive keeps everything.
 
 ### 2.3 Biomes
 
@@ -113,21 +127,126 @@ the value of its `splat_channel` in `splat_file`, 0..255.
 ## 3. Project file `*.kartograf.json`
 
 What saving a project (a file on disk, in a folder, in the browser library or a download) and the archive option "project
-file" write; `format: "kartograf/2"` (version 1 files are still read).
+file" write; `format: "kartograf/3"`. Other versions are refused, see the compatibility rule above.
 
 | Key | Meaning |
 |---|---|
-| `format` | `kartograf/2` |
+| `format` | `kartograf/3` |
 | `savedAt` | ISO time |
 | `world` | the world document |
 | `regions[]` | region documents (a region is a finer copy of part of the world) |
 | `history` | optional: last steps, branches and versions, for the editor only (section 3.1) |
 
 A document has: `kind` (`world` or `region`), `id`, `name`, `size` (grid N x N), `km` (side, km), `latN`, `latS`, `seed`,
-`elevation_q05_int16_b64` (heights in 0.5 m steps, int16, base64; an older key `elevation_q025_int16_b64` has 0.25 m
-steps), `biome_u8_b64`, `vscale`, `manual`, `style`, **`exportTarget`** (the export target of the project; present on every document, only the
+`elevation_q05_int16_b64` (heights in 0.5 m steps, int16, base64), `biome_u8_b64`, `vscale`, `manual`, `style`, **`exportTarget`** (the export target of the project; present on every document, only the
 world's is used; missing or unknown means `unity`), and the drawn objects `rivers`, `roads`, `pois`, `cliffs`, `canyons`,
 `plots`, `zones`, `lakes`, `vegZones`, `vegBiome`, `towns`, `proposals`, `sketch`, `ref`.
+
+**What the person has arranged** is optional and used by the editor only. It is part of the document and of its history.
+
+| Key of a document | Meaning |
+|---|---|
+| `isExcluded` | `true` on a region: it stays out of the archive of the world |
+| `link` | on a region: what it and its place in the world were like when they were linked last, see below; no step of the history |
+| `folders[]` | at most 2000 folders of «Структура», see below; a folder is known by its `id` |
+| `sightSets[]` | at most 100 sets of visibility: `{id, name, layers: {layer id: boolean}, folders: [ids of hidden ones], objects: [uids of hidden ones]}` |
+| `mapLooks[]` | at most 40 named combinations of a picture, overlays and layers, see below; like `savedViews` they have no step in the history |
+| `guideGroups[]` | at most 100 groups of guidelines: `{id, name}` and optional `isLocked: true` |
+| `guides[]` | at most 500 guidelines: lines to draw by and to snap to, see below |
+| `hierarchies[]` | at most 20 hierarchies of areas made by the person: `{id, name}`; `geo`, `politics` and `climate` are built in and never listed |
+
+A folder is `{id, name}` with optional `parent` (id of the outer folder), the flags of the table below and `filter`. A
+folder with `filter` is dynamic: it holds nothing and lists what the filter finds. A filter has at least one of `text`,
+`kinds[]` (names of the lists), `types[]` (`list:type`), `states[]` (`visible`, `hidden`, `locked`, `unpickable`,
+`excluded`, `linked`, `conflict`), `quick` (`favourite`, `pinned`), `owner`, `purpose`, `folder` (id) and `area` (uid of a zone). Every part
+that is given must hold.
+
+Each record of `pois`, `towns`, `rivers`, `lakes`, `roads`, `plots`, `zones`, `vegZones`, `cliffs` and `canyons` may have:
+
+| Field | Meaning |
+|---|---|
+| `folder` | id of its folder; missing or unknown means the top |
+| `uid` | id by which a set, a filter or the link of a region names the record, given only when one of them needs it; unique in the document |
+| `isLocked`, `isUnpickable`, `isExcluded` | `true`: not changed, not selected on the map, not exported to the game |
+| `isFavourite`, `isPinned` | `true`: listed by the quick filters |
+| `owner`, `purpose` | 1-60 characters |
+
+A flag of a folder holds for everything inside it, `isFavourite` and `isPinned` of a folder also in the quick filters. A
+flag that is off is absent. Ids are strings of 1-40 characters. When a file is read, a damaged folder, set or field is
+left out and the rest is kept; a folder whose `parent` is missing, dynamic or leads back to the folder itself lies at the
+top. A copy of records into a region gets new folder ids and no `uid`; only the two records of a link share one when they can. What is hidden now is not in the project: it belongs
+to the session of the browser.
+
+**The link of a region with the world.** Nothing is synchronized by it: it only lets the editor tell later which of the two
+maps has changed. `link` is `{kinds, grid, heights, biomes, objects}`:
+
+| Key | Meaning |
+|---|---|
+| `kinds[]` | what is linked: `heights`, `biomes` and names of the object lists above; everything else is local |
+| `grid` | `{x, y, cols, rows, step}`: the cells of the world inside the frame (`rect`), from cell `x`, `y`; `step` is 1, or more when a cell of the region is larger than one of the world |
+| `heights` | `{world, region}`: mean heights of each grid cell on both maps, 0.5 m steps, int16, base64; `null` when not linked |
+| `biomes` | `{world, region}`: the prevailing biome of each grid cell, one byte, 0 is water, base64; `null` when not linked |
+| `objects[]` | at most 50 000 of `{list, world, region}`. Each side is `null` (the object was not on that map: linking for the first time deletes nothing, so an object of one map stays there and is remembered like this) or `{uid, was}`, where `was` has a short print of each field: its JSON up to 80 characters, or `#length:hash` |
+
+A link that is damaged in any part is left out as a whole, the editor names the region, and both maps open as they are. A
+link whose `grid` no longer fits the maps is kept, but it is not used for comparing. Importers must ignore the key.
+
+A guideline is `{id, type, name, pts}`, where `pts` is a list of `[x, y]` in cells, at most 65 536 from the corner:
+
+| `type` | `pts` |
+|---|---|
+| `point` | the point |
+| `line`, `parallel`, `perpendicular` | two different points of an endless line; the name of the type only says how it was drawn |
+| `circle` | the middle and a point of the circle |
+| `arc` | the beginning, a point between and the end |
+| `contour` | 3 to 1000 corners, without the first one again |
+| `level` | the place where the height was taken; `h` is the height in metres above the sea |
+
+`isLocked: true` keeps it from being renamed, moved to another group and deleted. Neighbouring points must differ. Optional
+`group` is the id of a group of the same document; an unknown id means no group. A lock of a group holds for all its
+members and is not written into them. Groups do not contain each other.
+
+A combination is `{id, name, picture, overlays, layers, dimmed, seenThrough}`:
+
+| Field | Meaning |
+|---|---|
+| `id`, `name` | 1-40 and 1-60 characters; an entry without one of them is left out |
+| `picture` | `map`, `natural`, `relief`, `height`, `biome`, `slope`, `moisture`, `warmth`, `hydrology`, `building`, `underground`, `ground` or `technical`; anything else means `map` |
+| `overlays[]` | `{id, opacity}`, the lowest first, each layer once: `flatOn`, `wetOn`, `slopeOn`, `rainOn`, `warmOn`, `groundOn`; `opacity` is brought into 0.1 to 1, missing means 0.55 |
+| `layers` | `{layer id: boolean}` of the other layers |
+| `dimmed[]`, `seenThrough[]` | ids of layers drawn pale, and seen through the ground of the 3D view |
+
+Unknown layers and fields are left out one by one and the rest of the entry is kept. An absent list means no combinations.
+Importers must ignore the key, and the archive for a game never holds it.
+
+A damaged entry of `folders`, `sightSets`, `mapLooks`, `guideGroups`, `guides` or `hierarchies`, a second one with the same id and everything over the
+limit is left out when the file is read, and the editor tells how many there were. Guidelines and their groups never get
+into the archive for a game, and importers must ignore them. What of them is hidden now belongs to the session of the
+browser, and the kind and the step of the grid to its settings.
+
+A zone may have `holes`: a list of rings `[[x, y], ...]` in cells, each with at least 3 points, inside its outline.
+
+**Areas.** A zone may also have these optional fields, used by the editor only; importers must ignore them:
+
+| Field | Meaning |
+|---|---|
+| `parents` | `{hierarchy id: uid}`: the main parent of the zone in each hierarchy |
+| `links` | `{hierarchy id: [uids]}`: extra links, at most 50 in a hierarchy |
+| `rules` | parameters that the zone sets, see below |
+| `rulesFrom` | id of the hierarchy that is asked for parameters first |
+| `range` | `[from, to]` in metres, `from` below `to`: the heights that the zone stands for |
+| `border` | `"shared"`: points in common with other zones move in both |
+| `seams` | `[[x, y], ...]` in cells, at most 2000: points where only a stretch of the border is linked |
+| `isBorderLocked` | `true`: the outline is not changed |
+
+`rules` has any of `colour` (`#rrggbb`), `outline` (`dash`, `line`, `bold`, `none`), `name`, `lock`, `export` (booleans)
+and `kinds` (names of the lists whose objects may stand there). Each is `{value}` with optional `isFrozen: true` and
+`from` (the value was taken over from the zone of that name), `when` (only zones of this type inherit it), or
+`{isApart: true}`: the parents are not listened to. What is inherited is never written. A parent or a hierarchy that is
+not in the document means none, and a circle of parents, which only a merge can make, is broken when it is read. A field
+with a damaged value is left out as a whole. A copy on another map keeps the rules and the range; of the links it keeps
+only the parents that were copied with it. `colour` and `export` reach the game: as `color` of the zone in `world.json`,
+and as a zone that is left out.
 
 `savedViews` is an optional list (at most 40) of named camera places, used by the editor only: a file without it is
 valid, the archive for a game (`world.json`, masks, models) never holds it, and importers must ignore it. A record is
@@ -144,7 +263,7 @@ the bounds of the table are brought back into them. An `id` that is not such a s
 | `span` | visible ground across the smaller side of the picture as a fraction of the map side, 1e-7 to 10 |
 | `altitude`, `theta`, `phi` | 3D only: height of the point looked at in metres above the sea, direction and tilt in radians |
 | `projection` | 3D only: `perspective` or `parallel` |
-| `mode`, `isFitted` | 2D only: colouring of the map; whether the whole map is fitted to the screen |
+| `mode`, `isFitted` | 2D only: colouring of the map, one of the values of `picture` above except `natural`; whether the whole map is fitted to the screen |
 | `layers` | object `{switch id: boolean}` of the layers that were on; unknown ids are ignored |
 | `key` | key combination that shows the view, or an empty string |
 | `isSkipped` | `true`: left out of the flight through the views |

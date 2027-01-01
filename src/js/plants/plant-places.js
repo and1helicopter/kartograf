@@ -104,11 +104,10 @@ function gatherObstacles() {
       noteObstacle(outline, CLEARING_M, {outline, half: 0, room: TREE_ROOM.house, isTown: true});
     }
   }
-  if (isLayerShown('plotsOn', 'scene'))
-    for (const {pts} of plots) {
-      const outline = metres(pts);
-      noteObstacle(outline, 2, {outline, half: 0, room: 1.5});
-    }
+  for (const {pts} of shownRecords('plots', 'scene')) {
+    const outline = metres(pts);
+    noteObstacle(outline, 2, {outline, half: 0, room: 1.5});
+  }
 }
 
 function segmentDistance([x0, z0], [x1, z1], x, z) {

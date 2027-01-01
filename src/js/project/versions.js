@@ -344,7 +344,7 @@ function versionProject({open, docs: list}) {
 /** What a document has besides its ground, its objects and its identity. */
 const SETTING_FIELDS = [
   ...['name', 'km', 'latN', 'latS', 'seed', 'blend', 'vscale', 'manual', 'exportTarget', 'style'],
-  ...['rect', 'detailAmp', 'sketch', 'ref', 'savedViews'],
+  ...['rect', 'detailAmp', 'sketch', 'ref', 'savedViews', 'mapLooks', 'isExcluded', 'link'],
 ];
 
 /** Puts a version into a document of the same grid. Heights that are the same in half metres stay exact. */

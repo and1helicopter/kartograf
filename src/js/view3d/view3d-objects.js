@@ -276,6 +276,7 @@ function placePois3D() {
       continue;
     anchor.objects.push(...addPoiLabel3D(anchor, {x, z, labelY, pinned}));
   }
+  fadeObjects3D();
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
   hazeObjects3D(T3.structGroup);
@@ -323,14 +324,13 @@ function cutTowns3D() {
     kept = new Map((T3.towns || []).map((item) => [item.key, []]));
   for (const item of T3.towns || []) kept.get(item.key).push(item);
   T3.towns = [];
-  if (isLayerShown('townsOn', 'scene'))
-    for (const town of towns) {
-      const {x, y, buildings, streets, walls} = town,
-        key = common + JSON.stringify([x, y, buildings, streets, walls]),
-        blocks = kept.get(key) || townBlocks(town).map((block) => ({...block, key, mesh: null}));
-      kept.delete(key);
-      T3.towns.push(...blocks);
-    }
+  for (const town of shownRecords('towns', 'scene')) {
+    const {x, y, buildings, streets, walls} = town,
+      key = common + JSON.stringify([x, y, buildings, streets, walls]),
+      blocks = kept.get(key) || townBlocks(town).map((block) => ({...block, key, mesh: null}));
+    kept.delete(key);
+    T3.towns.push(...blocks);
+  }
   for (const blocks of kept.values()) for (const block of blocks) dropBlock(block);
 }
 
@@ -396,7 +396,7 @@ function settleObjects3D() {
 
 function settleFalls3D() {
   if (!T3.falls) return;
-  const falling = rivers.filter((river) => river.falls?.length),
+  const falling = recordsLeftIn('rivers', 'scene').filter((river) => river.falls?.length),
     stamp = falling.map((river) => groundStamp(...riverBox(river).flat())).join(';');
   if (T3.falls.stamp === stamp) return;
   T3.falls.stamp = stamp;

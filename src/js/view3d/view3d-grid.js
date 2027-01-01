@@ -14,6 +14,9 @@ const gridUniforms = {
   uGridShown: {value: [0, 0]}, // lines, axes
   uGridEye: {value: [0, 0, 0]}, // camera from the crossing that positions are counted from
   uGridCells: {value: [1, 0]}, // major cells per unit; minor parts of a cell, 0 without them
+  uGridKind: {value: 0}, // 0 two families of lines, 1 three of them, 2 hexagons, 3 rings and rays
+  uGridRows: {value: [1, 0, 0, 1]}, // what gives the two numbers of a place in the lattice
+  uGridRays: {value: 12},
   uGridAxes: {value: [0, 0]}, // the origin from the same crossing
   uGridDots: {value: [1, 0, 0]}, // dots of the negative halves per unit, their phases at the crossing
   uGridNorth: {value: -1}, // direction in which y grows along z
@@ -29,7 +32,8 @@ const GRID_PLACE = 'vGrid = (vec4(mvPosition.xyz, 0.0) * viewMatrix).xyz + uGrid
 const GRID_GLSL = `
 uniform vec2 uGridShown, uGridCells, uGridAxes;
 uniform vec3 uGridDots;
-uniform float uGridNorth, uGridRatio, uGridSea;
+uniform vec4 uGridRows;
+uniform float uGridNorth, uGridRatio, uGridSea, uGridKind, uGridRays;
 // how much of a pixel lines of a width cover; places and sizes of a pixel in CSS pixels
 vec2 gridCover(vec2 away, float width) {
   return clamp((0.5 * width - away) * uGridRatio + 0.5, 0.0, 1.0);
@@ -47,21 +51,62 @@ vec4 gridOver(vec4 under, vec3 colour, float cover) {
   float whole = cover + under.a * (1.0 - cover);
   return vec4(mix(under.rgb, colour, cover / max(whole, 1e-4)), whole);
 }
+// how much of a pixel the lines at whole numbers cover, and how large it is in those numbers
+float gridFamily(float at, float width, out float size) {
+  size = max(length(vec2(dFdx(at), dFdy(at))) * uGridRatio, 1e-9);
+  return gridLines(vec2(at), vec2(size), width).x;
+}
+float gridLattice(vec2 at) {
+  vec3 whole, size;
+  vec3 sides = vec3(at, at.x + at.y);
+  whole.x = gridFamily(sides.x, 1.2, size.x);
+  whole.y = gridFamily(sides.y, 1.2, size.y);
+  whole.z = gridFamily(sides.z, 1.2, size.z);
+  if (uGridKind < 0.5) whole.z = 0.0;
+  whole *= (1.0 - smoothstep(0.07, 0.2, size)) * 0.55;
+  float ink = max(max(whole.x, whole.y), whole.z);
+  if (uGridCells.y > 0.5) {
+    vec3 fine;
+    whole.x = gridFamily(sides.x * uGridCells.y, 1.0, fine.x);
+    whole.y = gridFamily(sides.y * uGridCells.y, 1.0, fine.y);
+    whole.z = gridFamily(sides.z * uGridCells.y, 1.0, fine.z);
+    if (uGridKind < 0.5) whole.z = 0.0;
+    whole *= (1.0 - smoothstep(0.06, 0.16, fine)) * 0.22;
+    ink = max(ink, max(max(whole.x, whole.y), whole.z));
+  }
+  return ink;
+}
+// hexagons as wide as 1 with a middle at zero; the sides to the east and to the west are upright
+float gridHexagons(vec2 at, float size) {
+  vec2 rows = vec2(1.0, 1.7320508);
+  vec2 one = mod(at + rows * 0.5, rows) - rows * 0.5;
+  vec2 other = mod(at, rows) - rows * 0.5;
+  vec2 own = abs(dot(one, one) < dot(other, other) ? one : other);
+  float inside = 0.5 - max(own.x, dot(own, vec2(0.5, 0.8660254)));
+  return gridCover(vec2(inside / size), 1.2).x * (1.0 - smoothstep(0.07, 0.2, size)) * 0.55;
+}
+float gridRings(vec2 at, float size) {
+  float away = length(at);
+  float ring = gridCover(vec2(abs(fract(away - 0.5) - 0.5) / size), 1.2).x;
+  float turn = atan(at.y, at.x) / 6.2831853 * uGridRays;
+  float aside = abs(fract(turn - 0.5) - 0.5) * 6.2831853 / uGridRays * away;
+  float ray = gridCover(vec2(aside / size), 1.2).x;
+  return max(ring * (1.0 - smoothstep(0.07, 0.2, size)), ray) * 0.55;
+}
+float gridPattern(vec2 place) {
+  if (uGridKind < 1.5)
+    return gridLattice(vec2(dot(place, uGridRows.xy), dot(place, uGridRows.zw)) * uGridCells.x);
+  // from the origin, where a middle of a hexagon and of the rings is
+  vec2 at = uGridKind < 2.5 ? place * uGridCells.x : (place - uGridAxes) * uGridCells.x;
+  float size = max(max(length(dFdx(at)), length(dFdy(at))) * uGridRatio, 1e-9);
+  return uGridKind < 2.5 ? gridHexagons(at, size) : gridRings(at, size);
+}
 // colour of the grid at a place and its opacity
 vec4 gridInk(vec2 place) {
   vec2 dx = dFdx(place), dy = dFdy(place);
   vec2 pixel = max(vec2(length(vec2(dx.x, dy.x)), length(vec2(dx.y, dy.y))) * uGridRatio, 1e-9);
   vec4 ink = vec4(1.0, 1.0, 1.0, 0.0);
-  if (uGridShown.x > 0.5) {
-    vec2 at = place * uGridCells.x, size = pixel * uGridCells.x;
-    vec2 lines = gridLines(at, size, 1.2) * (1.0 - smoothstep(0.07, 0.2, size)) * 0.55;
-    if (uGridCells.y > 0.5) {
-      vec2 fine = size * uGridCells.y;
-      vec2 minor = gridLines(at * uGridCells.y, fine, 1.0) * (1.0 - smoothstep(0.06, 0.16, fine));
-      lines = max(lines, minor * 0.22);
-    }
-    ink.a = max(lines.x, lines.y);
-  }
+  if (uGridShown.x > 0.5) ink.a = gridPattern(place);
   if (uGridShown.y > 0.5) {
     vec2 away = place - uGridAxes;
     // the axis of x lies where z is that of the origin, and the other way round
@@ -222,6 +267,13 @@ function gridScale3D() {
   return gridPixel3D() * Math.max(10, 1.5 * above);
 }
 
+/** The crossing near the middle of the view that the shader counts from. @returns {number[]} world x and z */
+function gridBase3D(focus, origin, major) {
+  const near = [focus.x, focus.z].map((v) => (v - origin) / major);
+  const directions = gridDirections(); // of the middles of the hexagons: their corners are no beginning for the shader
+  return latticeNodeNear(directions, near).map((v) => origin + v * major);
+}
+
 /** Follows the camera and the settings. Does nothing but hide the grid while it is off. */
 function updateGrid3D() {
   const {show} = mapGrid;
@@ -237,12 +289,16 @@ function updateGrid3D() {
     origin = mapGridOrigin() / unit - 500,
     major = steps.major / unit;
   const focus = WALK.isOn ? camera.position : orbitTarget3D,
-    crossing = [focus.x, focus.z].map((v) => origin + Math.round((v - origin) / major) * major);
+    crossing = gridBase3D(focus, origin, major);
   const {x, y, z} = camera.position,
     dots = (10 * unit) / steps.auto,
     phase = (v) => ((v - origin) * dots) % 1;
   gridUniforms.uGridEye.value = [x - crossing[0], y, z - crossing[1]];
   gridUniforms.uGridCells.value = [1 / major, steps.minor ? steps.parts : 0];
+  const kind = {iso: 1, hex: 2, polar: 3}[mapGrid.kind] || 0;
+  gridUniforms.uGridKind.value = kind;
+  gridUniforms.uGridRows.value = latticeRows(gridDirections()).flat();
+  gridUniforms.uGridRays.value = mapGrid.rays;
   gridUniforms.uGridAxes.value = crossing.map((v) => origin - v);
   gridUniforms.uGridDots.value = [dots, ...crossing.map(phase)];
   gridUniforms.uGridNorth.value = mapGridNorth();
@@ -311,6 +367,7 @@ function groundLabels3D({origin, major, focus}) {
   const {left, right, north, south} = built,
     metres = major * meta.km,
     isOnAxes = mapGrid.show === 'axes'; // there is no other line to stand on
+  if (mapGrid.kind !== 'square') return distanceLabels3D({origin, major, focus});
   const rows = [
     [left, right, focus.x],
     [north, south, focus.z],
@@ -344,6 +401,21 @@ function groundLabels3D({origin, major, focus}) {
   const isOriginNear = columns.marks.includes(0) && lines.marks.includes(0);
   if (isOriginNear) found.push(label('origin', 0, 0, 0));
   return found;
+}
+
+/** Distances from the origin along the directions of a grid that is not made of squares. */
+function distanceLabels3D({origin, major, focus}) {
+  const near = [focus.x, focus.z].map((v) => (v - origin) / major);
+  const label = (axis, value, [east, south]) => ({
+    ...{axis, value, text: tr(gridLabel(value))},
+    east: origin + east * major,
+    south: origin + south * major,
+  });
+  const wanted = gridDistances(near, GRID_LABELS_ASIDE).map(({axis, k, place}) =>
+    label(axis, k * major * meta.km, place),
+  );
+  wanted.push(label('origin', 0, [0, 0]));
+  return wanted.filter(({east, south}) => isInGridArea(east, south));
 }
 
 /** Altitudes at round heights of the blue axis. */

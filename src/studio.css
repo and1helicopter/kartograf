@@ -194,6 +194,7 @@ body {
   gap: 12px;
 }
 #cardFacts dt {
+  flex: none;
   color: var(--muted);
 }
 #cardFacts dd {
