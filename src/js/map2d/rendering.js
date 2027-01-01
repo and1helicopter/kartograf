@@ -206,6 +206,7 @@ function updateZoomHud(){ $('hudZoom').textContent = Math.round(cam.zoom * 100) 
 const mppNow = () => meta.km * 1000 / N;
 
 function draw(){
+  followObjectFrame();
   const at = snappedHover();
   syncLineActions();
   flushBase();
@@ -313,6 +314,7 @@ function drawFeatureLayers(mpp, dim) {
   });
   drawLayer('vegOn', () => {
     for (const {pts, name} of shownRecords('vegZones', 'map')) drawZone({pts}, VEG_TYPE, name, false);
+    drawFlatPlants(mpp);
   });
   const drawPlots = () => {
     for (const {pts, type, name} of shownRecords('plots', 'map'))
@@ -321,13 +323,15 @@ function drawFeatureLayers(mpp, dim) {
   drawLayer('plotsOn', drawPlots, dim);
   drawLayer('townsOn', drawTowns, dim);
   const drawRoads = () => {
-    for (const {pts, width} of shownRecords('roads', 'map')) drawLine(pts, 'road', width / mpp);
+    for (const road of shownRecords('roads', 'map')) drawRoad(road, mpp);
   };
   drawLayer('roadsOn', drawRoads, dim);
+  drawLayer('placedOn', () => drawPlaced(mpp), dim);
   drawLayer('waterOn', () => {
     for (const river of shownRecords('rivers', 'map')) drawRiverFeature(river, mpp);
   });
   drawLayer('townsOn', () => drawBridges(mpp));
+  drawLayer('roadsOn', () => drawRoadSpans(mpp));
   drawLayer('cliffsOn', () => {
     for (const {pts, side} of shownRecords('cliffs', 'map')) drawCliff(pts, side, false);
   });
@@ -369,6 +373,9 @@ function drawDraftLine(kind, pts) {
     drawLine(smoothPath(pts), 'river', brush.riverW / mpp, false, 'river');
     drawVertices(pts);
     drawJoins('river', pts);
+  } else if (kind === 'road' && brush.roadWay === 'curve') {
+    drawLine(smoothPath(pts), kind, brush.roadW / mpp, false);
+    drawVertices(pts);
   } else drawLine(pts, kind, brush.roadW / mpp, true);
 }
 function drawScaleBar(r){

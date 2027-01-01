@@ -28,6 +28,7 @@ const MAX_SEAM_POINTS = 2000;
 /** Kinds of objects that an area may allow or refuse. */
 const KINDS_IN_AREAS = [
   ...['pois', 'towns', 'rivers', 'lakes', 'roads', 'plots', 'vegZones', 'cliffs', 'canyons'],
+  'placed',
 ];
 const OUTLINE_LOOKS = {dash: 'Пунктир', line: 'Сплошной', bold: 'Толстый', none: 'Без контура'};
 

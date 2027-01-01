@@ -114,7 +114,7 @@ function setTool(id){
   const t = TOOLS.find(q => q.id === id); if (!t || (t.worldOnly && isRegion())) return;
   if (space === 'scene') {
     // a brush sculpts, «Выбор» gives the left button back to the camera; nothing else works on the 3D ground
-    if (!isBrushOf3D(id) && id !== 'select') return;
+    if (!isBrushOf3D(id) && !isPlacerOf3D(id) && id !== 'select') return;
   }
   if (inSketch() ? !inTab(t, 'sketch') : t.tab === 'sketch') return;
   if (id !== tool) setDraftAside();
@@ -379,14 +379,17 @@ function renderToolBody(){
       $('rDelta').onclick = () => { const rv = lastRiver && rivers.includes(lastRiver) ? lastRiver : rivers[rivers.length - 1]; if (!rv || !mayChangeHeights() || !mayChangeRecord('rivers', rv)) return; pushUndo(); if (!makeDelta(rv, Math.max(2, brush.deltaArms || 4), brush.deltaLen, false)) cancelStep(); else { scheduleSave(); renderToolBody(); } }; });
   }
   if (tool === 'road') {
+    roadWayRows(parts, binds, body, add);
     add(sliderRow('Ширина', 'dW', 2, 60, 1, brush.roadW, v => v + ' м', v => brush.roadW = v));
     parts.push(`<label class="check"><input type="checkbox" id="dBed" ${brush.roadBed ? 'checked' : ''}> Врезать полотно в склон</label>`);
-    parts.push(`<p class="hint">Щелчки по точкам или ведение мышью. Двойной щелчок или Enter — закончить. Полотно выравнивается вдоль дороги (выемки и насыпи)${mpp > 12 ? ' — на этом масштабе незаметно, работает в регионе' : ''}.</p>`);
+    parts.push(`<p class="hint">Полотно выравнивается вдоль дороги (выемки и насыпи)${mpp > 12 ? ' — на этом масштабе незаметно, работает в регионе' : ''}.</p>`);
     objList('road', roads, (rd, k) => `Дорога ${k + 1} · ${fmtLen(rd.width)}`);
     binds.push(() => $('dBed').onchange = (e) => brush.roadBed = e.target.checked);
   }
   if (tool === 'poi') {
-    parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
+    parts.push('<div id="placePanel"></div>');
+    binds.push(() => $('placePanel').replaceWith(placingPanel()));
+    if (!isModelPlaced()) parts.push(`<p class="hint">Щелчок по карте ставит объект. Щелчок по объекту выбирает его, перетаскивание двигает.${tab === 'nature' ? ' Здесь природные места: пещеры, оазисы, вершины. Города, кольца и руины — в группе «Объекты».' : proposals.some(q => q.kind === 'poi') && showProps ? ' Щелчок по пунктирному предложению ставит именно его.' : ''}</p>`);
   }
   if (tool === 'erase') parts.push(`<p class="hint">${tab === 'nature' ? 'Щелчок по реке, обрыву, области или природному объекту удаляет его.' : 'Щелчок по дороге, участку, объекту или зданию импортированного города удаляет его (город — целиком).'} Рельеф, который они изменили, остаётся — для этого есть Ctrl+Z.</p>`);
   if (tool === 'region') parts.push('<p class="hint">Протяните квадрат по карте мира — откроется детальная карта этого участка. Щелчок по готовому региону открывает его. Хорошие размеры: 1–4 км для города с окрестностями, 5–10 км для долины.</p>');

@@ -7,6 +7,7 @@ const NATURE_FIELDS = {
   heights: {read: readWorldHeights, name: 'высоты мира', isOfWorld: true},
   seaLevel: {read: readSeaLevel, name: 'уровень моря', isOfWorld: true},
   biomeEdges: {read: readBiomeEdges, name: 'границы биомов'},
+  objectLimits: {read: readObjectLimits, name: 'пороги проверки объектов'},
 };
 
 /** @type {WeakMap<object, string[]>} a document → the names of the fields that were dropped */
@@ -28,6 +29,7 @@ function readNatureFields(doc, raw) {
   doc.biomeEdges ||= []; // a step of undo compares it
   // points of watercourses: see `cleanRiver`
   if ((doc.rivers || []).map(cleanRiver).some(Boolean)) noteDamaged(doc, 'точки русел');
+  if ((doc.roads || []).map(cleanRoad).some(Boolean)) noteDamaged(doc, 'свойства дорог');
   return doc;
 }
 /** The optional fields that a document has, for a file, a record of the browser or a version. */

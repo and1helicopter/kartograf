@@ -8,7 +8,7 @@ const touches = new Map(); let pinch = null, touchDraft = -1;
 // The step that the fingers on the map have made themselves. A task or a key may add steps meanwhile: those stay.
 let gestureStep = null, stepBeforePress = null;
 /** Whether something is being done to the map with a press that has not ended. */
-const isGestureOpen = () => !!(stroke || poiDrag || contourDrag?.step || (gestureStep && touches.size));
+const isGestureOpen = () => !!(stroke || poiDrag || objectDrag?.isMoved || contourDrag?.step || (gestureStep && touches.size));
 // The two listeners stand around the working ones of the same event
 const beforeGesture = (e) => {
   if (e.pointerType === 'touch' && active) stepBeforePress = newestStep();
@@ -17,6 +17,9 @@ const afterGesture = (e) => {
   if (e.pointerType === 'touch' && active && newestStep() !== stepBeforePress) gestureStep = newestStep();
 };
 function abortTouchAction(){
+  cancelObjectDrag();
+  endGroveDrag(true);
+  endTownDrag(true);
   panning = null; dropMarquee(); regionDrag = null; poiDrag = null; contourDrag = null; lineWork.drag = null; skStroke = null; skDrag = null;
   dropStroke();
   if (draft) { if (touchDraft < 0) draft = null; else { draft.pts.length = Math.min(draft.pts.length, touchDraft); draft.dragging = false; if (!draft.pts.length) draft = null; } }
@@ -33,7 +36,7 @@ function erasedAt(mx, my) {
   const kinds =
     tab === 'nature'
       ? ['pois', 'cliffs', 'rivers', 'canyons', 'zones', 'lakes', 'vegZones']
-      : ['pois', 'roads', 'towns', 'plots'];
+      : ['pois', 'placed', 'roads', 'towns', 'plots'];
   const isShown = recordSight('map');
   const isUnder = (list, record) => {
     if (list === 'pois' && !poiInTab(record)) return false;
@@ -74,6 +77,9 @@ cv.addEventListener('pointerdown', (e) => {
   const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
   if (!isPanOnly && pressContour([mx, my], [sx, sy])) return;
   if (!isPanOnly && pressLinePoint([sx, sy])) return;
+  if (!isPanOnly && pressTown(e, [mx, my])) return;
+  if (!isPanOnly && pressGrove(e, [mx, my])) return;
+  if (!isPanOnly && tool === 'select' && pressObject(e)) return;
   if (isPanOnly || tool === 'select') {
     // «Выбор» decides on release: a press that has not moved selects, a drag moves the map or draws a frame
     const pick = !isPanOnly ? [mx, my] : null;
@@ -150,6 +156,10 @@ cv.addEventListener('pointerdown', (e) => {
     startRegion([mx, my]);
     return;
   }
+  if (tool === 'poi' && isModelPlaced()) {
+    if (isWithinMap(mx, my)) placeModel([atX, atY]);
+    return;
+  }
   if (tool === 'poi') {
     const k = hitPoi(mx, my);
     if (k >= 0) { selectedPoi = k; poiDrag = {k, moved: false, at: [sx, sy], spot: null}; renderToolBody(); needsDraw = true; return; }
@@ -193,6 +203,11 @@ cv.addEventListener('pointermove', (e) => {
     cam.x = panning.cx + sx - panning.sx;
     cam.y = panning.cy + sy - panning.sy;
     camMoved = true;
+    return;
+  }
+  if (dragTown(e, [mx, my]) || dragGrove(e, [mx, my])) return;
+  if (objectDrag) {
+    dragObject(e);
     return;
   }
   if (contourDrag) {
@@ -266,7 +281,17 @@ function endStroke() {
 }
 /** @param {PointerEvent} [e] none when the press is ended from outside: then nothing is selected */
 function endPointer(e) {
+  endGroveDrag(!e);
+  endTownDrag(!e);
   if (skStroke || skDrag) skUp();
+  if (objectDrag) {
+    const {at, view: viewId} = objectDrag;
+    const isClick = endObjectDrag(e);
+    const {left, top} = cv.getBoundingClientRect();
+    const screenAt = [at[0] - left, at[1] - top];
+    if (isClick && viewId === 'map')
+      selectAt(...toMap(...screenAt), {mode: selectionMode(e), screenAt});
+  }
   if (contourDrag) endContourDrag();
   if (lineWork.drag) endLinePoint();
   if (panning) {
@@ -321,6 +346,7 @@ function dropRepeatedPoint() {
     draft.pts.pop();
 }
 cv.addEventListener('dblclick', (e) => {
+  if (!e.button && tool === 'select' && space === 'map' && !draft && (openTownAt(e) || openGroveAt(e))) return;
   if (e.button || !draft || space !== 'map' || isDrawingPaused() || !isWholeDoubleClick()) return;
   if (!linePresses.every(Boolean)) return;
   if (!mayEdit()) return;

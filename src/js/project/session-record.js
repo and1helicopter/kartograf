@@ -445,7 +445,8 @@ function putToolBack(id, state) {
     return;
   }
   const {tool: toolId} = state;
-  const isUsable = id === 'map' || toolId === 'select' || isBrushOf3D(toolId);
+  const isUsable =
+    id === 'map' || toolId === 'select' || isBrushOf3D(toolId) || isPlacerOf3D(toolId);
   const parked = parkedViews[id] || freshView();
   const isSculpting = id === 'scene' && isUsable && toolId !== 'select';
   parkedViews[id] = {...parked, brush: {...parked.brush, ...state.brush}, isSculpting};

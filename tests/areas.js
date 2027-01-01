@@ -232,6 +232,14 @@ const AREAS = {
     folder: 'src/js/plants',
     cases: ['vegetation', 'realism3d'],
   },
+  objects: {
+    folder: 'src/js/objects',
+    cases: ['objects', 'solids3d'],
+  },
+  roads: {
+    folder: 'src/js/roads',
+    cases: ['objects', 'planning', 'view3d-edit'],
+  },
   walk: {
     folder: 'src/js/walk',
     cases: ['walk3d', 'solids3d', 'grid:walk', 'map-controls', 'map-camera', 'map-live'],

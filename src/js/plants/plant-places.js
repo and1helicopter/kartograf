@@ -40,7 +40,7 @@ function vegetationAt(x, z) {
     py = toMapPx(z);
   if (vegZones.length) {
     const k = hitVeg(px, py);
-    if (k >= 0) return {sMin: 0.75, sMax: 1.15, ...vegZones[k]};
+    if (k >= 0) return {sMin: 0.75, sMax: 1.15, ...vegZones[k], zone: vegZones[k]};
   }
   const fray = Math.min(1.1, 60 / mppNow());
   const i = clamp(Math.floor(px + (patchiness(x, z, 37, 5) - 0.5) * 2 * fray), 0, N - 1),
@@ -78,7 +78,7 @@ function noteObstacle(points, reach, obstacle) {
     }
 }
 
-const TREE_ROOM = {road: 3.5, street: 2.5, river: 5, wall: 9, house: 5}; // metres kept clear
+const TREE_ROOM = {road: 3.5, street: 2.5, river: 5, wall: 9, house: 5, placed: 2}; // metres kept clear
 const CLEARING_M = 45; // around houses the wood thins out
 
 /** Collects what keeps plants away, once per state of the map. */
@@ -107,6 +107,10 @@ function gatherObstacles() {
       const outline = metres(pts);
       noteObstacle(outline, CLEARING_M, {outline, half: 0, room: TREE_ROOM.house, isTown: true});
     }
+  }
+  for (const record of active.placed) {
+    const outline = metres(placedOutline(record));
+    noteObstacle(outline, TREE_ROOM.placed, {outline, half: 0, room: TREE_ROOM.placed});
   }
   for (const {pts} of shownRecords('plots', 'scene')) {
     const outline = metres(pts);
@@ -144,13 +148,13 @@ function roomFor(obstacles, x, z, isShrub) {
 }
 
 /** Tilt of the displayed ground in degrees, over about the size of a crown. */
-function groundTilt(x, z, height) {
+function groundTilt(x, z, height, heightAt = surfaceAt) {
   const reach = 4,
     px = reach / mppNow(),
     mx = toMapPx(x),
     my = toMapPx(z);
-  const east = surfaceAt(mx + px, my) - height,
-    south = surfaceAt(mx, my + px) - height;
+  const east = heightAt(mx + px, my) - height,
+    south = heightAt(mx, my + px) - height;
   return (Math.atan(Math.hypot(east, south) / reach) * 180) / Math.PI;
 }
 
@@ -193,48 +197,59 @@ function treeLayers() {
 /**
  * One candidate for a plant.
  * @param {{x: number, z: number, column: number, row: number, layer: number, isShrub: boolean}} spot
- * @param {{most: number, obstacles: object[], bores: object[]}} plot see growPlot
+ * @param {{most: number, obstacles: object[], bores: object[], heightAt: GroundAt, note: ?Function}} plot see growPlot
  * @returns {number[]|null} east, height of the ground, south, turn, size, kind, rank, tint
  */
-function growPlant({x, z, column, row, layer, isShrub}, {most, obstacles, bores}) {
-  const salt = layer * 10 + (isShrub ? SHRUB_SALT : 0),
-    [rank, luck] = cellDice(column, row, salt + 1);
+function growPlant(spot, {most, obstacles, bores, heightAt, note}) {
+  const {x, z, column, row, layer, isShrub} = spot;
+  let salt = layer * 10 + (isShrub ? SHRUB_SALT : 0);
+  const [rank, usualLuck] = cellDice(column, row, salt + 1);
   if (rank >= most || Math.max(Math.abs(x), Math.abs(z)) >= meta.km * 500) return null;
   const veg = vegetationAt(x, z),
+    grove = veg.zone ? groveOf(veg.zone) : null,
     perHa = isShrub ? veg.bush * SHRUBS_PER_HA : veg.perHa,
     side = isShrub ? SHRUB_CELL_M : TREE_CELL_M;
-  const clumps = 2 - CLUMPS_MOST + 2 * (CLUMPS_MOST - 1) * patchiness(x, z, isShrub ? 19 : 33, 9);
+  const patch = patchiness(x, z, isShrub ? 19 : 33, 9);
+  const clumps = grove ? groveThickness(grove, [x, z], patch) : usualClumps(patch);
+  salt += seedSalt(grove?.seed);
+  const luck = grove?.seed ? cellDice(column, row, salt + 1)[1] : usualLuck;
   if (luck >= ((perHa * side * side) / 1e4) * clumps - layer) return null;
   const mx = toMapPx(x),
     my = toMapPx(z),
-    height = surfaceAt(mx, my);
+    height = heightAt(mx, my);
   if (isUnderWater(mx, my, height) || height < seaLevel() + BEACH_M) return null;
   const [sizeDice, footing] = cellDice(column, row, salt + 2),
     [turn, tint] = cellDice(column, row, salt + 3),
     [speciesDice, shapeDice] = cellDice(column, row, salt + 4);
   const [flat, steep] = TREE_LINE_TILT;
-  if (flat + (steep - flat) * footing < groundTilt(x, z, height)) return null;
+  if (flat + (steep - flat) * footing < groundTilt(x, z, height, heightAt)) return null;
+  if (grove && !isGroveGround(grove, height, () => groundTilt(x, z, height, heightAt))) return null;
   if (cellDice(column, row, salt + 5)[0] >= roomFor(obstacles, x, z, isShrub)) return null;
   if (isAtPortal(bores, x, height, z)) return null;
+  if (grove && (isPlantRemoved(grove, spot) || isCrowdedOut(grove, spot, perHa))) return null;
   const species = isShrub ? SHRUB_KIND : chooseSpecies(veg.share, speciesDice);
   const size = isShrub
     ? 0.6 + 0.9 * sizeDice
     : Math.max(lerp(veg.sMin, veg.sMax, sizeDice), TREE_MIN_M / PLANT_KINDS[species].height);
   const kind = species * PLANT_VARIANTS + Math.floor(shapeDice * PLANT_VARIANTS);
-  return [x, height, z, turn * Math.PI * 2, size, kind, rank, tint];
+  const angle = grove ? (groveTurn(grove.rules, turn) * Math.PI) / 180 : turn * Math.PI * 2;
+  const plant = [x, height, z, angle, size, kind, rank, tint];
+  note?.(plant, {...spot, zone: veg.zone});
+  return plant;
 }
 
 /**
  * The plants of one plot, PLANT_NUMBERS each, with places counted from its corner.
- * @param {{i: number, j: number, most: number}} plot most: only plants of a rank below this
+ * @param {{i: number, j: number, most: number, heightAt?: GroundAt, note?: Function}} plot most: only plants of a rank
+ *   below this; `note` hears about every plant with its cell and its zone
  * @param {number[]} out they are added here
  * @returns {Generator} pauses after every row, for work in slices
  */
-function* growPlot({i, j, most}, out) {
+function* growPlot({i, j, most, heightAt = surfaceAt, note = null}, out) {
   const x0 = i * PLOT_M,
     z0 = j * PLOT_M;
   const around = {
-    most,
+    ...{most, heightAt, note},
     obstacles: BUILT_UP.plots.get(plotKey(i, j)) || [],
     bores: nearBores(x0 + PLOT_M / 2, z0 + PLOT_M / 2, PLOT_M * 0.75),
   };
@@ -256,4 +271,8 @@ function* growPlot({i, j, most}, out) {
       yield;
     }
   }
+  addedPlants(x0, z0, PLOT_M, heightAt, (plant, one) => {
+    note?.(plant, one);
+    out.push(plant[0] - x0, plant[1], plant[2] - z0, ...plant.slice(3));
+  });
 }

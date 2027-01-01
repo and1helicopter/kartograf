@@ -74,6 +74,7 @@ function reviewWorld() {
     return false;
   });
   if (uphill.length) warning(`Русел с обратным уклоном · ${uphill.length}`, uphill[0].pts, 'river');
+  reviewOmitted(box);
   if (!dry.length && !uphill.length && !flooded) {
     const note = document.createElement('p');
     note.className = 'hint';

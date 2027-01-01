@@ -12,6 +12,7 @@
 @include terrain.css
 @include heights.css
 @include nature.css
+@include objects.css
 @include aids.css
 @include looks.css
 @include compare.css
@@ -264,6 +265,8 @@
           <div class="props-actions"><button class="btn primary" id="propAll">Добавить всё</button><button class="btn" id="propDrop">Отказаться</button></div>
           <label class="check"><input type="checkbox" id="showProps" checked> Показывать предложения пунктиром</label>
         </section>
+        <section class="card objectpanel" id="overlapCard" hidden></section>
+        <section class="card objectpanel" id="pickSetCard" hidden></section>
         <section class="card" id="markPanel" hidden>
           <label class="field" id="markField">Подпись нового знака<input type="text" maxlength="80" id="markName" placeholder="Название"></label>
           <div class="toolrow"><label for="markSize">Размер нового знака</label><output class="value" for="markSize" id="markSizeText"></output><input type="range" min="8" max="96" id="markSize" value="22"></div>
@@ -762,6 +765,7 @@
           <dl class="facts" id="exFacts"></dl>
           <ul class="contents" id="exContents"></ul>
           <p class="hint" id="exExcluded" hidden>Исключённых объектов не будет в списках и масках игры. Форма земли под ними останется: высоты уже изменены. Файл проекта сохранит всё.</p>
+          <div class="notice" id="exOmitted" hidden></div>
           <div class="notice" id="exRelief" hidden>
             <p id="exReliefText"></p>
             <button class="btn small" id="exReliefOn">Включить высокое разрешение</button>
@@ -1068,6 +1072,7 @@
 @include js/core/height-fields.js
 @include js/core/nature-fields.js
 @include js/core/modifier-fields.js
+@include js/objects/records.js
 @include js/core/arranged-lists.js
 @include js/core/locks.js
 @include js/core/history.js
@@ -1136,6 +1141,8 @@
 @include js/view3d/view3d-guidelines.js
 @include js/plants/plant-shapes.js
 @include js/plants/plant-places.js
+@include js/plants/groves.js
+@include js/plants/flat-plants.js
 @include js/plants/plant-material.js
 @include js/plants/view3d-plants.js
 @include js/plants/view3d-grass.js
@@ -1153,6 +1160,7 @@
 @include js/export/glb-export.js
 @include js/core/encoders.js
 @include js/export/export-lists.js
+@include js/export/omitted.js
 @include js/export/export.js
 @include js/export/export-targets.js
 @include js/export/ground-textures.js
@@ -1210,6 +1218,11 @@
 @include js/water/hydrology.js
 @include js/water/river-points.js
 @include js/water/river-route.js
+@include js/roads/road-fields.js
+@include js/roads/road-ways.js
+@include js/roads/road-profile.js
+@include js/roads/road-crossings.js
+@include js/roads/road-drawing.js
 @include js/water/water-tool.js
 @include js/towns/settlements.js
 @include js/towns/planning.js
@@ -1261,6 +1274,11 @@
 @include js/areas/contour-edit.js
 @include js/areas/contour-pointer.js
 @include js/shell/line-points.js
+@include js/objects/models.js
+@include js/objects/contact.js
+@include js/objects/typed-numbers.js
+@include js/objects/placing.js
+@include js/objects/transforms.js
 @include js/areas/area-sources.js
 @include js/areas/area-ranges.js
 @include js/areas/area-card.js
@@ -1282,6 +1300,27 @@
 @include js/selection/folder-dialogs.js
 @include js/selection/scene-reach.js
 @include js/selection/candidates.js
+@include js/objects/handles.js
+@include js/objects/drag.js
+@include js/objects/cuts.js
+@include js/objects/overlaps.js
+@include js/objects/draw-placed.js
+@include js/objects/view3d-placed.js
+@include js/objects/series.js
+@include js/objects/arrange.js
+@include js/objects/arrays.js
+@include js/objects/object-card.js
+@include js/objects/series-card.js
+@include js/objects/cuts-card.js
+@include js/objects/overlaps-card.js
+@include js/selection/batch-fields.js
+@include js/selection/batch-card.js
+@include js/selection/pick-sets.js
+@include js/roads/road-card.js
+@include js/towns/town-parts.js
+@include js/towns/town-card.js
+@include js/plants/grove-edit.js
+@include js/plants/grove-card.js
 @include js/shell/snap-marker.js
 @include js/selection/marquee.js
 @include js/shell/panels.js

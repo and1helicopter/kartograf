@@ -293,14 +293,20 @@ $('draftDrop').onclick = (e) => {
 /** Whether the open view and the tool have anything to set. */
 function hasToolSettings() {
   if (space === 'atlas' || space === 'caves' || space === 'sketch') return true;
-  return armedTool() !== 'select' || !$('propCard').hidden;
+  return (
+    armedTool() !== 'select' || !$('propCard').hidden || areOverlapsShown() || arePickSetsShown()
+  );
 }
 
 function toolTitleText() {
   if (space === 'atlas') return 'Схема';
   if (space === 'caves') return 'Пещеры и туннели';
   const id = armedTool();
-  if (id === 'select') return $('propCard').hidden ? 'Свойства' : 'Поселения';
+  if (id === 'select') {
+    if (areOverlapsShown()) return 'Пересечения';
+    if (arePickSetsShown()) return 'Сохранённые выделения';
+    return $('propCard').hidden ? 'Свойства' : 'Поселения';
+  }
   const name = HEIGHT_TOOLS.includes(id) ? 'Высота' : toolLabel(toolById(id));
   return `${groupById(COMMANDS.get(id).group).name} · ${name}`;
 }
@@ -316,6 +322,8 @@ function syncToolPanel() {
   $('cRt').setAttribute('aria-pressed', String(brush.cliffSide === -1));
   setHidden($('markPanel'), space !== 'atlas');
   setHidden($('cavePanel'), space !== 'caves');
+  renderOverlaps();
+  renderPickSets();
   syncHeightTool();
   syncFlattenHeight();
   syncToolTarget();

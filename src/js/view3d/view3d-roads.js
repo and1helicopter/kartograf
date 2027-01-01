@@ -119,7 +119,7 @@ function bridgeLines(town) {
 }
 
 /** Cross sections of a bridge with the height of its deck: level with both banks at its ends. */
-function bridgeDeck(line) {
+function bridgeDeck(line, clear = BRIDGE_CLEAR_M) {
   const points = [...walkLine(line, 1)];
   let run = 0;
   points.forEach((point, k) => {
@@ -134,8 +134,7 @@ function bridgeDeck(line) {
     point.arch = arch;
     point.level = lerp(bankA, bankB, t);
     point.ground = standAt(...point.at);
-    if (t > 0.2 && t < 0.8)
-      least = Math.max(least, (point.ground + BRIDGE_CLEAR_M - point.level) / arch);
+    if (t > 0.2 && t < 0.8) least = Math.max(least, (point.ground + clear - point.level) / arch);
   }
   const rise = Math.max(least, Math.min(1.6, run * 0.03));
   for (const point of points) {
@@ -153,10 +152,10 @@ function addBridges(sketch, bridges) {
   const [ox, oz] = sketch.origin,
     stone = {colour: linearRgb('#a39885'), kind: SKIN.masonry},
     paving = {colour: roadLook(COBBLED_M).colour, kind: SKIN.cobbles};
-  for (const {pts, width} of bridges) {
+  for (const {pts, width, clear} of bridges) {
     const line = withoutRepeats(pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]));
     if (line.length < 2) continue;
-    const {points, run} = bridgeDeck(line);
+    const {points, run} = bridgeDeck(line, clear);
     if (run < 1) continue;
     const first = sketch.count,
       half = width / 2,
@@ -220,9 +219,11 @@ const ROADS = {pieces: [], group: null, key: '', seen: ''};
 /** Cuts all roads into pieces that are laid when the camera comes near. Unchanged ones stay. */
 function cutRoads3D() {
   // the other looks have the roads in the picture that lies on the ground
-  const isShown = isLayerShown('roadsOn', 'scene') && !!CHUNKS.root && hasNaturalGround3D(),
+  const hasRibbon = !!CHUNKS.root && hasNaturalGround3D(),
+    isShown =
+      isLayerShown('roadsOn', 'scene') && (hasRibbon || roads.some(({spans}) => spans?.length)),
     shown = isShown ? shownRecords('roads', 'scene') : [],
-    key = isShown ? [builtKey(), JSON.stringify(shown)].join() : '';
+    key = isShown ? [builtKey(), hasRibbon, JSON.stringify(shown)].join() : '';
   ROADS.seen = '';
   if (isShown && ROADS.group && ROADS.key === key) return;
   closeRoads3D();
@@ -230,22 +231,7 @@ function cutRoads3D() {
   ROADS.key = key;
   ROADS.group = new T3.THREE.Group();
   T3.townGroup.add(ROADS.group);
-  for (const {pts, width} of shown) {
-    let piece = [];
-    let length = 0;
-    const metres = pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]);
-    const finish = () => {
-      if (piece.length > 1) ROADS.pieces.push({line: piece, width, stamp: null, mesh: null});
-      piece = piece.slice(-1);
-      length = 0;
-    };
-    for (const {at} of walkLine(metres, 24)) {
-      if (piece.length) length += Math.hypot(...minus2(at, piece.at(-1)));
-      piece.push(at);
-      if (length > ROAD_PIECE_M) finish();
-    }
-    finish();
-  }
+  for (const road of shown) ROADS.pieces.push(...roadPieces(road, hasRibbon));
   for (const piece of ROADS.pieces) {
     const xs = piece.line.map((p) => toMapPx(p[0])),
       ys = piece.line.map((p) => toMapPx(p[1]));
@@ -286,13 +272,9 @@ function settleRoad3D() {
     dropRoad(piece);
     piece.stamp = stamp;
     const sketch = new BuildSketch([px, pz]);
-    addRibbon(sketch, piece.line, {
-      ...roadLook(piece.width),
-      kind: SKIN.earth,
-      colour: linearRgb('#75634b'),
-      step: away > 1500 ? 6 : 2,
-    });
+    addRoadPiece(sketch, piece, away > 1500 ? 6 : 2);
     piece.mesh = sketch.mesh();
+    if (!piece.mesh) continue;
     piece.mesh.castShadow = false;
     ROADS.group.add(piece.mesh);
     clipOverlay3D(piece.mesh);

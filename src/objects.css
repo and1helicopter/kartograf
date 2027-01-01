@@ -1,0 +1,153 @@
+/* ================= Placed objects: «Свойства», handles and marks over the view ================= */
+.objectpanel {
+  display: grid;
+  gap: 10px;
+}
+.modelsign {
+  display: inline-flex;
+  width: 20px;
+  height: 20px;
+}
+.modelsign svg {
+  width: 100%;
+  height: 100%;
+}
+.objectframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.objectframe path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.objectframe .halo {
+  stroke: rgb(255 255 255 / 90%);
+  stroke-width: 4.5;
+}
+.objectframe .line {
+  stroke: #16527d;
+  stroke-width: 2;
+}
+.objectframe [data-look='grip'] .line {
+  fill: #fff;
+}
+.objectframe [data-look='pivot'] .line,
+.objectframe [data-look='glyph'] .line {
+  stroke-width: 1.7;
+}
+.objectframe [data-look='glyph'] .halo,
+.objectframe [data-look='stem'] .halo {
+  stroke: none;
+}
+.objectframe [data-look='box'] .line,
+.objectframe [data-look='ghost'] .line,
+.objectframe [data-look='way'] .line,
+.objectframe [data-look='padrim'] .line {
+  stroke-dasharray: 5 5;
+  stroke-width: 1.5;
+}
+.objectframe [data-look='ghost'] .line,
+.objectframe [data-look='way'] .line {
+  stroke: #4f5b62;
+}
+.objectframe [data-look='touch'] .line {
+  fill: #1d7a46;
+  stroke: #1d7a46;
+}
+.objectframe [data-look='gap'] .line,
+.objectframe [data-look='mended'] .line {
+  stroke: #1d7a46;
+  stroke-dasharray: 6 4;
+}
+.objectframe [data-look='collider'] .line {
+  stroke: #b3261e;
+  stroke-width: 1.2;
+}
+.objectframe [data-look='gapline'] .line {
+  stroke: #a85a00;
+}
+.objectframe [data-look='sunk'] .line,
+.objectframe [data-look='sunkline'] .line,
+.objectframe [data-look='trouble'] .line {
+  stroke: #b3261e;
+}
+.objectframe [data-look='gapline'] .line {
+  stroke-dasharray: 3 4;
+}
+.objectframe [data-look='pad'] .line,
+.objectframe [data-look='padrim'] .line {
+  stroke: #7a4a00;
+}
+.objectframe [data-look='kin'] .line {
+  stroke: #7b3fb0;
+  stroke-dasharray: 2 5;
+}
+.objectframe [data-look='own'] .line {
+  fill: #7b3fb0;
+  stroke: #7b3fb0;
+}
+.objectlabel {
+  position: absolute;
+  top: 0;
+  left: 0;
+  max-width: 260px;
+  padding: 4px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: pre-line;
+  pointer-events: none;
+}
+.objectrow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 4px 8px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.objectrow b {
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.objectrow small {
+  color: var(--muted);
+}
+.objectrow .areabuttons {
+  grid-column: 1 / -1;
+}
+.cardtitle {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+}
+.troublerow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.troublerow[data-severity='2'] b,
+.troubletext {
+  color: #a3241c;
+}
+.roadprofile {
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.roadprofile path {
+  fill: none;
+  stroke: #8a7453;
+  stroke-width: 1.5;
+}
+.roadprofile [data-line='level'] {
+  stroke: #16527d;
+  stroke-width: 2;
+}

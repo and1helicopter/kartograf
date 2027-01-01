@@ -205,6 +205,7 @@ const FOUND_LISTS = {
   plots: 'Участок',
   zones: 'Область',
   vegZones: 'Растительность',
+  placed: 'Размещённый объект',
 };
 function foundOnMap() {
   const isMarked = ({name}) => pois.some((object) => townMarker(object) && object.name === name);

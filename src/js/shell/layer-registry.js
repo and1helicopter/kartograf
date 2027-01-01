@@ -53,6 +53,15 @@ const LAYERS = [
     note: 'Дома, улицы, стены и мосты поселений',
   },
   {
+    id: 'placedOn',
+    name: 'Размещённые объекты',
+    icon: 'modelHouse',
+    views: BOTH_VIEWS,
+    lists: ['placed'],
+    canDim: true,
+    note: 'Дома, башни, стены и камни, поставленные по одному. В игру пока не выгружаются',
+  },
+  {
     id: 'roadsOn',
     name: 'Дороги',
     icon: 'road',
@@ -529,6 +538,7 @@ function redrawMapLayers(changed) {
 /** These are painted into the picture on the ground, so it has to be made again. */
 const GROUND_PAINTED = ['townsOn', 'roadsOn', 'plotsOn', 'cliffsOn'];
 const STANDING_LAYERS = ['showStruct', 'natureOn', 'namesOn'];
+const PLACED_LAYER = 'placedOn';
 
 function redrawSceneLayers(changed) {
   const has = (ids) => changed.some((id) => ids.includes(id));
@@ -542,7 +552,7 @@ function redrawSceneLayers(changed) {
   if (has(['xray'])) drawCaves3D();
   if (!isSceneShown()) return;
   if (has(GROUND_PAINTED)) build3D(true);
-  else if (has(STANDING_LAYERS)) placePois3D();
+  else if (has([...STANDING_LAYERS, PLACED_LAYER])) placePois3D();
 }
 
 /** Some objects of a layer have come or gone while the layer itself stays. */

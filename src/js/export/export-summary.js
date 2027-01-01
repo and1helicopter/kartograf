@@ -63,6 +63,7 @@ function syncExportSummary() {
   }
   $('exContents').replaceChildren(...rows);
   setHidden($('exExcluded'), !countExcluded().objects);
+  syncOmittedNotice();
 }
 $('exportModal').addEventListener('change', syncExportSummary);
 i18nHooks.push(() => {
