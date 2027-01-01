@@ -46,6 +46,7 @@ const ID_LISTS = {
     most: MAX_HEIGHT_SETS,
     over: 'Наборов высот стало бы больше, чем помещается',
   },
+  ...OBJECT_ID_LISTS,
 };
 
 /* ---------- reading ---------- */
@@ -91,7 +92,7 @@ function leftOutText() {
   const all = counts.map(([field, count]) => `${field} ${count}`).join(', ');
   console.warn(`Damaged or surplus entries were left out: ${all}`);
   const total = counts.reduce((sum, [, count]) => sum + count, 0);
-  const text = `Повреждённые или лишние папки, наборы показа, сочетания и построения пропущены: ${total}. Остальное на месте`;
+  const text = `Повреждённые или лишние папки, наборы показа, сочетания, построения и размещённые объекты пропущены: ${total}. Остальное на месте`;
   return joinProblems(text, lost);
 }
 

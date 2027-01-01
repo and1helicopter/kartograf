@@ -11,10 +11,11 @@ let picks = {main: null, rest: []};
 /** The lists that hold objects of the map, in the order of the tree. */
 const OBJECT_LISTS = [
   ...['pois', 'towns', 'rivers', 'lakes', 'roads', 'plots', 'zones', 'vegZones', 'cliffs'],
-  'canyons',
+  ...['canyons', 'placed'],
 ];
 const objectLists = () => ({
   ...{pois, towns, rivers, lakes, roads, plots, zones, vegZones, cliffs, canyons},
+  placed: active?.placed || [],
 });
 const layerOfRef = ({list, record}) => layerOfRecord(list, record);
 const isSameRef = (one, other) => one?.record === other?.record;
@@ -56,7 +57,7 @@ function putSelection(refs, main = refs[0] || null) {
   picks = {main, rest: refs.filter((ref) => !isSameRef(ref, main))};
 }
 
-const STRUCTURE_LISTS = ['towns', 'roads', 'plots'];
+const STRUCTURE_LISTS = ['towns', 'roads', 'plots', 'placed'];
 const tabOfRef = ({list, record}) =>
   STRUCTURE_LISTS.includes(list) || (list === 'pois' && isStructPoi(record)) ? 'struct' : 'nature';
 
@@ -108,18 +109,21 @@ function geometryOf(record) {
 
 /**
  * The changed records that are surely the same objects. Their places in the lists say little: an edit may have put a whole
- * new network of rivers in. An object that stands where it stood is the same one; one that has moved is, when it is the
+ * new network of rivers in. An object with the id that it had, or that stands where it stood, is the same one; one that has moved is, when it is the
  * only one and has kept its name. Any other leaves the selection: that is better than a neighbour in it.
  * @param {{index: number, from: string, to: string}[]} changed
  */
 function surePairs(changed) {
   const pairs = changed.map(({index, from, to}) => {
     const [old, now] = [JSON.parse(from), JSON.parse(to)];
+    const isSameId = ['id', 'uid'].some((key) => old[key] && old[key] === now[key]);
     const isInPlace = geometryOf(old) === geometryOf(now);
-    return {index, to, isInPlace, isNamed: !!old.name && old.name === now.name};
+    return {index, to, isSameId, isInPlace, isNamed: !!old.name && old.name === now.name};
   });
-  const isOneMoved = pairs.filter(({isInPlace}) => !isInPlace).length === 1;
-  return pairs.filter(({isInPlace, isNamed}) => isInPlace || (isOneMoved && isNamed));
+  const isOneMoved = pairs.filter((one) => !one.isSameId && !one.isInPlace).length === 1;
+  return pairs.filter(
+    ({isSameId, isInPlace, isNamed}) => isSameId || isInPlace || (isOneMoved && isNamed),
+  );
 }
 
 /**
@@ -304,11 +308,16 @@ function objectsChanged() {
  * @returns {number} how many are gone
  */
 function deleteRefs(refs) {
+  const closing = closingText(refs);
   const gone = changeRefs(refs, {
     action: 'delete',
     label: refs.length > 1 ? deleteLabel(presentRefs(refs)) : 'Удалить',
     done: 'Удалено',
-    apply: dropRecords,
+    ...(closing && {effect: closing, isTold: true}),
+    apply(free) {
+      dropRecords(free);
+      dropPlacedLinks();
+    },
   });
   if (gone.length && isSceneShown() && T3) placePois3D();
   return gone.length;

@@ -25,6 +25,12 @@ const RECORD_KINDS = {
   terrainLayers: 'слой рельефа',
   terrainMasks: 'маска',
   biomeEdges: 'граница биомов',
+  placed: 'размещённый объект',
+  grovePresets: 'настройки рощи',
+  components: 'серия объектов',
+  arrays: 'массив объектов',
+  pickSets: 'сохранённое выделение',
+  accepted: 'намеренное пересечение',
 };
 /** The parts that are values under a key and not lists. */
 const VALUE_KINDS = {vegBiome: 'растения биома', atlas: 'оформление схемы'};

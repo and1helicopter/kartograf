@@ -34,8 +34,9 @@ function itemFacts({list, record}) {
     plots: () => ['Вид', recordType(list, record)],
     zones: () => ['Вид', recordType(list, record)],
     vegZones: () => ['Деревьев на гектар', String(Math.round(record.perHa))],
+    placed: () => ['Опора', contactOf(record).text, true],
   }[list]();
-  return [size, own];
+  return list === 'placed' ? placedFacts(record, own) : [size, own];
 }
 
 /** @param {Ref[]} refs @returns {string[][]} what they are, and how many of them a change would reach */
@@ -94,10 +95,14 @@ function fillSelectionCard(refs) {
   const isOneKind = refs.every(({list}) => list === refs[0].list);
   if (isOneKind && SHARED_TYPES[refs[0].list]) parts.push(sharedTypeField(refs));
   parts.push(
+    ...batchSections(refs),
     ...areaSections(refs),
     ...areaBiomeButton(refs),
     ...riverSections(refs),
+    ...roadSections(refs),
     ...lakeSections(refs),
+    ...placedSections(refs),
+    ...groveSections(refs),
   );
   const button = document.createElement('button');
   button.className = 'btn danger';

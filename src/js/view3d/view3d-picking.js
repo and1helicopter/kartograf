@@ -229,7 +229,12 @@ function withSceneReach(find) {
 }
 
 function clickScene(e) {
+  if (space === 'scene' && isPlacerOf3D(armedTool())) {
+    placeInScene(e);
+    return;
+  }
   const place = terrainHit3D(e.clientX, e.clientY);
+  if (place && space === 'scene' && (clickTown3D(place) || clickGrove3D(place))) return;
   const mode = selectionMode(e);
   const screenAt = [e.clientX, e.clientY];
   const found = refsUnder(screenAt);
@@ -278,13 +283,19 @@ function pressScene(e) {
   orbit.ptrs.set(e.pointerId, {x: e.clientX, y: e.clientY});
   orbit.press = null;
   const action = pressAction(e, 'scene');
+  if (orbit.ptrs.size === 1 && action === 'tool' && space === 'scene' && pressObject(e)) {
+    orbit.mode = null;
+    canvas.style.cursor = 'grabbing';
+    return;
+  }
   if (orbit.ptrs.size === 2) {
+    if (objectDrag) cancelObjectDrag();
     const [a, b] = [...orbit.ptrs.values()];
     dropMarquee();
     orbit.isFraming = false;
     orbit.mode = 'pinch';
     orbit.pinch = Math.hypot(a.x - b.x, a.y - b.y);
-  } else if (action === 'tool' && isSculpting()) {
+  } else if (action === 'tool' && isSculpting() && !isPlacerOf3D(tool)) {
     orbit.mode = null;
     if (mayEdit('scene')) start3DStroke(e);
   } else {
@@ -299,8 +310,9 @@ function pressScene(e) {
 
 function releaseScene(e) {
   const canvas = e.currentTarget;
-  const isClick = !!orbit.press && !orbit.isSpent && e.type === 'pointerup';
+  let isClick = !!orbit.press && !orbit.isSpent && e.type === 'pointerup';
   const isMenu = endMenuPress(e) && e.type === 'pointerup';
+  if (objectDrag) isClick = endObjectDrag(e.type === 'pointerup' ? e : null);
   if (marquee && e.type === 'pointerup') endMarquee(e);
   else dropMarquee();
   orbit.isFraming = false;
@@ -351,6 +363,10 @@ function dragView3D(e) {
   followReverse(e);
   const p = orbit.ptrs.get(e.pointerId);
   if (!p || orbit.isSpent) return;
+  if (objectDrag) {
+    dragObject(e);
+    return;
+  }
   // a press that has hardly moved is still a click
   if (orbit.press && Math.hypot(e.clientX - orbit.press.x, e.clientY - orbit.press.y) <= CLICK_SLOP)
     return;

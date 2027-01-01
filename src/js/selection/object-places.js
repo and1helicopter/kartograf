@@ -1,7 +1,7 @@
 /* ================= Where the objects of the map are: outlines, what lies under the pointer, going there ================= */
 /** Kinds whose outline encloses ground; a click inside takes them. */
 const CLOSED_LISTS = ['lakes', 'plots', 'zones', 'vegZones'];
-const isClosedList = (list) => list === 'towns' || CLOSED_LISTS.includes(list);
+const isClosedList = (list) => ['towns', 'placed'].includes(list) || CLOSED_LISTS.includes(list);
 
 /** A settlement from a file has no outline: its buildings tell where it stands, or else its streets and walls. */
 function townPoints({outline, buildings, streets, walls}) {
@@ -20,6 +20,7 @@ function townMiddle(town) {
 function recordOutline(list, record) {
   if (list === 'pois') return [[record.x, record.y]];
   if (list === 'canyons') return record.course;
+  if (list === 'placed') return placedOutline(record);
   if (list !== 'towns') return record.pts;
   if (record.outline?.length) return record.outline;
   const points = townPoints(record);
@@ -36,7 +37,18 @@ const arrayMax = (values) => values.reduce((a, b) => Math.max(a, b));
 
 /** From what is small and lies on top to what is large and lies below. */
 const HIT_ORDER = [
-  ...['pois', 'towns', 'rivers', 'roads', 'cliffs', 'canyons', 'lakes', 'plots', 'vegZones'],
+  ...[
+    'pois',
+    'placed',
+    'towns',
+    'rivers',
+    'roads',
+    'cliffs',
+    'canyons',
+    'lakes',
+    'plots',
+    'vegZones',
+  ],
   'zones',
 ];
 const LINE_REACH_PX = 7;
@@ -59,6 +71,7 @@ function isRecordAt(list, record, at) {
     return record.outline
       ? townAt(x, y) === record
       : record.buildings.some(({pts}) => pointInPoly(x, y, pts));
+  if (list === 'placed') return isPlacedAt(record, at);
   if (CLOSED_LISTS.includes(list)) return isInArea(x, y, record);
   return isLineNear(recordOutline(list, record), at, LINE_REACH_PX / cam.zoom);
 }

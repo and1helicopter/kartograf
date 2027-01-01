@@ -330,6 +330,59 @@ Kartograf 0.0.0.13 and older open such a file but ignore these fields: the sea i
 automatic width, a watercourse has one width, and saving there loses the fields. Two cases lose more: a map with an
 operation along a line loses all its terrain layers, and a history with a step about `biomeEdges` is not read.
 
+### Objects and networks
+
+All these fields are optional and were added in 0.0.0.15 to the same `kartograf/3`. A missing one means the behaviour from
+before it existed. Nothing is turned into the new records when an older map opens. A damaged entry of a list, a second one
+with the same id and everything over the limit is left out when the file is read. Lengths are metres, places are cells of
+the map, turns are degrees clockwise. **None of this reaches the archive for a game yet**, except roads, settlements and
+vegetation zones in the form described in section 2.2; the export window tells how much is left out.
+
+| List of a document | At most | Entry |
+|---|---|---|
+| `placed[]` | 5000 | an object, see below |
+| `components[]` | 300 | a series: `{id, name, version, parts[], past[]}`, `past` keeps `{version, parts}` for the instances that have not moved to the new version |
+| `arrays[]` | 300 | `{id, name, kind, count, rows, step, rowStep, radius, turn, facing, spread, turnSpread, sizeSpread, seed, sample, x, y}` and optional `ring`; `kind` is `line`, `ring`, `grid`, `path` or `area`; `facing` is `keep`, `along` or `out`; its members are ordinary objects in `placed` |
+| `pickSets[]` | 200 | a saved selection: `{id, name, objects[]}` with ids of `placed` and `uid`s of other records, or `{id, name, kind, of: [id, id]}` with `kind` `union`, `common` or `minus` of two other sets |
+| `grovePresets[]` | 100 | settings of a grove under a name: `{id, name, zone, rules}` |
+| `accepted[]` | 2000 | overlaps that a person has found right: `{id, pair: [id, id], models: [text, text]}` |
+
+`objectLimits` (`gap`, `sink`, `near`, `slope`, `road`) on the world holds the limits of the object check that differ from
+the usual ones.
+
+A placed object is `{id, name, x, y, turn, scale, axis, isOnSurface, lift}` with exactly one source of its look: `model`
+(`house`, `tower`, `wall`, `gate`, `rock`) with optional `size` `[width, height, depth]` and `colour`; `parts[]` of models;
+or `component` with `version` and optional `overrides` by the id of a part. Besides:
+
+| Field | Meaning |
+|---|---|
+| `axis` | `upright`, `normal` (leans with the ground) or `pad` |
+| `isOnSurface`, `lift`, `base` | with `true` the height is the ground plus `lift`; otherwise it is `base`, metres of the map |
+| `isMirrored` | `true`: mirrored left to right |
+| `array`, `slot`, `isOwnPlace` | the array that has made it, its number there, and `true` when changes of the array leave it in its place |
+| `cuts[]` | live cuts `{id, cutter, isEnabled, kind}`: `cutter` is the id of another object, `kind` is `minus` (default), `common` or `half`. The opening itself is never stored: it follows both objects |
+| `openings[]` | fixed cuts `{ring, low, high, kind, group}` in metres of the object itself |
+
+Objects also take the fields of «What the person has arranged» above. An `id` is unique in the document.
+
+| Field | Where | Meaning |
+|---|---|---|
+| `vegZones[].placement` | both | planting rules: `seed`, `spacing`, `clump`, `setback`, `fade`, `heightFrom`, `heightTo`, `slopeTo`, `turn`, `turnSpread`, `exclude[]` (rings) and `fill` `{model or component, perHa, spread}` |
+| `vegZones[].edits` | both | changes by hand that stay through regeneration: `removed[]` `{x, y, key, seed}`, `added[]` `{x, y, turn, size, kind}`, `glades[]` (rings) |
+| `roads[].ctrl[]`, `.locked[]`, `.isStraight` | both | control points `{u, v, r, g}` in parts of the side of the map, `r` metres of fill (+) or cut (−), `g` the greatest grade in per cent from here on; numbers of pinned stretches; straight lines between the points. `pts` stays the finished line |
+| `roads[].surface`, `.lanes`, `.shoulder`, `.isMarked`, `.travel[]` | both | `earth`, `gravel`, `cobbles`, `planks` or `asphalt`; 1-8; metres on each side; markings; `foot`, `horse`, `cart`, `car` |
+| `roads[].profile` | both | the settings used last: `{kind, grade, rise}`, `kind` is `ground`, `level`, `fill` or `cut`. The ground itself is in the heights |
+| `roads[].spans[]` | both | stretches off the ground: `{kind: 'bridge' or 'tunnel', pts, clear}`. A tunnel also has a route in `caves`, which is independent of the road afterwards |
+| `roads[].joins[]` | both | places where the road meets others at the same level |
+| `isKept` of a part of a town | both | `true` on a building, street or wall: a new plan goes around it |
+| `options.layout` of a town | both | `radial` and `linear` besides the older ones |
+
+Kartograf 0.0.0.14 and older open such a file but do not know these fields. What is lost by **saving** there: every list of
+the first table, so all placed objects, series, arrays, saved selections and accepted overlaps. Fields of roads, zones and
+parts of towns are not used there: a grove looks as it would without rules and edits, a bridge or a tunnel is a road on the
+ground, moving a road leaves `ctrl` behind its line, and a new plan of a town does not spare the kept parts. Keep a copy
+before such a map is opened in an older version.
+
 ### 3.1 `history`
 
 Optional, and used by the editor only. A file without it is valid; the archive for a game never holds it, and importers

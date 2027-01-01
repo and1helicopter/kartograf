@@ -65,7 +65,13 @@ function paintGlyphs(box) {
 }
 
 let poiKind = 'struct'; // whether «Объект» places buildings or natural places: the last choice stays
-const TOWN_LAYOUTS = {old: 'Старый город', grid: 'Регулярная', village: 'Деревня'};
+const TOWN_LAYOUTS = {
+  old: 'Старый город',
+  grid: 'Регулярная',
+  radial: 'Радиальная',
+  linear: 'Вдоль улицы',
+  village: 'Деревня',
+};
 function choosePeakPreset(key) {
   const preset = PEAK_PRESETS[key];
   brush.peakPreset = key;
@@ -115,16 +121,22 @@ const TOOL_TARGETS = {
     label: 'Тип объекта',
     attribute: 'data-poi',
     items: () =>
-      ['struct', 'nature'].flatMap((kind) =>
-        POI_TYPES.filter((t) => NATURE_POI.has(t.id) === (kind === 'nature')).map((t) => ({
-          id: t.id,
-          name: t.name,
-          sign: glyphOf(t.id),
-          group: kind === 'nature' ? 'Природные места' : 'Постройки',
-        })),
-      ),
-    current: () => curPoiType(),
+      isModelPlaced()
+        ? modelItems()
+        : ['struct', 'nature'].flatMap((kind) =>
+            POI_TYPES.filter((t) => NATURE_POI.has(t.id) === (kind === 'nature')).map((t) => ({
+              id: t.id,
+              name: t.name,
+              sign: glyphOf(t.id),
+              group: kind === 'nature' ? 'Природные места' : 'Постройки',
+            })),
+          ),
+    current: () => (isModelPlaced() ? brush.placeModel : curPoiType()),
     choose: (id) => {
+      if (isModelPlaced()) {
+        choosePlacedModel(id);
+        return;
+      }
       poiKind = NATURE_POI.has(id) ? 'nature' : 'struct';
       setTab(poiKind);
       brush.poiT[tab] = id;

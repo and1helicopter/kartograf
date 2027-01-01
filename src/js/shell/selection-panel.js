@@ -111,6 +111,7 @@ function syncSelection() {
     shownSubject = subject;
   }
   if (!subject) {
+    leaveObjectWork();
     $('selectionBody').replaceChildren();
     return;
   }

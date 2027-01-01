@@ -12,7 +12,7 @@ const DRAFT_VALUES = {
     'deltaArms',
     'deltaLen',
   ],
-  road: ['roadW', 'roadBed'],
+  road: ['roadW', 'roadBed', 'roadWay', 'roadGrade', 'roadSurface', 'roadLanes', 'roadMarked'],
   cliff: [
     ...[
       'slopeForm',

@@ -163,6 +163,7 @@ function dropPress() {
   dropMarquee();
   panning = null;
   poiDrag = null;
+  cancelObjectDrag();
   spaceDown = false;
   if (draft) draft.dragging = false;
 }

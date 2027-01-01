@@ -32,12 +32,13 @@ function shownPointLine() {
     Object.assign(lineWork, {key: line.key, chosen: -1, drag: null});
   return line;
 }
-/** With «Выбор» the points of the one watercourse or lake that is selected. @returns {?PointLine} */
+/** With «Выбор» the points of the one watercourse, lake or road that is selected. @returns {?PointLine} */
 function selectedWaterLine() {
   const refs = tool === 'select' ? selectedRefs() : [];
   if (refs.length !== 1) return null;
   const [{list, record}] = refs;
   if (list === 'lakes') return isEditableOutline(record) ? lakePointLine(record) : null;
+  if (list === 'roads') return record.ctrl ? roadPointLine(record) : null;
   return list === 'rivers' && record.ctrl ? riverPointLine(record) : null;
 }
 /** The point after another one; the outline of a lake goes round. */

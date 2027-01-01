@@ -11,9 +11,10 @@ const OBJECT_KINDS = {
   vegZones: {many: 'Зоны растительности', one: 'Зона растительности', icon: 'veg'},
   cliffs: {many: 'Обрывы и склоны', one: 'Обрыв', icon: 'cliff'},
   canyons: {many: 'Каньоны и долины', one: 'Каньон', icon: 'canyon'},
+  placed: {many: 'Размещённые объекты', one: 'Размещённый объект', icon: 'modelHouse'},
 };
 /** Kinds whose records have a name of their own; the others are told by their number. */
-const NAMED_LISTS = ['pois', 'towns', 'rivers', 'lakes', 'plots', 'zones', 'vegZones'];
+const NAMED_LISTS = ['pois', 'towns', 'rivers', 'lakes', 'plots', 'zones', 'vegZones', 'placed'];
 
 /** What a name stands for: words of the page are translated, a name typed by a person is not. */
 const recordName = (list, record, index = objectLists()[list].indexOf(record)) =>
@@ -29,5 +30,6 @@ function recordType(list, record) {
   if (list === 'pois') return POI_TYPES.find(({id}) => id === record.type)?.name || 'Объект';
   if (list === 'plots') return PLOT_TYPES.find(({id}) => id === record.type)?.name || 'Участок';
   if (list === 'zones') return ZONE_TYPES.find(({id}) => id === record.type)?.name || 'Область';
+  if (list === 'placed') return placedKind(record);
   return recordKind(list, record);
 }

@@ -45,7 +45,7 @@ const MAX_STRUCTURE_ID = 40;
 /** The lists of a document whose records can be arranged. */
 const ARRANGED_LISTS = [
   ...['pois', 'towns', 'rivers', 'lakes', 'roads', 'plots', 'zones', 'vegZones', 'cliffs'],
-  'canyons',
+  ...['canyons', 'placed'],
 ];
 
 const newStructureId = () => Math.random().toString(36).slice(2, 12);

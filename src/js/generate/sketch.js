@@ -504,7 +504,7 @@ function* sketchGen(sk, opt){
 }
 /** A lock does not stop the rebuilding, which replaces whole lists: the question names what it would take. */
 function lockedLossText() {
-  const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns};
+  const lists = {rivers, roads, pois, zones, cliffs, canyons, plots, towns, placed: active.placed};
   const lost = new Set();
   let count = 0;
   for (const [list, records] of Object.entries(lists))
@@ -536,7 +536,7 @@ async function buildFromSketch(){
   finally { task.end(); }
   if (!o) return;
   pushUndo({name: 'Модель по эскизу', isOnGround: true});
-  elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = [];
+  elev = o.H; biome = o.biome; rivers = o.rivers; roads = o.roads; pois = o.pois; zones = o.zones; cliffs = []; canyons = []; plots = []; towns = []; proposals = []; Object.assign(active, emptyObjectFields());
   sketch.stage = 'model'; sketch.fromMap=true; savedMode=null; skSel = -1;
   saveActive(); buildFields(); resetBase(); selectedPoi = -1; syncDocUI(); syncSketchUI(); updUndo(); scheduleSave(); toast('Модель построена');
   showBanner('Модель построена по эскизу. Рельеф выращен реками: хребты с отрогами и седловинами, долины с ровными днищами. Реки — сеть от ручьёв в горах до устьев у моря и озёр: горные бурные, спокойные, широкие судоходные (тип и ширина — в «Под курсором»). Биомы, места и зоны — с вашими подписями. Где ставить сёла и города — галочка «Ровные места» справа вверху (зелёное — до 6°). Дальше — как с любой картой: правьте кистями, открывайте регионы, смотрите в 3D. «✎ Вернуться к эскизу» над инструментами вернёт карту точек; пересборка заменит рельеф (Ctrl+Z отменяет).');

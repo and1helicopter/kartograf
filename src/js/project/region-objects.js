@@ -25,17 +25,29 @@ function frameMoves({rect, N: size}) {
   const moved =
     (move) =>
     ([x, y, ...rest]) => [...move(x, y), ...rest]; // the third number of a tower is its size
+  // control points of lines are parts of the side of their map
+  const worldSize = docs.world.N;
   return {
-    toWorld: moved((x, y) => [round(rect.x + x * scale, 3), round(rect.y + y * scale, 3)]),
-    toRegion: moved((x, y) => [round((x - rect.x) / scale, 2), round((y - rect.y) / scale, 2)]),
+    toWorld: Object.assign(
+      moved((x, y) => [round(rect.x + x * scale, 3), round(rect.y + y * scale, 3)]),
+      {from: size, to: worldSize},
+    ),
+    toRegion: Object.assign(
+      moved((x, y) => [round((x - rect.x) / scale, 2), round((y - rect.y) / scale, 2)]),
+      {from: worldSize, to: size},
+    ),
   };
 }
 
 /** A copy of a record with its places in the cells of the other map. @param {(point: number[]) => number[]} move */
 function movedRecord(record, move) {
-  const copy = {...record};
+  const copy = record.placement || record.edits ? movedGrove(record, move) : {...record};
   for (const key of ['pts', 'course', 'outline', 'towers'])
     if (Array.isArray(copy[key])) copy[key] = copy[key].map(move);
+  if (move.from && (copy.ctrl || copy.spans || copy.joins)) {
+    const {ctrl, spans, joins} = roadInCells(record, move, move.from, move.to);
+    Object.assign(copy, {...(ctrl && {ctrl}), ...(spans && {spans}), ...(joins && {joins})});
+  }
   if (copy.holes) copy.holes = copy.holes.map((ring) => ring.map(move));
   for (const key of ['buildings', 'streets', 'walls'])
     if (Array.isArray(copy[key])) copy[key] = copy[key].map((part) => movedRecord(part, move));
@@ -61,9 +73,19 @@ const differentKeys = (one, other, slack) =>
     (key) => !isAlikeWithin(one[key], other[key], PLACE_KEYS.includes(key) ? PLACE_SLACK : slack),
   );
 
+/** Names of other records of the same map: they mean nothing in the other one. */
+const LINKING_FIELDS = ['array', 'slot', 'isOwnPlace', 'cuts'];
 /** What makes an object: everything but the fields by which a person has arranged it. */
 const objectFields = (record) =>
-  Object.fromEntries(Object.entries(record).filter(([key]) => !RECORD_FIELD_TESTS[key]));
+  Object.fromEntries(
+    Object.entries(record).filter(
+      ([key]) =>
+        !RECORD_FIELD_TESTS[key] &&
+        !LINKING_FIELDS.includes(key) &&
+        // a placed object keeps its id in each of the maps
+        !(key === 'id' && 'isOnSurface' in record),
+    ),
+  );
 /** @param {object} moved the other record in the same cells @returns {string[]} names of fields */
 const fieldsBetween = (record, moved) =>
   differentKeys(objectFields(record), objectFields(moved), 0);
@@ -74,7 +96,7 @@ const STANDING_KEYS = [...PLACE_KEYS, 'buildings', 'streets', 'walls'];
 /** All points of an object, also of a settlement without an outline. */
 function pointsOfObject(list, record) {
   if (list === 'towns') return townPoints(record);
-  if (list === 'pois') return [[record.x, record.y]];
+  if (list === 'pois' || list === 'placed') return [[record.x, record.y]];
   return (list === 'canyons' ? record.course : record.pts) || [];
 }
 /** Whether the frame of a region holds an object of the world, or a part of it: as when a region is cut out. */

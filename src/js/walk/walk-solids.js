@@ -10,8 +10,9 @@ const AIM_TREES_M = 400; // the crosshair meets trees up to here
 const AIM_SHRUBS_M = 60;
 
 /** Calls `visit` for everything built whose bounds come near a point. */
+const builtMeshes = () => [...(T3.towns || []), ...(T3.placed?.items.values() || [])];
 function eachSolidNear(x, z, reach, visit) {
-  for (const {mesh} of T3.towns || []) {
+  for (const {mesh} of builtMeshes()) {
     const solids = mesh?.userData.solids;
     if (!solids || !isInBounds(mesh.userData.bounds, x, z, reach)) continue;
     for (const solid of solids) if (isInBounds(solid.bounds, x, z, reach)) visit(solid);
@@ -30,8 +31,11 @@ function nearSolids(x, z, reach) {
     else found.blocks.push(solid);
   });
   for (const {mesh} of ROADS.pieces)
-    for (const {lane, bounds} of mesh?.userData.solids || [])
-      if (lane && isInBounds(bounds, x, z, reach)) found.lanes.push(lane);
+    for (const solid of mesh?.userData.solids || []) {
+      if (!isInBounds(solid.bounds, x, z, reach)) continue;
+      if (solid.bridge) found.bridges.push(solid);
+      else if (solid.lane) found.lanes.push(solid.lane);
+    }
   return found;
 }
 
@@ -244,7 +248,7 @@ function rayToTriangles({origin, way}, {first, last, mesh}) {
 /** Metres along a ray to a building, a town wall or a bridge nearer than `limit`. */
 function rayToSolids(ray, limit) {
   let nearest = limit;
-  for (const {mesh} of T3.towns || []) {
+  for (const {mesh} of builtMeshes()) {
     const {solids, bounds} = mesh?.userData || {};
     if (!solids || rayToBox(ray, bounds) >= nearest) continue;
     for (const solid of solids) {

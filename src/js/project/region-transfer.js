@@ -152,6 +152,8 @@ const KEPT_FLAGS = ['isLocked', 'isUnpickable', 'isExcluded'];
 /** A record for the other map. Folders, favourites and the words of a person belong to the map that it comes from. */
 function copyForOther(record, from, move) {
   const copy = structuredClone(objectFields(movedRecord(record, move)));
+  if ('isOnSurface' in record)
+    Object.assign(copy, {id: newStructureId()}, bakedSeries(record, from));
   for (const flag of KEPT_FLAGS) if (hasArrangedFlag(record, flag, from)) copy[flag] = true;
   return copy;
 }

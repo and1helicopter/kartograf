@@ -92,6 +92,7 @@ const plainDoc = (d) => ({
   operationSets: d.operationSets || [],
   heightSets: d.heightSets || [],
   ...natureFieldsOf(d),
+  ...objectFieldsOf(d),
   guideGroups: d.guideGroups || [],
   guides: d.guides || [],
   hierarchies: d.hierarchies || [],

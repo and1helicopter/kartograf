@@ -98,7 +98,7 @@ function buildTown({x, y, plot, marker, previous, options: changes, variant = fa
     marker?.name ||
     plot?.name ||
     tr(options.layout === 'village' ? 'Деревня' : 'Город') + ' ' + (towns.length + 1);
-  const t = planTown(outline, name, options);
+  const t = planTown(outline, name, options, previous ? {kept: keptParts(previous)} : {});
   if (t.error) {
     toast(t.error);
     return;
@@ -205,6 +205,8 @@ const hasTownPlan = ({outline, options}) =>
 
 /** Settings of the selected settlement. */
 function townSettings(t, parts, binds, add) {
+  parts.push('<div id="townPartsBox"></div>');
+  binds.push(() => $('townPartsBox').replaceWith(townPartsPanel(t)));
   if (hasTownPlan(t)) townPlanSettings(t, parts, binds, add);
   parts.push('<button class="btn danger" id="townDrop">Убрать застройку</button>');
   binds.push(() => {

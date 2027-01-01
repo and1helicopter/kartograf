@@ -364,6 +364,7 @@ async function removeFolder(folder) {
   }
   stepOfFolders(() => {
     dropRecords(free);
+    dropPlacedLinks();
     active.folders = active.folders.filter(({id}) => !folders.some((one) => one.id === id));
   });
   if (isSceneShown() && T3) placePois3D();

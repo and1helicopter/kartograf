@@ -117,7 +117,7 @@ function finishDraft(){
   } else if ((kind === 'river' || kind === 'road') && pts.length >= 2) {
     pushUndo();
     if (kind === 'river') { const rv = drawnRiver(pts); rivers.push(rv); if (brush.carve) carveRiver(rv); if (brush.deltaArms > 0) makeDelta(rv, brush.deltaArms, brush.deltaLen, true); lastRiver = rv; }
-    else { const rd = {pts, width: brush.roadW}; roads.push(rd); if (brush.roadBed && mppNow() <= 12) carveRoadBed(rd); }
+    else { const rd = drawnRoad(pts); roads.push(rd); if (brush.roadBed && mppNow() <= 12) carveRoadBed(rd); tellRoad(rd); }
     scheduleSave();
   }
   renderToolBody(); needsDraw = true;

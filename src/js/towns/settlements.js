@@ -56,14 +56,21 @@ function nearbySegments(lines, box, mpp) {
 
 // A perturbed street lattice keeps neighbouring blocks connected. Bilinear subdivision
 // keeps individual lots inside their own block even along skewed streets.
-function planTown(outline, name, options) {
+/**
+ * @param {number[][]} outline @param {string} name @param {object} options
+ * @param {{kept?: object, isWanted?: (pts: number[][]) => boolean}} [room] `kept`: buildings, streets and walls that stay and
+ *   that the plan goes round; `isWanted`: whether a new part may stand there
+ */
+function planTown(outline, name, options, {kept = null, isWanted = () => true} = {}) {
   const box = townBounds(outline),
     mpp = mppNow(),
     size = box.span * mpp;
   if (size > 2000 || outline.length > 512)
     return {error: 'Слишком большой контур. Выберите квартал до 2 км и 512 вершин.'};
   const village = options.layout === 'village',
-    regular = options.layout === 'grid';
+    regular = options.layout === 'grid',
+    radial = options.layout === 'radial',
+    linear = options.layout === 'linear';
   const rnd = seeded(options.seed + 29),
     angle = (options.angle * Math.PI) / 180;
   const c = Math.cos(angle),
@@ -75,11 +82,18 @@ function planTown(outline, name, options) {
     outline: outline.map((p) => p.slice()),
     x: box.x,
     y: box.y,
-    buildings: [],
-    streets: [],
-    walls: [],
-    population: 0,
+    buildings: kept ? [...kept.buildings] : [],
+    streets: kept ? [...kept.streets] : [],
+    walls: kept ? [...kept.walls] : [],
+    population: kept
+      ? kept.buildings.reduce(
+          (sum, {kind, storeys}) => sum + (kind === 'house' ? storeys * 4 : 0),
+          0,
+        )
+      : 0,
   };
+  const keptStreets = new Set(t.streets);
+  const {isFree} = kept ? roomAroundKept(kept) : {isFree: () => true};
   const wet = nearbySegments(rivers, box, mpp),
     busy = nearbySegments(roads, box, mpp);
   const inside = ([x, y], gap = 0) =>
@@ -97,9 +111,11 @@ function planTown(outline, name, options) {
   function node(i, j) {
     const key = i + ',' + j;
     if (!nodes.has(key)) {
-      const jitter = () => (regular ? 0 : (rnd() - 0.5) * 0.32);
-      const u = ((i + jitter()) * pitch) / mpp,
-        v = ((j + jitter()) * pitch) / mpp;
+      const jitter = () => (regular ? 0 : (rnd() - 0.5) * (radial || linear ? 0.12 : 0.32));
+      // a square ring of the lattice becomes a circle: its streets run round the centre and away from it
+      const round = radial && (i || j) ? Math.max(Math.abs(i), Math.abs(j)) / Math.hypot(i, j) : 1;
+      const u = ((i * round + jitter()) * pitch) / mpp,
+        v = ((j * round + jitter()) * pitch) / mpp;
       nodes.set(key, [box.x + c * u - s * v, box.y + s * u + c * v]);
     }
     return nodes.get(key);
@@ -156,6 +172,7 @@ function planTown(outline, name, options) {
           !dryGround(...between(p, q, 0.5)))
       )
         continue;
+      if (!isWanted([p, q]) || !isFree([p, q], true)) continue;
       t.streets.push({pts: [p, q], width, rank: main ? 1 : 2, bridge});
       if (main) {
         if (l > 0) gates.push(p);
@@ -164,14 +181,17 @@ function planTown(outline, name, options) {
     }
   }
   let distance = Infinity;
+  // a linear settlement is one street with houses on both sides
+  const rowsFrom = linear ? -1 : -limit,
+    rowsTo = linear ? 1 : limit;
   for (let i = -limit; i < limit; i++)
-    for (let j = -limit; j < limit; j++) {
+    for (let j = rowsFrom; j < rowsTo; j++) {
       const a = node(i, j),
         b = node(i + 1, j),
         d = node(i, j + 1),
         e = node(i + 1, j + 1);
       street(a, b, j === 0);
-      street(a, d, i === 0);
+      if (!linear || i % 3 === 0) street(a, d, i === 0 && !linear);
       const lot = (u, v) => between(between(a, b, u), between(d, e, u), v);
       const landmark = i === 0 && j === 0;
       const cols = landmark ? 1 : village ? 2 : 3,
@@ -191,6 +211,7 @@ function planTown(outline, name, options) {
           ];
           const mid = lot(u, v);
           if (!inside(mid) || !dry(mid) || busy(...mid, 5)) continue;
+          if (!isWanted(pts) || !isFree(pts)) continue;
           if (
             pts.some(
               (p, k) =>
@@ -228,7 +249,8 @@ function planTown(outline, name, options) {
   do {
     removed = false;
     t.streets = t.streets.filter((st) => {
-      if (!st.bridge || st.pts.every((p) => connections.get(key(p)) > 1)) return true;
+      if (!st.bridge || keptStreets.has(st) || st.pts.every((p) => connections.get(key(p)) > 1))
+        return true;
       for (const p of st.pts) connections.set(key(p), connections.get(key(p)) - 1);
       removed = true;
       return false;
@@ -250,6 +272,8 @@ function planTown(outline, name, options) {
           !dry(p) ||
           !dry(q) ||
           busy(...p, 3) ||
+          !isWanted([p, q]) ||
+          !isFree([p, q], true) ||
           gates.some((g) => distToSeg(...g, ...p, ...q) * mpp < 6)
         ) {
           span = null;

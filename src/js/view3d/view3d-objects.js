@@ -276,6 +276,8 @@ function placePois3D() {
       continue;
     anchor.objects.push(...addPoiLabel3D(anchor, {x, z, labelY, pinned}));
   }
+  syncPlaced3D();
+  settlePlaced3D();
   fadeObjects3D();
   clipOverlay3D(T3.structGroup);
   clipOverlay3D(T3.poiGroup);
@@ -379,7 +381,9 @@ function settleTowns3D(slice) {
 function settleObjects3D() {
   if (isXrayStale()) drawCaves3D();
   settleRoad3D();
-  if (T3.groundSerial === CHUNKS.serial) return true;
+  if (T3.groundSerial === CHUNKS.serial) return settlePlaced3D();
+  syncPlaced3D();
+  if (!settlePlaced3D()) return false;
   if (!settleTowns3D(TOWN_SLICE_MS) || !settleBores3D()) return false; // one tunnel per frame
   for (const anchor of T3.anchors) {
     const y = anchorHeight(anchor.p);

@@ -171,6 +171,7 @@ function workOf(viewId) {
 /** The layers that a tool works in. */
 function toolLayers({tool: id, tab: group}) {
   if (id === 'poi') {
+    if (isModelPlaced()) return ['placedOn'];
     if (brush.poiT[group] === 'label') return ['namesOn'];
     return [group === 'nature' ? 'natureOn' : 'showStruct'];
   }

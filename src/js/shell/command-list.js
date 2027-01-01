@@ -21,7 +21,7 @@ function blockOfTool({id, name}) {
     const fix = () => runCommand('sketch');
     return {reason: `«${name}» — инструмент эскиза`, fixLabel: 'Открыть эскиз', fix};
   }
-  const is3D = id === 'select' || isBrushOf3D(id);
+  const is3D = id === 'select' || isBrushOf3D(id) || isPlacerOf3D(id);
   if (space === 'map' || (is3D && ['scene', 'caves'].includes(space))) return null;
   const isPlural = PLURAL_TOOLS.includes(id);
   const reason = isPlural ? `${name} работают на 2D-карте` : `${name} работает на 2D-карте`;
@@ -128,7 +128,7 @@ addCommands([
     group: 'edit',
     name: 'Общие свойства',
     fullName: 'Свойства нескольких объектов',
-    desc: 'Изменить тип, владельца и назначение у всех выделенных объектов одним шагом. Заблокированные пропускаются.',
+    desc: 'Тип, размеры, цвет, названия по шаблону, владелец и назначение у всех выделенных объектов одним шагом. Заблокированные пропускаются.',
     words: 'пакетная обработка групповая правка',
     keepsPause: true,
     run() {
@@ -139,6 +139,17 @@ addCommands([
     block: () =>
       blockWithoutObjects() ||
       (selectedRefs().length > 1 ? null : {reason: 'Выделите несколько объектов на карте'}),
+  },
+  {
+    id: 'pickSets',
+    group: 'edit',
+    name: 'Сохранённые выделения',
+    desc: 'Сохранить выделенные объекты под названием, выделить их снова, объединить, пересечь или вычесть два выделения.',
+    words: 'наборы группы выборка объединение вычитание',
+    keepsPause: true,
+    run: openPickSets,
+    isOn: () => arePickSetsShown(),
+    block: blockAwayFromHome,
   },
   ...planned('edit', {
     macro: 'Запись действий',
@@ -272,12 +283,51 @@ addCommands([
   }),
 
   toolCommand('poi', 'objects', {isLarge: true}),
+  {
+    id: 'placement',
+    group: 'objects',
+    name: 'Зоны расстановки',
+    desc: 'Роща, россыпь камней или экземпляры серии внутри контура: состав, густота, правила и правка отдельных деревьев.',
+    words: 'роща лес камни рассадка посадить поляна',
+    run: () => openPlacement(),
+  },
+  {
+    id: 'linked',
+    group: 'objects',
+    name: 'Связанные',
+    fullName: 'Связанные экземпляры',
+    desc: 'Показать все экземпляры серии выделенного объекта: список, переход, выделение всей серии.',
+    words: 'серия экземпляры копии компонент',
+    keepsPause: true,
+    run: openLinked,
+    block: blockOfLinked,
+  },
   ...planned('objects', {
     library: 'Библиотека',
-    linked: 'Связанные',
-    cutaway: 'Срез',
-    placement: 'Зоны расстановки',
   }),
+  {
+    id: 'cutaway',
+    group: 'objects',
+    name: 'Срез',
+    fullName: 'Срез одного объекта другим',
+    desc: 'Вычесть из объекта другой, оставить их общую часть или отрезать по плоскости. Вырез следует за обоими объектами, пока его не зафиксировать.',
+    words: 'вырез вычитание пересечение булева отверстие проём',
+    keepsPause: true,
+    run: openCuts,
+    block: blockOfCuts,
+  },
+  {
+    id: 'overlaps',
+    group: 'objects',
+    name: 'Пересечения',
+    fullName: 'Проверить пересечения объектов',
+    desc: 'Список мест, где объекты мешают друг другу, дороге, воде или висят над землёй, с исправлениями.',
+    words: 'коллизии столкновения зазор проверка',
+    keepsPause: true,
+    run: openOverlaps,
+    isOn: () => areOverlapsShown(),
+    block: blockAwayFromHome,
+  },
 
   toolCommand('town', 'towns', {isLarge: true}),
   toolCommand('plot', 'towns'),
@@ -295,22 +345,97 @@ addCommands([
   },
   ...planned('towns', {
     district: 'Район',
-    quarter: 'Квартал',
-    streets: 'Улицы',
-    squares: 'Площади',
-    walls: 'Укрепления',
-    greenery: 'Озеленение',
   }),
+  {
+    id: 'quarter',
+    group: 'towns',
+    name: 'Квартал',
+    desc: 'Обвести участок городского квартала инструментом «Участок». Застроит его «Поселение» щелчком внутри.',
+    words: 'застройка участок',
+    run: () => armPlot('district'),
+    block: () => blockOfTool(toolById('plot')),
+  },
+  {
+    id: 'streets',
+    group: 'towns',
+    name: 'Улицы',
+    desc: 'Провести улицу инструментом «Дорога»: брусчатка, две полосы.',
+    words: 'дорога мостовая',
+    run: () => armRoad({...ROAD_PRESETS.street.values, roadWay: 'hand'}),
+    block: () => blockOfTool(toolById('road')),
+  },
+  {
+    id: 'squares',
+    group: 'towns',
+    name: 'Площади',
+    desc: 'Обвести площадь или рынок инструментом «Участок».',
+    words: 'рынок участок',
+    run: () => armPlot('square'),
+    block: () => blockOfTool(toolById('plot')),
+  },
+  {
+    id: 'walls',
+    group: 'towns',
+    name: 'Укрепления',
+    desc: 'Поставить секции стены вдоль выделенной линии или контура. Дальше это обычный массив объектов: шаг и вид меняются в «Свойствах».',
+    words: 'стена крепость ограда массив',
+    keepsPause: true,
+    run: buildWallsAlong,
+    block: blockOfWalls,
+  },
+  {
+    id: 'greenery',
+    group: 'towns',
+    name: 'Озеленение',
+    desc: 'Посадить рощу или сад: зона растительности с правилами расстановки.',
+    words: 'сад парк роща деревья',
+    run: () => openPlacement(),
+  },
 
   toolCommand('road', 'roads', {isLarge: true}),
   ...planned('roads', {
     railway: 'Железная дорога',
-    crossing: 'Перекрёсток',
-    bridge: 'Мост',
-    roadTunnel: 'Транспортный тоннель',
     levelCrossing: 'Переезд',
-    route: 'Маршрут',
   }),
+  {
+    id: 'route',
+    group: 'roads',
+    name: 'Маршрут',
+    fullName: 'Дорога по рельефу',
+    desc: 'Поставьте начало и конец: дорога сама найдёт путь с заданным уклоном и обойдёт воду.',
+    words: 'уклон серпантин автоматически путь',
+    run: () => armRoad({roadWay: 'route'}),
+    isOn: () => armedTool() === 'road' && brush.roadWay === 'route',
+    block: () => blockOfTool(toolById('road')),
+  },
+  ...[
+    {
+      ...{id: 'roadProfile', name: 'Профиль', key: 'roadProfileBox'},
+      desc: 'Насыпь, выемка или выравнивание вдоль выделенной дороги: сначала показ, земля меняется по кнопке.',
+      words: 'уклон насыпь выемка полотно',
+    },
+    {
+      ...{id: 'bridge', name: 'Мост', key: 'roadCrossing'},
+      desc: 'Сравнить мост, объезд и тоннель на трудном участке выделенной дороги и выбрать.',
+      words: 'река ущелье переправа',
+    },
+    {
+      ...{id: 'roadTunnel', name: 'Транспортный тоннель', key: 'roadCrossing'},
+      desc: 'Провести выделенную дорогу сквозь гору. Маршрут тоннеля появится в пещерах.',
+      words: 'тоннель гора туннель',
+    },
+    {
+      ...{id: 'crossing', name: 'Перекрёсток', key: 'roadMeetings'},
+      desc: 'Решить, как выделенная дорога пересекает другие: на одном уровне или мостом.',
+      words: 'развязка эстакада пересечение дорог',
+    },
+  ].map(({key, ...command}) => ({
+    ...command,
+    group: 'roads',
+    keepsPause: true,
+    run: () => openRoadSection(key),
+    block: blockOfRoad,
+  })),
 
   toolCommand('region', 'areas', {isLarge: true}),
   toolCommand('zone', 'areas', {words: 'зона пояс климат'}),

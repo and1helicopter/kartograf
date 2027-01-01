@@ -218,6 +218,7 @@ for (const type of ['keydown', 'keyup'])
 /** Ends whatever a press has begun: a stroke stays as one finished step, nothing else is done. */
 function stopPress() {
   dropMarquee();
+  if (objectDrag) endObjectDrag();
   orbit.press = null;
   orbit.isFraming = orbit.isSpent = false;
   menuPress = null;

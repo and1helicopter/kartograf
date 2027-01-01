@@ -150,6 +150,25 @@
 </ul>`,
     ],
     [
+      'objects',
+      'Отдельные объекты, рощи и пути',
+      `
+<p><b>Поставить.</b> «Объекты» → «Разместить» (O), в «Свойствах» выберите дом, башню, стену, ворота или камень и щёлкните по земле в любом виде. Знак карты — по-прежнему отдельная вещь. В игру размещённые объекты пока не выгружаются: сколько их и чего ещё не попадёт, показывает окно экспорта.</p>
+<ul>
+<li><b>Двигать и поворачивать</b> — «Выбор» (H), затем тяните сам объект или круглую ручку. Подпись показывает расстояние, угол и зазор с землёй. Во время движения можно набрать число: «5 м», «+10», «3*2»; X и Y держат направление, <kbd>Esc</kbd> возвращает на место.</li>
+<li><b>На землю</b> опускает один раз. <b>По поверхности</b> держит объект на земле, пока включено. «Подготовить площадку» выравнивает землю после показа.</li>
+<li><b>Серия.</b> «Связанный экземпляр» повторяет объект, «Копия» от него не зависит. Правка экземпляра остаётся его собственной, пока вы не нажмёте «Изменить серию». Все экземпляры показывает раздел «Связанные».</li>
+<li><b>Массив</b> — ряд, круг, сетка, вдоль дороги или внутри контура. Настройки можно менять потом; объект с закреплённым местом они не сдвинут.</li>
+<li><b>Роща.</b> Выделите зону растительности: в «Свойствах» состав, густота и правила. Двойной щелчок по роще открывает правку отдельных деревьев. Новая густота эти правки не стирает.</li>
+<li><b>Срез</b> вычитает из объекта другой и следует за обоими. «Зафиксировать геометрию» оставляет вырез навсегда. Замок объекта бережёт его данные, но живой вырез всё равно движется за вторым объектом.</li>
+<li><b>Пересечения</b> — список мест, где объекты мешают друг другу, дороге или воде. Часть из них исправляется кнопкой, остальное можно отметить намеренным.</li>
+<li><b>Поселение по частям.</b> «Править части» в «Свойствах» поселения: здания, улицы и стены двигаются и меняются по одному. Отмеченное «Сохранять при новом плане» останется после «Применить» и «Вариант».</li>
+<li><b>Дорога</b> ведётся по точкам, плавно или сама ищет путь по рельефу. Выделенной дороге «Свойства» дают покрытие, профиль, мост, объезд или тоннель. Земля меняется только по кнопке; сдвинутая дорога старую насыпь за собой не убирает.</li>
+<li><b>Несколько сразу.</b> Выделите объекты рамкой или с <kbd>Shift</kbd>: общие поля лежат сверху, остальное — по видам. «+5» и «*2» меняют у каждого его собственное число, «Дом ##» раздаёт номера. Заблокированные пропускаются, их число видно заранее.</li>
+<li><b>Сохранённые выделения</b> хранятся в проекте. Из двух можно составить третье: объединить, оставить общее или вычесть.</li>
+</ul>`,
+    ],
+    [
       'regions',
       'Регионы',
       `
@@ -453,6 +472,25 @@
 </ul>`,
     ],
     [
+      'objects',
+      'Separate objects, groves and ways',
+      `
+<p><b>Place one.</b> «Objects» → «Place» (O), choose a house, a tower, a wall, a gate or a rock in «Properties» and click the ground in either view. A sign of the map is still a thing of its own. Placed objects are not exported to the game yet: the export window shows how many there are and what else is left out.</p>
+<ul>
+<li><b>Move and turn</b> — «Select» (H), then drag the object itself or the round handle. The label shows the distance, the angle and the gap to the ground. While dragging you can type a number: «5 m», «+10», «3*2»; X and Y hold the direction, <kbd>Esc</kbd> puts it back.</li>
+<li><b>To the ground</b> lowers the object once. <b>On the surface</b> keeps it on the ground while it is on. «Prepare a pad» levels the ground after a preview.</li>
+<li><b>Series.</b> «Linked instance» repeats an object, «Copy» does not depend on it. An edit of an instance stays its own until you press «Change the series». The «Linked» section shows every instance.</li>
+<li><b>Array</b> — a row, a circle, a grid, along a road or inside an outline. The settings can be changed later; they do not move an object with a pinned place.</li>
+<li><b>Grove.</b> Select a vegetation zone: «Properties» hold its composition, density and rules. A double click on a grove opens editing of single trees. A new density does not wipe these edits.</li>
+<li><b>Cut</b> subtracts another object from this one and follows both. «Fix the geometry» keeps the opening for good. A lock protects the data of an object, but a live opening still moves with the second object.</li>
+<li><b>Overlaps</b> — a list of places where objects are in the way of each other, of a road or of water. Some are fixed with a button, the rest can be marked as intended.</li>
+<li><b>A settlement in parts.</b> «Edit parts» in the «Properties» of a settlement: buildings, streets and walls are moved and changed one by one. What is marked «Keep in a new plan» stays after «Apply» and «Variation».</li>
+<li><b>A road</b> goes by points, smoothly, or finds a way over the relief by itself. «Properties» give a selected road a surface, a profile, a bridge, a bypass or a tunnel. The ground changes only with a button; a moved road does not take its old embankment along.</li>
+<li><b>Several at once.</b> Select objects with a frame or with <kbd>Shift</kbd>: common fields are on top, the rest is listed by kind. «+5» and «*2» change the number that each one has, «House ##» hands out numbers. Locked ones are skipped and counted beforehand.</li>
+<li><b>Saved selections</b> are kept in the project. Two of them can make a third: join them, keep the common part or subtract.</li>
+</ul>`,
+    ],
+    [
       'regions',
       'Regions',
       `
@@ -643,7 +681,11 @@ const GUIDE_FOR = {
 /*I18N-SKIP-BEGIN*/
 const GUIDE_GROUPS = [
   {ru: 'Начало', en: 'Start', sections: ['start', 'screen', 'newmap', 'sketch']},
-  {ru: 'Карта', en: 'Map', sections: ['relief', 'cliffs', 'water', 'biomes', 'struct', 'regions']},
+  {
+    ru: 'Карта',
+    en: 'Map',
+    sections: ['relief', 'cliffs', 'water', 'biomes', 'struct', 'objects', 'regions'],
+  },
   {ru: 'Вид', en: 'View', sections: ['views', 'cameras', 'styles']},
   {ru: 'Работа с файлами', en: 'Files', sections: ['save', 'export', 'unity']},
   {ru: 'Справка', en: 'Reference', sections: ['keys']},

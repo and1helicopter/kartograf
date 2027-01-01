@@ -263,7 +263,7 @@ function paintNaturalLines(g2, {structures, channels, isCoverOnly}) {
     }
   }
   for (const rd of structures.roads) {
-    path(rd.pts);
+    path(rd.pts); // also under its bridges: a pixel of this picture is wider than a deck
     // a road much narrower than a map pixel may only hint at itself
     g2.globalAlpha = isCoverOnly ? clamp((2 * rd.width) / cs, 0.35, 1) : 1;
     g2.strokeStyle = 'rgba(126,108,82,.75)';

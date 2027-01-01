@@ -57,7 +57,12 @@ function refsUnder(at) {
   }
   if (sceneReach.isThrough) return refsThrough(at);
   const place = terrainHit3D(...at);
-  return place && isInReach(place) ? withSceneReach(() => refsAt(...place)) : [];
+  const found = place && isInReach(place) ? withSceneReach(() => refsAt(...place)) : [];
+  // a wall stands above the ground that is seen behind it
+  const record = placedUnder3D(at);
+  const isMet = record && recordSight('scene')('placed', record);
+  if (!isMet) return found;
+  return [{list: 'placed', record}, ...found.filter((ref) => ref.record !== record)];
 }
 
 /* ---------- the options in «Свойства» ---------- */

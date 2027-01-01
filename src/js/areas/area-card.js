@@ -62,7 +62,7 @@ function cardButton(id, text, run, {blocked = '', isOn = null, title = ''} = {})
 }
 const buttonRow = (...buttons) => {
   const row = makeElement('div', 'areabuttons');
-  row.append(...buttons);
+  row.append(...buttons.filter(Boolean));
   return row;
 };
 const hintLine = (text) => makeElement('p', 'hint', text);

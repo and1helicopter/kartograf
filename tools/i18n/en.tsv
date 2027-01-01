@@ -3067,7 +3067,7 @@ P — настройки	P — settings
 Материалы поверхности	Surface materials
 Из чего состоит верхний слой земли	What the top of the ground is made of
 Сочетаний стало бы больше, чем помещается	There would be more combinations than fit
-Повреждённые или лишние папки, наборы показа, сочетания и построения пропущены: {0}. Остальное на месте	Damaged or surplus folders, visibility sets, combinations and guides were left out: {0}. Everything else is in place
+Повреждённые или лишние папки, наборы показа, сочетания, построения и размещённые объекты пропущены: {0}. Остальное на месте	Damaged or surplus folders, visibility sets, combinations, guides and placed objects were left out: {0}. Everything else is in place
 Прозрачность наложения — в «Анализ и наложения»	The opacity of an overlay is set in “Analysis and overlays”
 В 3D этот слой нарисован на земле и не бывает бледным	In 3D this layer is painted on the ground and cannot be dimmed
 Откройте 3D-вид: на 2D-карте рельеф ничего не закрывает	Open the 3D view: on the 2D map the terrain covers nothing
@@ -3902,3 +3902,564 @@ P — настройки	P — settings
 Радиус в этой точке, м	Radius at this point, m
 например, нижний ярус	for example, lower level
 Осмотреть изнутри	Look from inside
+Размещённые объекты	Placed objects
+Дома, башни, стены и камни, поставленные по одному. В игру пока не выгружаются	Houses, towers, walls and rocks put down one by one. They are not exported to the game yet
+пороги проверки объектов	limits of the object check
+свойства дорог	road properties
+Размещённых объектов стало бы больше, чем помещается	There would be more placed objects than fit
+Серий стало бы больше, чем помещается	There would be more series than fit
+Массивов стало бы больше, чем помещается	There would be more arrays than fit
+Сохранённых выделений стало бы больше, чем помещается	There would be more saved selections than fit
+Готовых настроек рощи стало бы больше, чем помещается	There would be more grove presets than fit
+Намеренных пересечений стало бы больше, чем помещается	There would be more accepted overlaps than fit
+размещённый объект	placed object
+настройки рощи	grove settings
+серия объектов	object series
+массив объектов	object array
+сохранённое выделение	saved selection
+намеренное пересечение	accepted overlap
+Полотно выравнивается вдоль дороги (выемки и насыпи){0}.	The roadbed is levelled along the road (cuts and fills){0}.
+Радиальная	Radial
+Вдоль улицы	Along a street
+Между деревьями не ближе, м	Trees no closer than, m
+Группами, %	In clumps, %
+Отступ от границы, м	Inset from the border, m
+Редеет к краю на, м	Thins to the edge over, m
+Не ниже над морем, м	Not below, m above sea
+Не выше над морем, м	Not above, m above sea
+Склон не круче, °	Slope no steeper than, °
+Разброс поворота, °	Turn spread, °
+Размещённых объектов	Placed objects
+Срезов и вырезов	Cuts and openings
+Ручных правок рощ	Manual grove edits
+Рощ с правилами посадки	Groves with planting rules
+Мостов и тоннелей дорог	Road bridges and tunnels
+Дорог с покрытием, полосами и обочинами	Roads with a surface, lanes and shoulders
+В игру не попадёт	Not carried into the game
+Игровые файлы этого пока не передают, сцена в игре будет неполной. В файле проекта всё сохранится.	Game files do not carry these yet, so the scene in the game will be incomplete. The project file keeps everything.
+Грунт	Dirt
+Щебень	Gravel
+Брусчатка	Cobbles
+Настил	Planks
+Асфальт	Asphalt
+Пешком	On foot
+Верхом	On horseback
+Повозки	Carts
+Машины	Cars
+По земле	On the ground
+Насыпь	Embankment
+Выемка	Cutting
+Мосты и тоннели остались в стороне и убраны из дороги	Bridges and tunnels were left aside and removed from the road
+Насыпь (+) или выемка (−) здесь, м	Fill (+) or cut (−) here, m
+как у профиля	same as the profile
+Уклон дальше не больше, %	Grade from here no more than, %
+Плавно	Smooth
+По рельефу	Over the relief
+Щелчки ставят точки, между ними прямые. Можно вести мышью. Двойной щелчок или Enter — закончить.	Clicks place points with straight lines between them. You can also drag. Double-click or Enter — finish.
+Щелчки ставят точки, дорога проходит через них плавно. Двойной щелчок или Enter — закончить.	Clicks place points and the road passes through them smoothly. Double-click or Enter — finish.
+Поставьте начало и конец, при желании точки между ними, и закончите двойным щелчком или Enter. Дорога сама найдёт путь с уклоном не больше заданного и обойдёт воду, где сможет.	Place a start and an end, with points between them if you like, and finish with a double click or Enter. The road finds a way no steeper than the set grade and goes around water where it can.
+Тропа	Path
+Просёлок	Country road
+Улица	Street
+Шоссе	Highway
+наибольший уклон	greatest grade
+Как вести дорогу	How to lead the road
+Образец дороги	Road preset
+Уклон не больше	Grade no more than
+Дорога идёт по земле: выберите другой профиль	The road follows the ground: choose another profile
+На этом масштабе дорога уже клетки карты. Откройте регион: там её полотно видно	At this scale the road is narrower than a map cell. Open a region: its roadbed is visible there
+Срезано	Cut
+насыпано	filled
+Профиль дороги: от	Road profile: from
+{0} {1} {2} {3} м	{0} {1} {2} {3} m
+Слишком коротко	Too short
+Посуху обойти нельзя	There is no dry way around
+Под водой тоннель не строится	A tunnel cannot be built under water
+Над тоннелем не хватает земли	Not enough ground above the tunnel
+Мост построен	Bridge built
+Объезд проложен. Землю под ним меняет раздел «Профиль»	Bypass laid. The ground under it is changed in the “Profile” section
+Тоннель проложен. Его маршрут появился в пещерах	Tunnel laid. Its route has appeared in the caves
+Тоннель	Tunnel
+Дорога снова идёт по земле. Маршрут тоннеля остался в пещерах: удалите его там	The road is on the ground again. The tunnel route is still in the caves: delete it there
+Дорога здесь кончается: для моста нужен подъезд с обеих сторон	The road ends here: a bridge needs an approach on both sides
+Тип, размеры, цвет, названия по шаблону, владелец и назначение у всех выделенных объектов одним шагом. Заблокированные пропускаются.	Type, sizes, colour, names from a template, owner and purpose of all selected objects in one step. Locked ones are skipped.
+Сохранённые выделения	Saved selections
+Сохранить выделенные объекты под названием, выделить их снова, объединить, пересечь или вычесть два выделения.	Save the selected objects under a name, select them again, join, intersect or subtract two selections.
+наборы группы выборка объединение вычитание	sets groups selection union subtraction
+Роща, россыпь камней или экземпляры серии внутри контура: состав, густота, правила и правка отдельных деревьев.	A grove, scattered rocks or instances of a series inside an outline: composition, density, rules and editing of single trees.
+роща лес камни рассадка посадить поляна	grove forest rocks scatter plant glade
+Связанные экземпляры	Linked instances
+Показать все экземпляры серии выделенного объекта: список, переход, выделение всей серии.	Show every instance of the series of the selected object: a list, a jump, selection of the whole series.
+серия экземпляры копии компонент	series instances copies component
+Срез одного объекта другим	Cut one object with another
+Вычесть из объекта другой, оставить их общую часть или отрезать по плоскости. Вырез следует за обоими объектами, пока его не зафиксировать.	Subtract another object, keep only the common part or cut along a plane. The opening follows both objects until it is fixed.
+вырез вычитание пересечение булева отверстие проём	opening subtract intersection boolean hole doorway
+Проверить пересечения объектов	Check for overlapping objects
+Список мест, где объекты мешают друг другу, дороге, воде или висят над землёй, с исправлениями.	A list of places where objects are in the way of each other, of a road or water, or hang above the ground, with fixes.
+коллизии столкновения зазор проверка	collisions clash gap check
+Обвести участок городского квартала инструментом «Участок». Застроит его «Поселение» щелчком внутри.	Outline a town block with the “Plot” tool. The “Settlement” tool builds it up with a click inside.
+застройка участок	development plot
+Провести улицу инструментом «Дорога»: брусчатка, две полосы.	Lay a street with the “Road” tool: cobbles, two lanes.
+дорога мостовая	road paving
+Обвести площадь или рынок инструментом «Участок».	Outline a square or a market with the “Plot” tool.
+рынок участок	market plot
+Поставить секции стены вдоль выделенной линии или контура. Дальше это обычный массив объектов: шаг и вид меняются в «Свойствах».	Put wall sections along the selected line or outline. After that it is an ordinary object array: its step and look are changed in “Properties”.
+стена крепость ограда массив	wall fortress fence array
+Посадить рощу или сад: зона растительности с правилами расстановки.	Plant a grove or a garden: a vegetation zone with placement rules.
+сад парк роща деревья	garden park grove trees
+Дорога по рельефу	Road over the relief
+Поставьте начало и конец: дорога сама найдёт путь с заданным уклоном и обойдёт воду.	Place a start and an end: the road finds a way with the set grade and goes around water.
+уклон серпантин автоматически путь	grade serpentine automatic path
+Насыпь, выемка или выравнивание вдоль выделенной дороги: сначала показ, земля меняется по кнопке.	An embankment, a cutting or levelling along the selected road: a preview first, the ground changes with a button.
+уклон насыпь выемка полотно	grade embankment cutting roadbed
+Сравнить мост, объезд и тоннель на трудном участке выделенной дороги и выбрать.	Compare a bridge, a bypass and a tunnel on a hard stretch of the selected road and choose.
+река ущелье переправа	river gorge crossing
+Провести выделенную дорогу сквозь гору. Маршрут тоннеля появится в пещерах.	Lead the selected road through a mountain. The tunnel route will appear in the caves.
+тоннель гора туннель	tunnel mountain
+Решить, как выделенная дорога пересекает другие: на одном уровне или мостом.	Decide how the selected road crosses others: at the same level or over a bridge.
+развязка эстакада пересечение дорог	interchange overpass road crossing
+Размещённый объект	Placed object
+Опора	Support
+Дом	House
+Стена	Wall
+Ворота	Gate
+Экземпляр серии	Instance of a series
+Сборка	Assembly
+Зазор {0}	Gap {0}
+Заглублён на {0}	Sunk by {0}
+Стоит на земле	Stands on the ground
+Можно писать с единицами и суммы: 12, +5, 3*2, 0,5 км	Units and sums are fine: 12, +5, 3*2, 0.5 km
+{0} × {1} × {2} м	{0} × {1} × {2} m
+Что разместить	What to place
+Знак отмечает место на карте. Щелчок по знаку выбирает его, перетаскивание двигает.	A sign marks a place on the map. A click on a sign selects it, dragging moves it.
+Нет: отдельный объект	None: a separate object
+Щелчок ставит модель на землю. Контур под курсором показывает место, точки — касание с землёй. Двигать и поворачивать готовый объект — инструментом «Выбор».	A click puts the model on the ground. The outline under the pointer shows the place, the dots show contact with the ground. Use the “Select” tool to move and turn a finished object.
+По поверхности: высота следует за землёй	On the surface: the height follows the ground
+Не сдвинуты, их форма уже в земле	Not moved, their shape is already in the ground
+Форма этих объектов уже в земле: двигать можно размещённые объекты и знаки	The shape of these objects is already in the ground: placed objects and signs can be moved
+Переместить	Move
+Карты	Of the map
+Объекта	Of the object
+Уклона земли	Of the ground slope
+Ближайшей направляющей	Of the nearest guideline
+Перемещение объектов	Moving objects
+Только по оси	Along an axis only
+Отрезать по плоскости	Cut along a plane
+Срез не построен: один из объектов наклонён по земле. Поставьте ему ось «Вертикально»	The cut is not built: one of the objects leans with the ground. Set its axis to “Upright”
+Срез не построен: у скалы нет ровных стен. Объекты просто перекрываются	The cut is not built: a rock has no even walls. The objects simply overlap
+Срез не построен: он задел бы скатную крышу, а её можно оставить только целой	The cut is not built: it would touch a pitched roof, which can only be kept whole
+Срез не построен: контуры слишком сложные	The cut is not built: the outlines are too complex
+Общего места у объектов нет, поэтому объект оставлен целым	The objects have no common part, so the object is left whole
+Срез убрал бы объект целиком, поэтому он оставлен целым	The cut would remove the whole object, so it is left whole
+У объекта уже {0} срезов	The object already has {0} cuts
+Добавить срез	Add a cut
+Сейчас срез ничего не меняет: фиксировать нечего	The cut changes nothing now: there is nothing to fix
+Зафиксировать геометрию	Fix the geometry
+Убрать вырез	Remove the opening
+Закрылись вырезы у	Openings closed in
+К сведению	For information
+Проверить	Check
+Исправить	Fix
+Объекты пересекаются	Objects overlap
+Слишком близко	Too close
+Растение в здании	A plant inside a building
+Зазор под объектом	A gap under the object
+Объект заглублён	The object is sunk
+Стоит на дороге	Stands on a road
+Стоит в воде	Stands in water
+Крутой склон	Steep slope
+Закрыт вход	Entrance blocked
+Над пещерой или в ней	Above a cave or in it
+На границе области	On the border of an area
+Отмечены как намеренные	Marked as intended
+Между ними	Between them
+Здание поселения	Building of a settlement
+До края дороги нужно ещё	Still needed to the edge of the road
+Под объектом вода	Water under the object
+Под объектом русло реки	A river bed under the object
+подготовьте площадку или поставьте ось по наклону	prepare a pad or let the axis follow the slope
+Перед входом нужно полтора метра	One and a half metres are needed in front of the entrance
+Ход пещеры проходит через объект	A cave passage goes through the object
+До свода пещеры	To the roof of the cave
+От стены внутрь	Inwards from the wall
+Исправлено объектов	Objects fixed
+Независимых копий	Independent copies
+Связанных экземпляров	Linked instances
+Отсоединить	Detach
+Отсоединено	Detached
+В одном объекте помещается частей: {0}	One object can hold this many parts: {0}
+Серия не может содержать саму себя: уберите из выделения её экземпляры	A series cannot contain itself: take its instances out of the selection
+У серии слишком много старых версий. Переведите на новую те экземпляры, что остались на старых	The series has too many old versions. Move the instances that are still on old ones to the new one
+вариант	variant
+Новый вариант серии получили	Got the new variant of the series
+Серия изменена, экземпляров	Series changed, instances
+Повернуть	Turn
+Изменить масштаб	Change scale
+Отразить	Mirror
+Распределить	Distribute
+Поворот, масштаб и опора скопированы	Turn, scale and support copied
+Вставить преобразование	Paste the transform
+Заменить модель	Replace the model
+Выберите модель	Choose a model
+Заменить модель, место и поворот останутся	Replace the model, place and turn stay
+Направления	Directions
+Вдоль X, м	Along X, m
+Вдоль Y, м	Along Y, m
+Повернуть на, °	Turn by, °
+Масштаб ×	Scale ×
+Повторить последнее	Repeat the last one
+Ещё ничего не двигали	Nothing has been moved yet
+Выделите несколько объектов	Select several objects
+Выделите хотя бы три объекта	Select at least three objects
+К началу	To the start
+К середине	To the middle
+К концу	To the end
+Вдоль X	Along X
+Вдоль Y	Along Y
+Поровну	Evenly
+Одинаковые промежутки между соседями	Equal gaps between neighbours
+Расположение	Arrangement
+Форма в земле, их это не сдвинет: {0}	Their shape is in the ground, this will not move them: {0}
+Отразить слева направо	Mirror left to right
+Отразить сверху вниз	Mirror top to bottom
+Преобразование и модель	Transform and model
+Скопировать	Copy
+Вставить	Paste
+Сначала скопируйте преобразование другого объекта	First copy the transform of another object
+В ряд	In a row
+По кругу	In a circle
+Сеткой	In a grid
+Вдоль линии	Along a line
+Внутри контура	Inside an outline
+Как у образца	Like the sample
+От середины	From the middle
+Для такого массива нужна линия или контур: выберите их в списке	This array needs a line or an outline: choose one in the list
+Остались на своих местах	Left in their places
+Отсоединить от массива	Detach from the array
+Объект станет первым в массиве. Остальные повторят его вид; настройки можно менять потом.	The object becomes the first one of the array. The others repeat its look; the settings can be changed later.
+На карте нет дорог, рек и направляющих	There are no roads, rivers or guidelines on the map
+На карте нет участков и областей	There are no plots or areas on the map
+В ряду	In a row
+Сколько	How many
+Рядов	Rows
+Между рядами, м	Between rows, m
+Поворот массива, °	Turn of the array, °
+Разброс места, м	Place spread, m
+Разброс размера, %	Size spread, %
+Взять форму у объекта карты	Take the shape of a map object
+Закрепить место	Pin the place
+Объектов	Objects
+со своим местом	with a place of their own
+Куда повёрнуты	Where they face
+Другой разброс	Another spread
+Взять вид у этого	Take the look of this one
+Изменение настроек массива не сдвинет этот объект	Changes of the array settings will not move this object
+Отсоединить этот	Detach this one
+Отсоединить все	Detach all
+Массив: {0}	Array: {0}
+Массив	Array
+X, м	X, m
+Y, м	Y, m
+Над опорой, м	Above the support, m
+Изменить высоту	Change height
+Разная	Mixed
+Вертикально	Upright
+По наклону земли	With the ground slope
+На площадке	On a pad
+На землю	To the ground
+Один раз опустить или поднять до земли	Lower or raise to the ground once
+По поверхности	On the surface
+Высота следует за землёй, когда меняется она или место	The height follows the ground when it or the place changes
+Ось	Axis
+Изменить ось	Change the axis
+Ширина, м	Width, m
+Изменить размер	Change size
+Изменить цвет	Change colour
+{0} м³	{0} m³
+Одна клетка этой карты — {0}: она больше объекта. Откройте регион, там земля подробнее	One cell of this map is {0}: it is larger than the object. Open a region, the ground is finer there
+Подготовить площадку	Prepare a pad
+Земля под объектом выравнивается, вокруг остаётся откос. Контур на карте показывает, что изменится. Отмена вернёт и землю, и объект.	The ground under the object is levelled and a slope is left around it. The outline on the map shows what will change. Undo brings back both the ground and the object.
+Уровень, м	Level, m
+Откос, м	Slope width, m
+Срезать	Cut
+насыпать	fill
+Клетка карты больше объекта: площадка здесь не получится	A map cell is larger than the object: a pad is not possible here
+Выровнять землю	Level the ground
+Не менять	Leave as it is
+Тяните сам объект, чтобы двигать; круглую ручку — чтобы повернуть; квадраты — чтобы изменить размер; крест — точка поворота. Во время движения можно набрать число, X и Y держат направление, Esc возвращает на место.	Drag the object itself to move it, the round handle to turn it, the squares to change its size; the cross is the turning point. While dragging you can type a number, X and Y hold the direction, Esc puts it back.
+Размер и цвет	Size and colour
+Размеры частей меняются в разделе «Серия и варианты».	The sizes of parts are changed in the “Series and variants” section.
+Серия	Series
+У объекта одна часть: её размер и цвет — в разделе «Размер и цвет».	The object has one part: its size and colour are in the “Size and colour” section.
+Часть	Part
+Убрать эту часть у этого экземпляра	Remove this part from this instance
+Вернуть как в серии	Back to the series
+Изменить часть	Change a part
+версия	version
+свои значения	own values
+Отдельные объекты	Separate objects
+В массивах	In arrays
+Внутри других объектов	Inside other objects
+Связанные: {0}	Linked: {0}
+Все экземпляры серии выделены цветом на карте и в 3D, пока раздел открыт.	All instances of the series are coloured on the map and in 3D while this section is open.
+Выделить всю серию	Select the whole series
+Приглушить остальные	Dim the others
+Только серия	Only the series
+Показаны первые {0}. Остальные — кнопкой «Выделить всю серию».	The first {0} are shown. The rest are reached with “Select the whole series”.
+Изменить серию или сохранить вариант	Change the series or save a variant
+Вид этого экземпляра станет общим. Отмеченные перейдут на него, остальные сохранят прежнюю версию. Свои значения других экземпляров останутся.	The look of this instance becomes the common one. The marked ones move to it, the others keep the previous version. Own values of other instances stay.
+Отметить все	Mark all
+Только этот	Only this one
+И ещё: {0}	And more: {0}
+Заблокированы и не изменятся: {0}	Locked and will not change: {0}
+Изменить серию: {0}	Change the series: {0}
+Сохранить как вариант: {0}	Save as a variant: {0}
+Независимый объект	Independent object
+Копия	Copy
+Независимая копия рядом: дальше она меняется сама по себе	An independent copy next to it: from then on it changes on its own
+Связанный экземпляр	Linked instance
+Экземпляр той же серии рядом: правка серии изменит и его	An instance of the same series next to it: an edit of the series changes it too
+Среди выбранного нет экземпляров серии	There are no instances of a series among the selected
+Объект сохранит вид и перестанет следовать за серией	The object keeps its look and stops following the series
+Серия и варианты	Series and variants
+Собрать в один объект	Join into one object
+Выбранные объекты станут частями одного	The selected objects become parts of one
+Добавить в серию	Add to the series
+Выделите вместе с объектами экземпляр серии, в которую их добавить	Together with the objects, select an instance of the series to add them to
+Выделите экземпляр серии. Серию начинает кнопка «Связанный экземпляр» в «Свойствах» объекта	Select an instance of a series. A series is started with “Linked instance” in the “Properties” of an object
+Второго объекта больше нет	The second object is gone
+Выключен: объекты просто перекрываются	Off: the objects simply overlap
+Считается по текущим местам объектов	Worked out from where the objects are now
+Сейчас объекты не пересекаются	The objects do not overlap now
+Изменить срез	Change the cut
+Вырез останется в объекте и перестанет следовать за вторым объектом	The opening stays in the object and stops following the second object
+Удалить срез	Delete the cut
+Зафиксированный вырез {0}	Fixed opening {0}
+Закрыть вырез	Close the opening
+Этот объект режет другие. Если его удалить, вырезы у них закроются.	This object cuts others. If it is deleted, their openings close.
+Среди них есть заблокированные: замок бережёт их данные, но живой вырез всё равно следует за этим объектом. Чтобы вырез не менялся, зафиксируйте геометрию.	Some of them are locked: a lock protects their data, but a live opening still follows this object. Fix the geometry so that the opening does not change.
+Как резать	How to cut
+Второй объект вынимает своё место из этого. Крыша второго объекта режет как короб до конька.	The second object takes its place out of this one. The roof of the second object cuts as a box up to the ridge.
+От этого объекта останется только место внутри второго.	Only the part inside the second object is left of this one.
+Плоскость проходит через середину второго объекта вдоль его ширины и убирает одну сторону. Поверните второй объект на 180°, чтобы убрать другую.	The plane passes through the middle of the second object along its width and removes one side. Turn the second object by 180° to remove the other one.
+Чем резать	Cut with
+Подвиньте другой объект так, чтобы он пересёк этот: он появится здесь.	Move another object so that it crosses this one: it will appear here.
+Резать	Cut
+объектом	with the object
+Такой срез уже есть	There is such a cut already
+Срезы	Cuts
+Выделите размещённый объект, который надо резать, или два объекта сразу	Select the placed object that has to be cut, or two objects at once
+здание	building
+Показать исправление	Show the fix
+Зазор больше, м	Gap larger than, m
+Заглубление больше, м	Sunk deeper than, m
+Между объектами меньше, м	Between objects less than, m
+До дороги меньше, м	To a road less than, m
+Склон круче, °	Slope steeper than, °
+Что считать ошибкой в этом проекте.	What counts as an error in this project.
+Видно на 2D-карте	Visible on the 2D map
+Что показать	What to show
+Важность	Importance
+Любая	Any
+Проверить и исправить	Check and fix
+Только исправить	Only fix
+Отметьте строки в списке	Mark rows in the list
+Снять отметки	Clear the marks
+Исправить: {0}	Fix: {0}
+Отмеченное можно исправить только вручную	The marked ones can only be fixed by hand
+Намеренно: {0}	Intended: {0}
+Больше не показывать эти пары, пока у одного из объектов не сменится модель	Do not show these pairs again until one of the objects changes its model
+Выделить объекты	Select the objects
+Пересечения: {0}	Overlaps: {0}
+Пересечения не мешают сохранять карту. Список пересчитывается после каждой правки; деревья рощи сами обходят здания, поэтому здесь только посаженные вручную и камни.	Overlaps do not stop you from saving the map. The list is worked out again after every edit; trees of a grove avoid buildings by themselves, so only hand-planted ones and rocks are here.
+И ещё: {0}. Сузьте список фильтрами.	And more: {0}. Narrow the list with the filters.
+Под фильтры ничего не подходит.	Nothing matches the filters.
+Всё в порядке.	Everything is fine.
+Показать контуры столкновений	Show collision outlines
+Пороги проверки	Limits of the check
+Снова показать намеренные: {0}	Show the intended ones again: {0}
+Все замечания: {0}	All remarks: {0}
+Полос	Lanes
+Обочина, м	Shoulder, m
+Покрытие	Surface
+Не задано	Not set
+Разметка между полосами	Markings between lanes
+Как выделены	As selected
+Слева направо	Left to right
+Сверху вниз	Top to bottom
+Свой размер	Own size
+Свой цвет	Own colour
+Своя сборка из частей	Own assembly of parts
+Связь с серией	Link to a series
+Зафиксированные вырезы	Fixed openings
+Заменить модель?	Replace the model?
+У новой модели этого не будет	The new model will not have this
+Место, поворот, масштаб, название и срезы останутся.	The place, turn, scale, name and cuts stay.
+Сменить тип?	Change the type?
+Размеры, которых нет у нового типа, пропадут	Sizes that the new type does not have will be lost in
+Сменить	Change
+Сменить тип	Change the type
+12 — всем одно значение; +5, -5, *2, /2 — изменить у каждого его собственное	12 — one value for all; +5, -5, *2, /2 — change what each one has
+Здесь и природа, и постройки: тип меняется у каждых отдельно.	There are both nature and buildings here: change the type of each separately.
+заблокировано	locked
+Оставить в выделении	Keep only these selected
+Размеры и форма меняются у каждого отдельно: они связаны с рельефом.	Sizes and shape are changed one by one: they are tied to the relief.
+Названия по шаблону	Names from a template
+Шаблон, # — место номера	Template, # is the place of the number
+Начать с	Start from
+Без названий остаются: {0}. У этих видов их нет.	Left without names: {0}. These kinds have none.
+Переименовать: {0}	Rename: {0}
+Отметьте, что скопировать	Mark what to copy
+Скопировать свойства	Copy properties
+Скопировать с главного объекта	Copy from the main object
+Главный	Main
+Главный — тот, что выбран первым. Свойства вида получат только объекты того же вида.	The main one is the one selected first. Only objects of the same kind get properties of that kind.
+Скопировать остальным	Copy to the others
+Заблокированные пропускаются: {0}	Locked ones are skipped: {0}
+Снять блокировку: {0}	Unlock: {0}
+Всё из обоих	Everything from both
+Только общие	Only the common ones
+Первое без второго	The first without the second
+Выделение с таким названием уже есть	There is a selection with this name already
+Сохранить выделение	Save the selection
+Выделение сохранено	Selection saved
+Выберите два разных выделения	Choose two different selections
+Составить выделение	Make a selection
+Выделение обновлено	Selection updated
+Название выделения	Name of the selection
+Из этого выделения составлено другое. Сначала удалите то	Another selection is made from this one. Delete that one first
+Объектов из этого выделения на карте нет	No objects of this selection are on the map
+Выделить	Select
+Добавить к выделенным	Add to the selected
+Заменить нынешними	Replace with the current ones
+Сначала выделите объекты	Select objects first
+Выберите	Choose
+Составить из двух	Make from two
+Первое	First
+Как	How
+Второе	Second
+Составное выделение следует за обоими: если они изменятся, изменится и оно.	A made selection follows both: when they change, it changes too.
+Составить	Make
+Сохранить выделенное: {0}	Save the selected: {0}
+Выделите объекты и сохраните их под названием, чтобы потом выделить снова.	Select objects and save them under a name to select them again later.
+Изменить покрытие	Change the surface
+Изменить ширину	Change the width
+Изменить полосы	Change the lanes
+Изменить обочину	Change the shoulder
+Изменить разметку	Change the markings
+Кто по ней движется	Who travels on it
+Изменить назначение	Change the purpose
+Изменить профиль	Change the profile
+Уклон не больше, %	Grade no more than, %
+Поднять на, м	Raise by, m
+Опустить на, м	Lower by, m
+Свои значения для части дороги задаются у её точек, на 2D-карте.	Own values for a part of the road are set at its points, on the 2D map.
+уклон до	grade up to
+срезать	cut
+Где-то уклон больше заданного: там земля сама круче, а насыпь упёрлась бы в концы.	Somewhere the grade is above the set one: the ground itself is steeper there, and a fill would run into the ends.
+Земля изменится только по кнопке. Если потом сдвинуть дорогу, старая насыпь или выемка останется на месте.	The ground changes only with the button. If the road is moved later, the old fill or cut stays in place.
+Изменить землю	Change the ground
+Объезд	Bypass
+Построить мост	Build a bridge
+Проложить объезд	Lay a bypass
+Сделать тоннель	Make a tunnel
+Между точками	Between points
+земли	of ground
+Воды и крутых мест на дороге нет. Чтобы выбрать часть самому, сделайте точки.	There is no water or steep ground on the road. Make points to choose a part yourself.
+Прямая на карте — мост или тоннель, пунктир — объезд посуху.	A straight line on the map is a bridge or a tunnel, a dashed one is a dry bypass.
+Эта дорога не пересекает другие.	This road does not cross others.
+Не решено	Not decided
+Эта дорога выше	This road is above
+Эта дорога ниже	This road is below
+На разных уровнях	At different levels
+Мост уже есть у другой дороги	The other road has a bridge already
+Все отрезки закреплены: менять нечего	All stretches are pinned: nothing to change
+Провести по рельефу	Lead over the relief
+Найти путь между концами с уклоном не больше заданного в профиле	Find a way between the ends with a grade no more than the one set in the profile
+Тяните точки по карте. Закреплённый отрезок не сдвинется, даже если меняются соседние.	Drag the points on the map. A pinned stretch does not move even when its neighbours change.
+Точки дороги правятся на 2D-карте.	Road points are edited on the 2D map.
+Это готовая линия. Точки нужны, чтобы двигать её и задавать свои значения по частям.	This is a finished line. Points are needed to move it and to set values for its parts.
+Покрытие и полосы	Surface and lanes
+Мост, объезд или тоннель	Bridge, bypass or tunnel
+Пересечения с дорогами	Crossings with roads
+Выделите одну дорогу на карте	Select one road on the map
+Здание	Building
+Двускатная	Gable
+Вальмовая	Hip
+Соломенная	Thatched
+Купол	Dome
+Плоская	Flat
+Этажей	Storeys
+Размер, %	Size, %
+Крыша	Roof
+Толщина, м	Thickness, m
+Щёлкните здание, улицу или стену. Тяните, чтобы двигать; круглая ручка поворачивает.	Click a building, a street or a wall. Drag to move it; the round handle turns it.
+Сдвинуть на восток, м	Move east, m
+Сдвинуть на юг, м	Move south, m
+Сохранять при новом плане	Keep in a new plan
+Удалить эту часть	Delete this part
+Закончить правку частей	Finish editing parts
+Править части	Edit parts
+Выбирать и менять здания, улицы и стены по одному	Select and change buildings, streets and walls one by one
+Ещё здание	One more building
+Перестроить часть	Rebuild a part
+Сохранятся при «Применить» и «Вариант»: {0}. Новый план обойдёт их.	Kept by “Apply” and “Variation”: {0}. A new plan goes around them.
+Обведите место щелчками и закончите двойным щелчком или Enter: внутри план станет другим, остальное не изменится.	Outline the place with clicks and finish with a double click or Enter: the plan inside becomes another one, the rest does not change.
+Перестроить внутри	Rebuild inside
+Поставьте хотя бы три точки	Place at least three points
+Секций стены	Wall sections
+Выделите линию или контур: дорогу, участок, область или поселение	Select a line or an outline: a road, a plot, an area or a settlement
+В одной роще помещается правок: {0}	One grove can hold this many edits: {0}
+Посадить можно внутри контура этой рощи	Planting is possible inside the outline of this grove
+Густой хвойный лес	Dense conifer forest
+Парк с полянами	Park with glades
+Сад	Garden
+Редкая опушка	Sparse forest edge
+Каменная россыпь	Scattered rocks
+Изменить рощу	Change the grove
+Настройки рощи сохранены: они появились в списке готовых	Grove settings saved: they are in the list of presets now
+Готовые настройки	Presets
+Сохранить свои	Save my own
+без ограничения	no limit
+Пустое поле снимает ограничение.	An empty field removes the limit.
+Выберите участок или область	Choose a plot or an area
+Не сажать внутри	Do not plant inside
+Исключено контуров	Excluded outlines
+Убрать последний	Remove the last one
+Только растения	Plants only
+Ещё в зоне	Also in the zone
+Штук на га	Pieces per ha
+Одна зона показывает не больше {0} таких объектов.	One zone shows no more than {0} such objects.
+Ручные правки будут сброшены: {0}	Manual edits will be dropped: {0}
+Ручные правки останутся: {0}	Manual edits will stay: {0}
+Ручных правок в этой роще нет	There are no manual edits in this grove
+Сгенерировать рощу заново?	Generate the grove again?
+Одна отмена вернёт всё как было	One undo brings everything back
+Сбросить и ручные правки	Drop manual edits too
+Сгенерировать заново…	Generate again…
+Щёлкните дерево или камень, чтобы выбрать.	Click a tree or a rock to select it.
+Объект зоны	Object of the zone
+поставлено вручную	placed by hand
+Размер, ×	Size, ×
+Хвойное дерево	Conifer
+Лиственное дерево	Broadleaf tree
+Пальма	Palm
+Акация	Acacia
+Куст	Bush
+Двойной щелчок по роще на карте тоже открывает правку внутри. Щелчок с Alt сразу выбирает дерево.	A double click on a grove on the map also opens editing inside. Alt+click selects a tree at once.
+Править внутри	Edit inside
+Посадить	Plant
+Поляна	Glade
+Каждый щелчок сажает одно растение.	Each click plants one plant.
+Что посадить	What to plant
+Обведите поляну щелчками или протяжкой, затем Enter или «Расчистить».	Outline a glade with clicks or by dragging, then press Enter or “Clear”.
+Расчистить	Clear
+Сначала обведите поляну на карте	Outline a glade on the map first
+Убрано	Removed
+поставлено	placed
+полян	glades
+Вернуть деревья на последней поляне	Bring back the trees of the last glade
+Состав и густота	Composition and density
+Правила расстановки	Placement rules
+Сгенерировать заново	Generate again
+Обведите зону на карте. Потом выделите её: правила расстановки — в «Свойствах»	Outline a zone on the map. Then select it: the placement rules are in “Properties”

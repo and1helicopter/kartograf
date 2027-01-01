@@ -182,9 +182,7 @@ function createRegion(rect, name, size, detailAmp) {
       });
       return {...l, pts: l.pts.map(tr), ...(moved && {ctrl: moved})};
     });
-  R.roads = W.roads
-    .filter((l) => l.pts.some(inR))
-    .map((l) => ({...arrangementOf(l), width: l.width, pts: l.pts.map(tr)}));
+  R.roads = W.roads.filter((l) => l.pts.some(inR)).map((l) => roadInCells(l, tr, W.N, size));
   // their shape is already in the heights; the objects come along so they can be listed, deleted and exported
   R.cliffs = (W.cliffs || [])
     .filter((c) => c.pts.some(inR))
@@ -252,9 +250,17 @@ function createRegion(rect, name, size, detailAmp) {
       }
       return c >= rect.x && d >= rect.y && a <= rect.x + rect.size && b <= rect.y + rect.size;
     })
-    .map((z) => ({...z, pts: z.pts.map(tr)}));
+    .map((z) => movedGrove({...z, pts: z.pts.map(tr)}, tr));
   R.vegBiome = {...(W.vegBiome || {})};
   R.biomeEdges = (W.biomeEdges || []).map((edge) => ({...edge}));
+  R.placed = (W.placed || [])
+    .filter((one) => inR([one.x, one.y]))
+    .map((one) => {
+      const [x, y] = tr([one.x, one.y]);
+      return {...structuredClone(one), x, y};
+    });
+  R.grovePresets = structuredClone(W.grovePresets || []);
+  copyPlacedLinks(W, R);
   copyArrangement(W, R);
   docs.regions.push(R);
   activate(R);

@@ -60,6 +60,7 @@ function closesDraft([x, y]) {
 
 /** Whether a press there takes what stands on the map and puts nothing down. */
 function takesExisting([x, y]) {
+  if (tool === 'poi' && isModelPlaced()) return false;
   if (tool === 'poi') return hitPoi(x, y) >= 0 || !!hitProposalAt(x, y);
   const marker = pois[hitPoi(x, y)];
   // a settlement in a plot takes the outline of the plot

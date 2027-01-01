@@ -43,6 +43,12 @@ const RIBBON_ICONS = {
   skMarks: 'r M12 22S5 15 5 9a7 7 0 0114 0c0 6-7 13-7 13z|l M12 6a3 3 0 100 6 3 3 0 000-6z',
   signs: 'v M3 4h13l5 5v11H3z|l M7 16l3-6 2 3 1.500-2L17 16z',
   paper: 'c M5 2h11l4 4v16H5z|n M8 9h9v1.500H8zM8 13h9v1.500H8zM8 17h6v1.500H8z',
+  // models that can be placed
+  modelHouse: 'c M4 11h16v10H4z|r M2 12L8 4h8l6 8z|n M10 15h4v6h-4z',
+  modelTower: 's M7 8h10v13H7z|l M5 3h3v2h2V3h4v2h2V3h3v6H5z|n M11 14h2v4h-2z',
+  modelWall: 's M1 10h22v10H1z|l M1 6h4v4H1zM7.500 6h4v4h-4zM13 6h4v4h-4zM19 6h4v4h-4z',
+  modelGate: 's M2 7h20v14H2z|n M8 21v-6a4 4 0 018 0v6z|l M2 3h4v4H2zM10 3h4v4h-4zM18 3h4v4h-4z',
+  modelRock: 's M2 20l3-10 6-5 7 3 4 12z|l M5 10l6-5 2 6-5 3z',
   // «Правка»
   select: 'b M5 2l14 9-6 1.500 3.500 6.500-3 1.500-3.500-6.500L5 18z',
   erase: 'r M13 3l8 8-9 9H7l-5-5z|l M6.500 9.500l8 8L12 20H7l-5-5z',
@@ -57,6 +63,7 @@ const RIBBON_ICONS = {
   hideSelected: 'l M1 12q11-14 22 0-11 14-22 0z|-r M4 3l16 18',
   sightSets: 'b M1 9q8-10 16 0-8 10-16 0z|o M11 15h12v2H11zM11 19h12v2H11z',
   locking: 'y M5 10h14v11H5z|-s M8 10V7a4 4 0 018 0v3',
+  pickSets: 'b M3 3h11v11H3z|o M10 10h11v11H10z|a M10 10h4v4h-4z',
   batch: 'l M7 3h14v5H7z|a M5 9h14v5H5z|b M3 15h14v6H3z',
   macro: 'r M12 5a7 7 0 100 14 7 7 0 000-14z|l M12 9a3 3 0 100 6 3 3 0 000-6z',
   versions: '-b M4 5v5h5M4.500 10a8 8 0 111 7|-o M12 8v5l3 2',
@@ -116,6 +123,7 @@ const RIBBON_ICONS = {
   library: 'r M3 3h5v18H3z|y M9 5h4v16H9z|t M14 4l4-1 4 17-4 1z',
   linked: '-b M10 14a4 4 0 006 0l4-4a4 4 0 00-6-6l-1 1|-o M14 10a4 4 0 00-6 0l-4 4a4 4 0 006 6l1-1',
   cutaway: 'c M3 10l9-7v18H3z|r M1 11l11-9v4L3 13z|-s M15 3v18M18 6h3M18 11h3M18 16h3',
+  overlaps: 'c M2 3h13v13H2z|o M9 9h13v12H9z|r M9 9h6v7H9z',
   placement:
     '-t M3 3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M3 8V3|g M8 8h3v3H8zM13 8h3v3h-3zM8 13h3v3H8zM13 13h3v3h-3z',
   town: 'c M2 10h8v11H2zM13 12h9v9h-9z|r M1 11l5-6 5 6zM12 13l5.500-6 5.500 6z|n M5 16h2v5H5zM16 17h3v4h-3z',
