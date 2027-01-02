@@ -67,7 +67,8 @@ function addRibbon(sketch, line, {width, colour, kind, lift = ROAD_LIFT_M, step 
 
 function roadLook(width) {
   if (!hasRichLook3D()) {
-    const colour = lin(T3.THREE, STYLE.palette.road).lerp(lin(T3.THREE, '#eed4a9'), 0.55);
+    const {THREE} = window; // the GLB is built without the 3D view
+    const colour = lin(THREE, STYLE.palette.road).lerp(lin(THREE, '#eed4a9'), 0.55);
     return {width, kind: SKIN.plain, colour: colour.toArray(), lift: ROAD_LIFT_M};
   }
   const isPaved = width >= COBBLED_M;
@@ -118,22 +119,25 @@ function bridgeLines(town) {
   return lines;
 }
 
-/** Cross sections of a bridge with the height of its deck: level with both banks at its ends. */
-function bridgeDeck(line, clear = BRIDGE_CLEAR_M) {
+/**
+ * Cross sections of a bridge with the height of its deck: level with both banks at its ends.
+ * @param {(x: number, z: number) => number} [groundOf] height that carries it at metres on the map; the GLB has its own
+ */
+function bridgeDeck(line, clear = BRIDGE_CLEAR_M, groundOf = standAt) {
   const points = [...walkLine(line, 1)];
   let run = 0;
   points.forEach((point, k) => {
     if (k) run += Math.hypot(...minus2(point.at, points[k - 1].at));
     point.s = run;
   });
-  const [bankA, bankB] = [points[0], points.at(-1)].map(({at}) => standAt(...at) + 0.12);
+  const [bankA, bankB] = [points[0], points.at(-1)].map(({at}) => groundOf(...at) + 0.12);
   let least = 0; // how much the deck has to rise to clear the water everywhere
   for (const point of points) {
     const t = point.s / run,
       arch = Math.sin(Math.PI * t) ** 0.8;
     point.arch = arch;
     point.level = lerp(bankA, bankB, t);
-    point.ground = standAt(...point.at);
+    point.ground = groundOf(...point.at);
     if (t > 0.2 && t < 0.8) least = Math.max(least, (point.ground + clear - point.level) / arch);
   }
   const rise = Math.max(least, Math.min(1.6, run * 0.03));
@@ -148,14 +152,14 @@ function bridgeDeck(line, clear = BRIDGE_CLEAR_M) {
 
 const minus2 = (a, b) => [a[0] - b[0], a[1] - b[1]];
 
-function addBridges(sketch, bridges) {
+function addBridges(sketch, bridges, groundOf = standAt) {
   const [ox, oz] = sketch.origin,
     stone = {colour: linearRgb('#a39885'), kind: SKIN.masonry},
     paving = {colour: roadLook(COBBLED_M).colour, kind: SKIN.cobbles};
   for (const {pts, width, clear} of bridges) {
     const line = withoutRepeats(pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]));
     if (line.length < 2) continue;
-    const {points, run} = bridgeDeck(line, clear);
+    const {points, run} = bridgeDeck(line, clear, groundOf);
     if (run < 1) continue;
     const first = sketch.count,
       half = width / 2,

@@ -84,6 +84,7 @@ function showError3D(error) {
   $('load3d').hidden = false;
   $('load3d').textContent =
     'Не удалось открыть 3D: ' + (error?.message || error) + '. Проверьте поддержку WebGL.';
+  leaveBrokenScene(error?.message || String(error));
 }
 
 function windowAxis3D(start, count) {

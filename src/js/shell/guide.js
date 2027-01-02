@@ -171,7 +171,7 @@
       'objects',
       'Отдельные объекты, рощи и пути',
       `
-<p><b>Поставить.</b> «Объекты» → «Разместить» (O), в «Свойствах» выберите дом, башню, стену, ворота или камень и щёлкните по земле в любом виде. Знак карты — по-прежнему отдельная вещь. В игру размещённые объекты пока не выгружаются: сколько их и чего ещё не попадёт, показывает окно экспорта.</p>
+<p><b>Поставить.</b> «Объекты» → «Разместить» (O), в «Свойствах» выберите дом, башню, стену, ворота или камень и щёлкните по земле в любом виде. Знак карты — по-прежнему отдельная вещь. В игру размещённые объекты попадают только в составе 3D-модели: окно экспорта показывает, что куда идёт.</p>
 <ul>
 <li><b>Двигать и поворачивать</b> — «Выбор» (H), затем тяните сам объект или круглую ручку. Подпись показывает расстояние, угол и зазор с землёй. Во время движения можно набрать число: «5 м», «+10», «3*2»; X и Y держат направление, <kbd>Esc</kbd> возвращает на место.</li>
 <li><b>На землю</b> опускает один раз. <b>По поверхности</b> держит объект на земле, пока включено. «Подготовить площадку» выравнивает землю после показа.</li>
@@ -180,6 +180,7 @@
 <li><b>Роща.</b> Выделите зону растительности: в «Свойствах» состав, густота и правила. Двойной щелчок по роще открывает правку отдельных деревьев. Новая густота эти правки не стирает.</li>
 <li><b>Срез</b> вычитает из объекта другой и следует за обоими. «Зафиксировать геометрию» оставляет вырез навсегда. Замок объекта бережёт его данные, но живой вырез всё равно движется за вторым объектом.</li>
 <li><b>Пересечения</b> — список мест, где объекты мешают друг другу, дороге или воде. Часть из них исправляется кнопкой, остальное можно отметить намеренным.</li>
+<li><b>Проверка мира</b> («Инструменты») — один список для 2D, 3D и экспорта: пересечения, затопленные дома, русла вверх по склону, граница территории, то, что не попадёт в игру. Замечание можно исправить только в экспорте или в проекте, либо игнорировать. Останавливает сборку только критичное: пакет, который цель не примет. Строгость задают в «Параметрах проекта». <kbd>Esc</kbd> или «Вернуться» возвращает туда, откуда вы пришли.</li>
 <li><b>Поселение по частям.</b> «Править части» в «Свойствах» поселения: здания, улицы и стены двигаются и меняются по одному. Отмеченное «Сохранять при новом плане» останется после «Применить» и «Вариант».</li>
 <li><b>Дорога</b> ведётся по точкам, плавно или сама ищет путь по рельефу. Выделенной дороге «Свойства» дают покрытие, профиль, мост, объезд или тоннель. Земля меняется только по кнопке; сдвинутая дорога старую насыпь за собой не убирает.</li>
 <li><b>Несколько сразу.</b> Выделите объекты рамкой или с <kbd>Shift</kbd>: общие поля лежат сверху, остальное — по видам. «+5» и «*2» меняют у каждого его собственное число, «Дом ##» раздаёт номера. Заблокированные пропускаются, их число видно заранее.</li>
@@ -295,13 +296,18 @@
       'Экспорт',
       `
 <ul>
-<li>Сначала выберите, куда экспортируете: Unity, Godot, Unreal или универсальный набор. Справа видно, что попадёт в архив, размер и результат проверки карты; щелчок по предупреждению ведёт к месту на карте. Остальное сложено под «Дополнительно» и «Настроить тайлы».</li>
+<li>Сначала выберите, куда экспортируете: Unity, Godot, Unreal или универсальный набор. Справа видно, что попадёт в архив, размер и результат проверки мира; щелчок по замечанию ведёт к месту на карте, а «Вернуться к экспорту» возвращает в окно с теми же значениями. Остальное сложено под «Дополнительно» и «Настроить тайлы».</li>
 <li><b>Для движка</b> — карта высот (RAW 16 бит и PNG 16 бит), маски биомов, скал, участков, рек и дорог, природная покраска, описание мира world.json и стиль (style.json с текстурами земли под стиль).</li>
 <li><b>Вся карта в высоком разрешении</b> — бесшовные тайлы для стриминга с детализацией и эрозией: так карту можно пройти из края в край без потери качества.</li>
 <li><b>3D-модель</b> terrain_preview.glb — быстро посмотреть в Blender, Godot или Unity.</li>
 <li><b>Terrain Diffusion</b> — климатические TIFF и скрипты для нейросетевого рельефа. <b>Magna Urbis</b> — рельеф для генератора городов.</li>
 <li><b>Файл проекта</b> в архиве — чтобы продолжить работу: «Открыть» принимает и сам архив. В архиве всегда есть README с описанием файлов.</li>
 <li><b>Все регионы</b> — галочка под «Дополнительно» кладёт каждый регион в свою папку <code>regions/…</code> того же архива. Импортёру Unity такую папку указывают кнопкой «Папка…».</li>
+<li><b>Территория</b> — весь мир, области, регионы или свой контур. Карта высот квадратная, поэтому часть мира выгружается наименьшим квадратом вокруг неё. Что делать с дорогами, мостами и объектами на границе, выбирают по типам, а для отдельного объекта — в «Проверке мира».</li>
+<li><b>Пакеты</b> — одна карта, отдельная папка для каждого места или тайлы для подгрузки. Если вариант недоступен, причина написана под кнопками. Тайлы есть у Unity и универсального набора, у Unreal размеры карты высот — 505, 1009 и 2017.</li>
+<li><b>Профили</b> запоминают цель, состав, территорию, пакеты, правила границы и режим. Стиль в профиль не входит: в игру всегда идёт нынешний стиль 3D.</li>
+<li><b>Только изменения</b> — в архив идут файлы, которые отличаются от прошлого пакета. Прошлым считается тот, для которого вы ответили «Да, файл на месте». Запись о нём хранится в этом браузере, а не в проекте.</li>
+<li><b>Размещённые объекты и мосты дорог</b> попадают в 3D-модель terrain_preview.glb. Импортёр Unity её не читает: в сцену их переносят вручную. Полный список того, что куда идёт, — в окне экспорта.</li>
 <li><b>Картинка PNG</b> — «Сохранить изображение…», отдельно от экспорта.</li>
 </ul>`,
     ],
@@ -547,7 +553,7 @@
       'objects',
       'Separate objects, groves and ways',
       `
-<p><b>Place one.</b> «Objects» → «Place» (O), choose a house, a tower, a wall, a gate or a rock in «Properties» and click the ground in either view. A sign of the map is still a thing of its own. Placed objects are not exported to the game yet: the export window shows how many there are and what else is left out.</p>
+<p><b>Place one.</b> «Objects» → «Place» (O), choose a house, a tower, a wall, a gate or a rock in «Properties» and click the ground in either view. A sign of the map is still a thing of its own. The game gets placed objects only as a part of the 3D model: the export window shows what goes where.</p>
 <ul>
 <li><b>Move and turn</b> — «Select» (H), then drag the object itself or the round handle. The label shows the distance, the angle and the gap to the ground. While dragging you can type a number: «5 m», «+10», «3*2»; X and Y hold the direction, <kbd>Esc</kbd> puts it back.</li>
 <li><b>To the ground</b> lowers the object once. <b>On the surface</b> keeps it on the ground while it is on. «Prepare a pad» levels the ground after a preview.</li>
@@ -556,6 +562,7 @@
 <li><b>Grove.</b> Select a vegetation zone: «Properties» hold its composition, density and rules. A double click on a grove opens editing of single trees. A new density does not wipe these edits.</li>
 <li><b>Cut</b> subtracts another object from this one and follows both. «Fix the geometry» keeps the opening for good. A lock protects the data of an object, but a live opening still moves with the second object.</li>
 <li><b>Overlaps</b> — a list of places where objects are in the way of each other, of a road or of water. Some are fixed with a button, the rest can be marked as intended.</li>
+<li><b>World check</b> («Tools») — one list for 2D, 3D and the export: overlaps, flooded houses, rivers that run uphill, the edge of the territory, what does not reach the game. An issue can be corrected only in the export or in the project, or ignored. Only a critical one stops the building: a package that the target will not take. The strictness is set in «Project settings». <kbd>Esc</kbd> or «Back» returns you to where you came from.</li>
 <li><b>A settlement in parts.</b> «Edit parts» in the «Properties» of a settlement: buildings, streets and walls are moved and changed one by one. What is marked «Keep in a new plan» stays after «Apply» and «Variation».</li>
 <li><b>A road</b> goes by points, smoothly, or finds a way over the relief by itself. «Properties» give a selected road a surface, a profile, a bridge, a bypass or a tunnel. The ground changes only with a button; a moved road does not take its old embankment along.</li>
 <li><b>Several at once.</b> Select objects with a frame or with <kbd>Shift</kbd>: common fields are on top, the rest is listed by kind. «+5» and «*2» change the number that each one has, «House ##» hands out numbers. Locked ones are skipped and counted beforehand.</li>
@@ -671,13 +678,18 @@
       'Export',
       `
 <ul>
-<li>First choose where the export goes: Unity, Godot, Unreal or the generic set. On the right you see what the archive will hold, its size and the result of the map check; a click on a warning leads to the place on the map. The rest is folded under «More» and «Tile settings».</li>
+<li>First choose where the export goes: Unity, Godot, Unreal or the generic set. On the right you see what the archive will hold, its size and the result of the world check; a click on an issue leads to the place on the map, and «Back to the export» returns to the window with the same values. The rest is folded under «More» and «Tile settings».</li>
 <li><b>For a game engine</b> — the heightmap (16-bit RAW and 16-bit PNG), biome, rock, plot, river and road masks, the natural colouring, the world description world.json and the style (style.json with ground textures made for the style).</li>
 <li><b>The whole map in high resolution</b> — seamless tiles for streaming with detail and erosion: the map can be crossed from edge to edge with no loss of quality.</li>
 <li><b>3D model</b> terrain_preview.glb — a quick look in Blender, Godot or Unity.</li>
 <li><b>Terrain Diffusion</b> — climate TIFFs and scripts for neural relief. <b>Magna Urbis</b> — relief for the city generator.</li>
 <li><b>The project file</b> in the archive — to carry on working: «Open» takes the archive itself as well. The archive always has a README describing the files.</li>
 <li><b>All regions</b> — a checkbox under «More» puts every region into its own folder <code>regions/…</code> of the same archive. Point the Unity importer at such a folder with «Папка…».</li>
+<li><b>Territory</b> — the whole world, areas, regions or your own outline. A heightmap is square, so a part of the world goes out as the smallest square around it. What happens to roads, bridges and objects on the edge is chosen by type, and for a single object in «World check».</li>
+<li><b>Packages</b> — one map, a folder for each place, or tiles for streaming. When a choice is not available, the reason is written below the buttons. Unity and the generic set have tiles; for Unreal the heightmap sizes are 505, 1009 and 2017.</li>
+<li><b>Profiles</b> remember the target, the contents, the territory, the packages, the rules for the edge and the mode. The style is not part of a profile: the game always gets the current 3D style.</li>
+<li><b>Only changes</b> — the archive gets the files that differ from the previous package. That is the one for which you answered «Yes, the file is there». The record of it is kept in this browser and not in the project.</li>
+<li><b>Placed objects and road bridges</b> go into the 3D model terrain_preview.glb. The Unity importer does not read it: they are brought into the scene by hand. The export window lists everything and where it goes.</li>
 <li><b>A PNG picture</b> — «Save an image…», apart from the export.</li>
 </ul>`,
     ],

@@ -35,6 +35,7 @@ function escapeSpace() {
 
 function escapeTool() {
   if (
+    pressTerritoryKey('Escape') ||
     pressWaterPlanKey('Escape') ||
     pressGroveKey('Escape') ||
     pressTownKey('Escape') ||
@@ -51,7 +52,8 @@ function escapeTool() {
   } else if (pickArmed) {
     pickArmed = false;
     renderToolBody();
-  } else if (armedTool() === 'select') clearSelection();
+  } else if (armedTool() === 'select' && isCheckShown() && propsTab === 'tool') returnFromCheck();
+  else if (armedTool() === 'select') clearSelection();
   else runCommand('select');
 }
 
@@ -62,6 +64,7 @@ function stepBack() {
   else if (travel) stopTravel();
   else if (dropPickedStyle()) return;
   else if (comparison) closeCompare();
+  else if (returnToExport()) return;
   else if (isDrawingPaused()) resumeDrawing();
   else if (['sketch', 'atlas', 'caves'].includes(space)) escapeSpace();
   else escapeTool();
@@ -83,6 +86,7 @@ window.addEventListener('keyup', (e) => e.key === ' ' && (isSpaceHeld = false), 
 function finishWork() {
   if (
     isDrawingPaused() ||
+    pressTerritoryKey('Enter') ||
     pressTownKey('Enter') ||
     pressGroveKey('Enter') ||
     pressWaterPlanKey('Enter') ||
@@ -99,6 +103,7 @@ function deleteSelected() {
     return;
   }
   if (
+    pressTerritoryKey('Delete') ||
     pressTownKey('Delete') ||
     pressGroveKey('Delete') ||
     pressContourKey('Delete') ||
@@ -110,8 +115,7 @@ function deleteSelected() {
   else if (space === 'sketch') {
     if (skPicks.length) deleteSketchPicks();
     else $('skDel')?.click();
-  }
-  else if (guideInHand()) deleteGuide(pickedGuide);
+  } else if (guideInHand()) deleteGuide(pickedGuide);
   else if (['poi', 'select'].includes(armedTool())) deleteRefs(selectedRefs());
 }
 

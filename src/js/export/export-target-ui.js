@@ -69,21 +69,4 @@ function setExportTarget(id) {
   scheduleSave();
 }
 
-// after the dialog set up its own controls: show the stored target, and apply its preset if the dialog
-// still shows another one (a project with another target was opened since)
-function openExport() {
-  fillExportDialog();
-  reviewWorld();
-  const id = currentExportTarget();
-  if (id === exportTargetShown) {
-    if (isRegion())
-      $('exRes').value = String(exportTargetPreset(id, exportTargetPlace()).resolution);
-    syncExportTargetControls(id);
-  } else {
-    applyExportTargetPreset(id);
-  }
-  // the first question of the dialog is the target
-  exportTargetRadio(id).focus();
-}
-
 fillExportTargets();

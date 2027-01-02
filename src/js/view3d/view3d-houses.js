@@ -90,7 +90,7 @@ class BuildSketch {
   }
 
   lid(outline, high, look) {
-    const {THREE} = T3,
+    const {THREE} = window, // the GLB is built without the 3D view
       points = outline.map(([x, z]) => new THREE.Vector2(x, z));
     for (const face of THREE.ShapeUtils.triangulateShape(points, [])) {
       const [a, b, c] = face.map((k) => outline[k]);
@@ -136,8 +136,8 @@ const skinHouse = (dice) => (dice - 0.5) * 0.96;
 // (other looks keep the colours of the map)
 const BUILT_TONE = 0.7;
 const linearRgb = (colour) => {
-  const tone = hasRichLook3D() ? BUILT_TONE : 1;
-  return lin(T3.THREE, colour)
+  const tone = hasRichLook3D() && !isModelLook ? BUILT_TONE : 1; // a model brings no light of its own
+  return lin(window.THREE, colour)
     .toArray()
     .map((v) => v * tone);
 };

@@ -15,6 +15,7 @@ const NATURE_FIELDS = {
     save: signPicturesToSave, // what the session has seen and nobody needs is left out
   },
   objectLimits: {read: readObjectLimits, name: 'пороги проверки объектов'},
+  exportCheck: {read: readExportCheck, name: 'проверка и профили экспорта', isOfWorld: true},
 };
 
 /** @type {WeakMap<object, string[]>} a document → the names of the fields that were dropped */

@@ -5,7 +5,7 @@
 const LEAST_OVERLAP_M = 0.05;
 const ENTRANCE_DEPTH_M = 1.5;
 const MOST_TROUBLES = 2000;
-const SEVERITIES = ['К сведению', 'Проверить', 'Исправить'];
+const SEVERITIES = ['Совет', 'Предупреждение', 'Ошибка', 'Критично'];
 const TROUBLE_TYPES = {
   cross: 'Объекты пересекаются',
   near: 'Слишком близко',
@@ -24,7 +24,7 @@ const TROUBLE_TYPES = {
  * @typedef {{list: string, record: object, part?: number}} TroubleSide `part`: a building of a settlement
  * @typedef {{kind: 'ground'|'move'|'plant', record: object, shift?: number[], plant?: object}} TroubleFix
  * @typedef {object} Trouble
- * @property {string} id @property {string} type of TROUBLE_TYPES
+ * @property {string} type of TROUBLE_TYPES
  * @property {number} severity
  * @property {TroubleSide[]} sides the first one is the placed object, or the zone of a plant
  * @property {number[]} at in cells
@@ -385,11 +385,12 @@ function troublesOfPlants(outlines) {
 
 /**
  * Everything that is wrong with some placed objects, or with all of them and the plants.
- * @param {?PlacedObject[]} [only] @returns {Trouble[]} the worst first, without the accepted pairs
+ * @param {?PlacedObject[]} [only] @param {{hasPlants?: boolean, all?: PlacedObject[]}} [options]
+ *   `all`: the objects that are there, as the export has them
+ * @returns {Trouble[]} the worst first, without the accepted pairs
  */
-function findTroubles(only = null) {
+function findTroubles(only = null, {hasPlants = !only, all = active.placed} = {}) {
   const limits = objectLimits();
-  const all = active.placed;
   const outlines = new Map(all.map((record) => [record, placedOutline(record)]));
   const gap = (limits.near + 1) / mppNow();
   const asked = new Set(only || all);
@@ -425,13 +426,10 @@ function findTroubles(only = null) {
       ...troublesAtBorders(record, outline),
     );
   }
-  if (!only) found.push(...troublesOfPlants(outlines));
+  if (hasPlants) found.push(...troublesOfPlants(outlines));
   const open = found.filter((trouble) => !isAccepted(trouble)).slice(0, MOST_TROUBLES);
-  for (const one of open)
-    one.id = `${one.type}:${one.sides.map((side) => sideKey(side) || listPlace(side)).join(':')}:${one.at.map((v) => v.toFixed(2)).join()}`;
   return open.sort((a, b) => b.severity - a.severity);
 }
-const listPlace = ({list, record}) => `${list}${objectLists()[list].indexOf(record)}`;
 
 /* ---------- putting it right ---------- */
 

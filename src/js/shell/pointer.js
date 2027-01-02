@@ -75,6 +75,7 @@ cv.addEventListener('pointerdown', (e) => {
   if (action === 'none') return; // the right button only opens the menu, when it goes up
   const isCameraOnly = isDrawingPaused() || isWalkMoving() || (isHome() && space !== 'map');
   const isPanOnly = action === 'pan' || tool === 'hand' || isCameraOnly;
+  if (!isPanOnly && pressTerritory([mx, my])) return;
   if (!isPanOnly && pressContour([mx, my], [sx, sy])) return;
   if (!isPanOnly && pressLinePoint([sx, sy])) return;
   if (!isPanOnly && pressTown(e, [mx, my])) return;

@@ -391,7 +391,7 @@ const fallsGround = () => ({
 });
 
 // Append merged, unindexed geometry after cave nodes. Metres, Y up, origin at map centre.
-function prepareSurfaceMeshes(parts, hg, G, {rivers, lakes, towns}) {
+function prepareSurfaceMeshes(parts, hg, G, {rivers, lakes, towns, roads, placed}) {
   const T = window.THREE;
   const objects = [];
   function collect(name, geo) {
@@ -465,6 +465,8 @@ function prepareSurfaceMeshes(parts, hg, G, {rivers, lakes, towns}) {
       town.material.dispose();
     }
   }
+  collect('placed', placedGeometry(placed, ground.at));
+  collect('road_bridges', roadBridgeGeometry(roads, ground.at));
   return (doc, views) => {
     for (const {name, first, box} of objects) {
       const attrs = {};
