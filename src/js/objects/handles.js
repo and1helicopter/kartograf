@@ -182,7 +182,8 @@ function marksInView() {
     marks.push(...placed.map((record) => outlineMark(record, project, 'outline')));
   if (frame?.corners && placed.length > 1) marks.push(frameMark('box', pathOf(frame.corners)));
   if (placed.length === 1) marks.push(...contactMarks(placed[0], project));
-  marks.push(...workMarks(project), ...overlapMarks(project));
+  marks.push(...workMarks(project), ...checkMarks(project));
+  marks.push(...territoryPickMarks(project));
   if (frame && objectDrag?.kind !== 'move') marks.push(...frame.handles.flatMap(handleMarks));
   return marks;
 }
@@ -262,7 +263,8 @@ const needsObjectFrame = () =>
   (isHome() && armedTool() === 'poi' && isModelPlaced()) ||
   refsInHand().length > 0 ||
   hasObjectWork() ||
-  areOverlapsShown();
+  isCheckShown() ||
+  isPickingTerritory();
 
 /** Called whenever the selection, the tool or the view may be another one. */
 function followObjectFrame() {

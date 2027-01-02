@@ -274,6 +274,7 @@
           <label class="check"><input type="checkbox" id="showProps" checked> Показывать предложения пунктиром</label>
         </section>
         <section class="card objectpanel" id="overlapCard" hidden></section>
+        <section class="card objectpanel" id="territoryCard" hidden></section>
         <section class="card objectpanel" id="pickSetCard" hidden></section>
         <section class="card" id="markPanel" hidden>
           <label class="field" id="markField">Подпись нового знака<input type="text" maxlength="80" id="markName" placeholder="Название"></label>
@@ -679,6 +680,7 @@
         <div class="field" title="Широта задаёт климат: от неё зависят температура и биомы по умолчанию"><label for="latS">Широта юга, °</label><input id="latS" type="number" min="-89" max="89" step="0.1" value="40"></div>
         <div class="field" title="Сколько точек высоты в карте по стороне. Чем их больше, тем мельче детали и тем медленнее правка"><label for="gridInfo">Сетка</label><input id="gridInfo" readonly value="512 × 512"></div>
         <div class="field gridup" id="upRow"><button class="btn" id="upBtn">Сетка ×2</button><span class="hint mono" id="upProg" aria-live="polite"></span></div>
+        <div class="field"><label for="checkStrictness">Строгость проверки мира</label><select id="checkStrictness"></select><p class="hint" id="checkStrictnessHint"></p></div>
       </div>
       <p class="hint" id="cellInfo"></p>
     </div>
@@ -774,6 +776,11 @@
   </div>
 </div>
 
+<div class="exportreturn" id="exportReturn" hidden>
+  <button class="btn primary" id="exportReturnGo">Вернуться к экспорту</button>
+  <button class="btn" id="exportReturnHide">Не возвращаться</button>
+</div>
+
 <div class="modal" id="exportModal" hidden role="dialog" aria-modal="true" aria-labelledby="expTitle">
   <div class="dialog export">
     <header class="dlghead"><h3 id="expTitle">Экспорт</h3></header>
@@ -781,6 +788,11 @@
       <div class="targets" id="exTargets" role="radiogroup" aria-label="Куда экспортируем"></div>
       <div class="twoparts">
         <div class="stack">
+          <section class="stack expart" id="exProfiles" aria-label="Профиль экспорта"></section>
+          <section class="stack expart" id="exTerritory" aria-label="Территория"></section>
+          <section class="stack expart" id="exPackages" aria-label="Пакеты"></section>
+          <section class="stack expart" id="exEdge" aria-label="Граница территории"></section>
+          <h4>Состав архива</h4>
           <p class="hint" id="exTargetNote" hidden></p>
           <label class="check"><input type="checkbox" id="exEngine" checked> Карта высот, маски биомов, скал и участков, реки, дороги, объекты</label>
     <div class="row wrap"><label class="check"><input type="checkbox" id="exImporter" checked> Положить в архив импортёр для Unity</label><button class="btn small" id="exImpGet" title="Сохранить только пакет импортёра: Kartograf_Unity_Importer.unitypackage. В Unity его ставят один раз">Скачать импортёр Unity</button></div>
@@ -825,6 +837,7 @@
       <label class="check"><input type="checkbox" id="exProject" checked> Положить в архив файл проекта (мир и все регионы)</label>
       <label class="check" id="exRegionsRow"><input type="checkbox" id="exRegions"> Положить в архив и все регионы, каждый в своей папке</label>
     </div></details>
+          <div class="stack" id="exNeeds"></div>
           <p class="hint" id="exStyle"></p>
         </div>
         <aside class="exsummary" aria-label="Что получится">
@@ -837,7 +850,7 @@
             <p id="exReliefText"></p>
             <button class="btn small" id="exReliefOn">Включить высокое разрешение</button>
           </div>
-          <h4>Проверка карты</h4>
+          <h4>Проверка мира</h4>
           <div id="worldReview"></div>
           <p class="hint" id="exHiInfo" hidden></p>
         </aside>
@@ -1245,6 +1258,14 @@
 @include js/export/omitted.js
 @include js/export/export.js
 @include js/export/export-targets.js
+@include js/export/boundary.js
+@include js/export/export-draft.js
+@include js/export/export-settings.js
+@include js/export/territory.js
+@include js/export/export-readme.js
+@include js/export/export-baseline.js
+@include js/export/export-build.js
+@include js/export/placed-glb.js
 @include js/export/ground-textures.js
 @include js/relief/amp-rock.js
 @include js/relief/amp-tile.js
@@ -1297,7 +1318,6 @@
 @include js/underground/cave-material.js
 @include js/underground/cave-xray.js
 @include js/underground/caves.js
-@include js/export/review.js
 @include js/map2d/materials.js
 @include js/view3d/surface-mesh.js
 @include js/water/hydrology.js
@@ -1397,7 +1417,15 @@
 @include js/objects/object-card.js
 @include js/objects/series-card.js
 @include js/objects/cuts-card.js
-@include js/objects/overlaps-card.js
+@include js/export/world-check.js
+@include js/export/check-run.js
+@include js/export/check-fixes.js
+@include js/export/check-rows.js
+@include js/export/check-panel.js
+@include js/export/territory-pick.js
+@include js/export/export-parts.js
+@include js/export/export-profiles.js
+@include js/export/export-run.js
 @include js/selection/batch-fields.js
 @include js/selection/batch-card.js
 @include js/selection/pick-sets.js

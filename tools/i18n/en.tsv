@@ -5323,3 +5323,246 @@ en, de или «до 1200 года»	en, de or “before 1200”
 Что подписывать	What to name
 Названия биомов берутся с самой карты и меняются вместе с ней. Там, где вы подписали биом сами, остаётся ваша подпись.	Names of biomes come from the map itself and change with it. Where you have named a biome yourself, your text stays.
 Поселения, реки, озёра, участки и объекты подписаны в 2D и в 3D, пока видны их слой и слой «Названия».	Settlements, rivers, lakes, plots and objects have names in 2D and in 3D while their layer and the “Names” layer are shown.
+Строгость проверки мира	Strictness of the world check
+Вернуться к экспорту	Back to the export
+Не возвращаться	Do not go back
+Профиль экспорта	Export profile
+Территория	Territory
+Пакеты	Packages
+Граница территории	Edge of the territory
+Состав архива	What goes into the archive
+Проверка мира	World check
+проверка и профили экспорта	the check and the export profiles
+Роща	Grove
+поляна	glade
+Импортёр Unity 3D-модель не читает: в сцену это переносят из неё вручную	The Unity importer does not read the 3D model: this is brought into the scene from it by hand
+В world.json этого нет: модель добавляют в движок отдельно	It is not in world.json: the model is added to the engine separately
+3D-модель, узел placed	3D model, node placed
+Срезы и вырезы объектов	Cuts and openings of objects
+3D-модель, в форме тех же объектов	3D model, in the shape of the same objects
+Мосты дорог	Road bridges
+3D-модель, узел road_bridges	3D model, node road_bridges
+Импортёр Unity строит мосты только у поселений, а на тайлах рисует дорогу и под мостом	The Unity importer builds bridges only for settlements, and on tiles it also paints the road under the bridge
+Импортёр Unity строит мосты только у поселений: эти переносят из 3D-модели вручную	The Unity importer builds bridges only for settlements: these are brought over from the 3D model by hand
+Тоннели дорог	Road tunnels
+world.json, пещеры	world.json, caves
+3D-модель, узел passage	3D model, node passage
+Импортёр Unity не прорезает террейн: вход в тоннель делают вручную	The Unity importer cuts no holes in the terrain: the tunnel entrance is made by hand
+Отверстие в террейне делают в движке	The hole in the terrain is made in the engine
+Тоннели без маршрута в пещерах	Tunnels without a route in the caves
+Маршрут удалён или сдвинут, хода в файлах нет. Дорога над тоннелем не рисуется	The route was deleted or moved, so the files have no passage. The road above the tunnel is not painted
+Покрытие, полосы и обочины дорог	Surface, lanes and shoulders of roads
+В world.json у дороги есть только ширина: для остального нужны новые поля формата	In world.json a road has only a width: the rest needs new fields in the format
+Поляны и места без посадки в рощах	Glades and unplanted places in groves
+world.json и vegetation_mask.png, отдельными записями	world.json and vegetation_mask.png, as separate entries
+Нужны файлы для движка	The engine files are needed
+Растения, убранные и посаженные вручную	Plants removed and planted by hand
+Роща передаёт только густоту и породы: для отдельных растений нужен новый формат	A grove passes on only density and species: single plants need a new format
+Рощи с правилами посадки	Groves with planting rules
+Отступ, высоты, склон и группы движок не получает: роща будет ровной густоты	The engine does not get the margin, heights, slope and clusters: the grove will have an even density
+Имена на других языках, таблички и знаки	Names in other languages, plates and signs
+В файлы идёт только основное имя, остальное показывает редактор	Only the main name goes into the files, the editor shows the rest
+Форма деревьев и отделка построек из стиля	Tree shape and building finish of the style
+Формат стиля для движка таких значений не знает	The style format for the engine does not know these values
+Попадёт	Goes in
+Только в 3D-модель	Only into the 3D model
+Не попадёт	Does not go in
+3D-модель	3D model
+Что и куда попадёт	What goes where
+В файле проекта сохранится всё.	The project file keeps everything.
+Отдельных пакетов: {0}	Separate packages: {0}
+Карта высот каждого пакета	Heightmap of each package
+Открытый регион	The open region
+Свой контур	Own outline
+Квадрат вокруг неё	Square around it
+Пакет	Package
+Всё, что может помешать в игре: пересечения, затопленные дома, граница территории. Список откроется рядом с 3D.	Everything that may go wrong in the game: overlaps, flooded houses, the edge of the territory. The list opens beside 3D.
+Территория экспорта	Export territory
+Совет	Advice
+Предупреждение	Warning
+Ошибка	Error
+Критично	Critical
+Ничего не выбрано	Nothing is chosen
+Территория не задана	The territory is not set
+Размер карты высот	Heightmap size
+Повреждены высоты	Damaged heights
+Слишком много записей	Too many entries
+Серии нет в проекте	The series is not in the project
+Здания в воде	Buildings in water
+Озеро без воды	Lake without water
+Русло идёт вверх	River runs uphill
+Мост через границу	Bridge across the edge
+Объект на границе	Object on the edge
+Контур не обрезать	Outline cannot be cut
+Вид из стиля не найден	A kind of the style is not found
+Не всё попадёт в игру	Not everything reaches the game
+Проверено не всё	Not everything was checked
+{0} не примет карту высот {1}	{0} will not take a heightmap of {1}
+В карте есть точки без высоты	The map has points without a height
+Областей	Areas
+Рощ с полянами	Groves with glades
+В маске только 255 номеров, остальные совпадут	The mask has only 255 numbers, the others will coincide
+Зданий у воды или в русле: {0}	Buildings at the water or in a river bed: {0}
+Уровень ниже дна: в игре здесь будет суша	The level is below the bed: in the game this will be dry land
+Вода поднимается по склону	The water climbs the slope
+Вместо объекта в модель пойдёт яркий куб	A bright cube goes into the model in place of the object
+Длина {0}, за границей {1}	Length {0}, outside the edge {1}
+Контур слишком сложный и пойдёт целиком	The outline is too complex and goes in whole
+Стоит на границе территории	Stands on the edge of the territory
+За границей {0} из {1}	Outside the edge: {0} of {1}
+будет взят обычный	the usual one will be taken
+Пересечения, вода и граница региона проверяются, когда он открыт	Overlaps, water and the edge of a region are checked while it is open
+открыт другой проект	another project is open
+открыта другая карта	another map is open
+выбрана другая цель	another target is chosen
+выбрана другая территория	another territory is chosen
+другие пакеты	other packages
+другой состав архива	other contents of the archive
+другие правила для границы	other rules for the edge
+другие исправления для экспорта	other corrections for the export
+другой стиль 3D	another 3D style
+изменился рельеф	the relief has changed
+изменились объекты или настройки карты	objects or settings of the map have changed
+Только в экспорте	Only in the export
+В проекте	In the project
+Взять размер {0}	Take the size {0}
+Его принимает выбранная цель	The chosen target takes it
+Поставить на землю	Put on the ground
+Отодвинуть	Move away
+Место в архиве показано на карте. В проекте объект останется где стоит	The place in the archive is shown on the map. In the project the object stays where it is
+Записи не будет ни в одном файле архива	The entry will be in no file of the archive
+Убрать растение	Remove the plant
+Один шаг истории, его можно отменить	One step of the history, it can be undone
+Исправлено только в экспорте	Corrected only in the export
+Исправить…	Correct…
+Вернуть в список	Back to the list
+Игнорировать	Ignore
+Где исправить	Where to correct
+В проекте это исправляют вручную: готового исправления нет	In the project this is corrected by hand: there is no ready correction
+Здесь готового исправления нет.	There is no ready correction here.
+Не ниже	At least
+Не игнорируются	Not ignored
+Игнорируются: {0}	Ignored: {0}
+Игнорируются	Ignored
+Пересечения объектов	Overlaps of objects
+Собрать	Group
+← Предыдущее	← Previous
+Следующее →	Next →
+Критичное нельзя игнорировать	Critical issues cannot be ignored
+Отметьте строки об объектах	Tick rows about objects
+Исправить отмеченные: {0}	Correct the ticked ones: {0}
+Показать новые места на карте	Show the new places on the map
+Проверяю…	Checking…
+Проверки ещё не было.	There has been no check yet.
+Проверка устарела	The check is out of date
+Причина	Reason
+Проверка не закончена: это только часть замечаний	The check is not finished: these are only some of the issues
+Проверить снова	Check again
+Забыть решения для границы: {0}	Forget the decisions for the edge: {0}
+Показаны {0}–{1} из {2}. Дальше ведут «Предыдущее» и «Следующее»	Shown: {0}–{1} of {2}. “Previous” and “Next” lead further
+Вернуться	Back
+3D не открылся, поэтому места показаны на 2D-карте. Причина	3D has not opened, so the places are shown on the 2D map. Reason
+Всё равно собрать	Build anyway
+Предупреждения просмотрены	The warnings have been looked at
+Строгость «Свободная»: советы скрыты. Меняется в «Параметрах проекта».	Strictness “Free”: advice is hidden. Change it in “Project settings”.
+Замечаний нет.	No issues.
+Исправления только в экспорте	Corrections only in the export
+Нужно точек: {0}	Points needed: {0}
+Щёлкните по области, чтобы взять её или убрать.	Click an area to take it or to leave it out.
+Щёлкните по рамке региона, чтобы взять его или убрать.	Click the frame of a region to take it or to leave it out.
+Ставьте точки по краю участка. Enter — готово, Delete — убрать последнюю точку.	Put points along the edge of the ground. Enter: done, Delete: remove the last point.
+Выбрано	Chosen
+Точек ещё нет	There are no points yet
+Убрать точку	Remove the point
+Открыт регион: выгружается он целиком. Другую территорию выбирают в мире.	A region is open: it is exported whole. Another territory is chosen in the world.
+Что выгружать	What to export
+Уменьшить карту	Smaller map
+Увеличить карту	Larger map
+Выделить на карте	Choose on the map
+Карта высот квадратная, поэтому пакет займёт наименьший квадрат вокруг территории. Объекты берутся только с неё, рельеф — со всего квадрата.	A heightmap is square, so the package takes the smallest square around the territory. Objects come only from the territory, the relief from the whole square.
+Точек в контуре: {0}	Points in the outline: {0}
+Нарисуйте контур: «Выделить на карте»	Draw the outline: “Choose on the map”
+Этих мест в проекте больше нет	These places are no longer in the project
+Убрать их из выбора	Remove them from the choice
+В мире нет регионов.	The world has no regions.
+Карта мира с выбранной территорией	Map of the world with the chosen territory
+Что делать с объектами на границе	What to do with objects on the edge
+Для отдельного объекта или моста решение выбирают в «Проверке мира».	The decision for a single object or bridge is made in “World check”.
+Тайлы собираются только вместе с файлами для движка.	Tiles are built only together with the engine files.
+Импортёр кладётся только вместе с файлами для движка.	The importer goes in only together with the engine files.
+Импортёр есть только для Unity. Для этой цели шаги импорта описаны в README архива.	There is an importer only for Unity. For this target the README of the archive describes the import steps.
+Серий этих объектов нет в проекте, вместо них будет яркий куб	The series of these objects are not in the project, a bright cube takes their place
+Имя профиля	Profile name
+Профилей может быть не больше {0}	There can be no more than {0} profiles
+сохранённые архивы останутся, запись о последнем пакете этого профиля будет забыта	saved archives stay, the record of the last package of this profile is forgotten
+Удалить профиль?	Delete the profile?
+Без профиля	No profile
+В окне те же значения, что в профиле	The dialog has the same values as the profile
+Записать в профиль то, что сейчас в окне	Write what the dialog has now into the profile
+Вернуть из профиля	Restore from the profile
+Что собрать	What to build
+В архив войдут только изменённые файлы, а также world.json и README. Их кладут поверх прошлого пакета.	The archive gets only the changed files, world.json and the README. They are laid over the previous package.
+Последний подтверждённый пакет	Last confirmed package
+Повторить экспорт	Repeat the export
+Настройки последнего подтверждённого пакета и нынешний стиль 3D	The settings of the last confirmed package and the current 3D style
+Забыть прошлый пакет	Forget the previous package
+Полный	Full
+Первый пакет будет полным	The first package will be full
+Полный: настройки изменились	Full: the settings have changed
+Только изменения	Only changes
+Собрать полный .zip	Build a full .zip
+Собрать изменения .zip	Build a .zip of changes
+Подтверждённого пакета ещё нет	There is no confirmed package yet
+Настройки прошлого пакета не прочитались	The settings of the previous package could not be read
+Прошлый пакет собран из другой карты: откройте её	The previous package was built from another map: open it
+Открыть список в 3D	Open the list in 3D
+Показать в проверке	Show in the check
+Проверка не закончена, а строгий режим собирает только после неё.	The check is not finished, and the strict mode builds only after it.
+Файл на месте?	Has the file arrived?
+Проверьте, что архив сохранился целиком.	Make sure that the archive has been saved whole.
+Да, файл на месте	Yes, the file is there
+От подтверждённого пакета считаются «Только изменения». Без ответа останется прошлый пакет.	“Only changes” are counted from the confirmed package. Without an answer the previous one stays.
+Браузер не сохранил запись о пакете: следующий пакет будет полным.	The browser has not kept the record of the package: the next package will be full.
+В мире нет регионов	The world has no regions
+В списке всё: ошибки, предупреждения и советы.	The list has everything: errors, warnings and advice.
+Выбрано одно место: делить нечего	One place is chosen: there is nothing to split
+Готовлю территорию…	Preparing the territory…
+Дороги и мосты	Roads and bridges
+Их форма уже в рельефе, поэтому обрезать их нельзя	Their shape is already in the relief, so they cannot be cut
+Как обычная, но перед сборкой один раз покажет предупреждения, которые вы не просмотрели.	Like the usual one, but before building it shows once the warnings that you have not looked at.
+Контур не нарисован	The outline is not drawn
+Моста не будет: в дороге останется разрыв {0}	There will be no bridge: a gap of {0} stays in the road
+На тайлы делится только карта целиком. Для части мира откройте регион	Only a whole map is split into tiles. For a part of the world open a region
+Настил обрежется у края: останется {0} из {1}	The deck is cut at the edge: {0} of {1} stays
+Настил останется целым, {0}: {1} уйдёт за край земли	The deck stays whole, {0}: {1} goes past the edge of the ground
+Не брать	Leave out
+Не выбрано ни одного региона	No region is chosen
+Не выбрано ни одной области	No area is chosen
+Нужны файлы для движка: отметьте карту высот и маски	The engine files are needed: tick the heightmap and masks
+Области, рощи и озёра	Areas, groves and lakes
+Обрезать по границе	Cut at the edge
+Объект нельзя обрезать: у него нет плоского контура	An object cannot be cut: it has no flat outline
+Одна карта	One map
+Оставить целиком	Keep whole
+Отдельные пакеты	Separate packages
+Открытый регион — это уже один пакет	An open region is one package already
+Ошибки и предупреждения в списке, советы скрыты.	Errors and warnings are in the list, advice is hidden.
+Пакет будет полным. С прошлого раза изменилось	The package will be full. Changed since the last time
+Первый пакет будет полным: подтверждённого пакета ещё нет	The first package will be full: there is no confirmed package yet
+Полный пакет	Full package
+Поселение нельзя обрезать: разрезать здание нечем	A settlement cannot be cut: a building cannot be split
+Свободная	Free
+Строгая	Strict
+Территория лежит за краем карты	The territory lies beyond the edge of the map
+У каждого региона своя сетка высот: несколько регионов идут отдельными пакетами	Each region has its own height grid: several regions go as separate packages
+Участки, обрывы и каньоны	Plots, cliffs and canyons
+Части для подгрузки	Parts for streaming
+версия пакета	package version
+пакеты	packages
+состав	contents
+территория	territory
+цель	target
+Проверка не удалась: {0}	The check has failed: {0}
+Оба берега за границей	Both banks are outside the edge
+Один берег на территории, другой за границей	One bank is on the territory, the other outside the edge
+Оба берега на территории	Both banks are on the territory

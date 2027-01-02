@@ -147,8 +147,18 @@ void main() {
  * The rich picture needs WebGL 2 and a graphics card. Without them, when the processor would draw it
  * for seconds, the ground keeps its simple material.
  */
+// while the GLB is built: its colours follow the style alone, whatever the 3D view shows and whether it was opened
+let isModelLook = false;
+function withModelLook(work) {
+  isModelLook = true;
+  try {
+    return work();
+  } finally {
+    isModelLook = false;
+  }
+}
 const hasRichLook3D = () =>
-  v3.look === 'natural' && T3.renderer.capabilities.isWebGL2 && !BUDGET.isSoftware;
+  isModelLook || (v3.look === 'natural' && T3.renderer.capabilities.isWebGL2 && !BUDGET.isSoftware);
 
 /** Lets the materials of a group fade into the air with distance. */
 function hazeObjects3D(root) {

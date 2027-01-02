@@ -81,6 +81,7 @@ let space = 'map',
 
 function openProjectDialog() {
   syncProjectDialog();
+  syncStrictness();
   openModal('projectModal', $('worldKm'));
 }
 

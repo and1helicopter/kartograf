@@ -32,10 +32,22 @@ engine/
   style/style.json, style/ground/<layer>_albedo.png, _normal.png   the map style and its ground textures
   style/library/<id>.json       the other styles of the library
   terrain_preview.glb           optional 3D model
-regions/NN_<name>/              with "all regions": each region is a complete archive of its own
+regions/NN_<name>/              with "all regions" or separate packages: each folder is a complete archive of its own
 magna_urbis/heightmap.png       optional, for the Magna Urbis city generator
 terrain_diffusion/*.tif         optional, climate maps for Terrain Diffusion
 ```
+
+**A part of the world.** Areas or a drawn outline are exported as the smallest square around them, in the same layout. Such
+a package is described like a region: `world.json` has `region` with the parent, the origin and the size in metres. The
+heights and the biome masks cover the whole square; objects come from the chosen ground only, and those on its edge are
+kept whole, cut or left out as the person has chosen. No finer relief is added to the square.
+
+**Separate packages.** Several areas or regions go into `regions/NN_<name>/`, each with its own heightmap, masks,
+`world.json` and README. The root then holds only a README with the list of folders, the importer and the project file.
+
+**Only changes.** `<name>_world_changes.zip` has the same names and fewer files: those that differ from the package that
+the person has confirmed, and always `world.json` and `README.md`. It is unpacked over the folder of that package. The
+README begins with a note about it and lists files that are not used any more. The archive alone is not a whole package.
 
 The heightmap size M is chosen in the export dialog; each [export target](#4-export-targets) proposes its own.
 
@@ -54,7 +66,7 @@ All masks are 8-bit grey PNGs of the heightmap size M x M unless noted.
 | File | Value of a pixel |
 |---|---|
 | `rock_mask.png` | 0..255, strength of "rock" (steep ground above sea level) |
-| `rivers_mask.png`, `roads_mask.png` | 255 on a river or road (towns' streets are in `roads_mask.png`), 0 elsewhere |
+| `rivers_mask.png`, `roads_mask.png` | 255 on a river or road (towns' streets are in `roads_mask.png`), 0 elsewhere. The decks of road bridges and the parts of a road inside a tunnel are not painted: there is no road on the ground there |
 | `plots_mask.png` | the plot type number (`plot_types` in `world.json`), 0 outside plots |
 | `zones_mask.png` | the zone number (`index` in `zones`), 0 outside zones |
 | `lakes_mask.png` | the lake number (`index` in `lakes`), 0 where there is no water |
@@ -104,6 +116,9 @@ Every point is `{x_m, z_m, u, v}`.
   has 0 there (or the number of another zone). The key is absent when there are no holes. A reader that needs only the
   mask may ignore it. The Unity importer reads and scales the zones and their holes and builds nothing from them.
 - `veg_zones[]`: `index`, `name`, `trees_per_ha`, `species`, `grass`, `bush`, `polygon[]` and optional `tree_scale` (smallest, largest).
+  Glades and places without planting are entries of their own right after their grove, with zero densities. They are
+  drawn over the grove, so `vegetation_mask.png` has their numbers there. There are no new keys. An 8-bit mask has 255
+  numbers: with more entries they repeat, and the world check warns of it.
 - `plots[]`: `type`, `name`, `level_m`, `flattened`, `edge`, `polygon[]`.
 - `cliffs[]`: `height_m`, `face_width_m`, `top_reach_m`, `high_side`, `points[]` with `elevation_m`.
 - A town has `name`, optional `culture`, `population`, `buildings[]`, `streets[]`, `walls[]` and an optional `source`. Locally generated plans use `source: "kartograf"` and include a `boundary[]` polygon and a `layout` of `old`, `grid` or `village`. Population is an estimate.
@@ -463,6 +478,22 @@ loses `appearance` and `signPictures`, and a history with steps about `appearanc
 A file of the resource library is `{"format": "kartograf-library/1", …}`. It is separate from the project: the library
 belongs to the browser, and a project never needs it to open.
 
+### World check and export
+
+Added in 0.0.0.18 to the same `kartograf/3`. The world may have `exportCheck`; importers must ignore it. A missing field
+means the usual strictness, nothing ignored and no profiles. Damaged entries are dropped with a message.
+
+| Field of `exportCheck` | Value |
+|---|---|
+| `strictness` | `free` or `strict`; absent for the usual one |
+| `ignored[]` | at most 5000 names of ignored issues, made of the type of the issue and the ids of its objects |
+| `profiles[]` | at most 50: `{id, name, target, composition, territory, packages, rules, mode}` |
+
+In a profile `composition` holds the fields of the export dialog, `territory` is `{kind, keys, names, ring}` with `kind`
+`world`, `areas`, `regions` or `outline` and `ring` in parts of the side of the world, `packages` is `single` or
+`separate`, `rules` has `keep`, `cut` or `drop` by the type of an object, and `mode` is `full` or `changes`. A profile names
+no style. The record of the last confirmed package is not in the project: it stays in the browser.
+
 ### 3.1 `history`
 
 Optional, and used by the editor only. A file without it is valid; the archive for a game never holds it, and importers
@@ -605,7 +636,7 @@ Project documents (world and regions) can contain two additional fields. Older f
 
 When routes exist, the engine's `world.json` stores them as `caves[]` with `name`, `radius_m` and `points[]`. Each point has `x_m = x * km`, `z_m = y * km`, `y_m = local elevation - depth`, `depth_m` and optional `radius_m` and `level`, where `km` is the document width in kilometres. X and Z measure east and south from the north-west corner. Vertical coordinates use sea level as zero.
 
-The optional GLB adds merged nodes named `settlements`, `rivers` and `lakes` when present. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual objects, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
+The optional GLB adds merged nodes named `settlements`, `rivers`, `lakes`, `placed` (placed objects with their cuts and openings) and `road_bridges` (decks, rails and supports of road bridges) when present. Objects of `placed` are not in `world.json`, and the Unity importer does not read the GLB. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual objects, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
 
 In `terrain_preview.glb`, X and Z are offset by half the world width to centre the terrain. Each route is one node with one mesh, `passage` (`chamber` for a single point), whose `translation` is its first ring. The mesh is a continuous tube with triangle normals facing inwards: rounded bends, a flat floor 0.55 of the local radius below the centre, the full `radius` at the stations inside the rock and 0.72 of it between them. The path passes within 0.35 of the radius of every station. At zero-depth ends the tube runs on until it leaves the hillside and stops at the ground.
 

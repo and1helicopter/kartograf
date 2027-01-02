@@ -2,7 +2,7 @@
 const GLB_TRIES = 3;
 
 /**
- * @param {Record<string, object[]>} lists what is built on the ground, see `exportedLists`
+ * @param {Record<string, object[]>} lists what is built on the ground, see `packageLists`
  * @param {number} [tries] how often to begin anew when the map changes in the meantime
  */
 async function buildGLB(G, texSize, lists, tries = GLB_TRIES) {
@@ -59,7 +59,8 @@ async function buildGLB(G, texSize, lists, tries = GLB_TRIES) {
   {
     const g = texCanvas.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(makeNaturalCanvas(lists), 0, 0, texSize, texSize);
+    const painted = {...lists, roads: groundRoads(lists.roads)};
+    g.drawImage(makeNaturalCanvas(painted), 0, 0, texSize, texSize);
   }
   const png = new Uint8Array(
     await (await new Promise((res) => texCanvas.toBlob(res, 'image/png'))).arrayBuffer(),
@@ -71,7 +72,7 @@ async function buildGLB(G, texSize, lists, tries = GLB_TRIES) {
   if (map !== active || version !== editVer) {
     if (map !== active || tries < 2)
       throw new Error('карта изменилась, пока собиралась 3D-модель. Повторите экспорт.');
-    return buildGLB(G, texSize, exportedLists(), tries - 1);
+    return buildGLB(G, texSize, packageLists(), tries - 1);
   }
   const parts = [ground.pos, ground.nor, ground.uv, ground.idx].map(
     (a) => new Uint8Array(a.buffer),

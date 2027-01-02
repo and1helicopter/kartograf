@@ -331,7 +331,7 @@ addCommands([
     words: 'коллизии столкновения зазор проверка',
     keepsPause: true,
     run: openOverlaps,
-    isOn: () => areOverlapsShown(),
+    isOn: () => isCheckShown() && checkView.type === ALL_TROUBLES,
     block: blockAwayFromHome,
   },
 
@@ -747,9 +747,10 @@ addCommands([
   {
     id: 'mapCheck',
     group: 'instruments',
-    name: 'Проверка карты',
-    desc: 'Что может помешать в игре: затопленные дома, реки без стока.',
-    run: openExport,
+    name: 'Проверка мира',
+    desc: 'Всё, что может помешать в игре: пересечения, затопленные дома, граница территории. Список откроется рядом с 3D.',
+    run: () => openWorldCheck(),
+    isOn: () => isCheckShown() && checkView.type !== ALL_TROUBLES,
   },
   toolCommand('drafting', 'instruments', {
     words:

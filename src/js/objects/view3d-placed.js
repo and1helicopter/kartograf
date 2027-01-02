@@ -43,7 +43,7 @@ function bodyInPlace(body, record, place) {
 
 /** A flat face with holes, seen from above or from below. */
 function addLid(sketch, {ring, holes}, height, look, isDown = false) {
-  const {THREE} = T3;
+  const {THREE} = window; // the GLB is built without the 3D view
   const flat = (points) => points.map(([x, z]) => new THREE.Vector2(x, z));
   const points = [...ring, ...holes.flat()];
   for (const face of THREE.ShapeUtils.triangulateShape(flat(ring), holes.map(flat))) {
@@ -130,7 +130,7 @@ function addBody(sketch, body, {base, scale, floor, details}) {
 
 /** Leans everything added so far with the slope under the object. @param {number[]} tilt metres for each metre */
 function leanSketch(sketch, [east, south], [x, y, z]) {
-  const {Vector3, Quaternion} = T3.THREE;
+  const {Vector3, Quaternion} = window.THREE;
   const turn = new Quaternion().setFromUnitVectors(
     new Vector3(0, 1, 0),
     new Vector3(-east, 1, -south).normalize(),

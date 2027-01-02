@@ -378,7 +378,7 @@ function readme(m) {
   const reg = m.region;
   return `# ${m.title} — экспорт из Картографа
 
-${reg ? `Регион мира «${reg.parent}»: ${fmtLen(reg.size_m)} × ${fmtLen(reg.size_m)}, левый верхний угол в ${reg.origin_m[0]} м на восток и ${reg.origin_m[1]} м на юг от северо-западного угла мира.` : `Ширина мира: ${meta.km} км.`} Сетка рисования ${N}×${N}, экспорт ${m.date}.
+${reg ? `Регион мира «${reg.parent}»: ${fmtLen(reg.size_m)} × ${fmtLen(reg.size_m)}, левый верхний угол в ${reg.origin_m[0]} м на восток и ${reg.origin_m[1]} м на юг от северо-западного угла мира.` : `Ширина мира: ${meta.km} км.`} Сетка рисования ${N}×${N}, экспорт ${m.date}.${m.isCutOut ? cutOutText('ru') : ''}
 
 ## Что в архиве
 
@@ -400,8 +400,8 @@ ${
       ? `
   - \`zones_mask.png\` — зоны: значение пикселя = номер зоны в world.json → zones (0 — вне зон). Вырезы зоны — в \`holes\`, в маске там 0.`
       : ''
-  }
-  - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог.
+  }${m.clearings ? clearingsText('ru') : ''}
+  - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог. Под мостами дорог и над их тоннелями в маске пусто; линия дороги в \`world.json\` цельная.
   - \`world.json\` — масштаб, высоты, биомы, обрывы, озёра, растительность, участки (с высотой площадки), реки, дороги и объекты в метрах; \`vertical_scale\` — масштаб по вертикали, с которым мир смотрелся в Картографе (1.0 — истинный; высоты в файлах всегда в метрах).${
     m.style
       ? `
@@ -412,7 +412,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты как в редакторе: уровень моря на ${m.sea} м). Перетащите в Blender, Godot или Unity для быстрого просмотра.
+      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты как в редакторе: уровень моря на ${m.sea} м). Перетащите в Blender, Godot или Unity для быстрого просмотра.${glbPartsText(m.glbParts, 'ru')}
 `
       : ''
   }${
@@ -498,7 +498,7 @@ function readmeEn(m) {
   const reg = m.region;
   return `# ${m.title} — exported from Kartograf
 
-${reg ? `A region of the world «${reg.parent}»: ${fmtLen(reg.size_m)} × ${fmtLen(reg.size_m)}, top-left corner ${reg.origin_m[0]} m east and ${reg.origin_m[1]} m south of the world's north-west corner.` : `World width: ${meta.km} km.`} Drawing grid ${N}×${N}, exported ${m.date}.
+${reg ? `A region of the world «${reg.parent}»: ${fmtLen(reg.size_m)} × ${fmtLen(reg.size_m)}, top-left corner ${reg.origin_m[0]} m east and ${reg.origin_m[1]} m south of the world's north-west corner.` : `World width: ${meta.km} km.`} Drawing grid ${N}×${N}, exported ${m.date}.${m.isCutOut ? cutOutText('en') : ''}
 
 ## What is in the archive
 
@@ -520,8 +520,8 @@ ${
       ? `
   - \`zones_mask.png\` — zones: the pixel value is the zone number in world.json → zones (0 — outside zones). The holes of a zone are in \`holes\`; the mask has 0 there.`
       : ''
-  }
-  - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks.
+  }${m.clearings ? clearingsText('en') : ''}
+  - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks. The mask is empty under the bridges of roads and over their tunnels; the line of a road in \`world.json\` is whole.
   - \`world.json\` — scale, heights, biomes, cliffs, lakes, vegetation, plots (with the pad height), rivers, roads and objects in metres; \`vertical_scale\` is the vertical scale the world was viewed with in Kartograf (1.0 = true scale; heights in the files are always in metres).${
     m.style
       ? `
@@ -532,7 +532,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights as in the editor: sea level is at ${m.sea} m). Drop it into Blender, Godot or Unity for a quick look.
+      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights as in the editor: sea level is at ${m.sea} m). Drop it into Blender, Godot or Unity for a quick look.${glbPartsText(m.glbParts, 'en')}
 `
       : ''
   }${
@@ -823,8 +823,10 @@ async function exportFiles(opt, progress = () => {}) {
   const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
   opt = exportOptionsForTarget(opt, target);
   const files = [];
-  const lists = exportedLists();
-  const {pois, towns, rivers, lakes, roads, plots, zones, vegZones, cliffs} = lists;
+  const lists = packageLists();
+  const {pois, towns, rivers, lakes, roads, plots, zones, cliffs} = lists;
+  const vegZones = grovesWithClearings(lists.vegZones);
+  const paintedRoads = groundRoads(roads);
   const biomeAt = exportedBiomes(lakes);
   const lakeWater = exportedLakeLevels(lakes);
   const reg = isRegion();
@@ -846,6 +848,9 @@ async function exportFiles(opt, progress = () => {}) {
     regionDirs: opt.regionDirs || null,
     hasZones: zones.length > 0,
     excluded: countExcluded(),
+    glbParts: glbPartNames(lists),
+    clearings: vegZones.length - lists.vegZones.length,
+    isCutOut: reg && !docs.regions.includes(active),
   };
   if (reg)
     m.region = {
@@ -905,7 +910,7 @@ async function exportFiles(opt, progress = () => {}) {
     files.push({name: 'engine/rock_mask.png', data: await encodePNG(M, M, 0, 8, rock)});
     progress('Природная покраска…');
     {
-      const c = makeNaturalCanvas({plots, roads, towns}, rivers);
+      const c = makeNaturalCanvas({plots, roads: paintedRoads, towns}, rivers);
       files.push({
         name: 'engine/terrain_color.png',
         data: new Uint8Array(
@@ -1014,7 +1019,7 @@ async function exportFiles(opt, progress = () => {}) {
         M,
         0,
         8,
-        rasterLines(roads.concat(...towns.map((t) => t.streets)), M),
+        rasterLines(paintedRoads.concat(...towns.map((t) => t.streets)), M),
       ),
     });
     if (towns.length)
@@ -1332,48 +1337,6 @@ async function exportFiles(opt, progress = () => {}) {
   }
   files.unshift({name: 'README.md', data: (lang() === 'en' ? readmeEn : readme)(m)});
   return {files, base, reg};
-}
-// The export archive of the open document. With opt.regions a world also carries every region, each in its own
-// folder with its own README: the regions are opened one after another and the document that was open comes back.
-async function buildExport(opt, progress = () => {}) {
-  const rs = opt.regions && !isRegion() ? exportedRegions() : [];
-  const target = normalizeExportTarget(opt.target ?? docs.world.exportTarget);
-  const dirs = rs.map((r, k) => `regions/${String(k + 1).padStart(2, '0')}_${slug(r.name)}`);
-  const main = await exportFiles(
-      Object.assign({}, opt, {regionDirs: dirs.length ? dirs : null}),
-      progress,
-    ),
-    files = main.files;
-  if (rs.length) {
-    const back = active;
-    try {
-      for (let k = 0; k < rs.length; k++) {
-        activate(rs[k]);
-        const sub = await exportFiles(
-          Object.assign({}, opt, {
-            td: false,
-            mu: false,
-            project: false,
-            importer: false,
-            hires: false,
-            regionDirs: null,
-            res: exportTargetResolution(target, {isRegion: true, gridN: N}),
-            target,
-          }),
-          (t) => progress(`Регион ${k + 1} из ${rs.length}: ${t}`),
-        );
-        for (const f of sub.files) files.push(Object.assign({}, f, {name: `${dirs[k]}/${f.name}`}));
-      }
-    } finally {
-      activate(back);
-    }
-  }
-  progress('Упаковка…');
-  return {
-    blob: await buildZip(files),
-    names: files.map((f) => f.name),
-    filename: `${main.base}${main.reg ? '_region' : '_world'}.zip`,
-  };
 }
 // The project file out of an export archive: the entry whose name ends in .kartograf.json, stored or deflated.
 async function projectFromZip(file) {

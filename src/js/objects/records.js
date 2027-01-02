@@ -271,7 +271,18 @@ const objectLimits = () => ({...USUAL_LIMITS, ...active.objectLimits});
 
 /* ---------- finding them ---------- */
 
-const placedById = (id) => active.placed.find((record) => record.id === id) || null;
+/** @type {?Map<string, PlacedObject>} copies that stand for objects while the export corrects them */
+let placedStandIns = null;
+function withStandIns(records, work) {
+  placedStandIns = new Map(records.map((record) => [record.id, record]));
+  try {
+    return work();
+  } finally {
+    placedStandIns = null;
+  }
+}
+const placedById = (id) =>
+  placedStandIns?.get(id) || active.placed.find((record) => record.id === id) || null;
 const componentById = (id, doc = active) => doc.components?.find((one) => one.id === id) || null;
 const arrayById = (id) => active.arrays.find((one) => one.id === id) || null;
 /** What stands for an object whose series is not in the map: bright, so that nobody takes it for a house. */

@@ -101,13 +101,20 @@ function biomeSourceOf(region, {N: worldSize, km}) {
   };
 }
 
-function createRegion(rect, name, size, detailAmp) {
-  // world is active here
+/**
+ * A document cut out of the world, which has to be the open map. It is in no list of the project and is not drawn or
+ * saved: that is up to the caller.
+ * @param {{x: number, y: number, size: number}} rect cells of the world
+ * @param {{name: string, size: number, detailAmp: number, lists?: Record<string, object[]>}} options `lists`: the records
+ *   that come along, all of them; without it those of the world that the frame touches
+ */
+function cutRegion(rect, {name, size, detailAmp, lists = null}) {
   saveActive();
-  const W = docs.world;
+  const W = lists ? {...docs.world, ...lists} : docs.world;
   const mppW = (W.km * 1000) / W.N;
   const resW = new Uint8Array(W.N * W.N);
-  for (let i = 0; i < resW.length; i++) resW[i] = resolvedBiome(i);
+  const worldBiome = lists ? exportedBiomes(lists.lakes) : resolvedBiome;
+  for (let i = 0; i < resW.length; i++) resW[i] = worldBiome(i);
   const R = newDoc('region');
   R.name = name;
   R.N = size;
@@ -130,6 +137,12 @@ function createRegion(rect, name, size, detailAmp) {
       const wx = xOf(x) - 0.5,
         wy = yOf(y) - 0.5;
       let h = sampleCubic(W.elev, W.N, wx, wy) - sea;
+      const at = y * size + x;
+      if (!detailAmp) {
+        e[at] = clamp(h + sea, -H_MAX, H_MAX);
+        b[at] = e[at] >= sea ? resW[biomeSource(x, y)] : 0;
+        continue;
+      }
       // domain-warped detail: sharper ridges on high ground, gentle undulation on lowlands
       const mx0 = x * mppR,
         my0 = y * mppR;
@@ -151,9 +164,10 @@ function createRegion(rect, name, size, detailAmp) {
     +(((p[1] - rect.y) / rect.size) * size).toFixed(2),
   ];
   const inR = (p) =>
-    p[0] >= rect.x && p[1] >= rect.y && p[0] <= rect.x + rect.size && p[1] <= rect.y + rect.size;
+    !!lists ||
+    (p[0] >= rect.x && p[1] >= rect.y && p[0] <= rect.x + rect.size && p[1] <= rect.y + rect.size);
   R.towns = (W.towns || [])
-    .filter((t) => t.buildings.some((b) => b.pts.some(inR)))
+    .filter((t) => !!lists || t.buildings.some((b) => b.pts.some(inR)))
     .map((t) => ({
       ...t,
       ...(t.outline
@@ -263,6 +277,12 @@ function createRegion(rect, name, size, detailAmp) {
   copyPlacedLinks(W, R);
   copyArrangement(W, R);
   copyLocalLook(W, R);
+  return R;
+}
+
+function createRegion(rect, name, size, detailAmp) {
+  // world is active here
+  const R = cutRegion(rect, {name, size, detailAmp});
   docs.regions.push(R);
   activate(R);
   for (const rv of rivers) carveRiver(rv);

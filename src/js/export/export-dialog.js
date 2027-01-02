@@ -54,7 +54,7 @@ function hiResOptions() {
   $('exTiles').value = String(tiles);
 }
 function updateHiInfo() {
-  const on = $('exHi').checked;
+  const on = packagesNow().includes('tiles');
   $('exHiBox').hidden = $('exHiInfo').hidden = !on;
   $('exRes').disabled = on;
   if (!on) return;
@@ -72,13 +72,14 @@ function updateHiInfo() {
 /** Says so when the export does not carry the relief that the 3D view shows. */
 function updateReliefNotice() {
   const {mOut} = exportLattice(),
-    isPlain = !$('exHi').checked,
-    hasRegions = !isRegion() && exportedRegions().length > 0 && $('exRegions').checked;
+    kinds = packagesNow(),
+    isPlain = !kinds.includes('tiles'),
+    hasRegions = territoryState().kind === 'world' && kinds.includes('separate');
   $('exRelief').hidden = !$('exEngine').checked || (!isPlain && !hasRegions);
-  $('exReliefOn').hidden = !isPlain || $('exHi').disabled;
+  $('exReliefOn').hidden = !isPlain || $('exHi').checked || !!packageBlock('tiles');
   if ($('exRelief').hidden) return;
   const shown = `3D показывает рельеф ${fmtSpacing(mOut)} на точку.`,
-    plain = fmtSpacing((meta.km * 1000) / (+$('exRes').value - 1));
+    plain = fmtSpacing(packageSideM() / (+$('exRes').value - 1));
   const regionStep = () => {
     const steps = exportedRegions().map((region) => {
       const place = {isRegion: true, gridN: region.N};
@@ -97,8 +98,6 @@ $('exHi').onchange = () => {
   updateExportInfo();
 };
 $('exReliefOn').onclick = () => $('exHi').click();
-$('exRegions').addEventListener('change', updateReliefNotice);
-$('exEngine').addEventListener('change', updateReliefNotice);
 $('exTile').onchange = () => {
   hiResOptions();
   updateHiInfo();
@@ -124,44 +123,68 @@ function updateExportInfo() {
   const M = +$('exRes').value;
   const model = +$('exModel').value;
   const cells = clamp(+$('exCells').value || 2, 2, 512);
-  $('exPx').value = tr(fmtLen((meta.km * 1000) / (M - 1)));
+  $('exPx').value = tr(fmtLen(packageSideM() / (M - 1)));
   updateHiInfo();
   updateReliefNotice();
   const px = cells * 256;
   $('exTDInfo').textContent =
     `Ячейка ≈ ${TD_CELL_KM[model]} км. На выходе ≈ ${px}×${px} px по ${model} м (≈ ${((px * model) / 1000).toFixed(0)} км). Для вашего мира реалистично ${tdCellsAuto(model)} ячеек.`;
 }
-/** From the export to the place where its style is seen and chosen. */
-function showStyleInScene() {
-  closeTopModal();
-  switchSpace('scene');
-  openAppearance('style');
+/** Metres of the side of the square that one package covers; of the first one when there are several. */
+function packageSideM(state = territoryState()) {
+  if (isPartOfWorld(state) && !state.block) return squareAround(state.shapes).size * mppNow();
+  return (state.regions[0]?.km ?? meta.km) * 1000;
 }
-/** Brings the export dialog in line with the open map and opens it. */
-function fillExportDialog() {
-  dropPickedStyle(); // the game gets the style of the project, not one that is tried on
-  $('exStyle').replaceChildren(
-    `${tr('Стиль игры')}: `,
-    namePart(styleName(STYLE), 'b'),
-    `. ${tr('Это стиль 3D-мира: земля, растения, постройки, вода, небо и свет')}. `,
-    partButton('Открыть 3D', showStyleInScene, {className: 'linkbtn'}),
-  );
-  const reg = isRegion();
-  $('tdSet').hidden = reg;
-  $('tdRegionNote').hidden = !reg;
-  $('exRegionsRow').hidden = reg || !exportedRegions().length;
-  $('expTitle').textContent = reg ? `Экспорт региона «${meta.name}»` : 'Экспорт мира';
-  if (reg) {
-    const want = N >= 2048 ? '2049' : N >= 1024 ? '1025' : '513';
-    $('exRes').value = want;
+
+/* ---------- opening ---------- */
+
+// The fields belong to one map. Coming back to it, from the check or from another map, finds them as they were left.
+let fieldsOwner = '';
+/** @type {Map<string, {target: string, composition: object}>} */
+const keptFields = new Map();
+
+/** Brings the fields in line with the open map; what has been set for it is not touched. */
+function readyExportFields() {
+  const key = `${docs.world.id}/${active.id}/${N}`;
+  const target = currentExportTarget();
+  if (key === fieldsOwner) {
+    if (target !== exportTargetShown) applyExportTargetPreset(target);
+    return;
   }
-  if (exHiUser === null) $('exHi').checked = !reg && N >= 512;
+  if (fieldsOwner)
+    keptFields.set(fieldsOwner, {target: exportTargetShown, composition: compositionNow()});
+  const isSameProject = fieldsOwner.startsWith(`${docs.world.id}/`);
+  fieldsOwner = key;
+  if (!isSameProject) exHiUser = null; // the choice of another project
   $('exCells').value = tdCellsAuto(+$('exModel').value);
-  hiResOptions();
-  updateExportInfo();
-  $('exProgress').textContent = '';
-  openModal('exportModal');
+  applyExportTargetPreset(target);
+  const kept = keptFields.get(key);
+  if (kept?.target === target) {
+    putComposition(kept.composition);
+    syncExportTargetControls(target);
+  }
 }
+/** Shows the dialog with what stands in it. */
+function showExportDialog(focus) {
+  dropPickedStyle(); // the game gets the style of the project, not one that is tried on
+  hideExportReturn();
+  if (!isRegion()) keepWorldPicture();
+  readyExportFields();
+  const isOfRegion = isRegion();
+  $('tdSet').hidden = isOfRegion;
+  $('tdRegionNote').hidden = !isOfRegion;
+  $('exRegionsRow').hidden = isOfRegion || !exportedRegions().length;
+  $('expTitle').textContent = isOfRegion ? `Экспорт региона «${meta.name}»` : 'Экспорт мира';
+  syncExportTargetControls(currentExportTarget());
+  openModal('exportModal', focus);
+  if (!isCheckFresh() && !checkTask) runWorldCheck();
+}
+function openExport() {
+  $('exProgress').textContent = '';
+  // the first question of the dialog is the target
+  showExportDialog(exportTargetRadio(currentExportTarget()));
+}
+
 ['exRes', 'exCells'].forEach((id) => $(id).addEventListener('input', updateExportInfo));
 $('exModel').onchange = () => {
   $('exCells').value = tdCellsAuto(+$('exModel').value);
@@ -172,64 +195,6 @@ function parseSnr(s) {
   if (p.length !== 5 || p.some((v) => !isFinite(v) || v <= 0)) return null;
   return p.join(',');
 }
-$('exGo').onclick = async () => {
-  const opt = {
-    engine: $('exEngine').checked,
-    glb: $('exGlb').checked,
-    td: $('exTD').checked && !isRegion(),
-    project: $('exProject').checked,
-    mu: $('exMU').checked,
-    res: +$('exRes').value,
-    model: +$('exModel').value,
-    cells: clamp(+$('exCells').value || 2, 2, 512),
-    snr: parseSnr($('exSnr').value),
-    hires: $('exEngine').checked && $('exHi').checked,
-    tileRes: +$('exTile').value,
-    tiles: +$('exTiles').value,
-    regions: $('exRegions').checked && !isRegion() && $('exEngine').checked,
-    importer: $('exImporter').checked,
-  };
-  opt.target = exportTargetShown;
-  if (!opt.engine && !opt.glb && !opt.td && !opt.project && !opt.mu) {
-    $('exProgress').textContent = 'Отметьте хотя бы один пункт.';
-    return;
-  }
-  if (opt.td && !opt.snr) {
-    $('exProgress').textContent = 'Строгость: нужно 5 положительных чисел через запятую.';
-    return;
-  }
-  if (!mayStartProjectTask()) return;
-  const task = startTask({
-    name: 'Экспорт',
-    locks: 'project',
-    canStop: !!opt.hires,
-    onStop: () => $('exStop').click(),
-  });
-  const locked = ['exGo', 'exDet', 'exEro']; // the relief must not change under the export
-  locked.forEach((id) => {
-    $(id).disabled = true;
-  });
-  exportCancel = false;
-  $('exStop').hidden = !opt.hires;
-  try {
-    const out = await buildExport(opt, (msg) => {
-      $('exProgress').textContent = msg;
-      task.show(msg);
-    });
-    $('exProgress').textContent = `Готово: ${out.names.length} файлов, ${fmtMB(out.blob.size)}.`;
-    await offerFile(out.filename, out.blob);
-  } catch (e) {
-    $('exProgress').textContent = exportCancel
-      ? 'Сборка остановлена.'
-      : `Ошибка экспорта: ${e?.message || e}`;
-  } finally {
-    locked.forEach((id) => {
-      $(id).disabled = false;
-    });
-    $('exStop').hidden = true;
-    task.end();
-  }
-};
 let exportCancel = false;
 $('exImpGet').onclick = () =>
   offerFile(UNITY_PKG_NAME, new Blob([unityPackage()], {type: 'application/octet-stream'}));

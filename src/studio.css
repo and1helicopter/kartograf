@@ -645,6 +645,68 @@ body {
   display: grid;
   gap: 6px;
 }
+#worldReview .areabuttons .btn {
+  flex: none;
+}
+#exGo {
+  white-space: nowrap;
+}
+.expart:empty {
+  display: none;
+}
+.expart .seg {
+  flex-wrap: wrap;
+  justify-self: start;
+}
+.expart .seg .btn {
+  border: 0;
+  border-radius: 0;
+}
+.expart .blockedtext {
+  color: var(--warn);
+}
+.placelist {
+  display: grid;
+  gap: 4px;
+  max-height: 168px;
+  overflow: auto;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.territorymap {
+  width: 200px;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.territorymap.wide {
+  width: 480px;
+}
+.datarow small {
+  display: block;
+  color: var(--muted);
+}
+.datarow[data-reach='none'] b {
+  color: var(--warn);
+}
+.exportreturn {
+  position: fixed;
+  z-index: 30;
+  left: 50%;
+  bottom: 56px;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  box-shadow: 0 4px 18px rgb(0 0 0 / 25%);
+}
+.exportreturn[hidden] {
+  display: none;
+}
 #worldReview .linkbtn {
   margin: 0;
   padding: 7px 10px;

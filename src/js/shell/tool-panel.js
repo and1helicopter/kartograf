@@ -294,7 +294,11 @@ $('draftDrop').onclick = (e) => {
 function hasToolSettings() {
   if (space === 'atlas' || space === 'caves' || space === 'sketch') return true;
   return (
-    armedTool() !== 'select' || !$('propCard').hidden || areOverlapsShown() || arePickSetsShown()
+    armedTool() !== 'select' ||
+    !$('propCard').hidden ||
+    isCheckShown() ||
+    isPickingTerritory() ||
+    arePickSetsShown()
   );
 }
 
@@ -303,7 +307,8 @@ function toolTitleText() {
   if (space === 'caves') return 'Пещеры и туннели';
   const id = armedTool();
   if (id === 'select') {
-    if (areOverlapsShown()) return 'Пересечения';
+    if (isPickingTerritory()) return 'Территория экспорта';
+    if (isCheckShown()) return checkView.type === ALL_TROUBLES ? 'Пересечения' : 'Проверка мира';
     if (arePickSetsShown()) return 'Сохранённые выделения';
     return $('propCard').hidden ? 'Свойства' : 'Поселения';
   }
@@ -322,7 +327,8 @@ function syncToolPanel() {
   $('cRt').setAttribute('aria-pressed', String(brush.cliffSide === -1));
   setHidden($('markPanel'), space !== 'atlas');
   setHidden($('cavePanel'), space !== 'caves');
-  renderOverlaps();
+  renderCheck();
+  renderTerritoryPick();
   renderPickSets();
   syncHeightTool();
   syncFlattenHeight();
