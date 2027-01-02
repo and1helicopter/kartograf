@@ -118,6 +118,8 @@ function cutTerritory(shapes, name, resolution) {
   const border = makeBorder(shapes);
   const lists = listsAtBorder(exportedLists(), border, exportDraft());
   lists.placed = lists.placed.map((record) => withOwnOpenings(record, lists.placed));
+  // their plants have grown in the world already, in this order
+  lists.vegZones = lists.vegZones.map((zone, pieceNumber) => ({...zone, pieceNumber}));
   const rect = squareAround(shapes);
   const doc = cutRegion(rect, {name, size: gridForHeightmap(resolution), detailAmp: 0, lists});
   doc.caves = cavesInSquare(rect, border);
@@ -167,11 +169,11 @@ function packagesNow(state = territoryState()) {
   return kinds.length ? kinds : ['single'];
 }
 
-/** @typedef {{dir: string, name: string, doc?: object, make?: () => object}} PackagePart */
+/** @typedef {{dir: string, name: string, doc?: object, shapes?: object[], make?: () => object}} PackagePart */
 /**
  * The packages of an archive of parts of the world.
  * @param {TerritoryState} state @param {{isSeparate: boolean, resolution: number}} options
- * @returns {PackagePart[]} `make` has to be called with the world open
+ * @returns {PackagePart[]} `make` cuts `shapes` out and has to be called with the world open
  */
 function territoryParts({shapes, regions}, {isSeparate, resolution}) {
   const folder = (name, k) =>
@@ -182,9 +184,10 @@ function territoryParts({shapes, regions}, {isSeparate, resolution}) {
   if (isSeparate)
     return shapes.map((shape, k) => {
       const name = nameOf(shape, k);
-      return {dir: folder(name, k), name, make: () => cutTerritory([shape], name, resolution)};
+      const make = () => cutTerritory([shape], name, resolution);
+      return {dir: folder(name, k), name, shapes: [shape], make};
     });
   const names = shapes.map(nameOf);
   const name = names.length > 2 ? `${names[0]} +${names.length - 1}` : names.join(', ');
-  return [{dir: '', name, make: () => cutTerritory(shapes, name, resolution)}];
+  return [{dir: '', name, shapes, make: () => cutTerritory(shapes, name, resolution)}];
 }

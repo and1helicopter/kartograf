@@ -26,11 +26,13 @@ namespace Kartograf.UnityImport
         public bool rivers = true;
         public bool markers = true;
         public bool towns = true;
+        public bool objects = true;       // placed objects and road bridges, and no trees on them
         public bool newScene = true;
         public bool stream = true;        // tiled maps: every tile its own scene, loaded around the player
         public bool walker = true;        // a walker to try the map out
         public int quality = 1;           // 0 draft, 1 normal, 2 high, 3 maximum (see KQuality)
         public float worldScale = 1f;     // the world's metres and heights scaled by this (the pixel maps stay the same)
+        public float AppliedScale { get { return worldScale > 0f && Math.Abs(worldScale - 1f) > 1e-4f ? worldScale : 1f; } }
         public string styleFile;          // a style file of the archive; null = the style in use
         public bool bushes = true;        // small bushes between the trees, by the biome's and the zones' bush cover
         public bool lakes = true;         // lake water surfaces at their levels
@@ -75,6 +77,7 @@ namespace Kartograf.UnityImport
 
         public bool Has(string rel) { return !string.IsNullOrEmpty(rel) && src.Has(basePath + rel); }
         public byte[] Read(string rel) { return src.Read(basePath + rel); }
+        public long Size(string rel) { return src.Size(basePath + rel); }
         public Mask ReadMask(string rel) { return Has(rel) ? Mask.FromPng(Read(rel)) : null; }
 
         public KTiles Tiles { get { var t = world.heightmap.tiles; return t != null && t.count > 0 && t.resolution > 0 && !string.IsNullOrEmpty(t.folder) ? t : null; } }
@@ -132,6 +135,12 @@ namespace Kartograf.UnityImport
             public List<TreeInstance>[,] treePlan; public TreePrototype[] treeProtos;
             public DetailPrototype grassProto; public float[] grassAmount;
             public Mask vegMask; public KVegZone[] vegZones;   // vegetation zones: the mask holds each zone's number (1-based)
+            // fresh archives only, null for older ones:
+            public List<KRoadCoat> roadCoats; public int[] roadCoatLayers;   // what is painted for country roads; surface → ground layer or -1
+            public KRoadStrips roadStrips; public KRoadMesh roadMesh; public KPlants plants;
+            public string ownFolder;   // the new assets of this import, see KOwnFolder
+
+            public string OwnFolder() { return ownFolder ?? (ownFolder = KOwnFolder.Make(dir, "Roads_trees")); }
 
             public float Ground(float X, float Z) // metres, Unity coordinates (x east, z north)
             {
@@ -158,7 +167,7 @@ namespace Kartograf.UnityImport
         public static string Import(string path, KImportOptions o)
         {
             var c = new Ctx { ex = KExport.Open(path), o = o, pipe = KAssets.Pipeline() };
-            if (Math.Abs(o.worldScale - 1f) > 1e-4f) KWorldScale.Apply(c.ex.world, o.worldScale);
+            KWorldScale.Apply(c.ex.world, o.AppliedScale);
             c.st = KStyleKit.Load(c.ex, o.styleFile);
             try { return Run(c); }
             finally { EditorUtility.ClearProgressBar(); }
@@ -208,11 +217,14 @@ namespace Kartograf.UnityImport
             c.splat = new Mask[splatFiles.Count];
             for (int k = 0; k < splatFiles.Count; k++) c.splat[k] = c.ex.ReadMask(splatFiles[k]);
             if (w.masks != null) { c.wetness = c.ex.ReadMask(w.masks.wetness); c.rock = c.ex.ReadMask(w.masks.rock); c.rivers = c.ex.ReadMask(w.masks.rivers); c.roads = c.ex.ReadMask(w.masks.roads); c.plots = c.ex.ReadMask(w.masks.plots); c.vegMask = c.ex.ReadMask(w.masks.vegetation); }
-            var roads = new List<KLine>(w.roads ?? new KLine[0]);
+            bool hasRoadDetails = KRoadLook.HasData(w);
+            // with details country roads have layers of their own, and the common one is left to the streets of towns
+            var roads = hasRoadDetails ? new List<KLine>() : KRoadPaint.Lines(w, c.roads);
             if (w.towns != null) foreach (var t in w.towns)
                 if (t.streets != null) foreach (var st in t.streets)
                     if (!st.bridge && st.polyline != null) roads.Add(new KLine { width_m = st.width_m, points = st.polyline });
             c.roadLines = roads.ToArray();
+            if (hasRoadDetails) { c.roadCoats = KRoadLook.Coats(w); c.roadStrips = new KRoadStrips(w, roads, c.size); }
             c.vegZones = w.veg_zones ?? new KVegZone[0];
 
             // ---- which ground layers this map needs ----
@@ -229,7 +241,7 @@ namespace Kartograf.UnityImport
             if (c.rock != null && c.rock.Max(0, step) > 60) { c.rockL = c.layers.Count; c.layers.Add(KAssets.Rock); }
             if (c.rivers != null && w.rivers != null && w.rivers.Length > 0 && c.rivers.Max(0, 1) > 40) { c.riverL = c.layers.Count; c.layers.Add(KAssets.Riverbed); }
             if (c.plots != null && c.plots.Max(0, 1) > 0) { c.plotL = c.layers.Count; c.layers.Add(KAssets.Plot); }
-            if (c.roads != null && c.roads.Max(0, 1) > 40) { c.roadL = c.layers.Count; c.layers.Add(KAssets.Road); }
+            if (c.roads != null && c.roads.Max(0, 1) > 40 && (!hasRoadDetails || roads.Count > 0)) { c.roadL = c.layers.Count; c.layers.Add(KAssets.Road); }
 
             // ---- scene ----
             if (c.o.newScene)
@@ -240,7 +252,9 @@ namespace Kartograf.UnityImport
             KAssets.EnsureFolder(c.dir);
             if (Step(KL.T("слои", "layers"), KL.T("Текстуры земли: ", "Ground textures: ") + c.layers.Count + KL.T(" слоёв", " layers"), 0.1f)) return Cancelled;
             var tl = KStyleKit.Layers(c.ex, c.st, c.layers, c.dir);
+            if (hasRoadDetails && c.roadCoats.Count > 0) tl = WithRoads(c, tl);
             c.root = new GameObject(w.name + " (Картограф)");
+            if (hasRoadDetails && w.roads != null && w.roads.Length > 0) c.root.AddComponent<Kartograf.Runtime.KartografRoadInfo>().Fill(KRoadLook.Describe(w));
 
             // ---- terrain tiles ----
             int tr = tiled != null ? tiled.resolution : (c.M - 1) / c.T + 1; float ts = c.size / c.T;
@@ -265,8 +279,8 @@ namespace Kartograf.UnityImport
                 if (Step(KL.T("террейн", "terrain"), KL.T("Тайл ", "Tile ") + (idx + 1) + KL.T(" из ", " of ") + c.T * c.T + (stream ? KL.T(" — своя сцена", " — its own scene") : ""), p0)) return Cancelled;
                 Scene sc = default(Scene);
                 if (stream) { sc = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive); SceneManager.SetActiveScene(sc); }
-                float[,] prox;
-                var t = BuildTile(c, tx, tz, tr, aRes, ts, tl, tmat, tiled, grassOk, stream ? 32 : 0, out prox);
+                float[,] prox; Mesh roadPart;
+                var t = BuildTile(c, tx, tz, tr, aRes, ts, tl, tmat, tiled, grassOk, stream ? 32 : 0, out prox, out roadPart);
                 if (stream)
                 {
                     string sp = c.dir + "/Tiles/Tile_" + tx + "_" + tz + ".unity";
@@ -277,7 +291,7 @@ namespace Kartograf.UnityImport
                     scenePaths[idx] = sp;
                     proxies[idx] = Proxy(c, prox, tx, tz, ts, proxyMat, proxyRoot.transform);
                     // the tile is on disk: let its terrain data go, so hundreds of tiles never sit in memory together
-                    AssetDatabase.SaveAssets(); Resources.UnloadAsset(tdone);
+                    AssetDatabase.SaveAssets(); Resources.UnloadAsset(tdone); if (roadPart != null) Resources.UnloadAsset(roadPart);
                 }
                 else c.tiles[tx, tz] = t;
             }
@@ -287,6 +301,7 @@ namespace Kartograf.UnityImport
             c.log.AppendFormat(KL.T("Террейн {0}×{0} км, {1}, высоты {2:0}…{3:0} м, {4:0.##} м на точку, текстуры земли {5}² на тайл. ", "Terrain {0}×{0} km, {1}, heights {2:0}…{3:0} m, {4:0.##} m per point, ground textures {5}² per tile. "), c.size / 1000f, c.T == 1 ? KL.T("один тайл ", "one tile ") + tr + "²" : c.T + "×" + c.T + KL.T(" тайлов по ", " tiles of ") + tr + "²", c.lo, c.lo + c.range, c.mpp, aRes);
             c.log.Append(KL.T("Слои земли: ", "Ground layers: ") + string.Join(", ", c.layers.ConvertAll(l => l.title).ToArray()) + ". ");
             if (c.treePlan != null) { int nt = 0; foreach (var l in c.treePlan) nt += l.Count; c.log.Append(KL.T("Деревьев: ", "Trees: ") + nt + ". "); }
+            ReportRoads(c, hasRoadDetails);
             Kartograf.Runtime.KartografStreamer streamer = null;
             if (stream)
             {
@@ -302,6 +317,10 @@ namespace Kartograf.UnityImport
             if (c.o.lakes && w.lakes != null && w.lakes.Length > 0) Lakes(c);
             if (c.o.markers && w.pois != null && w.pois.Length > 0) Markers(c);
             if (c.o.towns && w.towns != null && w.towns.Length > 0) { if (Step(KL.T("города", "towns"), KL.T("Здания и стены", "Buildings and walls"), 0.9f)) return Cancelled; Towns(c); }
+            if (Step(KL.T("объекты", "objects"), KL.T("Размещённые объекты и мосты дорог", "Placed objects and road bridges"), 0.93f)) return Cancelled;
+            var objects = new KObjectsBuilder { ex = c.ex, style = c.st, dir = c.dir, root = c.root.transform, size = c.size, scale = c.o.AppliedScale, isWanted = c.o.objects };
+            objects.cancelled = share => Step(KL.T("объекты", "objects"), KL.T("Размещённые объекты и мосты дорог", "Placed objects and road bridges"), 0.93f + 0.05f * share);
+            if (!objects.Build(c.log)) return Cancelled;
             Stage(c);
             if (c.o.walker) Walker(c, streamer);
             if (!KStyleKit.IsDefault(c.st))
@@ -334,7 +353,7 @@ namespace Kartograf.UnityImport
         }
 
         // one terrain tile: heights, ground layers, trees and grass; prox gets a coarse (P+1)² copy of its heights for the far view
-        static Terrain BuildTile(Ctx c, int tx, int tz, int tr, int aRes, float ts, TerrainLayer[] tl, Material tmat, KTiles tiled, bool grass, int P, out float[,] prox)
+        static Terrain BuildTile(Ctx c, int tx, int tz, int tr, int aRes, float ts, TerrainLayer[] tl, Material tmat, KTiles tiled, bool grass, int P, out float[,] prox, out Mesh roadPart)
         {
             string tpath = c.dir + "/Terrain_" + tx + "_" + tz + ".asset";
             var td = AssetDatabase.LoadAssetAtPath<TerrainData>(tpath); // re-import reuses the asset: same GUID, scenes keep their references
@@ -370,6 +389,7 @@ namespace Kartograf.UnityImport
             go.name = c.T == 1 ? "Террейн" : "Террейн " + tx + "_" + tz;
             if (P == 0) go.transform.SetParent(c.root.transform, false);
             go.transform.position = new Vector3(tx * ts, c.lo, tz * ts);
+            roadPart = c.roadMesh != null ? c.roadMesh.AddTo(go.transform, td, tx, tz) : null;
             var t = go.GetComponent<Terrain>();
             if (tmat != null) t.materialTemplate = tmat;
             t.groupingID = 7310; t.allowAutoConnect = true; t.drawInstanced = true;
@@ -388,6 +408,12 @@ namespace Kartograf.UnityImport
             float mppH = ts / (tr - 1), X0 = tx * ts, Z0 = tz * ts;
             float[,] riv = c.riverL >= 0 && c.w.rivers != null ? LineRaster(c.w.rivers, c, X0, Z0, ts, aRes, 0.6f, 1.2f) : null;
             float[,] rd = c.roadL >= 0 && c.roadLines.Length > 0 ? LineRaster(c.roadLines, c, X0, Z0, ts, aRes, 0.5f, 1.5f) : null;
+            var coats = new List<KeyValuePair<int, float[,]>>(); // ground layer and its strength, from the lowest
+            if (c.roadCoats != null) foreach (var coat in c.roadCoats)
+            {
+                var strength = LineRaster(coat.lines, c, X0, Z0, ts, aRes, 0.5f, 1.5f);
+                if (strength != null) coats.Add(new KeyValuePair<int, float[,]>(c.roadCoatLayers[coat.surface], strength));
+            }
             for (int z0 = 0; z0 < aRes; z0 += rows)
             {
                 int n = Math.Min(rows, aRes - z0); var map = new float[n, aRes, L];
@@ -414,7 +440,8 @@ namespace Kartograf.UnityImport
                             Over(wgt, c.riverL, Mathf.InverseLerp(0.56f, 1f, c.MaskAt(c.wetness, fx, fy)) * 0.32f);
                         Over(wgt, c.riverL, riv != null ? riv[z0 + j, i] * 0.9f : c.MaskAt(c.rivers, fx, fy) * 0.9f);
                         Over(wgt, c.plotL, c.MaskAt(c.plots, fx, fy) > 0 ? 0.85f : 0);
-                        Over(wgt, c.roadL, rd != null ? rd[z0 + j, i] : c.MaskAt(c.roads, fx, fy));
+                        foreach (var coat in coats) Over(wgt, coat.Key, coat.Value[z0 + j, i]);
+                        Over(wgt, c.roadL, rd != null ? rd[z0 + j, i] : c.roadCoats != null ? 0f : c.MaskAt(c.roads, fx, fy));
                         float sum = 0; for (int l = 0; l < L; l++) sum += wgt[l];
                         if (sum <= 0) { wgt[0] = 1; sum = 1; }
                         for (int l = 0; l < L; l++) map[j, i, l] = wgt[l] / sum;
@@ -422,6 +449,35 @@ namespace Kartograf.UnityImport
                 }
                 td.SetAlphamaps(0, z0, map);
             }
+        }
+
+        // the layers of road surfaces after those of the ground, in a folder of this import, and the ribbons made of them
+        static TerrainLayer[] WithRoads(Ctx c, TerrainLayer[] ground)
+        {
+            c.roadCoatLayers = new int[KRoadLook.Count]; for (int k = 0; k < KRoadLook.Count; k++) c.roadCoatLayers[k] = -1;
+            var surfaces = new List<int>(); var defs = new List<LayerDef>();
+            foreach (var coat in c.roadCoats) if (!surfaces.Contains(coat.surface)) { surfaces.Add(coat.surface); defs.Add(KRoadLook.LayerOf(coat.surface)); }
+            string folder = c.OwnFolder(); var made = KAssets.MakeLayers(defs, folder, c.o.AppliedScale);
+            var materials = new Material[KRoadLook.Count + 1];
+            for (int k = 0; k < made.Length; k++)
+            {
+                c.roadCoatLayers[surfaces[k]] = c.layers.Count; c.layers.Add(defs[k]);
+                materials[surfaces[k]] = KRoadLook.RibbonMaterial(surfaces[k], made[k], folder);
+            }
+            materials[KRoadLook.Count] = KRoadLook.MarkingMaterial(folder);
+            c.roadMesh = new KRoadMesh(c.w, c.size, c.o.AppliedScale, c.mpp, materials, folder);
+            var all = new List<TerrainLayer>(ground); all.AddRange(made); return all.ToArray();
+        }
+
+        static void ReportRoads(Ctx c, bool hasRoadDetails)
+        {
+            if (c.roadMesh != null)
+            {
+                c.log.Append(KL.T("Дорог с полотном, разметкой и обочинами: ", "Roads with a surface, markings and shoulders: ") + c.roadMesh.Laid + ". ");
+                if (c.roadMesh.PaintedOnly > 0) c.log.Append(KL.T("Дорог только краской на земле: ", "Roads painted on the ground alone: ") + c.roadMesh.PaintedOnly + KL.T(" — предел полотна ", ": the ribbons are limited to ") + KRoadMesh.MaxVertices + KL.T(" вершин, узкие дороги уступают широким. ", " vertices, and narrow roads give way to wide ones. "));
+            }
+            if (c.ownFolder != null) c.log.Append(KL.T("Дороги и деревья этого импорта: ", "Roads and trees of this import: ") + c.ownFolder + ". ");
+            if (!hasRoadDetails && !KPlants.HasData(c.w)) c.log.Append(KL.T("В архиве нет покрытия дорог и растений рощ: сделайте свежий экспорт для Unity. ", "The archive has no surfaces of roads and no plants of groves: make a fresh export for Unity. "));
         }
 
         // lines (rivers, roads) stamped into a tile's texel grid: full strength across the width, a soft bank outside it
@@ -532,7 +588,9 @@ namespace Kartograf.UnityImport
         static void TreesPlan(Ctx c)
         {
             var biomes = c.w.biomes ?? new KBiome[0];
-            var protos = KStyleKit.Trees(c.st, c.dir); int P = protos.Length;
+            bool isFresh = KPlants.HasData(c.w); int P = KAssets.TreeNames.Length; // species with a share; the shrub comes after them
+            if (isFresh) c.plants = KPlants.Load(c.ex, c.size, c.o.AppliedScale, c.log);
+            var protos = isFresh ? KTreeKit.Make(c.st, KTreeKit.ShapeFor(c.w, c.o.styleFile), c.OwnFolder()) : KStyleKit.Trees(c.st, c.dir);
             var mixes = new Mix[biomes.Length]; var bushOf = new float[biomes.Length]; var zones = ZonesOf(c);
             for (int b = 0; b < biomes.Length; b++) { mixes[b] = MixOf(c, biomes[b]); bushOf[b] = biomes[b].vegetation != null ? biomes[b].vegetation.bush : 0f; }
             var townBox = new List<Rect>();
@@ -543,6 +601,20 @@ namespace Kartograf.UnityImport
                 foreach (var bd in tn.buildings) if (bd.polygon != null) foreach (var qq in bd.polygon) { bx0 = Math.Min(bx0, qq.x_m); bx1 = Math.Max(bx1, qq.x_m); bz0 = Math.Min(bz0, c.size - qq.z_m); bz1 = Math.Max(bz1, c.size - qq.z_m); }
                 if (bx1 > bx0) townBox.Add(Rect.MinMaxRect(bx0 - 15f, bz0 - 15f, bx1 + 15f, bz1 + 15f));
             }
+            var footprints = new KFootprints(c.o.objects && KObjectsBuilder.HasData(c.w) ? c.w.objects.footprints : null, c.size);
+            // where nothing may be put at random: water, roads, objects and groves whose every plant is known
+            Func<float, float, KPlantKind, bool> isTaken = (X, Z, kind) =>
+            {
+                float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
+                return c.MaskAt(c.rivers, fx, fy) > 0.15f || (c.roadStrips != null ? c.roadStrips.Covers(X, Z, kind) : c.MaskAt(c.roads, fx, fy) > 0.15f)
+                    || c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f || footprints.Covers(X, Z) || (c.plants != null && c.plants.IsExactAt(X, Z));
+            };
+            // fresh archives: the zone by the outlines; what is random at the edge of an exact grove belongs to the ground around it
+            Func<float, float, VegZone> zoneOf = (X, Z) =>
+            {
+                if (c.plants == null) return ZoneAt(c, zones, X / c.size * (c.M - 1), (c.size - Z) / c.size * (c.M - 1));
+                int k = c.plants.IsExactAt(X, Z) ? -1 : c.plants.ZoneAt(X, Z); return k < 0 ? null : zones[k];
+            };
             float cell = Math.Max(4f, c.size / 1600f); int nc = (int)Math.Ceiling(c.size / cell); float cellHa = cell * cell / 10000f;
             var dens = new float[nc * nc * P]; var bush = new float[nc * nc]; double total = 0;
             float dMul = c.st != null && c.st.vegetation != null ? Math.Max(0f, c.st.vegetation.density_mul) : 1f;
@@ -550,12 +622,14 @@ namespace Kartograf.UnityImport
             {
                 float X = (cx + 0.5f) * cell, Z = (cz + 0.5f) * cell, fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
                 if (c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
-                float block = Math.Max(c.MaskAt(c.rock, fx, fy) * 1.6f, Math.Max(c.MaskAt(c.rivers, fx, fy), c.MaskAt(c.roads, fx, fy)) * 3f);
+                if (c.plants != null && c.plants.IsExactSquare(X - cell / 2, Z - cell / 2, cell)) continue;
+                float roadHere = c.roadStrips != null ? 0f : c.MaskAt(c.roads, fx, fy); // strips are compared plant by plant
+                float block = Math.Max(c.MaskAt(c.rock, fx, fy) * 1.6f, Math.Max(c.MaskAt(c.rivers, fx, fy), roadHere) * 3f);
                 if (c.MaskAt(c.plots, fx, fy) > 0) block = 1;
                 foreach (var tb in townBox) if (tb.Contains(new Vector2(X, Z))) { block = 1; break; } // no forest inside towns
                 if (block >= 1) continue;
                 int o = (cz * nc + cx) * P, bo = cz * nc + cx;
-                VegZone zone = ZoneAt(c, zones, fx, fy);   // a vegetation zone replaces the biomes under it
+                VegZone zone = zoneOf(X, Z);   // a vegetation zone replaces the biomes under it
                 if (zone != null)
                 {
                     float n = zone.perHa * cellHa * (1 - block) * c.o.treeDensity * dMul;
@@ -574,14 +648,16 @@ namespace Kartograf.UnityImport
             var oases = new List<KPoi>(); if (c.w.pois != null) foreach (var q in c.w.pois) if (q.type == "oasis") oases.Add(q);
             // streamed maps keep only the tiles around the player in memory, so they can carry far more trees
             double limit = c.o.stream && c.T > 1 ? Math.Max(c.o.maxTrees, 12000.0 * c.T * c.T) : c.o.maxTrees;
-            float scale = total > limit ? (float)(limit / total) : 1f;
+            var known = KnownPlants(c);   // they come first and are never thinned by the limit
+            double room = Math.Max(0, limit - known.Count); float scale = total > room ? (float)(room / total) : 1f;
             var rnd = new System.Random(1912); var perTile = new List<TreeInstance>[c.T, c.T];
             for (int a = 0; a < c.T; a++) for (int b2 = 0; b2 < c.T; b2++) perTile[a, b2] = new List<TreeInstance>();
             float ts = c.size / c.T; int placed = 0;
+            foreach (var plant in known) PutKnown(c, perTile, plant, ts);
             Action<float, float, int, float> put = (X, Z, p, s) =>
             {
                 int tx = Mathf.Clamp((int)(X / ts), 0, c.T - 1), tz = Mathf.Clamp((int)(Z / ts), 0, c.T - 1);
-                byte shade = (byte)rnd.Next(205, 256);
+                byte shade = (byte)rnd.Next(205, 256); if (isFresh) s *= KTreeKit.Fit[p];
                 perTile[tx, tz].Add(new TreeInstance
                 {
                     prototypeIndex = p, position = new Vector3((X - tx * ts) / ts, 0, (Z - tz * ts) / ts),
@@ -601,14 +677,14 @@ namespace Kartograf.UnityImport
                     {
                         float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
                         float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
-                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
-                        VegZone vz = ZoneAt(c, zones, fx, fy); Mix m = vz == null ? DominantMix(c, mixes, fx, fy) : null;
+                        if (isTaken(X, Z, KPlantKind.Tree)) continue;
+                        VegZone vz = zoneOf(X, Z); Mix m = vz == null ? DominantMix(c, mixes, fx, fy) : null;
                         float s = m != null ? Mathf.Lerp(m.sMin, m.sMax, (float)rnd.NextDouble()) : vz != null ? Mathf.Lerp(vz.sMin, vz.sMax, (float)rnd.NextDouble()) * vz.scale : 1f;
                         put(X, Z, p, s);
                     }
                 }
             }
-            // bushes: small broadleaf plants between the trees, by the bush cover of the biome or zone
+            // bushes between the trees, by the bush cover of the biome or zone: shrubs, for older archives small broadleaf trees
             int bushes = 0;
             if (c.o.bushes)
                 for (int cz = 0; cz < nc; cz++) for (int cx = 0; cx < nc; cx++)
@@ -619,8 +695,10 @@ namespace Kartograf.UnityImport
                     {
                         float X = (cx + (float)rnd.NextDouble()) * cell, Z = (cz + (float)rnd.NextDouble()) * cell;
                         float fx = X / c.size * (c.M - 1), fy = (c.size - Z) / c.size * (c.M - 1);
-                        if (c.MaskAt(c.rivers, fx, fy) > 0.15f || c.MaskAt(c.roads, fx, fy) > 0.15f || c.Ground(X, Z) < c.w.world.sea_level_m + 0.6f) continue;
-                        put(X, Z, 1, 0.28f + 0.2f * (float)rnd.NextDouble()); bushes++;
+                        if (isTaken(X, Z, KPlantKind.Bush)) continue;
+                        float dice = (float)rnd.NextDouble();
+                        if (isFresh) put(X, Z, KPlants.Shrub, 0.6f + 0.9f * dice); else put(X, Z, 1, 0.28f + 0.2f * dice);
+                        bushes++;
                     }
                 }
             int palms = 0;
@@ -630,13 +708,40 @@ namespace Kartograf.UnityImport
                 for (int k = 0; k < n; k++)
                 {
                     float a = (float)(rnd.NextDouble() * Math.PI * 2), r = d * (0.18f + 0.3f * (float)Math.Sqrt(rnd.NextDouble()));
-                    float X = X0 + Mathf.Cos(a) * r, Z = Z0 + Mathf.Sin(a) * r; if (X < 0 || Z < 0 || X > c.size || Z > c.size || c.Ground(X, Z) < c.w.world.sea_level_m + 0.4f) continue;
+                    float X = X0 + Mathf.Cos(a) * r, Z = Z0 + Mathf.Sin(a) * r; if (X < 0 || Z < 0 || X > c.size || Z > c.size || c.Ground(X, Z) < c.w.world.sea_level_m + 0.4f || footprints.Covers(X, Z) || (c.plants != null && c.plants.IsExactAt(X, Z))) continue;
                     put(X, Z, 2, 0.8f + 0.5f * (float)rnd.NextDouble()); palms++;
                 }
             }
-            var tp = new TreePrototype[P]; for (int p = 0; p < P; p++) tp[p] = new TreePrototype { prefab = protos[p], bendFactor = 0 };
+            var tp = new TreePrototype[protos.Length]; for (int p = 0; p < tp.Length; p++) tp[p] = new TreePrototype { prefab = protos[p], bendFactor = 0 };
             c.treePlan = perTile; c.treeProtos = tp;
-            if (palms > 0 || scale < 1) c.log.Append((palms > 0 ? KL.T("Пальм у оазисов: ", "Palms at oases: ") + palms + ". " : "") + (scale < 1 ? KL.T("Деревья урезаны до лимита ", "Trees cut down to the cap of ") + (long)limit + ". " : ""));
+            if (palms > 0 || scale < 1) c.log.Append((palms > 0 ? KL.T("Пальм у оазисов: ", "Palms at oases: ") + palms + ". " : "") + (scale < 1 ? KL.T(isFresh ? "Случайные деревья прорежены, общий предел " : "Деревья урезаны до лимита ", isFresh ? "Random trees are thinned, the cap on all trees is " : "Trees cut down to the cap of ") + (long)limit + ". " : ""));
+            if (known.Count > limit) c.log.Append(KL.T("Растения рощ превышают предел деревьев: они оставлены все. ", "The plants of groves are over the cap on trees: all of them are kept. "));
+        }
+
+        // the plants of groves that are wanted: a density below 1 thins those of the generator by their rank, never those put by hand
+        static List<KPlant> KnownPlants(Ctx c)
+        {
+            var list = new List<KPlant>(); if (c.plants == null) return list;
+            foreach (var plant in c.plants.plants)
+            {
+                if (plant.species == KPlants.Shrub && !c.o.bushes) continue;
+                if (plant.isByHand || c.o.treeDensity >= 1f || plant.rank < c.o.treeDensity) list.Add(plant);
+            }
+            return list;
+        }
+
+        // a plant of a grove where the editor has it; the editor has kept it off water, roads and houses already
+        static void PutKnown(Ctx c, List<TreeInstance>[,] perTile, KPlant plant, float ts)
+        {
+            // one on a common edge belongs to the tile after it, and to that alone
+            int tx = Mathf.Clamp((int)(plant.x / ts), 0, c.T - 1), tz = Mathf.Clamp((int)(plant.z / ts), 0, c.T - 1);
+            float height = plant.size * KTreeKit.Fit[plant.species] * c.o.AppliedScale; byte shade = (byte)Mathf.RoundToInt(Mathf.Lerp(195f, 255f, plant.tint));
+            perTile[tx, tz].Add(new TreeInstance
+            {
+                prototypeIndex = plant.species, position = new Vector3(Mathf.Clamp01((plant.x - tx * ts) / ts), 0, Mathf.Clamp01((plant.z - tz * ts) / ts)),
+                widthScale = height * KTreeKit.VariantWidth[plant.variant], heightScale = height, rotation = plant.turn,
+                color = new Color32(shade, shade, shade, 255), lightmapColor = new Color32(255, 255, 255, 255),
+            });
         }
 
         const float BushPerHa = 60f; // bushes per hectare at full bush cover
@@ -713,7 +818,7 @@ namespace Kartograf.UnityImport
                     if (vz != null) g = vz.grass; else for (int b = 0; b < biomes.Length; b++) if (amount[b] > 0) g += c.Biome(b, fx, fy) * amount[b];
                     g *= gMul;
                     if (g <= 0.02f) continue;
-                    g *= (1 - c.MaskAt(c.rock, fx, fy)) * (1 - c.MaskAt(c.roads, fx, fy)) * (1 - c.MaskAt(c.rivers, fx, fy)) * (c.MaskAt(c.plots, fx, fy) > 0 ? 0.25f : 1f);
+                    g *= (1 - c.MaskAt(c.rock, fx, fy)) * (c.roadStrips == null ? 1 - c.MaskAt(c.roads, fx, fy) : c.roadStrips.Covers(X, Z, KPlantKind.Grass) ? 0f : 1f) * (1 - c.MaskAt(c.rivers, fx, fy)) * (c.MaskAt(c.plots, fx, fy) > 0 ? 0.25f : 1f);
                     g *= 0.55f + 0.9f * Mathf.PerlinNoise(X * 0.012f, Z * 0.012f);
                     layer[j, i] = Mathf.Clamp(Mathf.RoundToInt(g * 14f), 0, 16);
                 }

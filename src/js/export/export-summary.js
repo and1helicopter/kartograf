@@ -10,6 +10,20 @@ function exportContents() {
   if (opt.project) rows.push(['Файл проекта', '.kartograf.json']);
   return rows;
 }
+const hasObjectsToBuild = (maps) =>
+  maps.some(
+    ({lists: {placed, roads, vegZones: groves}}) =>
+      placed.length ||
+      roadBridges(roads).length ||
+      groves.some((zone) => groveOf(zone)?.rules.fill),
+  );
+/** Whether some grove goes plant by plant or has plants put by hand. */
+const hasPlantsToGrow = (maps) =>
+  maps.some(
+    ({lists: {vegZones: groves}, doc}) =>
+      groves.some((zone) => handPlants(zone).length) ||
+      grovesInPlace(groves, doc, {engine: true, target: 'unity'}).some((zone) => groveOf(zone)),
+  );
 /** What one package holds and where several of them lie. */
 function packageRows(opt, state) {
   const rows = [];
@@ -26,6 +40,9 @@ function packageRows(opt, state) {
     else rows.push([`Карта высот ${opt.res} × ${opt.res}`, `heightmap_${opt.res}.r16`]);
     rows.push(['Маски биомов, скал, воды и дорог', '*_mask.png']);
     rows.push(['Реки, дороги и объекты в метрах', 'world.json']);
+    const maps = isInObjectsFile(opt) ? packedMaps(opt, state) : [];
+    if (hasObjectsToBuild(maps)) rows.push(['Размещённые объекты и мосты дорог', OBJECTS_FILE]);
+    if (hasPlantsToGrow(maps)) rows.push(['Растения рощ на своих местах', PLANTS_FILE]);
     rows.push([`Стиль «${tr(styleName(STYLE))}»`, 'style/']);
     if (opt.regions) rows.push([`Регионов: ${exportedRegions().length}`, 'regions/']);
   }

@@ -4,7 +4,7 @@
 
 const BASELINES_KEY = 'kartograf.exportBaselines';
 const MOST_BASELINES = 20;
-const PACKAGE_FORMAT = 1; // grows when the same settings begin to give other files
+const PACKAGE_FORMAT = 3; // grows when the same settings begin to give other files
 
 /**
  * @typedef {object} ExportBaseline

@@ -54,11 +54,12 @@ function saturated(colour, amount) {
 
 /* ---------- kinds ---------- */
 
-const plantShapeId = () => {
-  const {kind, shape} = STYLE.trees;
+/** The family of tree shapes that a style asks for. */
+const treeShapeOf = ({trees: {kind, shape = 'auto'}}) => {
   const id = shape === 'auto' ? SHAPE_OF_TREES[kind] : shape;
   return id in PLANT_SHAPES ? id : 'natural';
 };
+const plantShapeId = () => treeShapeOf(STYLE);
 const skinLookId = () => {
   const {kind, skin} = STYLE.buildings;
   const id = skin === 'auto' ? kind : skin;

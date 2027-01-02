@@ -157,8 +157,8 @@ function isCrowdedOut(grove, {x, z, column, row, layer, isShrub}, perHa) {
 }
 
 /** Plants put by hand that stand in a plot of the 3D view. @param {(plant: number[], one: object) => void} put */
-function addedPlants(x0, z0, side, heightAt, put) {
-  for (const zone of vegZones) {
+function addedPlants({x0, z0, side, heightAt, zones}, put) {
+  for (const zone of zones) {
     const grove = groveOf(zone);
     for (const one of grove?.edits.added || []) {
       if (one.kind === 'fill') continue;
@@ -175,8 +175,11 @@ function addedPlants(x0, z0, side, heightAt, put) {
 /* ---------- stones and series among the plants ---------- */
 
 const fillCache = new WeakMap();
-/** What fills a zone besides plants, as records like those of placed objects. They belong to the zone. */
-function filledRecords(zone) {
+/**
+ * What fills a zone besides plants, as records like those of placed objects. They belong to the zone.
+ * @param {?Float32Array} [levels] the water of the lakes that count; those of the open map are remembered
+ */
+function filledRecords(zone, levels = lakeLvl) {
   const grove = groveOf(zone);
   if (!grove) return [];
   const {fill} = grove.rules;
@@ -192,16 +195,19 @@ function filledRecords(zone) {
     mppNow(),
     series?.version,
   ]);
+  const isOfMap = levels === lakeLvl;
   const known = fillCache.get(zone);
-  if (known?.key === key) return known.records;
+  if (isOfMap && known?.key === key) return known.records;
   const what = series
     ? {component: series.id, version: series.version}
     : {model: fill.model, size: MODELS[fill.model].size};
   const axis = series ? 'upright' : MODELS[fill.model].axis;
-  const records = [...fillPlaces(grove, fill), ...addedFill(grove)].map(({spot, ...place}) => ({
-    ...{...what, ...place, axis, isOnSurface: true, lift: 0, name: zone.name, zone, spot},
-  }));
-  fillCache.set(zone, {key, records});
+  const records = [...fillPlaces(grove, fill, levels), ...addedFill(grove)].map(
+    ({spot, ...place}) => ({
+      ...{...what, ...place, axis, isOnSurface: true, lift: 0, name: zone.name, zone, spot},
+    }),
+  );
+  if (isOfMap) fillCache.set(zone, {key, records});
   return records;
 }
 const addedFill = ({edits}) =>
@@ -215,7 +221,7 @@ function* fillCells(zone, side) {
   for (let row = cell(y0); row <= cell(y1); row++)
     for (let column = cell(x0); column <= cell(x1); column++) yield {column, row};
 }
-function fillPlaces(grove, {perHa, spread}) {
+function fillPlaces(grove, {perHa, spread}, levels) {
   const {zone, rules, seed} = grove;
   if (!perHa) return [];
   const side = Math.max(3, Math.sqrt(1e4 / perHa), (rules.spacing || 0) * 1.4);
@@ -238,7 +244,7 @@ function fillPlaces(grove, {perHa, spread}) {
     const thick = groveThickness(grove, [spot.x, spot.z], patchiness(spot.x, spot.z, 33, 9));
     if (luck >= thick || isPlantRemoved(grove, spot)) continue;
     const height = mapGroundAt(mx, my);
-    if (isUnderWater(mx, my, height)) continue;
+    if (isUnderWater(mx, my, height, levels)) continue;
     const slope = () => groundTilt(spot.x, spot.z, height, mapGroundAt);
     if (!isGroveGround(grove, height, slope)) continue;
     places.push({
@@ -249,7 +255,8 @@ function fillPlaces(grove, {perHa, spread}) {
 }
 const groveTurn = ({turn = 0, turnSpread = 180}, dice) => turn + (dice * 2 - 1) * turnSpread;
 /** Everything that fills the zones of a view. */
-const allFilled = (viewId) => shownRecords('vegZones', viewId).flatMap(filledRecords);
+const allFilled = (viewId) =>
+  shownRecords('vegZones', viewId).flatMap((zone) => filledRecords(zone));
 
 /* ---------- a zone on another map ---------- */
 
