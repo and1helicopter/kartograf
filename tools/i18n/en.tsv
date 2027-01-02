@@ -5335,15 +5335,12 @@ en, de или «до 1200 года»	en, de or “before 1200”
 проверка и профили экспорта	the check and the export profiles
 Роща	Grove
 поляна	glade
-Импортёр Unity 3D-модель не читает: в сцену это переносят из неё вручную	The Unity importer does not read the 3D model: this is brought into the scene from it by hand
 В world.json этого нет: модель добавляют в движок отдельно	It is not in world.json: the model is added to the engine separately
 3D-модель, узел placed	3D model, node placed
 Срезы и вырезы объектов	Cuts and openings of objects
 3D-модель, в форме тех же объектов	3D model, in the shape of the same objects
 Мосты дорог	Road bridges
 3D-модель, узел road_bridges	3D model, node road_bridges
-Импортёр Unity строит мосты только у поселений, а на тайлах рисует дорогу и под мостом	The Unity importer builds bridges only for settlements, and on tiles it also paints the road under the bridge
-Импортёр Unity строит мосты только у поселений: эти переносят из 3D-модели вручную	The Unity importer builds bridges only for settlements: these are brought over from the 3D model by hand
 Тоннели дорог	Road tunnels
 world.json, пещеры	world.json, caves
 3D-модель, узел passage	3D model, node passage
@@ -5566,3 +5563,22 @@ world.json и vegetation_mask.png, отдельными записями	world.j
 Оба берега за границей	Both banks are outside the edge
 Один берег на территории, другой за границей	One bank is on the territory, the other outside the edge
 Оба берега на территории	Both banks are on the territory
+objects.glb, каждый отдельным объектом сцены	objects.glb, each as an object of the scene
+objects.glb, в форме тех же объектов	objects.glb, in the shape of the same objects
+Размещённые объекты и мосты дорог	Placed objects and road bridges
+Объекты и мосты дорог…	Objects and road bridges…
+world.json, полотно на рельефе	world.json, ribbons on the relief
+plants.bin, каждое на своём месте	plants.bin, each in its place
+plants.bin, каждое растение на своём месте	plants.bin, every plant in its place
+Рощи сверх предела растений	Groves over the limit of plants
+world.json, только густотой, и растения, посаженные вручную	world.json, by density alone, and the plants put by hand
+Правила и убранные вручную деревья там не действуют: предел — 300 000 растений на пакет. Уменьшите густоту или экспортируйте мир по частям	Rules and trees removed by hand have no effect there: the limit is 300,000 plants in a package. Lower the density or export the world in parts
+Форма деревьев из стиля	Tree shape of the style
+world.json, форма крон	world.json, the shape of crowns
+Отделка построек из стиля	Building finish of the style
+Экспорт остановлен	The export was stopped
+карта изменилась, пока расставлялись растения. Повторите экспорт.	the map changed while plants were being placed. Export again.
+посаженных вручную растений больше 500 000. Экспортируйте мир по частям.	there are more than 500,000 plants put by hand. Export the world in parts.
+Растения рощ	Plants of groves
+размещённые объекты не помещаются в objects.glb. Экспортируйте мир по частям.	the placed objects do not fit into objects.glb. Export the world in parts.
+Растения рощ на своих местах	Plants of groves in their places

@@ -31,6 +31,8 @@ engine/
   zones_mask.png, lakes_mask.png, vegetation_mask.png, plots_mask.png, rivers_mask.png, roads_mask.png, buildings_mask.png
   style/style.json, style/ground/<layer>_albedo.png, _normal.png   the map style and its ground textures
   style/library/<id>.json       the other styles of the library
+  objects.glb                   placed objects and road bridges; only for the Unity target and only when there are any (section 2.4)
+  plants.bin                    the plants of groves one by one; only for the Unity target and only when there are any (section 2.5)
   terrain_preview.glb           optional 3D model
 regions/NN_<name>/              with "all regions" or separate packages: each folder is a complete archive of its own
 magna_urbis/heightmap.png       optional, for the Magna Urbis city generator
@@ -101,15 +103,25 @@ JSON, `format: "kartograf-world/2"`. Distances are metres, angles degrees. The o
 | `masks` | file names of the masks of section 1.2 (null when absent) |
 | `plot_types` | `value`, `id`, `name` of every plot type |
 | `cliffs`, `plots`, `towns`, `lakes`, `zones`, `veg_zones`, `pois`, `rivers`, `roads` | drawn objects, section 2.2 |
+| `objects` | what `objects.glb` holds, only for the `unity` target since 0.0.0.19 (section 2.4) |
+| `road_details` | `{version: 1}`: the entries of `roads` have the fields of a road's look, only for the `unity` target since 0.0.0.20 (section 2.2) |
+| `plants` | what `plants.bin` holds, only for the `unity` target since 0.0.0.20 (section 2.5) |
 | `style` | `file`, `id`, `base`, `name` of the style in use |
-| `styles` | the style library: `id`, `name`, `file`, `active` |
+| `styles` | the style library: `id`, `name`, `file`, `active`; for the `unity` target also `tree_shape`: `natural`, `rounded`, `faceted` or `blocky` |
 
 ### 2.2 Objects
 
 Every point is `{x_m, z_m, u, v}`.
 
 - Each entry in `rivers[]` has `width_m`, `points[]` ordered downstream and optional `name`, `kind`, `navigable`, `fast`, `basin_km2` and `gradient`. Each point includes `bed_m`, the elevation sampled from the working grid, and `width_m` when the width of the watercourse changes along it; without it the width of the whole entry counts. Each entry in `waterfalls[]` refers to a zero-based `segment` between `points[segment]` and `points[segment + 1]`. The surface heights `top_m`, `bottom_m` and their difference `drop_m` include lake levels and use interpolation. They can differ from the nearest bed samples.
-- `roads[]`: `width_m`, `points[]`.
+- `roads[]`: `width_m`, `points[]`. For the `unity` target a road with bridges or tunnels also has `has_spans: true` and
+  `ground_runs[]` of `{points[]}`: the parts of its line that lie on the ground. The list may be empty. `points[]` is always
+  the whole line. A road without bridges and tunnels has neither key.
+  With `road_details` each road also has:
+  - `surface`: `earth`, `gravel`, `cobbles`, `planks` or `asphalt`; absent when none was chosen, then it is earth;
+  - `lanes` (1 or more), `shoulder_m` (the width of each shoulder, outside `width_m`), `marked` (lines between the lanes);
+  - `travel[]`: `foot`, `horse`, `cart`, `car`; absent when nothing was chosen. It is information for the game;
+  - `joins[]` of `{x_m, z_m}`: where the road meets others at the same level, and markings are left out; absent when there are none.
 - `lakes[]`: `index`, `name`, `level_m` (water level), `depth_m`, `polygon[]`.
 - `zones[]`: `index`, `type`, `name`, `color`, `biome`, `planned_region`, `size_km`, `in_mask`, `polygon[]` and optional
   `holes[]`. Each hole is `{polygon[]}`: a ring inside the outline that does not belong to the zone, so `zones_mask.png`
@@ -119,6 +131,7 @@ Every point is `{x_m, z_m, u, v}`.
   Glades and places without planting are entries of their own right after their grove, with zero densities. They are
   drawn over the grove, so `vegetation_mask.png` has their numbers there. There are no new keys. An 8-bit mask has 255
   numbers: with more entries they repeat, and the world check warns of it.
+  For the `unity` target an entry may also have `holes[]` of `{polygon[]}`: rings inside the outline that do not belong to it.
 - `plots[]`: `type`, `name`, `level_m`, `flattened`, `edge`, `polygon[]`.
 - `cliffs[]`: `height_m`, `face_width_m`, `top_reach_m`, `high_side`, `points[]` with `elevation_m`.
 - A town has `name`, optional `culture`, `population`, `buildings[]`, `streets[]`, `walls[]` and an optional `source`. Locally generated plans use `source: "kartograf"` and include a `boundary[]` polygon and a `layout` of `old`, `grid` or `village`. Population is an estimate.
@@ -139,6 +152,73 @@ is only hidden in the editor is exported. The project file in the archive keeps 
 `biomes[]` lists every biome except water: `index`, `id`, `name`, `color`, `splat_file`, `splat_channel` (`R`, `G`, `B` or
 `A`), `climate` (temperature and precipitation), and the default vegetation. The weight of biome `index` at a pixel is
 the value of its `splat_channel` in `splat_file`, 0..255.
+
+### 2.4 Placed objects and road bridges: `objects` and `objects.glb`
+
+Written for the `unity` target together with the engine files, whether or not the 3D model is chosen. Other targets have
+neither; their objects are only in `terrain_preview.glb` (section 5).
+
+`objects` in `world.json` is `{version: 1, file, placed, bridges, footprints[]}`:
+
+| Key | Meaning |
+|---|---|
+| `version` | 1. A reader decides by it that the archive was made with this data |
+| `file` | `objects.glb`, or `null` when there is nothing to build. Then a file that is left from an earlier package is not used |
+| `placed`, `bridges` | how many nodes of each group the file has. Other numbers mean that the file is from another export |
+| `footprints[]` | `{polygon[]}`: the ground below each object and each road bridge, where nothing is planted |
+
+`engine/objects.glb` is a glTF 2.0 binary with one data chunk. The scene has up to two parent nodes, `placed` and
+`road_bridges`; their `children` are one node for each object, named like it, and one for each bridge, `road_bridge_<n>`.
+
+- Metres, Y up with the heights of the heightmap, X east, Z south, the origin in the middle of the map: `x_m = x + width_m / 2`.
+- A node has only a `translation`: the middle of the object at the height of its base. Vertices count from it.
+- A mesh has `POSITION`, `NORMAL` and `COLOR_0` (linear RGB), all `float` and three to a triangle, without indices, textures
+  and materials of its own. Cuts, openings, arrays, lean and foundations are in the shape already.
+- Objects stand on the values of the exported heightmap; with tiles, on those of the tiles.
+
+The Unity importer makes an object with a collider of each node. It reads only the layouts of `objects.glb` and
+`terrain_preview.glb` and refuses anything else; a missing or damaged file is reported and the rest of the map is imported.
+For an archive without `objects` it takes the merged nodes `placed` and `road_bridges` of `terrain_preview.glb`, whose
+heights belong to a 256 x 256 grid and are approximate, and cuts the painted roads by `roads_mask.png`.
+
+An importer older than 0.0.0.19 ignores these keys and the file.
+
+### 2.5 Plants of groves: `plants` and `plants.bin`
+
+Written for the `unity` target together with the engine files. A grove with planting rules or edited plants is grown by the
+generator of the editor, from the heights of its 2D map, and every plant is written. Ordinary vegetation zones and biomes have
+only their densities. Stones and series of a grove are in `objects.glb`, in the group `placed`.
+
+`plants` in `world.json` is `{version: 1, file, crc32, count, zones[]}`:
+
+| Key | Meaning |
+|---|---|
+| `version` | 1. A reader decides by it that the archive was made with this data. The block is there even without groves |
+| `file` | `plants.bin`, or `null` when there are no records. Then a file that is left from an earlier package is not used |
+| `crc32` | CRC-32 of the whole file (the one of ZIP). Another number means that the file is damaged or from another export |
+| `count` | records in the file, 500,000 at most |
+| `zones[]` | one entry for each grove with rules or edits: `index` in `veg_zones`, `state`, `count` of its plants |
+
+`state` is `exact` when every plant of the grove is in the file: nothing else may be planted where the grove is the last entry of
+`veg_zones` over a place. It is `density` when the grove was over the limit of 300,000 generated plants in a package: the file has
+only its plants put by hand, and the rest is planted by `trees_per_ha`, `species` and `bush`.
+
+`engine/plants.bin` is little-endian. The head has 16 bytes: `KPLT`, `uint32` version 1, `uint32` count, `uint32` 0. Then 16 bytes
+for each plant:
+
+| Offset | Type | Meaning |
+|---|---|---|
+| 0, 4 | float32 x 2 | `x_m`, `z_m` from the north-west corner |
+| 8 | uint16 | turn, a full circle is 65536; clockwise as seen from above |
+| 10 | uint16 | size x 3000; 1 is the usual size of the species |
+| 12 | uint8 | species x 3 + variant (0 to 2). Species: 0 conifer, 1 broadleaf, 2 palm, 3 acacia, 4 shrub |
+| 13 | uint8 | flags; bit 0: put by hand |
+| 14 | uint8 | rank, 0 to 255: a reader that wants fewer plants leaves out the highest ones |
+| 15 | uint8 | tint, 0 to 255: a small difference in brightness |
+
+There are no heights: a plant stands on the terrain. The places are checked against water, slopes, roads and buildings already.
+When the file is missing or does not agree with `world.json`, the Unity importer says so and plants all groves by density.
+An importer older than 0.0.0.20 ignores `road_details`, `plants` and the file.
 
 ## 3. Project file `*.kartograf.json`
 
@@ -636,7 +716,7 @@ Project documents (world and regions) can contain two additional fields. Older f
 
 When routes exist, the engine's `world.json` stores them as `caves[]` with `name`, `radius_m` and `points[]`. Each point has `x_m = x * km`, `z_m = y * km`, `y_m = local elevation - depth`, `depth_m` and optional `radius_m` and `level`, where `km` is the document width in kilometres. X and Z measure east and south from the north-west corner. Vertical coordinates use sea level as zero.
 
-The optional GLB adds merged nodes named `settlements`, `rivers`, `lakes`, `placed` (placed objects with their cuts and openings) and `road_bridges` (decks, rails and supports of road bridges) when present. Objects of `placed` are not in `world.json`, and the Unity importer does not read the GLB. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual objects, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
+The optional GLB adds merged nodes named `settlements`, `rivers`, `lakes`, `placed` (placed objects with their cuts and openings) and `road_bridges` (decks, rails and supports of road bridges) when present. Objects of `placed` have no vector records in `world.json`. The Unity importer takes them from `objects.glb` (section 2.4) and reads this model only for archives made before 0.0.0.19. They use metre units, Y up, triangle normals and vertex colours. The settlement mesh includes streets, bridge decks, buildings and walls. For individual settlements, rivers and lakes, use the vector records in `world.json`. Editor overlays do not filter the geometry. The GLB omits the editor's lighting, procedural fine detail and flow shader.
 
 In `terrain_preview.glb`, X and Z are offset by half the world width to centre the terrain. Each route is one node with one mesh, `passage` (`chamber` for a single point), whose `translation` is its first ring. The mesh is a continuous tube with triangle normals facing inwards: rounded bends, a flat floor 0.55 of the local radius below the centre, the full `radius` at the stations inside the rock and 0.72 of it between them. The path passes within 0.35 of the radius of every station. At zero-depth ends the tube runs on until it leaves the hillside and stops at the ground.
 

@@ -123,15 +123,22 @@ namespace Kartograf.UnityImport
         public static GameObject[] Trees(KStyle st, string dir)
         {
             if (IsDefault(st) || st.trees == null) return KAssets.Trees();
+            string kind = string.IsNullOrEmpty(st.trees.kind) ? "natural" : st.trees.kind;
+            string md = dir + "/Materials", outlineKind = kind == "toon" ? "toon" : kind;
+            Func<string, Color, float, Material> mat = (name, c, sm) => Mat(md + "/" + name + ".mat", c, sm, outlineKind, st.trees.outline);
+            return KAssets.Trees(dir + "/Trees", mat, TreeColours(st), kind == "painted");
+        }
+
+        /// <summary>Bark, needles, leaves, palm and acacia in the colours of a style that has a palette and trees.</summary>
+        internal static Color[] TreeColours(KStyle st)
+        {
             var P = st.palette; string kind = string.IsNullOrEmpty(st.trees.kind) ? "natural" : st.trees.kind; float s = st.trees.sat > 0 ? st.trees.sat : 1f;
             float lift = kind == "natural" ? 1f : 1.12f;
             Color bark = Sat(new Color(0.36f, 0.27f, 0.19f), s * 0.9f);
             Color needles = Sat(Hex(P.taiga, new Color(0.16f, 0.27f, 0.17f)) * lift, s), leaves = Sat(Hex(P.broadleaf, new Color(0.25f, 0.38f, 0.16f)) * lift, s);
             Color palm = Sat(Hex(P.jungle, new Color(0.30f, 0.44f, 0.18f)) * (lift * 1.1f), s), dry = Sat(Color.Lerp(Hex(P.savanna, new Color(0.6f, 0.55f, 0.3f)), Hex(P.broadleaf, new Color(0.3f, 0.4f, 0.2f)), 0.6f) * lift, s);
             needles.a = leaves.a = palm.a = dry.a = bark.a = 1f;
-            string md = dir + "/Materials", outlineKind = kind == "toon" ? "toon" : kind;
-            Func<string, Color, float, Material> mat = (name, c, sm) => Mat(md + "/" + name + ".mat", c, sm, outlineKind, st.trees.outline);
-            return KAssets.Trees(dir + "/Trees", mat, new[] { bark, needles, leaves, palm, dry }, kind == "painted");
+            return new[] { bark, needles, leaves, palm, dry };
         }
 
         // ---------- sky, sun, ambient light, haze ----------

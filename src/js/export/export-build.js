@@ -25,9 +25,11 @@ const optionsOfPart = (opt) => ({
  * Builds packages one after another; the map that was open comes back whatever happens.
  * @param {PackagePart[]} parts
  * @param {(part: PackagePart) => object} optionsFor asked when the part is the open map
+ * @param {(text: string) => void} progress
+ * @param {boolean} [hasPlants] whether the groves of parts of the world go along plant by plant
  * @returns {Promise<{files: object[], first: object}>}
  */
-async function buildParts(parts, optionsFor, progress) {
+async function buildParts(parts, optionsFor, progress, hasPlants = false) {
   const back = active;
   const files = [];
   let first = null;
@@ -38,8 +40,15 @@ async function buildParts(parts, optionsFor, progress) {
         progress(parts.length > 1 ? `${tr('Пакет')} ${k + 1}/${parts.length}: ${tr(text)}` : text);
       about('Готовлю территорию…');
       await taskPause();
+      const {shapes} = part;
+      const grown =
+        shapes && hasPlants
+          ? await growPackedPlants({
+              ...{border: makeBorder(shapes), frame: squareAround(shapes), progress: about},
+            })
+          : null;
       openForExport(part.doc || part.make());
-      const done = await exportFiles(optionsFor(part), about);
+      const done = await exportFiles({...optionsFor(part), grown}, about);
       first ||= done;
       const place = part.dir ? `${part.dir}/` : '';
       for (const file of done.files) files.push({...file, name: place + file.name});
@@ -71,7 +80,8 @@ async function territoryFiles(opt, state, progress) {
   const parts = territoryParts(state, {isSeparate, resolution});
   const optionsFor = () =>
     isSeparate ? optionsOfPart(opt) : {...opt, td: false, hires: false, regionDirs: null};
-  const {files, first} = await buildParts(parts, optionsFor, progress);
+  const hasPlants = isInObjectsFile({engine: opt.engine, target});
+  const {files, first} = await buildParts(parts, optionsFor, progress, hasPlants);
   if (!isSeparate) return {...first, files};
   return {files: [...sharedFiles(opt, parts, target), ...files], base: `${slug(docs.world.name)}_parts`, reg: false}; // prettier-ignore
 }

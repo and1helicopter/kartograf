@@ -21,6 +21,9 @@ namespace Kartograf.UnityImport
         public KStyleEntry[] styles;   // the styles of the archive: the one in use and the library (absent in older exports)
         public KVegZone[] veg_zones;   // vegetation zones: outlines with their own trees, grass and bushes
         public KLake[] lakes;          // lakes: outline and water level
+        public KVersion road_details;  // roads have a surface, lanes, shoulders (absent before 0.0.0.20 and for other targets)
+        public KPlantsInfo plants;     // the plants of groves one by one (absent before 0.0.0.20 and for other targets)
+        public KObjects objects;       // placed objects and road bridges (absent before 0.0.0.19 and for other targets)
         public KZone[] zones;          // areas of the map: the number of each is its value in zones_mask.png (absent in older exports)
     }
 
@@ -65,7 +68,19 @@ namespace Kartograf.UnityImport
         public float diameter_m;
     }
 
-    [Serializable] public class KLine { public float width_m; public KPt[] points; public KFall[] waterfalls; }
+    [Serializable] public class KLine { public float width_m; public KPt[] points; public KFall[] waterfalls; /* of a road with bridges or tunnels: points is the whole line, ground_runs its parts on the ground */ public bool has_spans; public KRun[] ground_runs;
+        /* of a road, with road_details: */ public string surface; public int lanes; public float shoulder_m; public bool marked; public string[] travel; public KPt[] joins; }
+    [Serializable] public class KVersion { public int version; }
+
+    /// <summary>What plants.bin holds. As with KObjects, only the version tells that it is there.</summary>
+    [Serializable] public class KPlantsInfo { public int version; public string file; public long crc32; public int count; public KGroveState[] zones; }
+    /// <summary>index: the number of a grove in veg_zones; state: exact (every plant is in the file) or density (only those put by hand).</summary>
+    [Serializable] public class KGroveState { public int index; public string state; public int count; }
+    [Serializable] public class KRun { public KPt[] points; }
+
+    /// <summary>What objects.glb holds. JsonUtility may make an empty one for a missing key, so only the version tells that it is there.</summary>
+    [Serializable] public class KObjects { public int version; public string file; public int placed; public int bridges; public KRing[] footprints; }
+
     [Serializable] public class KFall { public int segment; }
     [Serializable] public class KStreet { public float width_m; public KPt[] polyline; public bool bridge; }
 
@@ -86,12 +101,12 @@ namespace Kartograf.UnityImport
     // vegetation: trees per hectare where the biome (or a zone) covers the ground; the species share, the tree size range, grass and bush cover 0–1
     [Serializable] public class KSpecies { public float conifer, broadleaf, palm, acacia; }
     [Serializable] public class KVegetation { public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; }
-    [Serializable] public class KVegZone { public int index; public string name; public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; public KPt[] polygon; }
+    [Serializable] public class KVegZone { public int index; public string name; public float trees_per_ha; public KSpecies species; public float[] tree_scale; public float grass, bush; public KPt[] polygon; public KRing[] holes; }
     [Serializable] public class KLake { public int index; public string name; public float level_m, depth_m; public KPt[] polygon; }
     // holes: the parts of the outline that do not belong to the area; the mask has 0 there. The field is absent when there are none.
     [Serializable] public class KZone { public int index; public string type; public string name; public string color; public string biome; public bool planned_region; public bool in_mask; public KPt[] polygon; public KRing[] holes; }
     [Serializable] public class KRing { public KPt[] polygon; }
-    [Serializable] public class KStyleEntry { public string id; public string name; public string file; public bool active; }
+    [Serializable] public class KStyleEntry { public string id; public string name; public string file; public bool active; public string tree_shape; }
 
     /// <summary>Scales the metres of the whole world (size, heights, objects, lines, water) by one factor; the pixel maps stay as they are,
     /// so the terrain, the trees and the water all grow or shrink together.</summary>
@@ -109,6 +124,7 @@ namespace Kartograf.UnityImport
             }
             if (w.pois != null) foreach (var p in w.pois) { p.x_m *= s; p.z_m *= s; p.elevation_m *= s; p.footprint_m *= s; p.diameter_m *= s; }
             Lines(w.rivers, s); Lines(w.roads, s);
+            if (w.objects != null && w.objects.footprints != null) foreach (var f in w.objects.footprints) Pts(f.polygon, s);
             if (w.towns != null) foreach (var t in w.towns)
             {
                 if (t.streets != null) foreach (var st in t.streets) { st.width_m *= s; Pts(st.polyline, s); }
@@ -119,7 +135,11 @@ namespace Kartograf.UnityImport
                     if (wl.towers != null) foreach (var tw in wl.towers) { tw.x_m *= s; tw.z_m *= s; }
                 }
             }
-            if (w.veg_zones != null) foreach (var z in w.veg_zones) Pts(z.polygon, s);
+            if (w.veg_zones != null) foreach (var z in w.veg_zones)
+            {
+                Pts(z.polygon, s);
+                if (z.holes != null) foreach (var ring in z.holes) Pts(ring.polygon, s);
+            }
             if (w.zones != null) foreach (var z in w.zones)
             {
                 Pts(z.polygon, s);
@@ -128,7 +148,7 @@ namespace Kartograf.UnityImport
             if (w.lakes != null) foreach (var l in w.lakes) { l.level_m *= s; l.depth_m *= s; Pts(l.polygon, s); }
         }
 
-        static void Lines(KLine[] ls, float s) { if (ls == null) return; foreach (var l in ls) { l.width_m *= s; Pts(l.points, s); } }
+        static void Lines(KLine[] ls, float s) { if (ls == null) return; foreach (var l in ls) { l.width_m *= s; l.shoulder_m *= s; Pts(l.points, s); Pts(l.joins, s); if (l.ground_runs != null) foreach (var run in l.ground_runs) Pts(run.points, s); } }
         static void Pts(KPt[] ps, float s) { if (ps == null) return; foreach (var p in ps) { p.x_m *= s; p.z_m *= s; p.width_m *= s; } }
     }
 }

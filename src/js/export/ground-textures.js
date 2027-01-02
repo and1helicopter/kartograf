@@ -401,7 +401,7 @@ ${
   - \`zones_mask.png\` — зоны: значение пикселя = номер зоны в world.json → zones (0 — вне зон). Вырезы зоны — в \`holes\`, в маске там 0.`
       : ''
   }${m.clearings ? clearingsText('ru') : ''}
-  - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог. Под мостами дорог и над их тоннелями в маске пусто; линия дороги в \`world.json\` цельная.
+  - \`rivers_mask.png\`, \`roads_mask.png\` — маски рек и дорог. Под мостами дорог и над их тоннелями в маске пусто; линия дороги в \`world.json\` цельная${m.objectsFile ? ', а её части на земле — в `ground_runs`' : ''}.${objectsFileText(m.objectsFile, 'ru')}${unityDetailsText(m.plants, 'ru')}
   - \`world.json\` — масштаб, высоты, биомы, обрывы, озёра, растительность, участки (с высотой площадки), реки, дороги и объекты в метрах; \`vertical_scale\` — масштаб по вертикали, с которым мир смотрелся в Картографе (1.0 — истинный; высоты в файлах всегда в метрах).${
     m.style
       ? `
@@ -412,7 +412,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты как в редакторе: уровень моря на ${m.sea} м). Перетащите в Blender, Godot или Unity для быстрого просмотра.${glbPartsText(m.glbParts, 'ru')}
+      ? `- \`engine/terrain_preview.glb\` — 3D-модель рельефа 256×256 с природной покраской, в метрах (Y вверх, центр в середине карты, высоты как в редакторе: уровень моря на ${m.sea} м). Перетащите в Blender, Godot или Unity для быстрого просмотра.${glbPartsText(m.glbParts, !!m.objectsFile?.bytes, 'ru')}
 `
       : ''
   }${
@@ -446,7 +446,7 @@ ${
   m.engine && m.target === 'unity'
     ? `## Unity
 
-Проще всего — импортёр Картографа. ${m.importer ? 'Он лежит в этом архиве: `Kartograf_Unity_Importer.unitypackage`.' : 'Его сохраняет кнопка «Скачать импортёр Unity» в окне «Экспорт» Картографа.'} Один раз установите его: при открытом проекте Unity дважды щёлкните файл (или Assets → Import Package → Custom Package) и нажмите Import. Потом Tools → Картограф → Импорт террейна… → выбрать этот архив. Ассеты карты лягут в \`Assets/Kartograf/<имя карты>_${m.id}\`; повторный импорт той же карты обновит их. Он соберёт террейн (для больших карт — тайлами со стримингом), слои земли в стиле карты, воду, реки, деревья, города, небо и свет. Вручную:
+Проще всего — импортёр Картографа. ${m.importer ? 'Он лежит в этом архиве: `Kartograf_Unity_Importer.unitypackage`.' : 'Его сохраняет кнопка «Скачать импортёр Unity» в окне «Экспорт» Картографа.'} Один раз установите его: при открытом проекте Unity дважды щёлкните файл (или Assets → Import Package → Custom Package) и нажмите Import. Потом Tools → Картограф → Импорт террейна… → выбрать этот архив. Ассеты карты лягут в \`Assets/Kartograf/<имя карты>_${m.id}\`; повторный импорт той же карты обновит их. Он соберёт террейн (для больших карт — тайлами со стримингом), слои земли в стиле карты, воду, реки, дороги с покрытием, деревья, города, размещённые объекты, мосты дорог, небо и свет. Вручную:
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
@@ -521,7 +521,7 @@ ${
   - \`zones_mask.png\` — zones: the pixel value is the zone number in world.json → zones (0 — outside zones). The holes of a zone are in \`holes\`; the mask has 0 there.`
       : ''
   }${m.clearings ? clearingsText('en') : ''}
-  - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks. The mask is empty under the bridges of roads and over their tunnels; the line of a road in \`world.json\` is whole.
+  - \`rivers_mask.png\`, \`roads_mask.png\` — river and road masks. The mask is empty under the bridges of roads and over their tunnels; the line of a road in \`world.json\` is whole${m.objectsFile ? ', and its parts on the ground are in `ground_runs`' : ''}.${objectsFileText(m.objectsFile, 'en')}${unityDetailsText(m.plants, 'en')}
   - \`world.json\` — scale, heights, biomes, cliffs, lakes, vegetation, plots (with the pad height), rivers, roads and objects in metres; \`vertical_scale\` is the vertical scale the world was viewed with in Kartograf (1.0 = true scale; heights in the files are always in metres).${
     m.style
       ? `
@@ -532,7 +532,7 @@ ${
     : ''
 }${
     m.glb
-      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights as in the editor: sea level is at ${m.sea} m). Drop it into Blender, Godot or Unity for a quick look.${glbPartsText(m.glbParts, 'en')}
+      ? `- \`engine/terrain_preview.glb\` — a 256×256 3D terrain model with natural colouring, in metres (Y up, centred on the map, heights as in the editor: sea level is at ${m.sea} m). Drop it into Blender, Godot or Unity for a quick look.${glbPartsText(m.glbParts, !!m.objectsFile?.bytes, 'en')}
 `
       : ''
   }${
@@ -566,7 +566,7 @@ ${
   m.engine && m.target === 'unity'
     ? `## Unity
 
-The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive: `Kartograf_Unity_Importer.unitypackage`.' : "The «Save the Unity importer» button in Kartograf's «Export» window saves it."} Install it once: with the Unity project open, double-click the file (or Assets → Import Package → Custom Package) and press Import. Then Tools → Картограф → Импорт террейна… → pick this archive. The map's assets go to \`Assets/Kartograf/<map name>_${m.id}\`; importing the same map again updates them. It builds the terrain (tiled and streamed for large maps), ground layers in the map's style, water, rivers, trees, towns, sky and light. By hand:
+The easiest way is the Kartograf importer. ${m.importer ? 'It is in this archive: `Kartograf_Unity_Importer.unitypackage`.' : "The «Save the Unity importer» button in Kartograf's «Export» window saves it."} Install it once: with the Unity project open, double-click the file (or Assets → Import Package → Custom Package) and press Import. Then Tools → Картограф → Импорт террейна… → pick this archive. The map's assets go to \`Assets/Kartograf/<map name>_${m.id}\`; importing the same map again updates them. It builds the terrain (tiled and streamed for large maps), ground layers in the map's style, water, rivers, roads with their surfaces, trees, towns, placed objects, road bridges, sky and light. By hand:
 
 1. Terrain → Terrain Settings → Heightmap Resolution = ${m.res}.
 2. Import Raw: \`engine/heightmap_${m.res}.r16\`, Depth = Bit 16, Byte Order = Windows, Resolution = ${m.res}.
@@ -703,7 +703,8 @@ function runBat(model, snr) {
 // High-resolution heights: the amplified map streamed in rows, cut into Unity-style tiles that
 // share their edge row, plus a ≤4097 overview (for the masks and quick previews) and a rock mask
 // from the fine slopes.
-async function buildHiRes(opt, progress, files) {
+/** @param {KeptSamples} [kept] takes the fine heights that are needed after the stream */
+async function buildHiRes(opt, progress, files, kept = null) {
   const S = meta.km * 1000,
     R = opt.tileRes,
     T = opt.tiles,
@@ -754,6 +755,7 @@ async function buildHiRes(opt, progress, files) {
         const v = Math.round((row[x] - lo) * scale);
         asm[o + x] = v < 0 ? 0 : v > 65535 ? 65535 : v;
       }
+      kept?.takeRow(y, asm.subarray(o, o + G));
       while (ovNext < ML && ovY(ovNext) === y) {
         const b = ovNext * ML;
         for (let c = 0; c < ML; c++) ov[b + c] = row[ovX[c]];
@@ -826,6 +828,7 @@ async function exportFiles(opt, progress = () => {}) {
   const lists = packageLists();
   const {pois, towns, rivers, lakes, roads, plots, zones, cliffs} = lists;
   const vegZones = grovesWithClearings(lists.vegZones);
+  const isForUnity = isInObjectsFile({engine: opt.engine, target});
   const paintedRoads = groundRoads(roads);
   const biomeAt = exportedBiomes(lakes);
   const lakeWater = exportedLakeLevels(lakes);
@@ -865,8 +868,23 @@ async function exportFiles(opt, progress = () => {}) {
       hi = -Infinity,
       rockHi = null,
       tilesInfo = null;
+    let grown = null;
+    let standing = null; // the lists with the stones of groves, for objects.glb alone
+    if (isForUnity) {
+      const border = docs.regions.includes(active) ? frameBorder() : null;
+      grown = opt.grown || (await growPackedPlants({border, progress}));
+      const filled = grown.filled.map((record) => ({...record, x: record.u * N, y: record.v * N}));
+      standing = {placed: lists.placed, roads, filled};
+    }
+    const kept =
+      isForUnity && opt.hires
+        ? samplesUnderObjects(
+            {placed: [...lists.placed, ...standing.filled], roads},
+            opt.tiles * (opt.tileRes - 1) + 1,
+          )
+        : null;
     if (opt.hires) {
-      const r = await buildHiRes(opt, progress, files);
+      const r = await buildHiRes(opt, progress, files, kept);
       M = r.M;
       hm = r.hm;
       lo = r.lo;
@@ -892,6 +910,18 @@ async function exportFiles(opt, progress = () => {}) {
     for (let i = 0; i < u16.length; i++) rv.setUint16(i * 2, u16[i], true);
     files.push({name: `engine/heightmap_${M}.r16`, data: r16});
     files.push({name: `engine/heightmap_${M}_16bit.png`, data: await encodePNG(M, M, 0, 16, u16)});
+    let objectsFile = null;
+    if (isForUnity) {
+      progress('Объекты и мосты дорог…');
+      const groundAt = exportedGroundAt({samples: u16, side: M, low: lo, high: hi, kept});
+      objectsFile = objectsForUnity(standing, groundAt);
+      if (objectsFile.bytes) files.push({name: `engine/${OBJECTS_FILE}`, data: objectsFile.bytes});
+      m.objectsFile = objectsFile;
+      const plantBytes = encodePlants(grown.plants, meta.km * 1000);
+      if (plantBytes) files.push({name: `engine/${PLANTS_FILE}`, data: plantBytes});
+      grown.block = plantsBlock(grown, plantBytes, lists.vegZones, vegZones);
+      m.plants = {...grown.facts, count: grown.plants.length};
+    }
     progress('Маска скал…');
     const sizeM = meta.km * 1000;
     const mppO = sizeM / (M - 1);
@@ -1170,6 +1200,10 @@ async function exportFiles(opt, progress = () => {}) {
         grass: +z.grass.toFixed(3),
         bush: +z.bush.toFixed(3),
         polygon: z.pts.map((q) => toW(q[0], q[1])),
+        ...(isForUnity &&
+          z.holes?.length && {
+            holes: z.holes.map((ring) => ({polygon: ring.map((q) => toW(...q))})),
+          }),
       })),
       lakes: lakes.map((l, k) => ({
         index: k + 1,
@@ -1229,7 +1263,21 @@ async function exportFiles(opt, progress = () => {}) {
           r.name ? {name: r.name} : {},
         ),
       ),
-      roads: roads.map((r) => ({width_m: r.width, points: r.pts.map((p) => toW(p[0], p[1]))})),
+      roads: roads.map((r) => ({
+        width_m: r.width,
+        points: r.pts.map((p) => toW(p[0], p[1])),
+        ...(isForUnity &&
+          r.spans?.length && {
+            has_spans: true,
+            ground_runs: roadRuns(r).map((run) => ({points: run.map((p) => toW(...p))})),
+          }),
+        ...(isForUnity && roadDetails(r, toW)),
+      })),
+      ...(isForUnity && {
+        objects: objectsBlock(standing, objectsFile, toW),
+        road_details: {version: ROAD_DETAILS_VERSION},
+        plants: grown.block,
+      }),
     };
     {
       const sf = await styleFiles(progress);
@@ -1244,19 +1292,23 @@ async function exportFiles(opt, progress = () => {}) {
       m.styleKind = sf.json.ground.kind;
     }
     // every style of the library goes into the archive too; the one in use is style/style.json, the rest are listed here
-    const lib = styleLib()
-      .filter((s) => s.id !== STYLE.id)
-      .map(engineStyleOf);
+    const library = styleLib().filter((s) => s.id !== STYLE.id);
+    const lib = library.map(engineStyleOf);
+    // the shape is told here and not in style.json, which all targets share
+    const shapeFor = (style) => isForUnity && {tree_shape: treeShapeOf(style)};
     worldJson.styles = [
-      {id: STYLE.id, name: styleName(STYLE), file: 'style/style.json', active: true},
-    ].concat(
-      lib.map((s) => ({
+      {
+        ...{id: STYLE.id, name: styleName(STYLE), file: 'style/style.json', active: true},
+        ...shapeFor(STYLE),
+      },
+      ...lib.map((s, k) => ({
         id: s.id,
         name: styleName(s),
         file: `style/library/${s.id}.json`,
         active: false,
+        ...shapeFor(styleResolve(library[k])),
       })),
-    );
+    ];
     for (const s of lib)
       files.push({
         name: `engine/style/library/${s.id}.json`,

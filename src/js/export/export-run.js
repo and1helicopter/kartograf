@@ -116,18 +116,21 @@ async function buildPackage({areWarningsAllowed = false} = {}) {
 /** @returns {Promise<?object>} null when it has been stopped or has failed */
 async function runBuild(opt) {
   checkTask?.stop(); // it reads the map that is open, and the export opens others
+  const canStop = !!opt.hires || isInObjectsFile({engine: opt.engine, target: exportTargetOf(opt)});
   const task = startTask({
     name: 'Экспорт',
     locks: 'project',
-    canStop: !!opt.hires,
+    canStop,
     onStop: () => $('exStop').click(),
   });
   const setLocked = (isLocked) => LOCKED_FIELDS.forEach((id) => ($(id).disabled = isLocked));
   setLocked(true);
   exportCancel = false;
-  $('exStop').hidden = !opt.hires;
+  $('exStop').hidden = !canStop;
   try {
     const out = await buildExport(opt, (text) => {
+      // the fine relief looks after this itself; elsewhere a new stage is a good place to stop
+      if (exportCancel && !opt.hires) throw new Error('Экспорт остановлен');
       $('exProgress').textContent = text;
       task.show(text);
     });

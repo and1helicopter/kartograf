@@ -34,14 +34,13 @@ function patchiness(x, z, size, salt) {
 const toMapPx = (metres) => (metres / (meta.km * 1000) + 0.5) * N;
 const fromMapPx = (px) => (px / N - 0.5) * meta.km * 1000;
 
+const vegetationOfZone = (zone) => ({sMin: 0.75, sMax: 1.15, ...zone, zone});
 /** What the map wants to grow at a place: its zone, or the biome with a frayed border. */
-function vegetationAt(x, z) {
+function vegetationAt(x, z, zones = vegZones) {
   const px = toMapPx(x),
     py = toMapPx(z);
-  if (vegZones.length) {
-    const k = hitVeg(px, py);
-    if (k >= 0) return {sMin: 0.75, sMax: 1.15, ...vegZones[k], zone: vegZones[k]};
-  }
+  const zone = zones.findLast(({pts}) => pointInPoly(px, py, pts));
+  if (zone) return vegetationOfZone(zone);
   const fray = Math.min(1.1, 60 / mppNow());
   const i = clamp(Math.floor(px + (patchiness(x, z, 37, 5) - 0.5) * 2 * fray), 0, N - 1),
     j = clamp(Math.floor(py + (patchiness(x, z, 41, 6) - 0.5) * 2 * fray), 0, N - 1);
@@ -61,7 +60,7 @@ function vegOfBiomeNumber(number) {
 const BUILT_UP = {plots: new Map()};
 const plotKey = (i, j) => `${i},${j}`;
 
-function noteObstacle(points, reach, obstacle) {
+function noteObstacle(points, reach, obstacle, {plots: into} = BUILT_UP) {
   const xs = points.map((p) => p[0]),
     zs = points.map((p) => p[1]);
   const range = (list) => [
@@ -73,48 +72,57 @@ function noteObstacle(points, reach, obstacle) {
   for (let j = j0; j <= j1; j++)
     for (let i = i0; i <= i1; i++) {
       const key = plotKey(i, j);
-      if (!BUILT_UP.plots.has(key)) BUILT_UP.plots.set(key, []);
-      BUILT_UP.plots.get(key).push(obstacle);
+      if (!into.has(key)) into.set(key, []);
+      into.get(key).push(obstacle);
     }
 }
 
 const TREE_ROOM = {road: 3.5, street: 2.5, river: 5, wall: 9, house: 5, placed: 2}; // metres kept clear
 const CLEARING_M = 45; // around houses the wood thins out
 
-/** Collects what keeps plants away, once per state of the map. */
-function gatherObstacles() {
-  BUILT_UP.plots = new Map();
+const shownObstacles = () => ({
+  ...{rivers, roads, towns},
+  ...{placed: active.placed, plots: shownRecords('plots', 'scene')},
+});
+/**
+ * Collects what keeps plants away, once per state of the map.
+ * @param {Record<string, object[]>} [lists] what stands on the map; the export has lists of its own
+ * @param {{plots: Map<string, object[]>}} [into] gets the obstacles of every plot
+ */
+function gatherObstacles(lists = shownObstacles(), into = BUILT_UP) {
+  into.plots = new Map();
   const metres = (pts) => pts.map(([x, y]) => [fromMapPx(x), fromMapPx(y)]);
   const addLine = (pts, half, room, isTown) => {
     const line = metres(pts);
     for (let k = 1; k < line.length; k++) {
       const ends = [line[k - 1], line[k]];
-      noteObstacle(ends, half + CLEARING_M, {ends, half, room, isTown});
+      noteObstacle(ends, half + CLEARING_M, {ends, half, room, isTown}, into);
     }
   };
-  for (const river of rivers)
+  for (const river of lists.rivers)
     for (let k = 1; k < river.pts.length; k++) {
       const widest = Math.max(widthAt(river, k - 1), widthAt(river, k));
       addLine(river.pts.slice(k - 1, k + 1), widest / 2, TREE_ROOM.river);
     }
-  for (const road of roads) addLine(road.pts, road.width / 2, TREE_ROOM.road);
-  for (const town of towns) {
+  for (const road of lists.roads) addLine(road.pts, road.width / 2, TREE_ROOM.road);
+  for (const town of lists.towns) {
     for (const street of town.streets)
       addLine(street.pts, street.width / 2, TREE_ROOM.street, true);
     for (const wall of town.walls)
       addLine(wall.closed ? [...wall.pts, wall.pts[0]] : wall.pts, 2, TREE_ROOM.wall, true);
     for (const {pts} of town.buildings) {
       const outline = metres(pts);
-      noteObstacle(outline, CLEARING_M, {outline, half: 0, room: TREE_ROOM.house, isTown: true});
+      const house = {outline, half: 0, room: TREE_ROOM.house, isTown: true};
+      noteObstacle(outline, CLEARING_M, house, into);
     }
   }
-  for (const record of active.placed) {
+  for (const record of lists.placed) {
     const outline = metres(placedOutline(record));
-    noteObstacle(outline, TREE_ROOM.placed, {outline, half: 0, room: TREE_ROOM.placed});
+    noteObstacle(outline, TREE_ROOM.placed, {outline, half: 0, room: TREE_ROOM.placed}, into);
   }
-  for (const {pts} of shownRecords('plots', 'scene')) {
+  for (const {pts} of lists.plots) {
     const outline = metres(pts);
-    noteObstacle(outline, 2, {outline, half: 0, room: 1.5});
+    noteObstacle(outline, 2, {outline, half: 0, room: 1.5}, into);
   }
 }
 
@@ -167,9 +175,10 @@ function isAtPortal(bores, x, height, z) {
   return false;
 }
 
-function isUnderWater(mx, my, height) {
+/** @param {?Float32Array} [levels] the water of the lakes, NaN outside them */
+function isUnderWater(mx, my, height, levels = lakeLvl) {
   if (height < seaLevel() + 1.2) return true;
-  const level = lakeLvl?.[Math.floor(my) * N + Math.floor(mx)];
+  const level = levels?.[Math.floor(my) * N + Math.floor(mx)];
   return level > height - 0.6;
 }
 
@@ -195,17 +204,38 @@ function treeLayers() {
 }
 
 /**
+ * @typedef {object} PlantWorld what the generator asks about the map
+ * @property {(x: number, z: number) => object} vegetationAt as the function of that name
+ * @property {(key: string) => object[]} obstaclesIn a plot
+ * @property {(x: number, z: number, reach: number) => object[]} boresNear
+ * @property {object[]} zones whose plants put by hand stand here
+ * @property {?Float32Array} lakeLevels
+ */
+/** @type {PlantWorld} the open map as the editor shows it; everything is looked up anew, for work that goes on for many frames */
+const OPEN_MAP_PLANTS = {
+  vegetationAt: (x, z) => vegetationAt(x, z),
+  obstaclesIn: (key) => BUILT_UP.plots.get(key) || [],
+  boresNear: (x, z, reach) => nearBores(x, z, reach),
+  get zones() {
+    return vegZones;
+  },
+  get lakeLevels() {
+    return lakeLvl;
+  },
+};
+
+/**
  * One candidate for a plant.
  * @param {{x: number, z: number, column: number, row: number, layer: number, isShrub: boolean}} spot
- * @param {{most: number, obstacles: object[], bores: object[], heightAt: GroundAt, note: ?Function}} plot see growPlot
+ * @param {{most: number, obstacles: object[], bores: object[], heightAt: GroundAt, note: ?Function, world: PlantWorld}} plot see growPlot
  * @returns {number[]|null} east, height of the ground, south, turn, size, kind, rank, tint
  */
-function growPlant(spot, {most, obstacles, bores, heightAt, note}) {
+function growPlant(spot, {most, obstacles, bores, heightAt, note, world}) {
   const {x, z, column, row, layer, isShrub} = spot;
   let salt = layer * 10 + (isShrub ? SHRUB_SALT : 0);
   const [rank, usualLuck] = cellDice(column, row, salt + 1);
   if (rank >= most || Math.max(Math.abs(x), Math.abs(z)) >= meta.km * 500) return null;
-  const veg = vegetationAt(x, z),
+  const veg = world.vegetationAt(x, z),
     grove = veg.zone ? groveOf(veg.zone) : null,
     perHa = isShrub ? veg.bush * SHRUBS_PER_HA : veg.perHa,
     side = isShrub ? SHRUB_CELL_M : TREE_CELL_M;
@@ -217,7 +247,7 @@ function growPlant(spot, {most, obstacles, bores, heightAt, note}) {
   const mx = toMapPx(x),
     my = toMapPx(z),
     height = heightAt(mx, my);
-  if (isUnderWater(mx, my, height) || height < seaLevel() + BEACH_M) return null;
+  if (isUnderWater(mx, my, height, world.lakeLevels) || height < seaLevel() + BEACH_M) return null;
   const [sizeDice, footing] = cellDice(column, row, salt + 2),
     [turn, tint] = cellDice(column, row, salt + 3),
     [speciesDice, shapeDice] = cellDice(column, row, salt + 4);
@@ -240,18 +270,18 @@ function growPlant(spot, {most, obstacles, bores, heightAt, note}) {
 
 /**
  * The plants of one plot, PLANT_NUMBERS each, with places counted from its corner.
- * @param {{i: number, j: number, most: number, heightAt?: GroundAt, note?: Function}} plot most: only plants of a rank
- *   below this; `note` hears about every plant with its cell and its zone
+ * @param {{i: number, j: number, most: number, heightAt?: GroundAt, note?: Function, world?: PlantWorld}} plot most: only
+ *   plants of a rank below this; `note` hears about every plant with its cell and its zone
  * @param {number[]} out they are added here
  * @returns {Generator} pauses after every row, for work in slices
  */
-function* growPlot({i, j, most, heightAt = surfaceAt, note = null}, out) {
+function* growPlot({i, j, most, heightAt = surfaceAt, note = null, world = OPEN_MAP_PLANTS}, out) {
   const x0 = i * PLOT_M,
     z0 = j * PLOT_M;
   const around = {
-    ...{most, heightAt, note},
-    obstacles: BUILT_UP.plots.get(plotKey(i, j)) || [],
-    bores: nearBores(x0 + PLOT_M / 2, z0 + PLOT_M / 2, PLOT_M * 0.75),
+    ...{most, heightAt, note, world},
+    obstacles: world.obstaclesIn(plotKey(i, j)),
+    bores: world.boresNear(x0 + PLOT_M / 2, z0 + PLOT_M / 2, PLOT_M * 0.75),
   };
   for (const isShrub of [false, true]) {
     const side = isShrub ? SHRUB_CELL_M : TREE_CELL_M,
@@ -271,7 +301,7 @@ function* growPlot({i, j, most, heightAt = surfaceAt, note = null}, out) {
       yield;
     }
   }
-  addedPlants(x0, z0, PLOT_M, heightAt, (plant, one) => {
+  addedPlants({x0, z0, side: PLOT_M, heightAt, zones: world.zones}, (plant, one) => {
     note?.(plant, one);
     out.push(plant[0] - x0, plant[1], plant[2] - z0, ...plant.slice(3));
   });

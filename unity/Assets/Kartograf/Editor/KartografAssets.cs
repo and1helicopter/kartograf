@@ -11,7 +11,7 @@ using Object = UnityEngine.Object;
 namespace Kartograf.UnityImport
 {
     public enum Pipe { BuiltIn, URP, HDRP }
-    public enum GroundKind { Grass, Forest, Sand, Rock, Snow, Gravel, Dirt, Mud }
+    public enum GroundKind { Grass, Forest, Sand, Rock, Snow, Gravel, Dirt, Mud, Cobbles, Planks }
 
     public sealed class LayerDef
     {
@@ -214,6 +214,28 @@ namespace Kartograf.UnityImport
                             if (d > 0.48f) c *= 0.7f; // grit between pebbles
                             break;
                         }
+                    case GroundKind.Cobbles:
+                        {
+                            const int rows = 12, columns = 10; // of stones in a tile; an even number of rows, as every other one is moved
+                            int row = (int)(v * rows); float across = u * columns + row % 2 * 0.5f; int column = (int)across;
+                            float ex = Mathf.Abs(across - column - 0.5f) * 2, ey = Mathf.Abs(v * rows - row - 0.5f) * 2;
+                            float stone = Mathf.Clamp01((1 - Mathf.Pow(ex * ex * ex * ex + ey * ey * ey * ey, 0.25f)) * 4);
+                            ht = stone * 0.8f + fine * 0.2f;
+                            k = 0.78f + 0.3f * nz.Value(column % columns, row, 64) + 0.2f * (fine - 0.5f) - 0.4f * (1 - stone);
+                            c = new Color(c.r * k, c.g * k, c.b * k);
+                            break;
+                        }
+                    case GroundKind.Planks:
+                        {
+                            const int boards = 8;
+                            int board = (int)(v * boards); float ey = Mathf.Abs(v * boards - board - 0.5f) * 2, end = Mathf.Repeat(u + nz.Value(board, 5, 64), 1f);
+                            float gap = Mathf.Max(Mathf.Clamp01((ey - 0.9f) * 10), end < 0.008f ? 1f : 0f);
+                            float grain = (float)Math.Sin((v * 72 + nz.Fbm(u, v, 3, 3) * 5) * Math.PI * 2) * 0.5f + 0.5f;
+                            ht = (0.7f + 0.15f * grain + 0.15f * fine) * (1 - gap);
+                            k = (0.8f + 0.25f * nz.Value(board, 11, 64) + 0.12f * grain) * (1 - 0.6f * gap);
+                            c = new Color(c.r * k, c.g * k, c.b * k);
+                            break;
+                        }
                     case GroundKind.Mud:
                         ht = mid * 0.5f + fine * 0.5f;
                         k = 0.78f + 0.3f * big;
@@ -257,34 +279,42 @@ namespace Kartograf.UnityImport
             string dir = Shared + "/Layers"; EnsureFolder(dir);
             var fresh = new List<LayerDef>();
             foreach (var d in defs) if (AssetDatabase.LoadAssetAtPath<TerrainLayer>(dir + "/" + d.id + ".terrainlayer") == null) fresh.Add(d);
-            if (fresh.Count > 0)
-            {
-                const int S = 512;
-                foreach (var d in fresh)
-                {
-                    Color32[] a, n; Ground(d, S, out a, out n);
-                    WritePng(dir + "/" + d.id + "_albedo.png", S, S, a);
-                    WritePng(dir + "/" + d.id + "_normal.png", S, S, n);
-                }
-                AssetDatabase.Refresh();
-                foreach (var d in fresh)
-                {
-                    var ai = (TextureImporter)AssetImporter.GetAtPath(dir + "/" + d.id + "_albedo.png");
-                    ai.textureType = TextureImporterType.Default; ai.sRGBTexture = true; ai.alphaSource = TextureImporterAlphaSource.FromInput; ai.alphaIsTransparency = false;
-                    ai.wrapMode = TextureWrapMode.Repeat; ai.mipmapEnabled = true; ai.anisoLevel = 4; ai.SaveAndReimport();
-                    var ni = (TextureImporter)AssetImporter.GetAtPath(dir + "/" + d.id + "_normal.png");
-                    ni.textureType = TextureImporterType.NormalMap; ni.wrapMode = TextureWrapMode.Repeat; ni.mipmapEnabled = true; ni.anisoLevel = 4; ni.SaveAndReimport();
-                    var tl = new TerrainLayer();
-                    tl.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + d.id + "_albedo.png");
-                    tl.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + d.id + "_normal.png");
-                    tl.normalScale = 1f; tl.tileSize = new Vector2(d.tile, d.tile); tl.tileOffset = Vector2.zero;
-                    tl.smoothness = d.smooth; tl.metallic = 0f;
-                    AssetDatabase.CreateAsset(tl, dir + "/" + d.id + ".terrainlayer");
-                }
-            }
+            if (fresh.Count > 0) MakeLayers(fresh, dir, 1f);
             var res = new TerrainLayer[defs.Count];
             for (int i = 0; i < defs.Count; i++) res[i] = AssetDatabase.LoadAssetAtPath<TerrainLayer>(dir + "/" + defs[i].id + ".terrainlayer");
             return res;
+        }
+
+        /// <summary>Makes layers with their textures in a folder that has none of these names.</summary>
+        /// <param name="tileScale">metres of the scene for one metre of the textures</param>
+        internal static TerrainLayer[] MakeLayers(IList<LayerDef> defs, string dir, float tileScale)
+        {
+            const int S = 512;
+            foreach (var d in defs)
+            {
+                Color32[] a, n; Ground(d, S, out a, out n);
+                WritePng(dir + "/" + d.id + "_albedo.png", S, S, a);
+                WritePng(dir + "/" + d.id + "_normal.png", S, S, n);
+            }
+            AssetDatabase.Refresh();
+            var made = new TerrainLayer[defs.Count];
+            for (int i = 0; i < defs.Count; i++)
+            {
+                var d = defs[i];
+                var ai = (TextureImporter)AssetImporter.GetAtPath(dir + "/" + d.id + "_albedo.png");
+                ai.textureType = TextureImporterType.Default; ai.sRGBTexture = true; ai.alphaSource = TextureImporterAlphaSource.FromInput; ai.alphaIsTransparency = false;
+                ai.wrapMode = TextureWrapMode.Repeat; ai.mipmapEnabled = true; ai.anisoLevel = 4; ai.SaveAndReimport();
+                var ni = (TextureImporter)AssetImporter.GetAtPath(dir + "/" + d.id + "_normal.png");
+                ni.textureType = TextureImporterType.NormalMap; ni.wrapMode = TextureWrapMode.Repeat; ni.mipmapEnabled = true; ni.anisoLevel = 4; ni.SaveAndReimport();
+                var tl = new TerrainLayer();
+                tl.diffuseTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + d.id + "_albedo.png");
+                tl.normalMapTexture = AssetDatabase.LoadAssetAtPath<Texture2D>(dir + "/" + d.id + "_normal.png");
+                tl.normalScale = 1f; tl.tileSize = new Vector2(d.tile, d.tile) * tileScale; tl.tileOffset = Vector2.zero;
+                tl.smoothness = d.smooth; tl.metallic = 0f;
+                AssetDatabase.CreateAsset(tl, dir + "/" + d.id + ".terrainlayer");
+                made[i] = tl;
+            }
+            return made;
         }
 
         /// <summary>A grass card: a tuft of tapered blades on a transparent background.</summary>
@@ -400,11 +430,13 @@ namespace Kartograf.UnityImport
 
         public static readonly string[] TreeNames = { "conifer", "broadleaf", "palm", "acacia" };
 
+        /// <summary>Bark, needles, leaves, palm and acacia without a style.</summary>
+        internal static readonly Color[] PlainTreeColours = { new Color(0.33f, 0.25f, 0.18f), new Color(0.16f, 0.27f, 0.17f), new Color(0.25f, 0.38f, 0.16f), new Color(0.30f, 0.44f, 0.18f), new Color(0.36f, 0.40f, 0.18f) };
+
         /// <summary>Four tree prefabs (LOD group: detailed + far), made once in Assets/Kartograf/Shared/Trees.</summary>
         public static GameObject[] Trees()
         {
-            return Trees(Shared + "/Trees", (name, c, sm) => Lit("Kartograf_" + name, c, sm),
-                new[] { new Color(0.33f, 0.25f, 0.18f), new Color(0.16f, 0.27f, 0.17f), new Color(0.25f, 0.38f, 0.16f), new Color(0.30f, 0.44f, 0.18f), new Color(0.36f, 0.40f, 0.18f) }, false, true);
+            return Trees(Shared + "/Trees", (name, c, sm) => Lit("Kartograf_" + name, c, sm), PlainTreeColours, false, true);
         }
 
         /// <summary>The same trees in other colours and materials (a map style): bark, needles, leaves, palm, acacia; smooth — soft crowns.</summary>
@@ -412,7 +444,7 @@ namespace Kartograf.UnityImport
         {
             EnsureFolder(dir);
             var res = new GameObject[TreeNames.Length];
-            Material bark = null, needles = null, leaves = null, palmLeaves = null, dryLeaves = null;
+            Material bark = null; Material[] crowns = null;
             for (int t = 0; t < TreeNames.Length; t++)
             {
                 string path = dir + "/" + TreeNames[t] + ".prefab";
@@ -421,62 +453,72 @@ namespace Kartograf.UnityImport
                 if (bark == null)
                 {
                     bark = mat("Bark", cols[0], 0.08f);
-                    needles = mat("Needles", cols[1], 0.1f);
-                    leaves = mat("Leaves", cols[2], 0.12f);
-                    palmLeaves = mat("PalmLeaves", cols[3], 0.15f);
-                    dryLeaves = mat("AcaciaLeaves", cols[4], 0.1f);
+                    crowns = new[] { mat("Needles", cols[1], 0.1f), mat("Leaves", cols[2], 0.12f), mat("PalmLeaves", cols[3], 0.15f), mat("AcaciaLeaves", cols[4], 0.1f) };
                 }
-                MeshBuilder near = new MeshBuilder(2), far = new MeshBuilder(2); Material crown;
-                switch (t)
-                {
-                    case 0: // conifer, ~16 m
-                        near.Frustum(0, Vector3.zero, 0.35f, 0.18f, 4f, 6, 0, false);
-                        near.Frustum(1, new Vector3(0, 2.5f, 0), 3.2f, 0, 6.5f, 8, 0, true);
-                        near.Frustum(1, new Vector3(0, 6.5f, 0), 2.5f, 0, 5.5f, 8, 0.5f, true);
-                        near.Frustum(1, new Vector3(0, 10f, 0), 1.7f, 0, 6f, 8, 0.25f, true);
-                        far.Frustum(1, new Vector3(0, 1.5f, 0), 3.0f, 0, 14.5f, 5, 0, true);
-                        crown = needles; break;
-                    case 1: // broadleaf, ~12 m
-                        near.Frustum(0, Vector3.zero, 0.45f, 0.28f, 5.5f, 6, 0, false);
-                        near.Blob(1, new Vector3(0, 7.8f, 0), new Vector3(4.2f, 3.6f, 4.0f), 11);
-                        near.Blob(1, new Vector3(1.6f, 9.4f, 0.8f), new Vector3(2.6f, 2.2f, 2.4f), 12);
-                        far.Blob(1, new Vector3(0, 8f, 0), new Vector3(4.4f, 4.2f, 4.4f), 13);
-                        crown = leaves; break;
-                    case 2: // palm, ~11 m
-                        {
-                            Vector3 p = Vector3.zero;
-                            for (int k = 0; k < 5; k++) { var next = p + new Vector3(0.28f, 2.1f, 0.05f * k); near.Frustum(0, p, 0.32f - k * 0.03f, 0.29f - k * 0.03f, next.y - p.y, 6, k * 0.3f, false); p = new Vector3(next.x, next.y, next.z); }
-                            for (int k = 0; k < 7; k++)
-                            {
-                                float a = k / 7f * Mathf.PI * 2; var dir2 = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = Vector3.Cross(dir2, Vector3.up) * 0.7f;
-                                var tip = p + dir2 * 4.6f + Vector3.down * 2.0f; var mid = p + dir2 * 2.4f + Vector3.up * 0.5f;
-                                near.Tri(1, p, mid + side, mid - side, Vector3.up); near.Tri(1, p, mid - side, mid + side, Vector3.down);
-                                near.Tri(1, mid + side, tip, mid - side, Vector3.up); near.Tri(1, mid - side, tip, mid + side, Vector3.down);
-                            }
-                            far.Frustum(0, Vector3.zero, 0.3f, 0.2f, p.y, 4, 0, false); far.Blob(1, p + Vector3.down * 0.6f, new Vector3(3.6f, 1.2f, 3.6f), 21);
-                            crown = palmLeaves; break;
-                        }
-                    default: // acacia: flat umbrella crown, ~7 m
-                        near.Frustum(0, Vector3.zero, 0.3f, 0.2f, 4.5f, 6, 0, false);
-                        near.Frustum(0, new Vector3(0, 3.2f, 0), 0.16f, 0.1f, 2.2f, 5, 0.3f, false);
-                        near.Blob(1, new Vector3(0.4f, 6.0f, 0), new Vector3(4.8f, 1.1f, 4.2f), 31);
-                        far.Blob(1, new Vector3(0.3f, 5.8f, 0), new Vector3(4.8f, 1.2f, 4.4f), 32);
-                        crown = dryLeaves; break;
-                }
-                var m0 = SaveMesh(near.Build(TreeNames[t] + "_LOD0", smooth), dir + "/" + TreeNames[t] + "_LOD0.asset");
-                var m1 = SaveMesh(far.Build(TreeNames[t] + "_LOD1", smooth), dir + "/" + TreeNames[t] + "_LOD1.asset");
-                var root = new GameObject(TreeNames[t]);
-                var g0 = new GameObject("LOD0"); g0.transform.SetParent(root.transform, false);
-                g0.AddComponent<MeshFilter>().sharedMesh = m0; var r0 = g0.AddComponent<MeshRenderer>(); r0.sharedMaterials = new[] { bark, crown };
-                var g1 = new GameObject("LOD1"); g1.transform.SetParent(root.transform, false);
-                g1.AddComponent<MeshFilter>().sharedMesh = m1; var r1 = g1.AddComponent<MeshRenderer>(); r1.sharedMaterials = new[] { bark, crown };
-                var lod = root.AddComponent<LODGroup>();
-                lod.SetLODs(new[] { new LOD(0.10f, new Renderer[] { r0 }), new LOD(0.006f, new Renderer[] { r1 }) });
-                lod.RecalculateBounds();
-                res[t] = PrefabUtility.SaveAsPrefabAsset(root, path);
-                Object.DestroyImmediate(root);
+                MeshBuilder near = new MeshBuilder(2), far = new MeshBuilder(2);
+                TreeShape(t, near, far);
+                res[t] = SaveTree(dir, TreeNames[t], near, far, smooth, bark, crowns[t], 0.10f);
             }
             return res;
+        }
+
+        /// <summary>The trunk (submesh 0) and the crown (submesh 1) of a species of TreeNames, close up and from afar.</summary>
+        internal static void TreeShape(int species, MeshBuilder near, MeshBuilder far)
+        {
+            switch (species)
+            {
+                case 0: // conifer, ~16 m
+                    near.Frustum(0, Vector3.zero, 0.35f, 0.18f, 4f, 6, 0, false);
+                    near.Frustum(1, new Vector3(0, 2.5f, 0), 3.2f, 0, 6.5f, 8, 0, true);
+                    near.Frustum(1, new Vector3(0, 6.5f, 0), 2.5f, 0, 5.5f, 8, 0.5f, true);
+                    near.Frustum(1, new Vector3(0, 10f, 0), 1.7f, 0, 6f, 8, 0.25f, true);
+                    far.Frustum(1, new Vector3(0, 1.5f, 0), 3.0f, 0, 14.5f, 5, 0, true);
+                    break;
+                case 1: // broadleaf, ~12 m
+                    near.Frustum(0, Vector3.zero, 0.45f, 0.28f, 5.5f, 6, 0, false);
+                    near.Blob(1, new Vector3(0, 7.8f, 0), new Vector3(4.2f, 3.6f, 4.0f), 11);
+                    near.Blob(1, new Vector3(1.6f, 9.4f, 0.8f), new Vector3(2.6f, 2.2f, 2.4f), 12);
+                    far.Blob(1, new Vector3(0, 8f, 0), new Vector3(4.4f, 4.2f, 4.4f), 13);
+                    break;
+                case 2: // palm, ~11 m
+                    {
+                        Vector3 p = Vector3.zero;
+                        for (int k = 0; k < 5; k++) { var next = p + new Vector3(0.28f, 2.1f, 0.05f * k); near.Frustum(0, p, 0.32f - k * 0.03f, 0.29f - k * 0.03f, next.y - p.y, 6, k * 0.3f, false); p = new Vector3(next.x, next.y, next.z); }
+                        for (int k = 0; k < 7; k++)
+                        {
+                            float a = k / 7f * Mathf.PI * 2; var dir2 = new Vector3(Mathf.Cos(a), 0, Mathf.Sin(a)); var side = Vector3.Cross(dir2, Vector3.up) * 0.7f;
+                            var tip = p + dir2 * 4.6f + Vector3.down * 2.0f; var mid = p + dir2 * 2.4f + Vector3.up * 0.5f;
+                            near.Tri(1, p, mid + side, mid - side, Vector3.up); near.Tri(1, p, mid - side, mid + side, Vector3.down);
+                            near.Tri(1, mid + side, tip, mid - side, Vector3.up); near.Tri(1, mid - side, tip, mid + side, Vector3.down);
+                        }
+                        far.Frustum(0, Vector3.zero, 0.3f, 0.2f, p.y, 4, 0, false); far.Blob(1, p + Vector3.down * 0.6f, new Vector3(3.6f, 1.2f, 3.6f), 21);
+                        break;
+                    }
+                default: // acacia: flat umbrella crown, ~7 m
+                    near.Frustum(0, Vector3.zero, 0.3f, 0.2f, 4.5f, 6, 0, false);
+                    near.Frustum(0, new Vector3(0, 3.2f, 0), 0.16f, 0.1f, 2.2f, 5, 0.3f, false);
+                    near.Blob(1, new Vector3(0.4f, 6.0f, 0), new Vector3(4.8f, 1.1f, 4.2f), 31);
+                    far.Blob(1, new Vector3(0.3f, 5.8f, 0), new Vector3(4.8f, 1.2f, 4.4f), 32);
+                    break;
+            }
+        }
+
+        /// <param name="nearShare">of the height of the screen, from which the detailed mesh is drawn</param>
+        internal static GameObject SaveTree(string dir, string name, MeshBuilder near, MeshBuilder far, bool smooth, Material bark, Material crown, float nearShare)
+        {
+            var m0 = SaveMesh(near.Build(name + "_LOD0", smooth), dir + "/" + name + "_LOD0.asset");
+            var m1 = SaveMesh(far.Build(name + "_LOD1", smooth), dir + "/" + name + "_LOD1.asset");
+            var root = new GameObject(name);
+            var g0 = new GameObject("LOD0"); g0.transform.SetParent(root.transform, false);
+            g0.AddComponent<MeshFilter>().sharedMesh = m0; var r0 = g0.AddComponent<MeshRenderer>(); r0.sharedMaterials = new[] { bark, crown };
+            var g1 = new GameObject("LOD1"); g1.transform.SetParent(root.transform, false);
+            g1.AddComponent<MeshFilter>().sharedMesh = m1; var r1 = g1.AddComponent<MeshRenderer>(); r1.sharedMaterials = new[] { bark, crown };
+            var lod = root.AddComponent<LODGroup>();
+            lod.SetLODs(new[] { new LOD(nearShare, new Renderer[] { r0 }), new LOD(0.006f, new Renderer[] { r1 }) });
+            lod.RecalculateBounds();
+            var prefab = PrefabUtility.SaveAsPrefabAsset(root, dir + "/" + name + ".prefab");
+            Object.DestroyImmediate(root);
+            return prefab;
         }
     }
 }

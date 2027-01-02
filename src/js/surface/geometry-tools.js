@@ -635,7 +635,6 @@ function vegOfBiome(id){ return Object.assign({}, VEG_DEFAULTS[id] || VEG_DEFAUL
 function normSpecies(share){ const s = share.reduce((a, b) => a + b, 0) || 1; return {conifer: +(share[0] / s).toFixed(3), broadleaf: +(share[1] / s).toFixed(3), palm: +(share[2] / s).toFixed(3), acacia: +(share[3] / s).toFixed(3)}; }
 // what world.json carries per biome
 function vegExport(id){ const v = vegOfBiome(id); return {trees_per_ha: +v.perHa.toFixed(2), species: normSpecies(v.share), tree_scale: [v.sMin, v.sMax], grass: +v.grass.toFixed(3), bush: +v.bush.toFixed(3)}; }
-function hitVeg(mx, my){ for (let k = vegZones.length - 1; k >= 0; k--) if (pointInPoly(mx, my, vegZones[k].pts)) return k; return -1; }
 // fills the zone's biome inside its outline (land only), so a whole climate belt is painted at once
 function paintZoneBiome(z){
   const t = ZONE_TYPES.find(q => q.id === z.type); if (!t || !t.biome) return;

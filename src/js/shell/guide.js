@@ -171,7 +171,7 @@
       'objects',
       'Отдельные объекты, рощи и пути',
       `
-<p><b>Поставить.</b> «Объекты» → «Разместить» (O), в «Свойствах» выберите дом, башню, стену, ворота или камень и щёлкните по земле в любом виде. Знак карты — по-прежнему отдельная вещь. В игру размещённые объекты попадают только в составе 3D-модели: окно экспорта показывает, что куда идёт.</p>
+<p><b>Поставить.</b> «Объекты» → «Разместить» (O), в «Свойствах» выберите дом, башню, стену, ворота или камень и щёлкните по земле в любом виде. Знак карты — по-прежнему отдельная вещь. В Unity размещённые объекты приходят объектами сцены, для других целей — только в составе 3D-модели: окно экспорта показывает, что куда идёт.</p>
 <ul>
 <li><b>Двигать и поворачивать</b> — «Выбор» (H), затем тяните сам объект или круглую ручку. Подпись показывает расстояние, угол и зазор с землёй. Во время движения можно набрать число: «5 м», «+10», «3*2»; X и Y держат направление, <kbd>Esc</kbd> возвращает на место.</li>
 <li><b>На землю</b> опускает один раз. <b>По поверхности</b> держит объект на земле, пока включено. «Подготовить площадку» выравнивает землю после показа.</li>
@@ -307,7 +307,7 @@
 <li><b>Пакеты</b> — одна карта, отдельная папка для каждого места или тайлы для подгрузки. Если вариант недоступен, причина написана под кнопками. Тайлы есть у Unity и универсального набора, у Unreal размеры карты высот — 505, 1009 и 2017.</li>
 <li><b>Профили</b> запоминают цель, состав, территорию, пакеты, правила границы и режим. Стиль в профиль не входит: в игру всегда идёт нынешний стиль 3D.</li>
 <li><b>Только изменения</b> — в архив идут файлы, которые отличаются от прошлого пакета. Прошлым считается тот, для которого вы ответили «Да, файл на месте». Запись о нём хранится в этом браузере, а не в проекте.</li>
-<li><b>Размещённые объекты и мосты дорог</b> попадают в 3D-модель terrain_preview.glb. Импортёр Unity её не читает: в сцену их переносят вручную. Полный список того, что куда идёт, — в окне экспорта.</li>
+<li><b>Размещённые объекты и мосты дорог</b> импортёр Unity ставит в сцену сам: они едут в файле objects.glb вместе с файлами для движка. Рощи с правилами или правками едут растение за растением в plants.bin, не больше 300 000 на пакет; рощи сверх предела передаются густотой. Для других целей они есть только в 3D-модели terrain_preview.glb. Полный список того, что куда идёт, — в окне экспорта.</li>
 <li><b>Картинка PNG</b> — «Сохранить изображение…», отдельно от экспорта.</li>
 </ul>`,
     ],
@@ -321,7 +321,9 @@
 <li>Для больших карт оставьте «Стриминг тайлов»: каждый тайл — своя сцена, в игре грузятся только тайлы рядом с игроком, а на горизонте остаётся лёгкий дальний план.</li>
 <li>«Игрок для прогулки» добавит персонажа: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — ходьба, <kbd>Shift</kbd> — бег, <kbd>F</kbd> — полёт, колёсико — скорость.</li>
 </ol>
-<p>Импортёр берёт из экспорта стиль: текстуры земли, вид деревьев и построек, воду, небо, солнце, дымку и постобработку.</p>`,
+<p>Импортёр берёт из экспорта стиль: текстуры земли, вид деревьев и построек, воду, небо, солнце, дымку и постобработку.</p>
+<p>Размещённые объекты со срезами и мосты дорог приходят с коллизией и стоят на высотах экспорта. Архивы, сделанные до версии 0.0.0.19, лучше выгрузить заново: из них импортёр берёт объекты только из 3D-модели, с приблизительными высотами.</p>
+<p>Дороги ложатся по рельефу с покрытием, обочинами и разметкой, а рощи с правилами и правками стоят как на карте. Модели деревьев проще, чем в редакторе. Нужен экспорт и импортёр версии 0.0.0.20 или новее.</p>`,
     ],
     [
       'keys',
@@ -553,7 +555,7 @@
       'objects',
       'Separate objects, groves and ways',
       `
-<p><b>Place one.</b> «Objects» → «Place» (O), choose a house, a tower, a wall, a gate or a rock in «Properties» and click the ground in either view. A sign of the map is still a thing of its own. The game gets placed objects only as a part of the 3D model: the export window shows what goes where.</p>
+<p><b>Place one.</b> «Objects» → «Place» (O), choose a house, a tower, a wall, a gate or a rock in «Properties» and click the ground in either view. A sign of the map is still a thing of its own. Unity gets placed objects as objects of the scene, the other targets only as a part of the 3D model: the export window shows what goes where.</p>
 <ul>
 <li><b>Move and turn</b> — «Select» (H), then drag the object itself or the round handle. The label shows the distance, the angle and the gap to the ground. While dragging you can type a number: «5 m», «+10», «3*2»; X and Y hold the direction, <kbd>Esc</kbd> puts it back.</li>
 <li><b>To the ground</b> lowers the object once. <b>On the surface</b> keeps it on the ground while it is on. «Prepare a pad» levels the ground after a preview.</li>
@@ -689,7 +691,7 @@
 <li><b>Packages</b> — one map, a folder for each place, or tiles for streaming. When a choice is not available, the reason is written below the buttons. Unity and the generic set have tiles; for Unreal the heightmap sizes are 505, 1009 and 2017.</li>
 <li><b>Profiles</b> remember the target, the contents, the territory, the packages, the rules for the edge and the mode. The style is not part of a profile: the game always gets the current 3D style.</li>
 <li><b>Only changes</b> — the archive gets the files that differ from the previous package. That is the one for which you answered «Yes, the file is there». The record of it is kept in this browser and not in the project.</li>
-<li><b>Placed objects and road bridges</b> go into the 3D model terrain_preview.glb. The Unity importer does not read it: they are brought into the scene by hand. The export window lists everything and where it goes.</li>
+<li><b>Placed objects and road bridges</b> are put into the scene by the Unity importer itself: they travel in the file objects.glb with the engine files. Groves with rules or edits travel plant by plant in plants.bin, at most 300,000 in a package; groves over the limit are passed by their density. For the other targets they are only in the 3D model terrain_preview.glb. The export window lists everything and where it goes.</li>
 <li><b>A PNG picture</b> — «Save an image…», apart from the export.</li>
 </ul>`,
     ],
@@ -703,7 +705,9 @@
 <li>For large maps keep «Stream tiles»: every tile is its own scene, in the game only the tiles near the player are loaded, and a light far view stays on the horizon.</li>
 <li>«Walker» adds a character: <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> — walk, <kbd>Shift</kbd> — run, <kbd>F</kbd> — fly, wheel — speed.</li>
 </ol>
-<p>The importer takes the style from the export: ground textures, the look of trees and buildings, water, sky, sun, haze and post-processing.</p>`,
+<p>The importer takes the style from the export: ground textures, the look of trees and buildings, water, sky, sun, haze and post-processing.</p>
+<p>Placed objects with their cuts and road bridges come with collision and stand on the exported heights. It is better to export archives made before version 0.0.0.19 again: the importer takes their objects only from the 3D model, with approximate heights.</p>
+<p>Roads follow the relief with their surface, shoulders and markings, and groves with rules and edits stand as on the map. The tree models are simpler than in the editor. This needs an export and an importer of version 0.0.0.20 or newer.</p>`,
     ],
     [
       'keys',

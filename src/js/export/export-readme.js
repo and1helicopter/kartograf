@@ -6,23 +6,59 @@ const GLB_PART_TEXTS = {
     road_bridges: '`road_bridges` — мосты дорог',
     passages: '`passage` — пещеры и тоннели дорог',
     intro: 'Отдельные узлы в модели:',
-    importer:
-      'Импортёр Unity эту модель не читает: объекты и мосты дорог из неё в сцену переносят вручную.',
+    objectsFile:
+      'Это обзор: импортёр Unity берёт объекты и мосты дорог не отсюда, а из `objects.glb`.',
   },
   en: {
     placed: '`placed` — placed objects with their cuts and openings, as one mesh',
     road_bridges: '`road_bridges` — bridges of roads',
     passages: '`passage` — caves and tunnels of roads',
     intro: 'Nodes of their own in the model:',
-    importer:
-      'The Unity importer does not read this model: objects and road bridges are brought from it into the scene by hand.',
+    objectsFile:
+      'This is an overview: the Unity importer takes objects and road bridges from `objects.glb` and not from here.',
   },
 };
-/** @param {string[]} parts of `glbPartNames` @param {'ru'|'en'} language */
-function glbPartsText(parts, language) {
+/** @param {string[]} parts of `glbPartNames` @param {boolean} hasObjectsFile @param {'ru'|'en'} language */
+function glbPartsText(parts, hasObjectsFile, language) {
   if (!parts.length) return '';
   const texts = GLB_PART_TEXTS[language];
-  return ` ${texts.intro} ${parts.map((part) => texts[part]).join('; ')}. ${texts.importer}`;
+  const nodes = `${texts.intro} ${parts.map((part) => texts[part]).join('; ')}.`;
+  return ` ${[nodes, hasObjectsFile && texts.objectsFile].filter(Boolean).join(' ')}`;
+}
+
+/** The line about `objects.glb`. @param {{bytes: ?Uint8Array, placed: number, bridges: number}} [made] of `objectsForUnity` */
+function objectsFileText(made, language) {
+  if (!made?.bytes) return '';
+  return {
+    ru: `
+  - \`objects.glb\` — размещённые объекты (${made.placed}) со срезами и проёмами и мосты дорог (${made.bridges}), каждый отдельным узлом, на высотах из этого архива. Импортёр Unity ставит их в сцену сам, с коллизией. Нужен импортёр из этого архива или новее: прежний файл не заметит.${made.filled ? ` Среди объектов — камни и серии из рощ: ${made.filled}.` : ''}${made.filledLost ? ` **Не поместились в файл камни и серии из рощ: ${made.filledLost}.** Экспортируйте мир по частям.` : ''}`,
+    en: `
+  - \`objects.glb\` — placed objects (${made.placed}) with their cuts and openings and road bridges (${made.bridges}), each as a node of its own, on the heights of this archive. The Unity importer puts them into the scene by itself, with collision. It has to be the importer of this archive or a newer one: an older one does not notice the file.${made.filled ? ` Stones and series from groves are among the objects: ${made.filled}.` : ''}${made.filledLost ? ` **Stones and series from groves that the file had no room for: ${made.filledLost}.** Export the world in parts.` : ''}`,
+  }[language];
+}
+
+/** The lines about the plants of groves and the look of roads. @param {?{exact: number, density: number, count: number, byHand: number, removed: number}} [facts] of `growPackedPlants` */
+function unityDetailsText(facts, language) {
+  if (!facts) return '';
+  const {exact, density, count, byHand, removed} = facts;
+  const texts = {
+    ru: [
+      'Дороги в `world.json` несут покрытие, полосы, разметку, обочины и способы проезда. Импортёр Unity кладёт полотно по рельефу; полотно мостов — в `objects.glb`.',
+      count &&
+        `\`plants.bin\` — растения рощ на своих местах, ${count}; из них посажено вручную ${byHand}. Рощ, где каждое растение стоит как на карте: ${exact}.`,
+      density &&
+        `**Рощ только с густотой: ${density}.** Они не вошли в предел ${MOST_GROWN_PLANTS} растений на пакет: правила и убранные вручную деревья (${removed}) там не действуют, посаженные вручную на месте. Уменьшите густоту или экспортируйте мир по частям.`,
+    ],
+    en: [
+      'Roads in `world.json` carry their surface, lanes, markings, shoulders and travel modes. The Unity importer lays them on the terrain; the decks of bridges are in `objects.glb`.',
+      count &&
+        `\`plants.bin\` — the plants of groves in their places, ${count}; ${byHand} of them were put by hand. Groves where every plant stands as on the map: ${exact}.`,
+      density &&
+        `**Groves with their density alone: ${density}.** They were over the limit of ${MOST_GROWN_PLANTS} plants in a package: rules and trees removed by hand (${removed}) have no effect there, those put by hand are in place. Lower the density or export the world in parts.`,
+    ],
+  };
+  const lines = texts[language].filter(Boolean);
+  return lines.map((line) => `\n  - ${line}`).join('');
 }
 
 const clearingsText = (language) =>

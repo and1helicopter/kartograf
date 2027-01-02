@@ -13,6 +13,7 @@ namespace Kartograf.UnityImport
     {
         IEnumerable<string> Names { get; }
         bool Has(string name);
+        long Size(string name);   // bytes, known before anything is read
         byte[] Read(string name);
     }
 
@@ -30,7 +31,9 @@ namespace Kartograf.UnityImport
 
         public IEnumerable<string> Names { get { return names; } }
         public bool Has(string name) { return names.Contains(name); }
-        public byte[] Read(string name) { return File.ReadAllBytes(Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar))); }
+        public long Size(string name) { return new FileInfo(PathOf(name)).Length; }
+        public byte[] Read(string name) { return File.ReadAllBytes(PathOf(name)); }
+        string PathOf(string name) { return Path.Combine(root, name.Replace('/', Path.DirectorySeparatorChar)); }
     }
 
     public sealed class ZipSource : IKSource
@@ -67,6 +70,7 @@ namespace Kartograf.UnityImport
 
         public IEnumerable<string> Names { get { return map.Keys; } }
         public bool Has(string name) { return map.ContainsKey(name); }
+        public long Size(string name) { return map[name].size; }
 
         public byte[] Read(string name)
         {
@@ -75,6 +79,9 @@ namespace Kartograf.UnityImport
             long o = e.offset;
             if (U32(o) != 0x04034b50) throw new InvalidDataException(KL.T("ZIP повреждён: ", "The ZIP is damaged: ") + name);
             long start = o + 30 + U16(o + 26) + U16(o + 28);
+            // a damaged entry must not ask for more memory than its data can fill: deflate packs at most 1032 to 1
+            long most = e.method == 0 ? e.comp : e.comp * 1032 + 1024;
+            if (start + e.comp > buf.Length || e.size > most || e.size > int.MaxValue) throw new InvalidDataException(KL.T("ZIP повреждён: ", "The ZIP is damaged: ") + name);
             var r = new byte[e.size];
             if (e.method == 0) { Buffer.BlockCopy(buf, (int)start, r, 0, (int)e.size); return r; }
             if (e.method != 8) throw new NotSupportedException(KL.T("Неизвестное сжатие в ZIP: ", "Unknown compression in the ZIP: ") + e.method);
